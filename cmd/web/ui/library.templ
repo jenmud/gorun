@@ -57,7 +57,9 @@ templ taskAddForm(files []FileOption) {
 		<form method="post" action="/tasks/add" class="mt-3 grid gap-2 sm:grid-cols-2">
 			<input name="name" required placeholder="name, e.g. restart-web" class={ inputClass() }/>
 			<input name="description" placeholder="description" class={ inputClass() }/>
-			<textarea name="cmd" required rows="3" placeholder="command, e.g. systemctl restart web" class={ inputClass() + " font-mono sm:col-span-2" }></textarea>
+			<div class="sm:col-span-2">
+				<textarea name="cmd" required rows="3" aria-label="Command" data-editor="shell" data-template placeholder="command, e.g. systemctl restart web" class={ inputClass() + " font-mono" }></textarea>
+			</div>
 			@taskFilesField(EditFields{})
 			@taskCheckFields(EditFields{})
 			@taskVarsFields(EditFields{})
@@ -76,13 +78,13 @@ templ taskAddForm(files []FileOption) {
 // taskFilesField is the files a task copies to the server, one per line, in its add and edit
 // forms, then its dependencies, timeout and retries.
 templ taskFilesField(e EditFields) {
-	<label class="block text-xs text-zinc-400 sm:col-span-2">
+	<div class="block text-xs text-zinc-400 sm:col-span-2">
 		Files to copy <span class="text-zinc-600">one per line: a local file or folder, then -&gt; and where it goes on the server. Start a line with template to render a Go template for each server. Add mode=0644, owner=name or group=name after the path to set them (owner and group need sudo on the task). Copied before the command, as the login user; local paths are relative to the Gorunfile.</span>
-		<textarea name="copies" rows="3" placeholder={ "scripts/stack-ok.sh -> /home/ubuntu/stack-ok.sh mode=0755\ntemplate templates/app.conf.tmpl -> /etc/app/app.conf owner=app group=app" } class={ inputClass() + " font-mono" }>{ e.Copies }</textarea>
+		<textarea name="copies" rows="3" aria-label="Files to copy" data-editor="text" data-template placeholder={ "scripts/stack-ok.sh -> /home/ubuntu/stack-ok.sh mode=0755\ntemplate templates/app.conf.tmpl -> /etc/app/app.conf owner=app group=app" } class={ inputClass() + " font-mono" }>{ e.Copies }</textarea>
 		if e.InlineCopies > 0 {
 			<span class="text-zinc-500">{ inlineCopiesNote(e.InlineCopies) }</span>
 		}
-	</label>
+	</div>
 	<div class="grid gap-2 sm:col-span-2 sm:grid-cols-3">
 		<label class="block text-xs text-zinc-400">
 			Depends on <span class="text-zinc-600">tasks, comma separated</span>
@@ -101,28 +103,28 @@ templ taskFilesField(e EditFields) {
 
 // taskCheckFields are a task's check and verify in its add and edit forms, and check_copies.
 templ taskCheckFields(e EditFields) {
-	<label class="block text-xs text-zinc-400 sm:col-span-2">
+	<div class="block text-xs text-zinc-400 sm:col-span-2">
 		Check <span class="text-zinc-600">runs first: exit 0 means nothing to do, so the task is skipped as unchanged</span>
-		<input name="check" value={ e.Check } placeholder="e.g. dpkg -s nginx (leave empty: the task always runs)" class={ inputClass() + " font-mono" }/>
-	</label>
-	<label class="block text-xs text-zinc-400 sm:col-span-2">
+		<textarea name="check" rows="1" aria-label="Check" data-editor="shell" data-template placeholder="e.g. dpkg -s nginx (leave empty: the task always runs)" class={ inputClass() + " font-mono" }>{ e.Check }</textarea>
+	</div>
+	<div class="block text-xs text-zinc-400 sm:col-span-2">
 		Verify <span class="text-zinc-600">runs after the command: a non-zero exit fails the task</span>
-		<input name="verify" value={ e.Verify } placeholder="e.g. systemctl is-active nginx" class={ inputClass() + " font-mono" }/>
-	</label>
+		<textarea name="verify" rows="1" aria-label="Verify" data-editor="shell" data-template placeholder="e.g. systemctl is-active nginx" class={ inputClass() + " font-mono" }>{ e.Verify }</textarea>
+	</div>
 	<label class="flex items-center gap-2 text-xs text-zinc-300 sm:col-span-2"><input type="checkbox" name="check_copies" checked?={ e.CheckCopies } class="accent-violet-600"/> check copies: skip the task when the server already has every file it copies (MD5)</label>
 }
 
 // taskVarsFields is a task's vars and envvars, as TOML lines, in its add and edit forms.
 templ taskVarsFields(e EditFields) {
 	<div class="grid gap-2 sm:col-span-2 sm:grid-cols-2">
-		<label class="block text-xs text-zinc-400">
-			Vars <span class="text-zinc-600">TOML, one per line: the task's templates read them as {"{{ .vars.name }}"}. Not sent to the command.</span>
-			<textarea name="vars" rows="3" placeholder={ "port = 8080\ntag = \"2.4.1\"" } class={ inputClass() + " font-mono" }>{ e.Vars }</textarea>
-		</label>
-		<label class="block text-xs text-zinc-400">
+		<div class="block min-w-0 text-xs text-zinc-400">
+			Vars <span class="text-zinc-600">TOML, one per line: the task's templates read them as { "{{ .vars.name }}" }. Not sent to the command.</span>
+			<textarea name="vars" rows="3" aria-label="Vars" data-editor="toml" data-formats data-template placeholder={ "port = 8080\ntag = \"2.4.1\"" } class={ inputClass() + " font-mono" }>{ e.Vars }</textarea>
+		</div>
+		<div class="block min-w-0 text-xs text-zinc-400">
 			Env vars <span class="text-zinc-600">TOML strings, one per line: exported to the command. Write secrets as "$NAME", read from gorun's environment.</span>
-			<textarea name="envvars" rows="3" placeholder={ "APP_ENV = \"production\"\nTOKEN = \"${REGISTRY_TOKEN}\"" } class={ inputClass() + " font-mono" }>{ e.EnvVars }</textarea>
-		</label>
+			<textarea name="envvars" rows="3" aria-label="Env vars" data-editor="toml" data-formats data-template placeholder={ "APP_ENV = \"production\"\nTOKEN = \"${REGISTRY_TOKEN}\"" } class={ inputClass() + " font-mono" }>{ e.EnvVars }</textarea>
+		</div>
 	</div>
 }
 
@@ -132,19 +134,21 @@ templ taskEditPanel(d TasksPageData) {
 		<p class="mt-1 text-xs text-zinc-500">The change is saved straight away, into the Gorunfile it came from. Settings not shown here are kept.</p>
 		<form method="post" action="/tasks/edit" class="mt-4 space-y-3">
 			<input type="hidden" name="name" value={ d.EditingName }/>
-			<label class="block text-xs text-zinc-400">
-				Command
-				<textarea name="cmd" rows="4" placeholder="leave empty if the task uses cmd_file, a template or only copies files" class={ inputClass() + " font-mono" }>{ d.Edit.Cmd }</textarea>
-			</label>
-			@taskFilesField(d.Edit)
-			@taskCheckFields(d.Edit)
-			@taskVarsFields(d.Edit)
-			@editField("Description", "description", d.Edit.Description, "")
-			<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" checked?={ d.Edit.Sudo } class="accent-violet-600"/> run with sudo</label>
-			<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" checked?={ d.Edit.Local } class="accent-violet-600"/> run only on local servers</label>
+			@rawMode(d.Edit, "space-y-3") {
+				<div class="block text-xs text-zinc-400">
+					Command
+					<textarea name="cmd" rows="4" aria-label="Command" data-editor="shell" data-template placeholder="leave empty if the task uses cmd_file, a template or only copies files" class={ inputClass() + " font-mono" }>{ d.Edit.Cmd }</textarea>
+				</div>
+				@taskFilesField(d.Edit)
+				@taskCheckFields(d.Edit)
+				@taskVarsFields(d.Edit)
+				@editField("Description", "description", d.Edit.Description, "")
+				<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" checked?={ d.Edit.Sudo } class="accent-violet-600"/> run with sudo</label>
+				<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" checked?={ d.Edit.Local } class="accent-violet-600"/> run only on local servers</label>
+			}
 			<div class="flex gap-2">
 				<button type="submit" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save task</button>
-				<a href="/tasks" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+				<a href="/tasks" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
 			</div>
 		</form>
 	</section>
@@ -370,11 +374,13 @@ templ bundleEditPanel(d BundlesPageData) {
 		<p class="mt-1 text-xs text-zinc-500">The change is saved straight away, into the Gorunfile it came from. Settings not shown here are kept.</p>
 		<form method="post" action="/bundles/edit" class="mt-4 space-y-3">
 			<input type="hidden" name="name" value={ d.EditingName }/>
-			@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
-			@editField("Description", "description", d.Edit.Description, "")
+			@rawMode(d.Edit, "space-y-3") {
+				@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
+				@editField("Description", "description", d.Edit.Description, "")
+			}
 			<div class="flex gap-2">
 				<button type="submit" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save bundle</button>
-				<a href="/bundles" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+				<a href="/bundles" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
 			</div>
 		</form>
 	</section>
@@ -448,4 +454,22 @@ templ cardStep(label, command, about, none string) {
 			<pre class="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-zinc-950 p-2 font-mono text-zinc-200">{ command }</pre>
 		</details>
 	}
+}
+
+// rawMode lets an edit form switch between its fields and the whole item as TOML, which the form
+// posts instead when edit_mode is raw. The editor keeps the choice.
+templ rawMode(e EditFields, fieldsClass string) {
+	<div data-raw-switch class="flex items-center gap-1 text-xs">
+		<input type="hidden" name="edit_mode" value="form"/>
+		<button type="button" data-mode="form" class="rounded-md border border-zinc-700 px-2 py-0.5 text-zinc-300">Form</button>
+		<button type="button" data-mode="raw" class="rounded-md border border-zinc-700 px-2 py-0.5 text-zinc-300">Raw</button>
+		<span data-raw-note class="ml-2 text-zinc-600"></span>
+	</div>
+	<div data-form-fields class={ fieldsClass }>
+		{ children... }
+	</div>
+	<div data-raw-fields hidden class="text-xs text-zinc-400">
+		The item as TOML, under its own header. Every setting is here, including ones the form doesn't show.
+		<textarea name="raw" rows="14" aria-label="Raw TOML" data-editor="toml" data-formats data-template data-gorunfile class={ inputClass() + " font-mono" }>{ e.Raw }</textarea>
+	</div>
 }

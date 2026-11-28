@@ -22,6 +22,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/jenmud/gorun"
+	"github.com/jenmud/gorun/cmd/web/static"
 	"github.com/jenmud/gorun/cmd/web/ui"
 	"github.com/jenmud/gorun/history"
 	"github.com/jenmud/gorun/internal/envvars"
@@ -229,6 +230,7 @@ func listenAndServe(srv *http.Server, addr string, started func(net.Addr)) error
 func (a *app) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", a.livePage)
+	mux.HandleFunc("GET /static/editor.js", static.Editor)
 	mux.HandleFunc("GET /events", a.events)
 	mux.HandleFunc("POST /clear", a.clearFinished)
 	mux.HandleFunc("POST /runs/{id}/cancel", a.cancelRun)
@@ -282,6 +284,8 @@ func (a *app) routes() *http.ServeMux {
 	withFile("GET /config", a.configPage)
 	withFile("GET /config/edit", a.editPage)
 	withFile("GET /config/export", a.exportHandler)
+	withFile("GET /config/source", a.sourcePage)
+	withFile("POST /config/source", a.sourceSave)
 	withFile("GET /file", a.viewFile)
 	withFile("POST /config/load", a.loadHandler)
 	withFile("POST /config/add", a.addHandler)

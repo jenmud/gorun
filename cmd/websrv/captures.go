@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -196,7 +197,7 @@ func (a *app) captureDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	redirectWith(w, r, "/assistant/captures", "Deleted it.", false)
 }
 
-// trainingExample is one exported answer, in the shape training/data/*.jsonl has.
+// trainingExample is one exported conversation, or answer, in the shape training/data/*.jsonl has.
 type trainingExample struct {
 	ID       string              `json:"id"`
 	Kind     string              `json:"kind"`
@@ -204,22 +205,38 @@ type trainingExample struct {
 	Meta     trainingMeta        `json:"meta"`
 }
 
-// trainingMeta says what became of an answer, to pick the good ones for training.
+// trainingMeta says what became of the answers, to pick the good ones for training. In a
+// conversation the totals are over every reply: Feedback is the worst rating, Loaded is whether
+// every reply with tasks had ones that load, and TaskError is the last error.
 type trainingMeta struct {
-	Created   string `json:"created"`
-	Model     string `json:"model"`
-	Loaded    bool   `json:"loaded"`               // its tasks loaded
-	TaskError string `json:"task_error,omitempty"` // why they didn't
+	Created   string     `json:"created"`
+	Model     string     `json:"model"`
+	Loaded    bool       `json:"loaded"`               // its tasks loaded
+	TaskError string     `json:"task_error,omitempty"` // why they didn't
+	Repaired  bool       `json:"repaired"`
+	Saved     bool       `json:"saved"`
+	Feedback  int        `json:"feedback"`
+	Passed    int        `json:"runs_passed"` // how its saved tasks did since
+	Failed    int        `json:"runs_failed"`
+	Turns     []turnMeta `json:"turns,omitempty"` // each reply of a conversation, in order
+}
+
+// turnMeta is what became of one reply in a conversation: Reply is its index in messages.
+type turnMeta struct {
+	Reply     int    `json:"reply"`
+	Loaded    bool   `json:"loaded"`
+	TaskError string `json:"task_error,omitempty"`
 	Repaired  bool   `json:"repaired"`
 	Saved     bool   `json:"saved"`
 	Feedback  int    `json:"feedback"`
-	Passed    int    `json:"runs_passed"` // how its saved tasks did since
+	Passed    int    `json:"runs_passed"`
 	Failed    int    `json:"runs_failed"`
 }
 
-// captureExportHandler downloads every kept answer as JSONL, each with the prompt, the reply and
-// what became of it. Addresses, e-mail addresses and things that look like keys are replaced
-// unless ?redact=0; who asked is never exported.
+// captureExportHandler downloads the kept answers as JSONL: each conversation whole, as one line
+// with what became of every reply, and answers asked on their own as a line each. ?turns=1 gives
+// every reply its own line instead. Addresses, e-mail addresses and things that look like keys
+// are replaced unless ?redact=0; who asked is never exported.
 func (a *app) captureExportHandler(w http.ResponseWriter, r *http.Request) {
 	if a.store == nil {
 		http.Error(w, "the history database isn't open", http.StatusServiceUnavailable)
@@ -235,23 +252,80 @@ func (a *app) captureExportHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="gorun-assistant-%s.jsonl"`, time.Now().Format("2006-01-02")))
 	enc := json.NewEncoder(w)
+	for _, ex := range a.trainingExamples(ctx, caps, r.URL.Query().Get("turns") == "1") {
+		for i := range ex.Messages {
+			ex.Messages[i].Content = red.text(ex.Messages[i].Content)
+		}
+		ex.Meta.TaskError = red.text(ex.Meta.TaskError)
+		for i := range ex.Meta.Turns {
+			ex.Meta.Turns[i].TaskError = red.text(ex.Meta.Turns[i].TaskError)
+		}
+		_ = enc.Encode(ex)
+	}
+}
+
+// trainingExamples turns captures, newest first, into exported lines, oldest first: a
+// conversation's turns become one line holding its last turn's messages and reply, unless
+// perTurn.
+func (a *app) trainingExamples(ctx context.Context, caps []store.Capture, perTurn bool) []trainingExample {
+	slices.Reverse(caps)
+	var out []trainingExample
+	at := map[string]int{} // a conversation's line in out
 	for _, c := range caps {
 		var ms []gorun.ChatMessage
 		_ = json.Unmarshal([]byte(c.Messages), &ms)
 		ms = append(ms, gorun.ChatMessage{Role: "assistant", Content: c.Reply})
-		for i := range ms {
-			ms[i].Content = red.text(ms[i].Content)
-		}
 		row := a.captureRow(ctx, c)
-		_ = enc.Encode(trainingExample{
-			ID: "capture/" + c.ID, Kind: "captured-" + c.Kind, Messages: ms,
-			Meta: trainingMeta{
-				Created: c.CreatedAt.UTC().Format(time.RFC3339), Model: c.Model,
-				Loaded: c.Tasks != "", TaskError: red.text(c.TaskError), Repaired: c.Repaired,
-				Saved: row.Saved, Feedback: c.Feedback, Passed: row.Passed, Failed: row.Failed,
-			},
-		})
+		turn := turnMeta{
+			Reply: len(ms) - 1, Loaded: c.Tasks != "", TaskError: c.TaskError, Repaired: c.Repaired,
+			Saved: row.Saved, Feedback: c.Feedback, Passed: row.Passed, Failed: row.Failed,
+		}
+		if perTurn || c.Conversation == "" {
+			out = append(out, trainingExample{ID: "capture/" + c.ID, Kind: "captured-" + c.Kind, Messages: ms, Meta: turnTotals(c, []turnMeta{turn}, false)})
+			continue
+		}
+		i, ok := at[c.Conversation]
+		if !ok {
+			at[c.Conversation] = len(out)
+			out = append(out, trainingExample{ID: "conversation/" + c.Conversation, Kind: "captured-" + c.Kind})
+			i = len(out) - 1
+		}
+		ex := &out[i]
+		// a turn's messages hold the conversation up to it, so the latest has the whole of it
+		ex.Messages = ms
+		ex.Meta = turnTotals(c, append(ex.Meta.Turns, turn), true)
 	}
+	return out
+}
+
+// turnTotals is the meta of an exported line made of turns, the last of them c.
+func turnTotals(c store.Capture, turns []turnMeta, keep bool) trainingMeta {
+	m := trainingMeta{Created: c.CreatedAt.UTC().Format(time.RFC3339), Model: c.Model, Loaded: true}
+	hasTasks := false
+	for _, t := range turns {
+		if t.Loaded || t.TaskError != "" {
+			hasTasks = true
+			m.Loaded = m.Loaded && t.Loaded
+		}
+		if t.TaskError != "" {
+			m.TaskError = t.TaskError
+		}
+		m.Repaired = m.Repaired || t.Repaired
+		m.Saved = m.Saved || t.Saved
+		m.Feedback = min(m.Feedback, t.Feedback)
+		m.Passed += t.Passed
+		m.Failed += t.Failed
+	}
+	if len(turns) == 1 {
+		m.Feedback = turns[0].Feedback
+	} else if m.Feedback == 0 && slices.ContainsFunc(turns, func(t turnMeta) bool { return t.Feedback > 0 }) {
+		m.Feedback = 1
+	}
+	m.Loaded = m.Loaded && hasTasks
+	if keep {
+		m.Turns = turns
+	}
+	return m
 }
 
 var (

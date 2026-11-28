@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A browser sends a textarea's lines ending in \r\n; a \r left in a command breaks it in sh
@@ -74,5 +75,53 @@ func TestTaskFormsSaveVarsAndEnvVars(t *testing.T) {
 	}
 	if a.cfg.Tasks["web"].Cmd != "echo {{ .vars.db.port }}" {
 		t.Errorf("a refused edit changed the task: %q", a.cfg.Tasks["web"].Cmd)
+	}
+}
+
+// Raw mode edits an item as its TOML, every setting included, and refuses TOML that is another
+// item or renames this one.
+func TestEditFormsRawMode(t *testing.T) {
+	a, _ := loadText(t, sshOnlyGorunfile)
+	body, err := currentBody(a.cfg, a.pending, kindTask, "deploy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := entityFields(kindTask, "deploy", body).Raw
+	if !strings.HasPrefix(raw, "[tasks.deploy]\n") || strings.Contains(raw, "[tasks]") || strings.Contains(raw, "\n  ") {
+		t.Fatalf("raw = %q", raw)
+	}
+
+	text := "[tasks.deploy]\r\ncmd = \"echo {{ .vars.tag }}\"\ntimeout = \"5m\"\n[tasks.deploy.vars]\ntag = \"2.5\"\n"
+	post(t, a, "/tasks/edit", url.Values{"name": {"deploy"}, "edit_mode": {"raw"}, "raw": {text}, "cmd": {"ignored in raw mode"}})
+	got := a.cfg.Tasks["deploy"]
+	if got.Cmd != "echo {{ .vars.tag }}" || got.Vars["tag"] != "2.5" || got.Timeout != 5*time.Minute {
+		t.Errorf("raw edit = cmd %q, vars %v, timeout %v", got.Cmd, got.Vars, got.Timeout)
+	}
+
+	for _, bad := range []string{
+		"[tasks.other]\ncmd = \"x\"\n",                             // another task
+		"[tasks.deploy]\ncmd = \"x\"\n[tasks.more]\ncmd = \"y\"\n", // two
+		"[tasks.deploy\ncmd = ",                                    // not TOML
+	} {
+		rec := post(t, a, "/tasks/edit", url.Values{"name": {"deploy"}, "edit_mode": {"raw"}, "raw": {bad}})
+		if msg, isBad := flashOf(t, rec.Header().Get("Location")); !isBad {
+			t.Errorf("%q was saved (flash %q)", bad, msg)
+		}
+	}
+
+	// a schedule is a [[schedule]] table, and keeps its name
+	sched := rawText(kindSchedule, "nightly", map[string]any{"target": "deploy", "cron": "0 2 * * *"})
+	if !strings.HasPrefix(sched, "[[schedule]]") || !strings.Contains(sched, `name = "nightly"`) {
+		t.Errorf("schedule raw = %q", sched)
+	}
+	if b, err := rawBody(kindSchedule, "nightly", sched); err != nil || b["cron"] != "0 2 * * *" || b["name"] != nil {
+		t.Errorf("schedule body = %v, %v", b, err)
+	}
+	if _, err := rawBody(kindSchedule, "nightly", strings.Replace(sched, "nightly", "renamed", 1)); err == nil {
+		t.Error("a renamed schedule was taken")
+	}
+	host := rawText(kindHost, "web-1", map[string]any{"hostname": "10.0.0.5"})
+	if !strings.HasPrefix(host, "[servers.hosts.web-1]") {
+		t.Errorf("host raw = %q", host)
 	}
 }

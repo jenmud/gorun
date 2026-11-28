@@ -16,6 +16,9 @@ templ ConfigPage(d ConfigPageData) {
 		} else {
 			<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers, groups, tasks, bundles and schedules in your Gorunfile. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which writes each one back to the file it came from. Comments and layout elsewhere in each file are kept. Runs use the saved file.</p>
 		}
+		if d.Loaded {
+			<a href="/config/source" class="mt-3 inline-block rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Edit as text</a>
+		}
 	</div>
 	<div class="grid gap-6 lg:grid-cols-[1fr_24rem]">
 		<div class="min-w-0 space-y-6">
@@ -301,7 +304,7 @@ templ addTaskForm(files []FileOption) {
 		<form method="post" action="/config/add" class="mt-3 space-y-2">
 			<input type="hidden" name="kind" value="task"/>
 			<input name="name" required placeholder="name, e.g. restart-nginx" class={ inputClass() }/>
-			<input name="cmd" required placeholder="command to run" class={ inputClass() }/>
+			<textarea name="cmd" required rows="3" aria-label="Command" data-editor="shell" data-template placeholder="command to run" class={ inputClass() + " font-mono" }></textarea>
 			@taskFilesField(EditFields{})
 			@taskCheckFields(EditFields{})
 			@taskVarsFields(EditFields{})
@@ -429,49 +432,51 @@ templ editModal(d ConfigPageData) {
 			<form method="post" action="/config/edit" class="mt-4 space-y-3">
 				<input type="hidden" name="kind" value={ d.EditingKind }/>
 				<input type="hidden" name="name" value={ d.EditingName }/>
-				switch d.EditingKind {
-					case "host":
-						@editField("Hostname", "hostname", d.Edit.Hostname, "defaults to the name")
-						@editField("Groups", "groups", d.Edit.Groups, "comma separated")
-						@editField("Tags", "tags", d.Edit.Tags, "comma separated")
-						@editField("SSH user", "ssh_user", d.Edit.SSHUser, "")
-						@editField("Identity file", "identityfile", d.Edit.IdentityFile, "e.g. ~/.ssh/id_ed25519")
-					case "task":
-						<label class="block text-xs text-zinc-400">
-							Command
-							<textarea name="cmd" rows="4" placeholder="leave empty if the task uses cmd_file, a template or only copies files" class={ inputClass() + " font-mono" }>{ d.Edit.Cmd }</textarea>
-						</label>
-						@taskFilesField(d.Edit)
-						@taskCheckFields(d.Edit)
-						@taskVarsFields(d.Edit)
-						@editField("Description", "description", d.Edit.Description, "")
-						<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" checked?={ d.Edit.Sudo } class="accent-violet-600"/> run with sudo</label>
-						<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" checked?={ d.Edit.Local } class="accent-violet-600"/> run only on local servers</label>
-					case "group":
-						@editField("Tags", "tags", d.Edit.Tags, "comma separated")
-						@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, false)
-						@editField("SSH user", "ssh_user", d.Edit.SSHUser, "")
-						@editField("Identity file", "identityfile", d.Edit.IdentityFile, "")
-					case "bundle":
-						@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
-						@editField("Description", "description", d.Edit.Description, "")
-					case "schedule":
-						@editField("Target", "target", d.Edit.Target, "a task, or @bundle")
-						@editField("Cron", "cron", d.Edit.Cron, "e.g. 0 2 * * * (clear it to use once at)")
-						@zoneSelect("timezone", d.Edit.Timezone)
-						@onceAtPicker(d.Edit.At)
-						<label class="block text-xs text-zinc-400">
-							Missed runs
-							<select name="missed" class={ inputClass() }>
-								<option value="skip" selected?={ d.Edit.Missed != "run" }>skip them</option>
-								<option value="run" selected?={ d.Edit.Missed == "run" }>run once to catch up</option>
-							</select>
-						</label>
-						@editField("Description", "description", d.Edit.Description, "")
+				@rawMode(d.Edit, "space-y-3") {
+					switch d.EditingKind {
+						case "host":
+							@editField("Hostname", "hostname", d.Edit.Hostname, "defaults to the name")
+							@editField("Groups", "groups", d.Edit.Groups, "comma separated")
+							@editField("Tags", "tags", d.Edit.Tags, "comma separated")
+							@editField("SSH user", "ssh_user", d.Edit.SSHUser, "")
+							@editField("Identity file", "identityfile", d.Edit.IdentityFile, "e.g. ~/.ssh/id_ed25519")
+						case "task":
+							<div class="block text-xs text-zinc-400">
+								Command
+								<textarea name="cmd" rows="4" aria-label="Command" data-editor="shell" data-template placeholder="leave empty if the task uses cmd_file, a template or only copies files" class={ inputClass() + " font-mono" }>{ d.Edit.Cmd }</textarea>
+							</div>
+							@taskFilesField(d.Edit)
+							@taskCheckFields(d.Edit)
+							@taskVarsFields(d.Edit)
+							@editField("Description", "description", d.Edit.Description, "")
+							<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" checked?={ d.Edit.Sudo } class="accent-violet-600"/> run with sudo</label>
+							<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" checked?={ d.Edit.Local } class="accent-violet-600"/> run only on local servers</label>
+						case "group":
+							@editField("Tags", "tags", d.Edit.Tags, "comma separated")
+							@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, false)
+							@editField("SSH user", "ssh_user", d.Edit.SSHUser, "")
+							@editField("Identity file", "identityfile", d.Edit.IdentityFile, "")
+						case "bundle":
+							@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
+							@editField("Description", "description", d.Edit.Description, "")
+						case "schedule":
+							@editField("Target", "target", d.Edit.Target, "a task, or @bundle")
+							@editField("Cron", "cron", d.Edit.Cron, "e.g. 0 2 * * * (clear it to use once at)")
+							@zoneSelect("timezone", d.Edit.Timezone)
+							@onceAtPicker(d.Edit.At)
+							<label class="block text-xs text-zinc-400">
+								Missed runs
+								<select name="missed" class={ inputClass() }>
+									<option value="skip" selected?={ d.Edit.Missed != "run" }>skip them</option>
+									<option value="run" selected?={ d.Edit.Missed == "run" }>run once to catch up</option>
+								</select>
+							</label>
+							@editField("Description", "description", d.Edit.Description, "")
+					}
 				}
 				<div class="flex gap-2 pt-2">
 					<button type="submit" class="flex-1 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Update</button>
-					<a href="/config" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+					<a href="/config" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
 				</div>
 			</form>
 		</div>

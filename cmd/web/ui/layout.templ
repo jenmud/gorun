@@ -1,8 +1,10 @@
 package ui
 
+import "github.com/jenmud/gorun/cmd/web/static"
+
 // nats says how the page reaches NATS: the header shows the mode and address, or why it is off.
 templ Layout(title string, active string, nats NATSStatus, body templ.Component) {
-	<!doctype html>
+	<!DOCTYPE html>
 	<html lang="en" class="dark">
 		<head>
 			<meta charset="UTF-8"/>
@@ -10,6 +12,7 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 			<title>{ title } · gorun</title>
 			<script src="https://cdn.tailwindcss.com"></script>
 			<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.0-RC.8/bundles/datastar.js"></script>
+			<script type="module" src={ static.EditorSrc() }></script>
 			<script>
 				tailwind.config = {
 					darkMode: 'class',

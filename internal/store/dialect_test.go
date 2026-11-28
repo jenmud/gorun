@@ -327,7 +327,7 @@ func exerciseStore(t *testing.T, location string) {
 	if v, ok, err := st.Setting(ctx, "assistant_capture"); v != "off" || !ok || err != nil {
 		t.Errorf("setting = %q, %v, %v", v, ok, err)
 	}
-	c1 := Capture{ID: "c1", Kind: "chat", CreatedAt: start, Model: "m", Messages: `[{"role":"user","content":"hi"}]`, Reply: "hello", Tasks: "[tasks.t]", TaskNames: "t", Repaired: true}
+	c1 := Capture{ID: "c1", Kind: "chat", Conversation: "conv1", CreatedAt: start, Model: "m", Messages: `[{"role":"user","content":"hi"}]`, Reply: "hello", Tasks: "[tasks.t]", TaskNames: "t", Repaired: true}
 	c2 := Capture{ID: "c2", Kind: "generate", CreatedAt: start.Add(time.Minute), Messages: "[]", Reply: strings.Repeat("é", 70000)}
 	must(st.SaveCapture(ctx, c1))
 	must(st.SaveCapture(ctx, c2))
@@ -335,7 +335,7 @@ func exerciseStore(t *testing.T, location string) {
 	must(st.SetCaptureFeedback(ctx, "c1", -1))
 	caps, err := st.Captures(ctx, 0)
 	must(err)
-	if len(caps) != 2 || caps[0].ID != "c2" || caps[1].Feedback != -1 || !caps[1].Repaired || !caps[1].SavedAt.Equal(start) || len(caps[0].Reply) != 140000 {
+	if len(caps) != 2 || caps[0].ID != "c2" || caps[1].Feedback != -1 || caps[1].Conversation != "conv1" || !caps[1].Repaired || !caps[1].SavedAt.Equal(start) || len(caps[0].Reply) != 140000 {
 		t.Errorf("captures = %+v", caps)
 	}
 	if caps, _ := st.Captures(ctx, 1); len(caps) != 1 {

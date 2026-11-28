@@ -80,7 +80,7 @@ templ SchedulesPage(d SchedulesPageData) {
 								<td class="px-4 py-2 whitespace-nowrap">
 									<div class="flex flex-wrap gap-2">
 										<a href={ scheduleEditPath(r.Name) } class="rounded-md border border-zinc-700 px-2 py-1 text-xs text-accent hover:border-accent hover:text-white">Edit</a>
-									if d.Running && !r.Finished {
+										if d.Running && !r.Finished {
 											if r.Paused {
 												@scheduleButton("/schedules/resume", r.Name, "Resume")
 											} else {
@@ -91,7 +91,7 @@ templ SchedulesPage(d SchedulesPageData) {
 											} else if r.SkipPending {
 												<span class="px-2 py-1 text-xs text-zinc-500">next run skipped</span>
 											}
-									}
+										}
 									</div>
 								</td>
 							</tr>
@@ -173,31 +173,33 @@ templ scheduleEditPanel(d SchedulesPageData) {
 	<section class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
 		<h2 class="text-lg font-semibold text-zinc-100">Edit schedule <span class="font-mono">{ d.EditingName }</span></h2>
 		<p class="mt-1 text-xs text-zinc-500">The change is saved straight away, into the Gorunfile it came from. Pauses and skips on the other schedules are kept.</p>
-		<form method="post" action="/schedules/edit" class="mt-4 grid gap-3 sm:grid-cols-2">
+		<form method="post" action="/schedules/edit" class="mt-4 space-y-3">
 			<input type="hidden" name="name" value={ d.EditingName }/>
-			<label class="block text-xs text-zinc-400">
-				Target
-				<input name="target" value={ d.Edit.Target } list="schedule-edit-targets" placeholder="a task, or @bundle" class={ inputClass() }/>
-			</label>
-			<datalist id="schedule-edit-targets">
-				for _, t := range d.Targets {
-					<option value={ t }></option>
-				}
-			</datalist>
-			@editField("Cron", "cron", d.Edit.Cron, "e.g. 0 2 * * * (clear it to use once at)")
-			@zoneSelect("timezone", d.Edit.Timezone)
-			@onceAtPicker(d.Edit.At)
-			<label class="block text-xs text-zinc-400">
-				Missed runs
-				<select name="missed" class={ inputClass() }>
-					<option value="skip" selected?={ d.Edit.Missed != "run" }>skip them</option>
-					<option value="run" selected?={ d.Edit.Missed == "run" }>run once to catch up</option>
-				</select>
-			</label>
-			@editField("Description", "description", d.Edit.Description, "")
-			<div class="flex gap-2 sm:col-span-2">
+			@rawMode(d.Edit, "grid gap-3 sm:grid-cols-2") {
+				<label class="block text-xs text-zinc-400">
+					Target
+					<input name="target" value={ d.Edit.Target } list="schedule-edit-targets" placeholder="a task, or @bundle" class={ inputClass() }/>
+				</label>
+				<datalist id="schedule-edit-targets">
+					for _, t := range d.Targets {
+						<option value={ t }></option>
+					}
+				</datalist>
+				@editField("Cron", "cron", d.Edit.Cron, "e.g. 0 2 * * * (clear it to use once at)")
+				@zoneSelect("timezone", d.Edit.Timezone)
+				@onceAtPicker(d.Edit.At)
+				<label class="block text-xs text-zinc-400">
+					Missed runs
+					<select name="missed" class={ inputClass() }>
+						<option value="skip" selected?={ d.Edit.Missed != "run" }>skip them</option>
+						<option value="run" selected?={ d.Edit.Missed == "run" }>run once to catch up</option>
+					</select>
+				</label>
+				@editField("Description", "description", d.Edit.Description, "")
+			}
+			<div class="flex gap-2">
 				<button type="submit" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save schedule</button>
-				<a href="/schedules" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+				<a href="/schedules" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
 			</div>
 		</form>
 	</section>

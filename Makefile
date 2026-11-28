@@ -1,4 +1,4 @@
-.PHONY: vendor test build-otel build-go build templ-gen web web-dev examples model docker docker-slim
+.PHONY: vendor test build-otel build-go build templ-gen editor web web-dev examples model docker docker-slim
 
 all: vendor build
 
@@ -46,6 +46,10 @@ TEMPL := $(shell go env GOPATH)/bin/templ
 
 templ-gen:
 	$(TEMPL) generate ./cmd/web/...
+
+# The web UI's code editor, bundled into the committed cmd/web/static/editor.js. Needs Node.
+editor:
+	cd cmd/web/editor && npm ci && npm test && npm run build
 
 # Override with `make web GORUN_ADDRESS=127.0.0.1:9090`.
 GORUN_ADDRESS ?= :8080

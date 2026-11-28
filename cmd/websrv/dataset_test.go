@@ -1293,6 +1293,48 @@ var whens = []when{
 	{"every 6 hours", "0 */6 * * *", "", "every-6h"},
 	{"once, on 15 January 2027 at 10am", "", "2027-01-15T10:00", "once"},
 	{"at 11:45 every night", "45 23 * * *", "", "late"},
+	{"every Friday at 5pm", "0 17 * * 5", "", "friday"},
+	{"every 30 minutes", "*/30 * * * *", "", "every-30m"},
+	{"on weekdays at 8:15am", "15 8 * * 1-5", "", "mornings"},
+	{"on the 1st and 15th at 4am", "0 4 1,15 * *", "", "twice-monthly"},
+	{"every Saturday at 10:30pm", "30 22 * * 6", "", "saturday"},
+	{"every day at noon", "0 12 * * *", "", "noon"},
+	{"every 2 hours", "0 */2 * * *", "", "every-2h"},
+	{"every Wednesday at 1am", "0 1 * * 3", "", "wednesday"},
+	{"at 5 past every hour", "5 * * * *", "", "hourly-5"},
+	{"on 1 January every year at midnight", "0 0 1 1 *", "", "yearly"},
+	{"every weekend at 9am", "0 9 * * 0,6", "", "weekends"},
+}
+
+// cronFields names a cron pattern's five fields, in their order.
+var cronFields = []string{"minute", "hour", "day of the month", "month", "weekday"}
+
+var weekdays = []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
+
+// cronWords spells out cron field by field, so a reply shows why each value sits where it does.
+func cronWords(cron string) string {
+	f := strings.Fields(cron)
+	if len(f) != len(cronFields) {
+		return ""
+	}
+	parts := make([]string, len(f))
+	for i, v := range f {
+		say := v
+		switch {
+		case v == "*":
+			parts[i] = "any " + cronFields[i]
+			continue
+		case strings.HasPrefix(v, "*/"):
+			say = "every " + v[2:]
+		case i == 4:
+			say = strings.NewReplacer("-", " to ", ",", " and ").Replace(v)
+			for d, name := range weekdays {
+				say = strings.ReplaceAll(say, strconv.Itoa(d), name)
+			}
+		}
+		parts[i] = cronFields[i] + " " + say
+	}
+	return strings.Join(parts, ", ")
 }
 
 // zones are the time zones a request can name, with how it says them.
@@ -1340,6 +1382,9 @@ func (b *builder) timing(s *gorun.Schedule, w when) string {
 
 func scheduleNote(s gorun.Schedule, what string) string {
 	when := "on cron " + s.Cron
+	if w := cronWords(s.Cron); w != "" {
+		when += " (" + w + ")"
+	}
 	if s.At != "" {
 		when = "once, at " + s.At
 	}
@@ -1366,7 +1411,7 @@ func (b *builder) scheduleExamples(sc *dsScenario) {
 		return
 	}
 	asks := []string{"Run %s%s", "Schedule %s to run%s", "can you set up a schedule that runs %s%s?", "I want %s to run%s", "add a schedule: %s%s"}
-	for i := range 14 {
+	for i := range 24 {
 		target := one(b.rng, targets)
 		w := one(b.rng, whens)
 		s := gorun.Schedule{Name: strings.TrimPrefix(target, gorun.BundlePrefix) + "-" + w.suffix, Target: target}
@@ -1389,6 +1434,9 @@ func (b *builder) scheduleExamples(sc *dsScenario) {
 				s.Cron, s.At = w.cron, w.at
 				q = fmt.Sprintf(one(b.rng, []string{"Change %s to run %s", "move the %s schedule to %s", "make %s run %s instead"}), old.Name, w.say)
 				note = "This replaces " + old.Name + " with the new timing; the rest stays as it was."
+				if cw := cronWords(w.cron); cw != "" {
+					note = "This replaces " + old.Name + " with cron " + w.cron + " (" + cw + "); the rest stays as it was."
+				}
 			case 1:
 				z := one(b.rng, zones)
 				s.Timezone = z[1]

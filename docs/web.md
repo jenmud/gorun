@@ -317,6 +317,42 @@ it, with what each does; a task without them says so. The `check` and
 The Config page's **Add a task** form and **Edit** dialog have the same check, verify, vars and env
 vars fields.
 
+#### The editor
+
+The command, check, verify, files to copy, vars and env vars fields are code editors, with
+colours for shell, TOML and Go templates, and line numbers. The bar above each one has:
+
+- **Keys**: **Normal**, or **Vim** for vim's keys and modes. In vim, `:w` (or `:wq`, `:x`)
+  saves the form and `:q` cancels it: it leaves an edit for the page's list, and in an Add form
+  it puts the fields back and closes the form. **Ctrl+S** saves in either.
+- **Format**, on vars, env vars and raw TOML: edit them as **TOML**, **YAML** or **JSON**. The
+  text is converted when you switch, and saved as TOML whichever you use. Comments are kept
+  until you edit the text in YAML or JSON, which have no place for them; switching back to TOML
+  without editing brings them back. Text that doesn't parse is marked under the editor, and the
+  form isn't sent until it is fixed.
+- **Line numbers**, to show or hide them.
+
+The choices apply to every editor, and the browser keeps them.
+
+In a field that takes [templates](gorunfile.md#task-variables), typing `{{` lists what can go
+there: `if`, `range`, `with`, `else`, `end` and the other actions, the template functions (`index`,
+`printf`, `len`, `eq`, …), the server's fields (`.Hostname`, `.SSH.User`, …), `.vars` and the
+variables in scope. After a `.` it lists the keys under it, from the task's vars field as it is
+now: `.vars.db.` lists the keys of the `[db]` table. Inside `{{ range .vars.backends }}`, `.` is
+one backend, so `.` lists its keys; `{{ range $i, $b := .vars.backends }}` makes `$b` one, and
+`{{ with .vars.db }}` and `{{ $d := .vars.db }}` work the same way. Typing the `}}` that closes
+an `if`, `range`, `with`, `define` or `block` adds its `{{ end }}` after the cursor, unless one
+already closes it.
+
+#### Raw mode
+
+Every edit form, for tasks, bundles, schedules, and on the Config page servers and groups too, has
+**Form** and **Raw** above it. **Raw** shows the item as it is written in the Gorunfile, under its
+own header (`[tasks.deploy]`, `[[schedule]]`), with every setting, including the ones the form
+has no field for. Saving replaces the item with that TOML. It must be the one item, by the same
+name: to rename one, add it under the new name and remove the old. Edits typed in the form
+aren't carried over to Raw, or back. The browser remembers which one you used last.
+
 **Filter tasks** searches each task's name, description, details, command, copies, check, verify,
 dependencies, flags and source file. Every word typed must match, so `deploy sudo` finds the sudo
 tasks that mention deploy. The count under the box says how many are shown, and **esc** clears it.
@@ -380,6 +416,14 @@ Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded
 Gorunfile by browsing folders on the machine running gorun, or by typing its path. Changes queue
 until **Save**, which writes each one into the file it came from and reloads the file. Comments and
 layout elsewhere in the file are kept.
+
+**Edit as text**, under the page's title, opens the whole Gorunfile in the editor: the root file,
+or any of its local or stored includes, picked from **File** (git includes are left out, as gorun
+replaces their checkout). Template completion there reads the vars of the task the cursor is in.
+**Save** checks the Gorunfile still loads with the new text first: a file is put back as it was
+when it doesn't, a stored Gorunfile is saved as a new version only when it does, and the page
+comes back with your text and the error. Save or discard the Config page's unsaved changes first,
+so neither overwrites the other.
 
 **Export as zip**, next to the list of files, downloads the saved Gorunfile, such as the one kept
 in the history database, as a folder that loads as it is:
@@ -511,19 +555,24 @@ To help train gorun's model on real questions, an admin can keep the assistant's
 gorun's environment. It is off until then, and needs the history database. While it is on, the
 Assistant page says so to everyone who uses it, and each answer has 👍 and 👎 to rate it.
 
-For every answer, from the chat and from **Generate tasks**, it keeps, in the history database:
+For every answer, from the chat and from **Generate tasks**, rated or not, it keeps, in the
+history database:
 
-- the prompt exactly as the model got it: the question, the conversation, and the context (the
-  Gorunfile's tasks and servers, recent runs, doc sections). Env vars and template variables are
-  never in it;
+- the whole conversation up to it, every question and reply since the chat started (not only
+  the newest ones the model is sent), and the context the model got (the Gorunfile's tasks and
+  servers, recent runs, doc sections). Env vars and template variables are never in it;
 - the reply, whether its tasks loaded or had to be sent back to fix, and why not;
 - whether someone saved its tasks, and how those tasks ran after: the page counts the runs of
   them that passed and failed since they were saved;
 - the rating, and who asked, when there is a [login](#signing-in).
 
 The Training data page lists the newest 100, deletes one or all of them, and **Export JSONL**
-downloads them all, one per line, in the shape of `training/data/train.jsonl` (`messages`, the
-reply last) with a `meta` object saying what became of it. The export replaces IP addresses,
+downloads them in the shape of `training/data/train.jsonl`: each chat is one line, its
+`messages` every question and reply in order, with a `meta` object saying what became of the
+answers. `meta.turns` has each reply's rating and outcome (`reply` is its index in `messages`);
+`meta.feedback` is the worst rating in the chat, and the run counts are totals. **Clear** on the
+Assistant page starts a new chat. An answer asked on its own, from **Generate tasks**, is a line
+of its own, and `?turns=1` gives every reply a line instead. The export replaces IP addresses,
 e-mail addresses, private keys and tokens that look like AWS, GitHub, Slack or OpenAI ones, and
 leaves out who asked; hostnames and names in your Gorunfile stay, so read it before you share
 it. `?redact=0` exports it as kept. Nothing is sent anywhere by gorun. See

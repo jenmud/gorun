@@ -32,7 +32,7 @@ templ CapturesPage(d CapturesPageData) {
 	<div class="mb-6 max-w-3xl">
 		<p class="text-sm"><a href="/assistant" class="text-accent hover:underline">← Assistant</a></p>
 		<h1 class="mt-1 text-xl font-semibold text-zinc-100">Training data</h1>
-		<p class="mt-1 text-sm text-zinc-400">With capture on, every assistant answer is kept in the history database: the prompt exactly as the model got it (your Gorunfile and recent runs included, never env vars or template variables), the reply, whether its tasks loaded or needed fixing, whether someone saved them, how they ran after, and the 👍 or 👎 the asker gave. Nothing leaves this machine until you export it.</p>
+		<p class="mt-1 text-sm text-zinc-400">With capture on, every assistant answer is kept in the history database, rated or not: the whole conversation up to it with the system prompt the model got (your Gorunfile and recent runs included, never env vars or template variables), the reply, whether its tasks loaded or needed fixing, whether someone saved them, how they ran after, and the 👍 or 👎 the asker gave. Nothing leaves this machine until you export it.</p>
 	</div>
 	if d.NoStore {
 		<p class="text-sm text-zinc-400">The history database isn't open, so nothing can be kept.</p>
@@ -64,7 +64,7 @@ templ CapturesPage(d CapturesPageData) {
 				</form>
 			}
 		</section>
-		<p class="mb-4 max-w-3xl text-xs text-zinc-500">The export replaces IP addresses, e-mail addresses and things that look like keys or tokens, and leaves out who asked. Hostnames and names in your Gorunfile stay, so read it before you share it. Each line has the prompt and reply as <code>messages</code>, like <code>training/data/train.jsonl</code>, and a <code>meta</code> saying what became of the answer.</p>
+		<p class="mb-4 max-w-3xl text-xs text-zinc-500">The export replaces IP addresses, e-mail addresses and things that look like keys or tokens, and leaves out who asked. Hostnames and names in your Gorunfile stay, so read it before you share it. Each conversation is one line: its messages, every question and reply, as <code>messages</code>, like <code>training/data/train.jsonl</code>, and a <code>meta</code> saying what became of the answers, with each reply's rating and outcome in <code>meta.turns</code>. A question asked on its own, such as Generate tasks, is a line of its own. <a href="/assistant/captures/export?turns=1" class="underline underline-offset-2">Export a line a reply</a> instead.</p>
 		if d.Total > len(d.Rows) {
 			<p class="mb-2 text-xs text-zinc-500">The newest { fmt.Sprint(len(d.Rows)) } are shown; the export has them all.</p>
 		}
@@ -78,7 +78,7 @@ templ CapturesPage(d CapturesPageData) {
 							<span>{ c.User }</span>
 						}
 						<span class="font-mono">{ c.Model }</span>
-						switch {
+						switch  {
 							case c.TaskError != "":
 								<span class="rounded bg-red-950/60 px-1.5 py-0.5 text-red-300" title={ c.TaskError }>tasks didn't load</span>
 							case c.TaskNames != "":

@@ -102,6 +102,8 @@ func (a *app) assistantPage(w http.ResponseWriter, r *http.Request) {
 type chatRequest struct {
 	Messages []gorun.ChatMessage `json:"messages"`
 	Run      string              `json:"run"`
+	// Conversation names the chat on the page, so the turns kept for training stay together.
+	Conversation string `json:"conversation"`
 	// Stream asks for the reply as it is made: one JSON object a line, each a status, a piece
 	// of the reply, or last, the whole chatReply. See chatEvent.
 	Stream bool `json:"stream"`
@@ -204,11 +206,27 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	// the whole conversation is kept, not only the turns the model was sent: what was asked
+	// first, and the corrections since, are what training learns from
+	whole := append([]gorun.ChatMessage{messages[0]}, slices.DeleteFunc(slices.Clone(req.Messages), func(m gorun.ChatMessage) bool {
+		return m.Role != "user" && m.Role != "assistant"
+	})...)
 	out.Capture = a.capture(r, store.Capture{
-		Kind: "chat", Messages: messagesJSON(messages), Reply: out.Reply, Tasks: out.Tasks,
+		Kind: "chat", Conversation: conversationID(req.Conversation), Messages: messagesJSON(whole), Reply: out.Reply, Tasks: out.Tasks,
 		TaskNames: out.TaskNames, TaskError: out.TaskError, Repaired: repaired,
 	})
 	finish(http.StatusOK, out)
+}
+
+// conversationPattern is what a chat's id may be.
+var conversationPattern = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+
+// conversationID is id when it is a usable conversation id, or "".
+func conversationID(id string) string {
+	if conversationPattern.MatchString(id) {
+		return id
+	}
+	return ""
 }
 
 // chatRepairs is how many times the chat asks the model to fix tasks that don't load.

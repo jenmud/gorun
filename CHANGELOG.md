@@ -4,6 +4,38 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.42.0 (since v0.41.0)
+
+### A code editor in the web UI
+- The command, check, verify, files to copy, vars and env vars fields are code editors, with
+  colours for shell, TOML and Go templates, and line numbers you can hide.
+- **Keys**: normal, or vim, where `:w` saves the form and `:q` cancels it. Ctrl+S saves too.
+- Vars, env vars and raw TOML can be edited as TOML, YAML or JSON, and are saved as TOML.
+- Template completion: `{{` lists the actions, functions, the server's fields, `.vars` and the
+  variables in scope, and after a `.` the keys under it, from the task's vars as typed. It knows
+  what `.` and `$b` are inside `range`, `with` and `$x :=`. Typing the `}}` of an `if`, `range`,
+  `with`, `define` or `block` adds its `{{ end }}`.
+- The editor's choices are kept in the browser. It is built into gorun: no CDN, works offline.
+
+### Raw mode and Edit as text
+- Every edit form (tasks, bundles, schedules, servers and groups) has **Form** and **Raw**: Raw
+  edits the item's own TOML, every setting included, the ones the form has no field for too.
+- **Edit as text** on the Config page opens the whole Gorunfile, or any of its local or stored
+  includes, in the editor. Saving checks it still loads first; a file that wouldn't is left as
+  it was.
+
+### Whole conversations kept for training
+- With capture on, each answer keeps the whole conversation up to it, not only the newest turns
+  the model is sent, and which conversation it belongs to.
+- **Export JSONL** gives each conversation as one line: every question and reply, with each
+  reply's rating and outcome in `meta.turns`. `?turns=1` gives a line a reply, as before.
+- A new database migration adds the conversation to the kept answers, on SQLite, Postgres and
+  MySQL.
+
+### Training data
+- Schedule replies spell out their cron field by field, and there are more timings and schedule
+  examples, after v6's first build wrote `9 * 1 * *` for Mondays at 9am.
+
 ## v0.41.0 (since v0.40.4)
 
 ### Vars and env vars in the web UI's task forms

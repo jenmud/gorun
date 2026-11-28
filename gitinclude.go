@@ -409,3 +409,14 @@ func short(commit string) string {
 	}
 	return commit
 }
+
+// InGitCache reports whether path is in the checkout of a git include, which gorun replaces when
+// the repository changes, so an edit there wouldn't last.
+func InGitCache(path string) bool {
+	dir, err := cacheDir()
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}

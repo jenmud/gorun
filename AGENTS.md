@@ -45,6 +45,7 @@ go build ./... && go vet ./...             # no golangci config; keep gofmt clea
 make build                                 # builds/gorun + builds/gorun-otel-CTI (gitignored)
 make vendor                                # go mod tidy && go mod vendor — vendor/ IS committed
 make templ-gen                             # regenerate committed cmd/web/ui/*_templ.go
+make editor                                # rebuild the committed web editor bundle (needs Node)
 make docker                                # web service image with the assistant's model built in (~3 GB)
 make docker-slim                           # the default Alpine image, without the model
 make web-dev                               # templ watch + go run ./cmd -serve (GORUN_ADDRESS=:8080 overridable)
@@ -63,6 +64,11 @@ tests execute tasks locally.
   through a `replace` in `go.mod`, so gorun starts without libffi. Upgrading ffi means copying the
   new release there and reapplying the patch. The `replace` also means `go install …@version`
   can't build gorun; build from a clone.
+- `cmd/web/static/editor.js` is the web UI's code editor (CodeMirror, vim mode, Go template
+  completion), bundled from `cmd/web/editor/src` and committed, so building gorun needs no Node.
+  After editing `src/`, run `make editor` (npm ci, the `node --test` tests, esbuild) and commit
+  the bundle. Any `<textarea data-editor="toml|shell|text">` becomes an editor; `data-template`
+  adds completion, `data-formats` the TOML/YAML/JSON switch.
 - `*_templ.go` files are generated and committed — edit the `.templ` file, then `make templ-gen`.
   `templ` must be installed at `$(go env GOPATH)/bin/templ`; it is not a `go.mod` tool.
 - `make build-otel` runs `go tool otelc go build ./cmd` (~30s). It builds in the gitignored

@@ -206,7 +206,7 @@ func (a *app) editPage(w http.ResponseWriter, r *http.Request) {
 	if !a.storedPage(r.Context(), &d) {
 		d.Browser = browse(pickerDir("", d.Path))
 	}
-	d.Edit = editFields(body)
+	d.Edit = entityFields(kind, name, body)
 	a.page(w, r, "Config", "config", ui.ConfigPage(d))
 }
 
@@ -348,6 +348,15 @@ func zoneOr(zone string) string {
 
 // applyEdit writes the edit form's fields over body. A cleared field removes the key.
 func applyEdit(kind string, body map[string]any, form url.Values) error {
+	if form.Get("edit_mode") == "raw" {
+		raw, err := rawBody(kind, form.Get("name"), formText(form.Get("raw")))
+		if err != nil {
+			return err
+		}
+		clear(body)
+		maps.Copy(body, raw)
+		return nil
+	}
 	put := func(m map[string]any, k, v string) {
 		if v = formText(v); v == "" {
 			delete(m, k)
@@ -1173,4 +1182,81 @@ func str(m map[string]any, k string) string {
 func keptCopy(c map[string]any) bool {
 	raw, _ := c["raw"].(bool)
 	return str(c, "content") != "" || raw
+}
+
+// entityFields are an item's edit form values, with the whole item as TOML for raw mode.
+func entityFields(kind, name string, body map[string]any) ui.EditFields {
+	f := editFields(body)
+	f.Raw = rawText(kind, name, body)
+	return f
+}
+
+// rawText is an item as it is written in a Gorunfile: its table, under its own header.
+func rawText(kind, name string, body map[string]any) string {
+	var doc map[string]any
+	if kind == kindSchedule {
+		s := cloneMap(body)
+		s["name"] = name
+		doc = map[string]any{"schedule": []map[string]any{s}}
+	} else {
+		doc = map[string]any{name: body}
+		for i := len(entityPath[kind]) - 1; i >= 0; i-- {
+			doc = map[string]any{entityPath[kind][i]: doc}
+		}
+	}
+	var b strings.Builder
+	enc := toml.NewEncoder(&b)
+	enc.Indent = ""
+	if err := enc.Encode(doc); err != nil {
+		return ""
+	}
+	// the encoder heads each table the item sits under, such as [tasks], which holds nothing
+	lines := strings.Split(b.String(), "\n")
+	path := entityPath[kind]
+	lines = slices.DeleteFunc(lines, func(l string) bool {
+		for i := 1; i <= len(path) && kind != kindSchedule; i++ {
+			if l == "["+strings.Join(path[:i], ".")+"]" {
+				return true
+			}
+		}
+		return false
+	})
+	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+// rawBody reads an item written as TOML in raw mode: exactly the one item called name, under
+// its own header, and nothing else.
+func rawBody(kind, name, text string) (map[string]any, error) {
+	var doc map[string]any
+	if _, err := toml.Decode(text, &doc); err != nil {
+		return nil, fmt.Errorf("the raw %s isn't TOML: %w", kindNames[kind], err)
+	}
+	header := strings.Join(append(slices.Clone(entityPath[kind]), name), ".")
+	if kind == kindSchedule {
+		list, _ := doc["schedule"].([]map[string]any)
+		if len(doc) != 1 || len(list) != 1 {
+			return nil, errors.New("write the schedule as one [[schedule]] table, and nothing else")
+		}
+		if n, _ := list[0]["name"].(string); n != name {
+			return nil, fmt.Errorf("keep the schedule's name = %q; to rename it, add a new schedule and remove this one", name)
+		}
+		body := cloneMap(list[0])
+		delete(body, "name")
+		return body, nil
+	}
+	var node any = doc
+	for _, key := range append(slices.Clone(entityPath[kind]), name) {
+		m, ok := node.(map[string]any)
+		if !ok || len(m) != 1 {
+			return nil, fmt.Errorf("write only the %s, under its header [%s]; to rename it, add a new one and remove this one", kindNames[kind], header)
+		}
+		if node, ok = m[key]; !ok {
+			return nil, fmt.Errorf("write only the %s, under its header [%s]; to rename it, add a new one and remove this one", kindNames[kind], header)
+		}
+	}
+	body, ok := node.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("[%s] must be a table", header)
+	}
+	return body, nil
 }

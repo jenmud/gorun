@@ -8,29 +8,30 @@ import (
 	"time"
 )
 
-// Capture is one assistant answer kept for training: the prompt exactly as the model got it,
-// its reply, and what became of it.
+// Capture is one assistant answer kept for training: the system prompt and the conversation up to
+// it, its reply, and what became of it.
 type Capture struct {
-	ID        string
-	Kind      string // "chat" or "generate"
-	CreatedAt time.Time
-	User      string // who asked, when the web UI has a login
-	Model     string
-	Messages  string // the prompt as JSON chat messages, system first
-	Reply     string
-	Tasks     string // the tasks and schedules in the reply that loaded, as TOML
-	TaskNames string
-	TaskError string // why the reply's tasks didn't load
-	Repaired  bool   // the model was asked to fix its tasks
-	SavedAt   time.Time
-	Feedback  int // 1 good, -1 bad, 0 not rated
+	ID           string
+	Kind         string // "chat" or "generate"
+	Conversation string // the chat it is a turn of, or "" for one asked on its own
+	CreatedAt    time.Time
+	User         string // who asked, when the web UI has a login
+	Model        string
+	Messages     string // the system prompt and the whole conversation as JSON chat messages
+	Reply        string
+	Tasks        string // the tasks and schedules in the reply that loaded, as TOML
+	TaskNames    string
+	TaskError    string // why the reply's tasks didn't load
+	Repaired     bool   // the model was asked to fix its tasks
+	SavedAt      time.Time
+	Feedback     int // 1 good, -1 bad, 0 not rated
 }
 
 // SaveCapture keeps an assistant answer.
 func (s *Store) SaveCapture(ctx context.Context, c Capture) error {
-	return s.exec(ctx, `INSERT INTO assistant_captures (id, kind, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		c.ID, c.Kind, c.CreatedAt.UTC().Format(time.RFC3339Nano), c.User, c.Model, c.Messages, c.Reply,
+	return s.exec(ctx, `INSERT INTO assistant_captures (id, kind, conversation, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		c.ID, c.Kind, c.Conversation, c.CreatedAt.UTC().Format(time.RFC3339Nano), c.User, c.Model, c.Messages, c.Reply,
 		c.Tasks, c.TaskNames, c.TaskError, boolInt(c.Repaired), timeText(c.SavedAt), c.Feedback)
 }
 
@@ -46,7 +47,7 @@ func (s *Store) SetCaptureFeedback(ctx context.Context, id string, feedback int)
 
 // Captures lists the kept answers, newest first; limit 0 lists them all.
 func (s *Store) Captures(ctx context.Context, limit int) ([]Capture, error) {
-	q := `SELECT id, kind, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback
+	q := `SELECT id, kind, conversation, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback
 		FROM assistant_captures ORDER BY created_at DESC, id`
 	var args []any
 	if limit > 0 {
@@ -63,7 +64,7 @@ func (s *Store) Captures(ctx context.Context, limit int) ([]Capture, error) {
 		var c Capture
 		var created, saved string
 		var repaired int
-		if err := rows.Scan(&c.ID, &c.Kind, &created, &c.User, &c.Model, &c.Messages, &c.Reply, &c.Tasks, &c.TaskNames, &c.TaskError, &repaired, &saved, &c.Feedback); err != nil {
+		if err := rows.Scan(&c.ID, &c.Kind, &c.Conversation, &created, &c.User, &c.Model, &c.Messages, &c.Reply, &c.Tasks, &c.TaskNames, &c.TaskError, &repaired, &saved, &c.Feedback); err != nil {
 			return nil, err
 		}
 		c.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)

@@ -174,5 +174,5 @@ func editPanel(cfg *gorun.Config, pending []gorun.Change, kind, name string) (ui
 	if err != nil {
 		return ui.EditFields{}, err.Error()
 	}
-	return editFields(body), ""
+	return entityFields(kind, name, body), ""
 }

@@ -47,7 +47,7 @@ func (a *app) schedulesPage(w http.ResponseWriter, r *http.Request) {
 			d.Error = err.Error()
 		} else {
 			d.EditingName = edit
-			d.Edit = editFields(body)
+			d.Edit = entityFields(kindSchedule, edit, body)
 			d.Targets = targetNames(cfg)
 		}
 	}

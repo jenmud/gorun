@@ -488,6 +488,26 @@ q = ["What cron format do schedules use?", "how do I write the cron for a schedu
 a = """Five fields: minute, hour, day of the month, month and day of the week. "0 2 * * *" is every day at 02:00, "*/15 * * * *" every 15 minutes, "0 9 * * 1" Mondays at 09:00 and "0 19 * * 1-5" weekdays at 19:00. The times are in the schedule's timezone, UTC unless it sets one such as timezone = "Australia/Sydney". To run once, set at = "2027-01-15T10:00" instead of cron."""
 want = ["minute", "timezone"]
 
+[[qa]]
+q = ["my schedule has cron = \"9 * 1 * *\" for Mondays at 9am, is that right?", "is \"9 * 1 * *\" every Monday at 9?", "why does my weekly schedule run every minute past 9 on the 1st?"]
+a = """No. The fields are minute, hour, day of the month, month and weekday, in that order, so "9 * 1 * *" means minute 9 of every hour on the 1st of each month. Mondays at 9am is cron = "0 9 * * 1": minute 0, hour 9, any day of the month, any month, weekday 1 (Monday; 0 is Sunday)."""
+want = ["0 9 * * 1", "minute"]
+
+[[qa]]
+q = ["what's the cron for every Sunday at 3am?", "how do I run a schedule on Sundays at 3am?"]
+a = """cron = "0 3 * * 0": minute 0, hour 3, any day of the month, any month, weekday 0 (Sunday). The minute comes first, so "3 * * * 0" would be 3 minutes past every hour on Sundays."""
+want = ["0 3 * * 0"]
+
+[[qa]]
+q = ["what's the cron for weekdays at 8:15?", "cron for Monday to Friday at 8:15am"]
+a = """cron = "15 8 * * 1-5": minute 15, hour 8, any day of the month, any month, weekdays 1 to 5 (Monday to Friday). The times are in the schedule's timezone, UTC unless it sets one."""
+want = ["15 8 * * 1-5"]
+
+[[qa]]
+q = ["how do I run a schedule on the 1st and 15th of the month?", "cron for twice a month"]
+a = """List the days in the day-of-the-month field, the third: cron = "0 4 1,15 * *" runs at 04:00 on the 1st and the 15th. Lists work in every field, such as "0 9 * * 0,6" for weekends at 9am."""
+want = ["1,15"]
+
 # --- training round 4: questions the model got wrong about a production Gorunfile, and newer features
 
 [[qa]]

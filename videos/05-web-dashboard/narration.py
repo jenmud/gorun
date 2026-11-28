@@ -52,7 +52,9 @@ NARRATION = {
     "tasks": (
         "Tasks lists every task, slowest first, with badges for the ones that have a check and a verify. "
         "Open one for its command, its check and its verify, what it depends on, which bundles include it, and which servers run it.\n"
-        "Add or edit a task with a form. With a stored Gorunfile, every save becomes a new version in the database. "
+        "Add or edit a task with a form, or switch it to Raw and edit the task's own TOML. "
+        "The fields are code editors, with colours, vim keys if you want them, and completion for templates. "
+        "With a stored Gorunfile, every save becomes a new version in the database. "
         "With a file, it's written into the file, and comments elsewhere are kept."
     ),
     "schedules": (

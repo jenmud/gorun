@@ -81,9 +81,9 @@ NARRATION = {
     "training": (
         "And here's how you can help it get better. On the Assistant page, an admin can open Training data, and turn on capture. "
         "It's off until you do, and while it's on, the page tells everyone who uses it.\n"
-        "Every answer is then kept in your history database: the prompt exactly as the model saw it, the reply, "
+        "Every answer is then kept in your history database, rated or not: the whole conversation, the context the model saw, the reply, "
         "whether its tasks loaded, whether you saved them, and how they ran afterwards. Each answer gets a thumbs up and a thumbs down, so you can say whether it was right.\n"
-        "Export J S O N L downloads it all, ready for training, with addresses and keys replaced. Nothing is sent anywhere unless you send it."
+        "Export J S O N L downloads it all, a line for each conversation, ready for training, with addresses and keys replaced. Nothing is sent anywhere unless you send it."
     ),
     "outro": (
         "So that's the assistant. It explains failures, summarises runs, writes small tasks with a check and a verify, and sets up schedules, "

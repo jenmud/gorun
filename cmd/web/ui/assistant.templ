@@ -18,22 +18,22 @@ templ AssistantPage(d AssistantPageData) {
 			<p class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs text-zinc-400">About run <a href={ templ.SafeURL("/history/" + d.RunID) } class="text-accent hover:underline">{ d.RunTitle }</a> <span class="font-mono text-zinc-500">{ d.RunID }</span>. <a href="/assistant" class="text-zinc-300 underline underline-offset-2">Ask about the newest run instead</a>.</p>
 		}
 		<div class="relative">
-		<div id="chat-log" class="flex min-h-[16rem] max-h-[65vh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-			<div id="chat-empty" class="flex flex-wrap gap-2">
-				if d.RunID != "" {
-					@suggestion("Summarise this run")
-					@suggestion("Why did this run fail, and how do I fix it?")
-				} else {
-					@suggestion("Summarise the recent runs")
-					@suggestion("Why did the last run fail?")
-				}
-				@suggestion("Which tasks run on which servers?")
-				if d.CanAdd {
-					@suggestion("Write a task that installs nginx and keeps it running")
-				}
+			<div id="chat-log" class="flex min-h-[16rem] max-h-[65vh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+				<div id="chat-empty" class="flex flex-wrap gap-2">
+					if d.RunID != "" {
+						@suggestion("Summarise this run")
+						@suggestion("Why did this run fail, and how do I fix it?")
+					} else {
+						@suggestion("Summarise the recent runs")
+						@suggestion("Why did the last run fail?")
+					}
+					@suggestion("Which tasks run on which servers?")
+					if d.CanAdd {
+						@suggestion("Write a task that installs nginx and keeps it running")
+					}
+				</div>
 			</div>
-		</div>
-		<button id="chat-newest" type="button" hidden class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-1 text-xs text-zinc-200 shadow-lg transition hover:bg-zinc-800">↓ Newest</button>
+			<button id="chat-newest" type="button" hidden class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-1 text-xs text-zinc-200 shadow-lg transition hover:bg-zinc-800">↓ Newest</button>
 		</div>
 		<form id="chat-form" class="flex items-end gap-2">
 			<textarea id="chat-input" rows="2" required placeholder="Ask something. Enter sends, shift+enter starts a new line." class={ inputClass() + " flex-1 resize-y" }></textarea>
@@ -98,7 +98,7 @@ templ privacyNote(d AssistantPageData) {
 		<p class="mt-2 flex items-center gap-2 rounded-lg border border-sky-900/60 bg-sky-950/20 px-3 py-2 text-xs text-sky-300">
 			<span class="h-2 w-2 rounded-full bg-sky-400"></span>
 			<span>
-				Kept for training: an admin turned on capture, so questions and answers here are kept in the history database to train gorun's model. Rate answers with 👍 or 👎 to help.
+				Kept for training: an admin turned on capture, so every conversation here is kept whole in the history database, rated or not, to train gorun's model. Rate answers with 👍 or 👎 to help.
 				if canAdmin(ctx) {
 					<a href="/assistant/captures" class="underline underline-offset-2">Training data</a>
 				}
@@ -141,6 +141,14 @@ templ assistantScript() {
 	var key = 'gorunChat:' + run;
 	var messages = [];
 	try { messages = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch (e) {}
+	// conversation names this chat, so the turns kept for training stay together
+	var conversation = '';
+	try { conversation = sessionStorage.getItem(key + ':id') || ''; } catch (e) {}
+	function newConversation() {
+		conversation = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2));
+		try { sessionStorage.setItem(key + ':id', conversation); } catch (e) {}
+	}
+	if (!conversation) { newConversation(); }
 	function save() { try { sessionStorage.setItem(key, JSON.stringify(messages)); } catch (e) {} }
 
 	// text, with ``` blocks drawn as code; nothing is parsed as HTML
@@ -314,7 +322,7 @@ templ assistantScript() {
 		var wait = progress(), done = null;
 		fetch('/assistant/chat', {
 			method: 'POST', headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ messages: messages, run: run, stream: true }),
+			body: JSON.stringify({ messages: messages, run: run, conversation: conversation, stream: true }),
 			signal: running.signal,
 		}).then(function (r) {
 			return readEvents(r.body, function (ev) {
@@ -447,7 +455,7 @@ templ assistantScript() {
 		s.addEventListener('click', function () { ask(s.textContent); });
 	});
 	document.getElementById('chat-clear').addEventListener('click', function () {
-		messages = []; save();
+		messages = []; save(); newConversation();
 		log.querySelectorAll(':scope > :not(#chat-empty)').forEach(function (n) { n.remove(); });
 		empty.style.display = '';
 	});

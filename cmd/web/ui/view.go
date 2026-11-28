@@ -344,6 +344,7 @@ type EditFields struct {
 	Cmd, Description, Tasks                       string
 	Check, Verify                                 string
 	Vars, EnvVars                                 string // TOML, one name = value per line
+	Raw                                           string // the whole item as TOML, for raw mode
 	Copies, DependsOn, Timeout, Retries           string // copies one per line, "src -> dst"
 	InlineCopies                                  int    // inline-text copies, kept as they are
 	Sudo, Local, CheckCopies                      bool
@@ -619,4 +620,16 @@ func natsConfigLabel(path string) string {
 		return "defaults (127.0.0.1:4222)"
 	}
 	return path
+}
+
+// SourcePageData is one file of the open Gorunfile, to edit as text.
+type SourcePageData struct {
+	Files   []FileOption // the files that can be edited: the root and its local and stored includes
+	File    string
+	Label   string
+	Text    string
+	Stored  bool // kept in the history database, so saving makes a new version
+	Pending int  // unsaved changes on the Config page, which must be saved or dropped first
+	Notice  string
+	Error   string
 }

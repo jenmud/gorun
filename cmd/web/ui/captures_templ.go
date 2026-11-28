@@ -60,7 +60,7 @@ func CapturesPage(d CapturesPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mb-6 max-w-3xl\"><p class=\"text-sm\"><a href=\"/assistant\" class=\"text-accent hover:underline\">← Assistant</a></p><h1 class=\"mt-1 text-xl font-semibold text-zinc-100\">Training data</h1><p class=\"mt-1 text-sm text-zinc-400\">With capture on, every assistant answer is kept in the history database: the prompt exactly as the model got it (your Gorunfile and recent runs included, never env vars or template variables), the reply, whether its tasks loaded or needed fixing, whether someone saved them, how they ran after, and the 👍 or 👎 the asker gave. Nothing leaves this machine until you export it.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mb-6 max-w-3xl\"><p class=\"text-sm\"><a href=\"/assistant\" class=\"text-accent hover:underline\">← Assistant</a></p><h1 class=\"mt-1 text-xl font-semibold text-zinc-100\">Training data</h1><p class=\"mt-1 text-sm text-zinc-400\">With capture on, every assistant answer is kept in the history database, rated or not: the whole conversation up to it with the system prompt the model got (your Gorunfile and recent runs included, never env vars or template variables), the reply, whether its tasks loaded or needed fixing, whether someone saved them, how they ran after, and the 👍 or 👎 the asker gave. Nothing leaves this machine until you export it.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -134,7 +134,7 @@ func CapturesPage(d CapturesPageData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</section><p class=\"mb-4 max-w-3xl text-xs text-zinc-500\">The export replaces IP addresses, e-mail addresses and things that look like keys or tokens, and leaves out who asked. Hostnames and names in your Gorunfile stay, so read it before you share it. Each line has the prompt and reply as <code>messages</code>, like <code>training/data/train.jsonl</code>, and a <code>meta</code> saying what became of the answer.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</section><p class=\"mb-4 max-w-3xl text-xs text-zinc-500\">The export replaces IP addresses, e-mail addresses and things that look like keys or tokens, and leaves out who asked. Hostnames and names in your Gorunfile stay, so read it before you share it. Each conversation is one line: its messages, every question and reply, as <code>messages</code>, like <code>training/data/train.jsonl</code>, and a <code>meta</code> saying what became of the answers, with each reply's rating and outcome in <code>meta.turns</code>. A question asked on its own, such as Generate tasks, is a line of its own. <a href=\"/assistant/captures/export?turns=1\" class=\"underline underline-offset-2\">Export a line a reply</a> instead.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

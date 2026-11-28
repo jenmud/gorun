@@ -92,9 +92,12 @@ HF_HOME=$PWD/.hf HF_HUB_OFFLINE=1 .venv/bin/python export.py --adapter out/adapt
 The seeds are written by hand. Real questions, from people using the assistant, show what they
 actually ask and where the model goes wrong. Turn on capture on the Assistant page's **Training
 data** page (see [the web UI](../docs/web.md#training-data)), use the assistant for a while, then
-**Export JSONL**. Each line has `messages`, as `train.jsonl` does, and a `meta` saying what became
-of the answer: `loaded` and `task_error`, `repaired`, `saved`, `feedback` (1 for 👍, -1 for 👎)
-and `runs_passed` and `runs_failed`, how the tasks it wrote ran once saved.
+**Export JSONL**. Each line is a whole chat, every question and reply, or an answer asked on its
+own. It has `messages`, as `train.jsonl` does, and a `meta` saying what became of the answers,
+with each reply's in `meta.turns`: `loaded` and `task_error`, `repaired`, `saved`, `feedback` (1
+for 👍, -1 for 👎) and `runs_passed` and `runs_failed`, how the tasks it wrote ran once saved. For a
+chat, `meta.feedback` is its worst rating and the run counts are totals, so the filter below keeps
+only chats with nothing marked wrong.
 
 Read the export first: it holds your Gorunfile's hostnames and task output. Then keep the answers
 that were right, and add them after building the data, since the build writes `data/train.jsonl`
@@ -110,9 +113,10 @@ A 👎 answer, or one whose tasks failed, is worth more as a new seed: write the
 
 Check every answer against the context in its system message, not only its rating. A 👍 may be for
 the first reply of a conversation whose last one is wrong, and a correction from the user can be
-wrong too: the run's record decides. Each conversation is also saved again after every turn, so
-one conversation can be several lines. Round 5's seeds (`outputs.toml`, the `stats` and
-`inventory` scenarios, `api-summary`) came from a first export this way, and round 6's
+wrong too: the run's record decides. The questions and corrections in a chat show what people
+ask for and where the model went wrong, even when no reply was rated. An export from before
+v0.42 has a line for every reply, so one conversation can be several lines. Round 5's seeds
+(`outputs.toml`, the `stats` and `inventory` scenarios, `api-summary`) came from a first export this way, and round 6's
 corrections (the jq reports, line breaks, sudo and Docker questions) from the next.
 
 ## Publishing

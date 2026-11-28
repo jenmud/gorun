@@ -44,7 +44,7 @@ func TestTasksPageAddsAndEditsCheckAndVerify(t *testing.T) {
 
 	// the edit form is filled in, and saving changes them
 	edit := get(t, a, "/tasks?edit=nginx").Body.String()
-	if !strings.Contains(edit, `value="dpkg -s nginx"`) || !strings.Contains(edit, `value="systemctl is-active nginx"`) {
+	if !strings.Contains(edit, `>dpkg -s nginx</textarea>`) || !strings.Contains(edit, `>systemctl is-active nginx</textarea>`) {
 		t.Error("the edit form doesn't show the check and verify")
 	}
 	rec = post(t, a, "/tasks/edit", url.Values{"name": {"nginx"}, "cmd": {"apt-get install -y nginx"},
@@ -85,7 +85,7 @@ func TestConfigPageAddsAndEditsCheckAndVerify(t *testing.T) {
 	}
 
 	edit := get(t, a, "/config/edit?kind=task&name=nginx").Body.String()
-	for _, want := range []string{`value="dpkg -s nginx"`, `value="nginx -v"`, `name="check_copies"`} {
+	for _, want := range []string{`>dpkg -s nginx</textarea>`, `>nginx -v</textarea>`, `name="check_copies"`} {
 		if !strings.Contains(edit, want) {
 			t.Errorf("the edit dialog is missing %s", want)
 		}

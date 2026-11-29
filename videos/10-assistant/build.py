@@ -56,7 +56,7 @@ def first_use():
         "gorun is serving on http://localhost:8080 (listening on :8080, all interfaces)",
         "Press ctrl+c to stop.",
         "downloading llama-b12359-bin-ubuntu-vulkan-x64.tar.gz  36 MB",
-        "downloading gorun-qwen3-4b-v4-q4_k_m.gguf  2.5 GB",
+        "downloading gorun-qwen3-4b-v6-q4_k_m.gguf  2.5 GB",
         "  kept in ~/.cache/gorun/llm",
     ]
     return shell([("cmd", "gorun -serve Gorunfile")] + [("out", ln) for ln in lines], "bash")
@@ -93,15 +93,15 @@ SCENES = [
     ("schedules", None, [
         (8, shot("sched", "Move nightly-disk to 4:30am, Sydney time")),
         (6, shot("sched-saved", "Saved: it replaces the schedule in place")),
-        (10, shot("schedules", "gorun warns: the model forgot local = true")),
+        (10, shot("schedules", "Asked for 1am nightly: it wrote every hour")),
     ]),
     ("generate", None, [
         (6, shot("generate-form", "Config: Generate tasks")),
         (6, shot("generate-done", "Review, edit what's wrong, then save")),
     ]),
     ("experimental", None, [(1, slide("Experimental", [
-        ("", "Writes working tasks about 8 times in 10", "on held-out tests; the stock model: about 5 in 10"),
-        ("", "Sets up schedules 7 times in 8", "new ones, and changes to the ones you have"),
+        ("", "Writes working tasks more than 8 times in 10", "on held-out tests; the stock model: about 5 in 10"),
+        ("", "Sets up schedules 5 times in 6", "new ones, and changes to the ones you have"),
         ("warn", "Weak on general questions about gorun", "it can make up options: check go-run.dev"),
         ("warn", "Needs much more training", "review every task before you run it"),
     ]))]),

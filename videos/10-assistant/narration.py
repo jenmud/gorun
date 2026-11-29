@@ -41,14 +41,12 @@ NARRATION = {
         "So after the first night, it would never run again. That's exactly the kind of mistake a small model still makes."
     ),
     "schedules": (
-        "It sets up schedules too. That postgres answer came with one for the backup. "
-        "But read it closely: we asked for one in the morning, and it wrote half past one, in Sydney time, which nobody asked for. "
-        "And it can change the ones you have. Ask it to move nightly disk to half past four, Sydney time, "
+        "It sets up schedules too, and it can change the ones you have. Ask it to move nightly disk to half past four, Sydney time, "
         "and it rewrites that schedule under the same name, with only the time and zone changed.\n"
         "gorun checks every schedule the way it checks the Gorunfile: the target has to exist, and the timing and time zone have to be real. "
-        "Save, and it's on the Schedules page, where you can still pause it, or skip a run.\n"
-        "And look: gorun has caught a mistake. Our demo servers are stand-ins on this machine, "
-        "and the model forgot to mark the backup task local, so the page warns that every run will fail. "
+        "Save, and it's on the Schedules page, where you can still pause it, skip a run, or edit it.\n"
+        "And look at the postgres answer's schedule. We asked for the backup every night at one a.m., and its reply even says one a.m. "
+        "But the schedule it wrote, db backup hourly, runs every hour. gorun can't catch that: it's a real timing, just not the one you asked for. "
         "Another reminder that it's experimental."
     ),
     "generate": (
@@ -57,8 +55,8 @@ NARRATION = {
         "The tasks it writes are checked, and land in your unsaved changes, for you to review before you save."
     ),
     "experimental": (
-        "So, how good is it? On our tests, it writes working tasks about eight times out of ten, "
-        "far better than the model it started from, and it gets schedules right seven times out of eight. "
+        "So, how good is it? On our tests, it writes working tasks more than eight times out of ten, "
+        "far better than the model it started from, and it gets schedules right about five times out of six. "
         "But it's weak on general questions about gorun. gorun now hands it the matching sections of its docs, "
         "and it still makes up options and settings that don't exist. "
         "Check those against the docs, on go dash run dot dev.\n"

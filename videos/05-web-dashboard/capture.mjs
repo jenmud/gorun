@@ -72,6 +72,8 @@ await go("/history", 1500); await shot("history");
 await p.click("a[href^='/history/']"); await p.waitForTimeout(1500); await shot("run-page");
 await p.getByText("exit 7").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 220)); await p.waitForTimeout(400); await shot("run-fail");
 await go("/tasks"); await shot("tasks"); await click("summary:has-text('nginx')"); await shot("tasks-open");
+await go("/tasks?edit=site", 1500); await shot("tasks-edit");
+await go("/help", 1500); await shot("help");
 await go("/bundles"); await shot("bundles");
 await go("/schedules"); await shot("schedules");
 await go("/assistant"); await shot("assistant");

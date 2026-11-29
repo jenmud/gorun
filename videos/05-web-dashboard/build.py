@@ -112,6 +112,8 @@ SCENES = [
     ("tasks", None, [
         (4, shot("tasks", "Tasks: filter, add and edit")),
         (7, shot("tasks-open", "A task: command, check, verify and who runs it")),
+        (7, shot("tasks-edit", "Form or Raw, in code editors with completion")),
+        (5, shot("help", "Help: a tutorial with clips, and cheat sheets")),
     ]),
     ("schedules", None, [(1, shot("schedules", "Schedules: pause, resume, skip and edit"))]),
     ("assistant", None, [

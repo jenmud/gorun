@@ -4,6 +4,17 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.43.1 (since v0.43.0)
+
+### The assistant's model is v6
+- The default model is now `gorun-qwen3-4b-v6-q4_k_m.gguf`, v5 trained one more epoch on the
+  Docker, Docker Compose, Linux, output-parsing and template seeds, the corrections from real
+  conversations, and schedules whose cron is spelled out field by field. On a new held-out set of
+  821 examples it scores 83.2%, against v5's 82.3%: writing schedules is up from 53 to 58 of 68,
+  diagnosing failed runs is 83 of 83, and whole-Gorunfile questions 92 of 93. Writing new tasks
+  slipped a little (119 of 133, from 123), mostly TOML that doesn't load; every reply is still
+  checked to load before it can be saved. Pin v5 with `GORUN_LLM_MODEL` if you need it.
+
 ## v0.43.0 (since v0.42.0)
 
 ### Help in the web UI

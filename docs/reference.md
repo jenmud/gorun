@@ -74,9 +74,9 @@ already set.
 | `GORUN_NATS_CLIENT_TIMEOUT` | NATS default | connection timeout, e.g. `5s` |
 | `GORUN_NATS_SERVER_CONFIG` | none | NATS server config file for the server `gorun -serve` starts when none is running; see [integrations](integrations.md#events-nats) |
 | `GORUN_LLM_DIR` | `$GORUN_CACHE_DIR/llm` | where the built-in model and llama.cpp are kept, and downloaded to on first use or by `-pull-model` |
-| `GORUN_LLM_URL` | unset | an OpenAI-compatible API for the web UI's assistant and task generator to use instead of the built-in model, such as `http://localhost:11434/v1` for Ollama, llama.cpp's `llama-server`, LM Studio or a hosted one |
-| `GORUN_LLM_MODEL` | gorun's Qwen3 4B | built in: a GGUF file's path or `https://` URL; with `GORUN_LLM_URL`: the model's name there (default `qwen3:4b-instruct`) |
-| `GORUN_LLM_API_KEY` | unset | sent as a bearer token, for hosted APIs |
+| `GORUN_LLM_URL` | unset | an OpenAI-compatible API for the web UI's assistant and task generator to use instead of the built-in model, such as `http://localhost:11434/v1` for Ollama, llama.cpp's `llama-server`, LM Studio or a hosted one; `https://api.anthropic.com` uses Claude (see [Claude](web.md#claude)) |
+| `GORUN_LLM_MODEL` | gorun's Qwen3 4B | built in: a GGUF file's path or `https://` URL; with `GORUN_LLM_URL`: the model's name there (default `qwen3:4b-instruct`, or `claude-opus-5-5` for Claude) |
+| `GORUN_LLM_API_KEY` | unset | sent as a bearer token, for hosted APIs; for Claude, the Anthropic API key (else `ANTHROPIC_API_KEY`) |
 
 The instrumented build also honours the standard `OTEL_*` variables (see
 [Logs and OpenTelemetry](integrations.md#logs-and-opentelemetry)).

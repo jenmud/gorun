@@ -112,7 +112,8 @@ See [storage](storage.md).
 The Assistant tab in `gorun -serve` explains failed runs, summarises runs, answers questions and
 writes tasks and schedules. It is experimental. By default it runs gorun's own fine-tune of Qwen3
 4B Instruct (Apache 2.0) on this machine, downloaded on the first question. `GORUN_LLM_MODEL`
-points at another GGUF file or URL, and `GORUN_LLM_URL` at a server such as Ollama. The Assistant
+points at another GGUF file or URL, and `GORUN_LLM_URL` at a server such as Ollama, or at
+`https://api.anthropic.com` for Claude. The Assistant
 page's Models panel also downloads GGUF models from Hugging Face and switches between them. See
 [the assistant](web.md#assistant).
 

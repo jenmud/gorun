@@ -25,12 +25,17 @@ type generator struct {
 	engine    *llm.Engine // the built-in model, loaded on first use; nil with GORUN_LLM_URL
 }
 
-// newGenerator uses the model server at GORUN_LLM_URL, or else the built-in model.
+// newGenerator uses the model server at GORUN_LLM_URL (Claude, when it is Anthropic's API), or
+// else the built-in model.
 func newGenerator() *generator {
 	a := gorun.Assistant{
 		URL:    envvars.Get("GORUN_LLM_URL"),
 		Model:  envvars.Get("GORUN_LLM_MODEL"),
 		APIKey: envvars.Get("GORUN_LLM_API_KEY"),
+	}
+	if gorun.IsClaudeURL(a.URL) {
+		a.Model = cmp.Or(a.Model, gorun.DefaultClaudeModel)
+		a.Engine = &gorun.ClaudeEngine{APIKey: a.APIKey, Model: a.Model}
 	}
 	g := &generator{assistant: a}
 	if a.URL == "" {

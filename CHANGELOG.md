@@ -4,6 +4,16 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.44.0 (since v0.43.2)
+
+### Claude as the assistant
+- With `GORUN_LLM_URL=https://api.anthropic.com` and an Anthropic API key in `GORUN_LLM_API_KEY`
+  (or `ANTHROPIC_API_KEY`), the web UI's assistant and Generate tasks ask Claude, through
+  Anthropic's Messages API and Go SDK. `GORUN_LLM_MODEL` picks the model, `claude-opus-5-5` by
+  default. Replies stream in, the prompt and Gorunfile are cached between turns, and a declined
+  question falls back to the model Anthropic picks. The page says the chat isn't private, as for
+  any model server off this machine.
+
 ## v0.43.2 (since v0.43.1)
 
 ### The image with the model is published

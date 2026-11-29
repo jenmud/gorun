@@ -479,6 +479,22 @@ says so before downloading anything (`apt install libffi8`, `dnf install libffi`
 `apk add libffi`). To use Ollama or another OpenAI-compatible server instead, set `GORUN_LLM_URL` (and
 `GORUN_LLM_MODEL` to its model name).
 
+#### Claude
+
+To have Claude answer instead, set `GORUN_LLM_URL` to Anthropic's API and give gorun an API key:
+
+```bash
+GORUN_LLM_URL=https://api.anthropic.com GORUN_LLM_API_KEY=sk-ant-... gorun -serve
+```
+
+The key can also come from `ANTHROPIC_API_KEY`. `GORUN_LLM_MODEL` picks the model, by default
+`claude-opus-5-5`; `claude-sonnet-5-5` or `claude-haiku-5-5` cost less. gorun speaks Anthropic's
+own Messages API: the reply appears as Claude writes it, the prompt and Gorunfile are cached between
+turns, and a question Claude declines is answered by the model Anthropic picks for it instead.
+Every question sends the
+Gorunfile and run output to Anthropic and is billed to that key, and the page says the chat isn't
+private. Env vars and template variables are still never sent.
+
 ### Assistant
 
 A chat (experimental) with the same language model. Ask it about the loaded Gorunfile's tasks and

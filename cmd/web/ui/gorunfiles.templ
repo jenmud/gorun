@@ -9,7 +9,7 @@ templ GorunfilesPage(d GorunfilesPageData) {
 		@flash(d.Flash, d.FlashBad)
 	}
 	<div class="mb-6 max-w-3xl">
-		<h1 class="text-xl font-semibold text-zinc-100">Gorunfiles</h1>
+		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Gorunfiles @helpLink("gorunfiles")</h1>
 		<p class="mt-1 text-sm text-zinc-400">The Gorunfiles kept in gorun's history database. The open one is what the Run, Tasks, Bundles, Schedules, Config and Assistant pages show. Every one's schedules run, whichever is open.</p>
 		<p class="mt-2 text-sm text-zinc-400">To use another one's tasks and bundles, include it in the Gorunfile: <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">include = ["stored::base"]</code>. Its servers and schedules stay its own, and changes to its tasks reach every Gorunfile that includes it.</p>
 	</div>

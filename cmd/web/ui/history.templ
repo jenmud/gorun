@@ -8,7 +8,7 @@ templ HistoryPage(d HistoryPageData) {
 	}
 	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
 		<div class="max-w-2xl">
-			<h1 class="text-xl font-semibold text-zinc-100">History</h1>
+			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">History @helpLink("history")</h1>
 			<p class="mt-1 text-sm text-zinc-400">Every run is saved here with the commands it ran and what they printed. Open a run to see each server's tasks, how long they took, and their output. Failed tasks are marked in red with their exit code.</p>
 		</div>
 		<form method="post" action="/runs/truncate" class="flex items-center gap-3 text-xs text-zinc-400">

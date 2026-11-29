@@ -24,7 +24,7 @@ templ UsersPage(d UsersPageData) {
 		@flash(d.Flash, d.FlashBad)
 	}
 	<div class="mb-6 max-w-3xl">
-		<h1 class="text-xl font-semibold text-zinc-100">Users</h1>
+		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Users @helpLink("users")</h1>
 		<p class="mt-1 text-sm text-zinc-400">Who may sign in. Anyone may look; a user may also run tasks and change the Gorunfile; an admin may also manage users and the assistant's models. Passwords are kept as bcrypt hashes in the history database.</p>
 		if d.LoginOff && !d.NoStore {
 			<p class="mt-3 rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-sm text-amber-200">There is no login yet, so anyone who can open the web UI may change things. Add the first user, an admin, to turn it on: you are signed in as them.</p>

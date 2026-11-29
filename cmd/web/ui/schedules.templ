@@ -3,7 +3,7 @@ package ui
 templ SchedulesPage(d SchedulesPageData) {
 	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
 		<div class="max-w-2xl">
-			<h1 class="text-xl font-semibold text-zinc-100">Schedules</h1>
+			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Schedules @helpLink("schedules")</h1>
 			<p class="mt-1 text-sm text-zinc-400">Each schedule runs its target on every server when it comes due. Next runs show in the time zone picked here, which starts as your browser's. Skipped and missed runs are recorded in History.</p>
 		</div>
 		if d.Loaded && len(d.Rows) > 0 {

@@ -43,7 +43,15 @@ func AssistantPage(d AssistantPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><div><h1 class=\"flex items-center gap-2 text-xl font-semibold text-zinc-100\">Assistant <span class=\"rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wider text-zinc-400\">experimental</span></h1><p class=\"mt-1 text-sm text-zinc-400\">Ask about your tasks and servers, have it summarise runs and explain failures, or have it write tasks and schedules. It reads the loaded Gorunfile and the run history. The model is ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><div><h1 class=\"flex items-center gap-2 text-xl font-semibold text-zinc-100\">Assistant <span class=\"rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wider text-zinc-400\">experimental</span>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = helpLink("assistant").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Ask about your tasks and servers, have it summarise runs and explain failures, or have it write tasks and schedules. It reads the loaded Gorunfile and the run history. The model is ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -56,7 +64,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, ". It is small, so check what it says.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, ". It is small, so check what it says.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -64,7 +72,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div id=\"assistant-stats\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div id=\"assistant-stats\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -72,7 +80,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -83,7 +91,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 			}
 		}
 		if d.RunID != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p class=\"rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs text-zinc-400\">About run <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<p class=\"rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs text-zinc-400\">About run <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -96,7 +104,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" class=\"text-accent hover:underline\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" class=\"text-accent hover:underline\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -109,7 +117,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</a> <span class=\"font-mono text-zinc-500\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</a> <span class=\"font-mono text-zinc-500\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -122,12 +130,12 @@ func AssistantPage(d AssistantPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span>. <a href=\"/assistant\" class=\"text-zinc-300 underline underline-offset-2\">Ask about the newest run instead</a>.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</span>. <a href=\"/assistant\" class=\"text-zinc-300 underline underline-offset-2\">Ask about the newest run instead</a>.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"relative\"><div id=\"chat-log\" class=\"flex min-h-[16rem] max-h-[65vh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4\"><div id=\"chat-empty\" class=\"flex flex-wrap gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"relative\"><div id=\"chat-log\" class=\"flex min-h-[16rem] max-h-[65vh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4\"><div id=\"chat-empty\" class=\"flex flex-wrap gap-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -160,7 +168,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div></div><button id=\"chat-newest\" type=\"button\" hidden class=\"absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-1 text-xs text-zinc-200 shadow-lg transition hover:bg-zinc-800\">↓ Newest</button></div><form id=\"chat-form\" class=\"flex items-end gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div></div><button id=\"chat-newest\" type=\"button\" hidden class=\"absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-1 text-xs text-zinc-200 shadow-lg transition hover:bg-zinc-800\">↓ Newest</button></div><form id=\"chat-form\" class=\"flex items-end gap-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -169,7 +177,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<textarea id=\"chat-input\" rows=\"2\" required placeholder=\"Ask something. Enter sends, shift+enter starts a new line.\" class=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<textarea id=\"chat-input\" rows=\"2\" required placeholder=\"Ask something. Enter sends, shift+enter starts a new line.\" class=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -182,12 +190,12 @@ func AssistantPage(d AssistantPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\"></textarea> <button id=\"chat-send\" class=\"rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:opacity-50\">Send</button> <button id=\"chat-stop\" type=\"button\" hidden class=\"rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800\">Stop</button></form><button id=\"chat-clear\" type=\"button\" class=\"self-start text-xs text-zinc-500 hover:text-zinc-300\">Start a new conversation</button> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\"></textarea> <button id=\"chat-send\" class=\"rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:opacity-50\">Send</button> <button id=\"chat-stop\" type=\"button\" hidden class=\"rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800\">Stop</button></form><button id=\"chat-clear\" type=\"button\" class=\"self-start text-xs text-zinc-500 hover:text-zinc-300\">Start a new conversation</button> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if d.CanAdd {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<template id=\"chat-add\"><div class=\"mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2\"><p class=\"w-full text-xs text-emerald-300\" data-names></p><div class=\"min-w-0 flex-1\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<template id=\"chat-add\"><div class=\"mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2\"><p class=\"w-full text-xs text-emerald-300\" data-names></p><div class=\"min-w-0 flex-1\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -195,7 +203,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div><button type=\"button\" class=\"rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-200 transition hover:bg-emerald-900/40\" data-add>Save these tasks</button></div></template>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div><button type=\"button\" class=\"rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-200 transition hover:bg-emerald-900/40\" data-add>Save these tasks</button></div></template>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -204,7 +212,7 @@ func AssistantPage(d AssistantPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -235,7 +243,7 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 			templ_7745c5c3_Var9 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<details class=\"group/stats rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs\" open><summary class=\"flex cursor-pointer list-none items-center gap-2 text-zinc-300\"><span class=\"inline-block text-zinc-500 transition group-open/stats:rotate-90\">▸</span> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<details class=\"group/stats rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs\" open><summary class=\"flex cursor-pointer list-none items-center gap-2 text-zinc-300\"><span class=\"inline-block text-zinc-500 transition group-open/stats:rotate-90\">▸</span> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -244,7 +252,7 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<span class=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -257,7 +265,7 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\"></span> <span class=\"font-semibold text-zinc-200\">Model</span> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\"></span> <span class=\"font-semibold text-zinc-200\">Model</span> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -266,7 +274,7 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<span class=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<span class=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -279,7 +287,7 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -292,17 +300,17 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</span></summary> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</span></summary> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if len(s.Rows) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<dl class=\"mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<dl class=\"mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, r := range s.Rows {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<dt class=\"text-zinc-500\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<dt class=\"text-zinc-500\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -315,7 +323,7 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</dt><dd class=\"min-w-0 break-words text-zinc-200\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</dt><dd class=\"min-w-0 break-words text-zinc-200\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -328,12 +336,12 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, " ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, " ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if r.Note != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<span class=\"text-zinc-500\">· ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"text-zinc-500\">· ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -346,22 +354,22 @@ func AssistantStatsPanel(s AssistantStats) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</span>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</span>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</dd>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</dd>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</dl>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "</dl>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "</details>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "</details>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -391,12 +399,12 @@ func privacyNote(d AssistantPageData) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if d.Private {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<p class=\"flex items-center gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-300\"><span class=\"h-2 w-2 rounded-full bg-emerald-400\"></span> Private: the model runs on this machine. Your Gorunfile and run history don't leave it.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<p class=\"flex items-center gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-300\"><span class=\"h-2 w-2 rounded-full bg-emerald-400\"></span> Private: the model runs on this machine. Your Gorunfile and run history don't leave it.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<p class=\"flex items-center gap-2 rounded-lg border border-amber-900/60 bg-amber-950/20 px-3 py-2 text-xs text-amber-300\"><span class=\"h-2 w-2 rounded-full bg-amber-400\"></span> Not private: each question sends your Gorunfile's tasks and servers, and recent run output, to ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<p class=\"flex items-center gap-2 rounded-lg border border-amber-900/60 bg-amber-950/20 px-3 py-2 text-xs text-amber-300\"><span class=\"h-2 w-2 rounded-full bg-amber-400\"></span> Not private: each question sends your Gorunfile's tasks and servers, and recent run output, to ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -409,28 +417,28 @@ func privacyNote(d AssistantPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, ".</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, ".</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
 		if d.Capturing {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<p class=\"mt-2 flex items-center gap-2 rounded-lg border border-sky-900/60 bg-sky-950/20 px-3 py-2 text-xs text-sky-300\"><span class=\"h-2 w-2 rounded-full bg-sky-400\"></span> <span>Kept for training: an admin turned on capture, so every conversation here is kept whole in the history database, rated or not, to train gorun's model. Rate answers with 👍 or 👎 to help. ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<p class=\"mt-2 flex items-center gap-2 rounded-lg border border-sky-900/60 bg-sky-950/20 px-3 py-2 text-xs text-sky-300\"><span class=\"h-2 w-2 rounded-full bg-sky-400\"></span> <span>Kept for training: an admin turned on capture, so every conversation here is kept whole in the history database, rated or not, to train gorun's model. Rate answers with 👍 or 👎 to help. ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if canAdmin(ctx) {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<a href=\"/assistant/captures\" class=\"underline underline-offset-2\">Training data</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<a href=\"/assistant/captures\" class=\"underline underline-offset-2\">Training data</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</span></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</span></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else if canAdmin(ctx) {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<p class=\"mt-2 text-xs text-zinc-500\"><a href=\"/assistant/captures\" class=\"hover:text-zinc-300 hover:underline\">Training data</a>: keep the assistant's answers to train gorun's model on real questions.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<p class=\"mt-2 text-xs text-zinc-500\"><a href=\"/assistant/captures\" class=\"hover:text-zinc-300 hover:underline\">Training data</a>: keep the assistant's answers to train gorun's model on real questions.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -460,7 +468,7 @@ func suggestion(text string) templ.Component {
 			templ_7745c5c3_Var20 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<button type=\"button\" data-suggest class=\"rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<button type=\"button\" data-suggest class=\"rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -473,7 +481,7 @@ func suggestion(text string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "</button>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</button>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -502,7 +510,7 @@ func assistantScript() templ.Component {
 			templ_7745c5c3_Var22 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<script>\n(function () {\n\tvar root = document.getElementById('assistant');\n\tvar log = document.getElementById('chat-log');\n\tvar newest = document.getElementById('chat-newest');\n\t// stick is set while the chat is scrolled to the bottom: new text is then followed, and\n\t// scrolling up to read stops that until the bottom is reached again\n\tvar stick = true;\n\tfunction atBottom() { return log.scrollTop + log.clientHeight >= log.scrollHeight - 24; }\n\tfunction follow() {\n\t\tif (stick) { log.scrollTop = log.scrollHeight; }\n\t\tnewest.hidden = stick;\n\t}\n\tlog.addEventListener('scroll', function () {\n\t\tstick = atBottom();\n\t\tif (stick) { newest.hidden = true; }\n\t});\n\tnewest.addEventListener('click', function () { stick = true; follow(); });\n\tvar empty = document.getElementById('chat-empty');\n\tvar form = document.getElementById('chat-form');\n\tvar input = document.getElementById('chat-input');\n\tvar send = document.getElementById('chat-send');\n\tvar addTmpl = document.getElementById('chat-add');\n\tvar run = root.dataset.run || '';\n\tvar key = 'gorunChat:' + run;\n\tvar messages = [];\n\ttry { messages = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch (e) {}\n\t// conversation names this chat, so the turns kept for training stay together\n\tvar conversation = '';\n\ttry { conversation = sessionStorage.getItem(key + ':id') || ''; } catch (e) {}\n\tfunction newConversation() {\n\t\tconversation = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2));\n\t\ttry { sessionStorage.setItem(key + ':id', conversation); } catch (e) {}\n\t}\n\tif (!conversation) { newConversation(); }\n\tfunction save() { try { sessionStorage.setItem(key, JSON.stringify(messages)); } catch (e) {} }\n\n\t// text, with ``` blocks drawn as code; nothing is parsed as HTML\n\tfunction body(el, text) {\n\t\tvar re = /```[a-zA-Z]*\\n?([\\s\\S]*?)(```|$)/g, last = 0, m;\n\t\twhile ((m = re.exec(text)) !== null) {\n\t\t\tif (m.index > last) { para(el, text.slice(last, m.index)); }\n\t\t\tvar pre = document.createElement('pre');\n\t\t\tpre.className = 'my-2 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-200';\n\t\t\tpre.textContent = m[1];\n\t\t\tel.appendChild(pre);\n\t\t\tlast = re.lastIndex;\n\t\t\tif (m[0].length === 0) { break; }\n\t\t}\n\t\tif (last < text.length) { para(el, text.slice(last)); }\n\t}\n\t// prose, with the markdown models write: # headings, **bold** and `code`, drawn as DOM nodes\n\tfunction para(el, text) {\n\t\tif (!text.trim()) { return; }\n\t\tvar p = document.createElement('div');\n\t\tp.className = 'whitespace-pre-wrap';\n\t\ttext.trim().split('\\n').forEach(function (line, i) {\n\t\t\tif (i) { p.appendChild(document.createTextNode('\\n')); }\n\t\t\tvar h = /^#{1,6}\\s+(.*)$/.exec(line);\n\t\t\tvar target = p;\n\t\t\tif (h) {\n\t\t\t\ttarget = document.createElement('strong');\n\t\t\t\ttarget.className = 'text-zinc-100';\n\t\t\t\tp.appendChild(target);\n\t\t\t\tline = h[1];\n\t\t\t}\n\t\t\tinline(target, line);\n\t\t});\n\t\tel.appendChild(p);\n\t}\n\tfunction inline(el, line) {\n\t\tvar re = /\\*\\*(.+?)\\*\\*|`([^`]+)`/g, last = 0, m;\n\t\twhile ((m = re.exec(line)) !== null) {\n\t\t\tel.appendChild(document.createTextNode(line.slice(last, m.index)));\n\t\t\tvar n = document.createElement(m[1] !== undefined ? 'strong' : 'code');\n\t\t\tn.className = m[1] !== undefined ? 'text-zinc-100' : 'rounded bg-zinc-950 px-1 font-mono text-xs';\n\t\t\tn.textContent = m[1] !== undefined ? m[1] : m[2];\n\t\t\tel.appendChild(n);\n\t\t\tlast = re.lastIndex;\n\t\t}\n\t\tel.appendChild(document.createTextNode(line.slice(last)));\n\t}\n\tfunction bubble(role, text) {\n\t\tempty.style.display = 'none';\n\t\tvar b = document.createElement('div');\n\t\tb.className = role === 'user'\n\t\t\t? 'self-end max-w-[85%] rounded-2xl bg-accent/20 px-3 py-2 text-sm text-zinc-100'\n\t\t\t: 'self-start max-w-full rounded-2xl bg-zinc-800/60 px-3 py-2 text-sm text-zinc-200';\n\t\tif (role === 'error') { b.className = 'self-start rounded-2xl border border-red-900/60 bg-red-950/30 px-3 py-2 text-sm text-red-300'; }\n\t\tbody(b, text);\n\t\tlog.appendChild(b);\n\t\tfollow();\n\t\treturn b;\n\t}\n\tfunction offerTasks(b, reply) {\n\t\tif (reply.taskError) {\n\t\t\tvar n = document.createElement('p');\n\t\t\tn.className = 'mt-2 text-xs text-amber-300';\n\t\t\tn.textContent = \"These don't load, so they can't be saved: \" + reply.taskError + '. Ask it to fix them.';\n\t\t\tb.appendChild(n);\n\t\t}\n\t\tif (!reply.tasks || !addTmpl) { return; }\n\t\tvar box = addTmpl.content.firstElementChild.cloneNode(true);\n\t\t// names are \"task\" or \"schedule name\", so the button and link can say which there are\n\t\tvar names = reply.taskNames.split(', ');\n\t\tvar scheds = names.filter(function (n) { return n.indexOf('schedule ') === 0; }).length;\n\t\tvar tasks = names.length - scheds;\n\t\tbox.querySelector('[data-names]').textContent = 'These load: ' + reply.taskNames +\n\t\t\t(reply.replaces ? '. They replace what the Gorunfile has: ' + reply.replaces : '');\n\t\tvar btn = box.querySelector('[data-add]');\n\t\tvar what = [];\n\t\tif (tasks) { what.push(tasks === 1 ? 'task' : 'tasks'); }\n\t\tif (scheds) { what.push(scheds === 1 ? 'schedule' : 'schedules'); }\n\t\tbtn.textContent = (names.length === 1 ? 'Save this ' : 'Save these ') + what.join(' and ');\n\t\tbtn.addEventListener('click', function () {\n\t\t\tbtn.disabled = true;\n\t\t\tfetch('/assistant/add', {\n\t\t\t\tmethod: 'POST', headers: { 'Content-Type': 'application/json' },\n\t\t\t\tbody: JSON.stringify({ tasks: reply.tasks, file: box.querySelector('select[name=file]').value, capture: reply.capture || '' }),\n\t\t\t}).then(function (r) { return r.json(); }).then(function (out) {\n\t\t\t\tbox.innerHTML = '';\n\t\t\t\tvar p = document.createElement('p');\n\t\t\t\tp.className = out.error ? 'text-xs text-red-300' : 'text-xs text-emerald-300';\n\t\t\t\tp.textContent = out.error || out.reply;\n\t\t\t\tbox.appendChild(p);\n\t\t\t\tif (!out.error) {\n\t\t\t\t\tvar a = document.createElement('a');\n\t\t\t\t\ta.href = tasks ? '/tasks' : '/schedules'; a.className = 'text-xs text-accent underline';\n\t\t\t\t\ta.textContent = tasks ? 'See them on the Tasks page' : 'See them on the Schedules page';\n\t\t\t\t\tbox.appendChild(a);\n\t\t\t\t}\n\t\t\t}).catch(function (e) { btn.disabled = false; alert(e); });\n\t\t});\n\t\tb.appendChild(box);\n\t}\n\tmessages.forEach(function (m) { bubble(m.role, m.content); });\n\n\tvar stop = document.getElementById('chat-stop');\n\tvar running = null; // the AbortController of the answer being written\n\n\t// progress is the waiting bubble: what the assistant is doing, and for how long\n\tfunction progress() {\n\t\tempty.style.display = 'none';\n\t\tvar b = document.createElement('div');\n\t\tb.className = 'self-start max-w-full rounded-2xl bg-zinc-800/60 px-3 py-2 text-sm text-zinc-200';\n\t\tvar status = document.createElement('div');\n\t\tstatus.className = 'flex items-center gap-2 text-xs text-zinc-400';\n\t\tvar dot = document.createElement('span');\n\t\tdot.className = 'h-2 w-2 shrink-0 animate-pulse rounded-full bg-violet-400';\n\t\tvar label = document.createElement('span');\n\t\tlabel.textContent = 'Starting';\n\t\tvar clock = document.createElement('span');\n\t\tclock.className = 'tabular-nums text-zinc-500';\n\t\tstatus.append(dot, label, clock);\n\t\tvar text = document.createElement('div');\n\t\ttext.className = 'mt-1';\n\t\ttext.hidden = true;\n\t\tb.append(status, text);\n\t\tlog.appendChild(b);\n\t\tfollow();\n\t\tvar started = Date.now(), written = '';\n\t\tvar tick = setInterval(function () { clock.textContent = Math.round((Date.now() - started) / 1000) + 's'; }, 1000);\n\t\treturn {\n\t\t\tstatus: function (s) { label.textContent = s; },\n\t\t\ttoken: function (t) {\n\t\t\t\twritten += t;\n\t\t\t\ttext.hidden = false;\n\t\t\t\ttext.replaceChildren();\n\t\t\t\tbody(text, written);\n\t\t\t\tfollow();\n\t\t\t},\n\t\t\tremove: function () { clearInterval(tick); b.remove(); },\n\t\t};\n\t}\n\n\t// readEvents calls each for every JSON line of a streamed reply\n\tfunction readEvents(body, each) {\n\t\tvar reader = body.getReader(), dec = new TextDecoder(), buf = '';\n\t\tfunction pump() {\n\t\t\treturn reader.read().then(function (r) {\n\t\t\t\tbuf += dec.decode(r.value || new Uint8Array(), { stream: !r.done });\n\t\t\t\tvar lines = buf.split('\\n');\n\t\t\t\tbuf = lines.pop();\n\t\t\t\tlines.forEach(function (l) { if (l.trim()) { each(JSON.parse(l)); } });\n\t\t\t\tif (r.done) {\n\t\t\t\t\tif (buf.trim()) { each(JSON.parse(buf)); }\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\treturn pump();\n\t\t\t});\n\t\t}\n\t\treturn pump();\n\t}\n\n\tfunction ask(text) {\n\t\ttext = text.trim();\n\t\tif (!text || running) { return; }\n\t\tmessages.push({ role: 'user', content: text });\n\t\tsave();\n\t\tstick = true;\n\t\tbubble('user', text);\n\t\tinput.value = '';\n\t\tsend.hidden = true;\n\t\tstop.hidden = false;\n\t\trunning = new AbortController();\n\t\tvar wait = progress(), done = null;\n\t\tfetch('/assistant/chat', {\n\t\t\tmethod: 'POST', headers: { 'Content-Type': 'application/json' },\n\t\t\tbody: JSON.stringify({ messages: messages, run: run, conversation: conversation, stream: true }),\n\t\t\tsignal: running.signal,\n\t\t}).then(function (r) {\n\t\t\treturn readEvents(r.body, function (ev) {\n\t\t\t\tif (ev.status) { wait.status(ev.status); }\n\t\t\t\tif (ev.token) { wait.token(ev.token); }\n\t\t\t\tif (ev.done) { done = ev.done; }\n\t\t\t});\n\t\t}).then(function () {\n\t\t\twait.remove();\n\t\t\tif (!done) { bubble('error', 'The answer stopped before it finished.'); return; }\n\t\t\tif (done.error) { bubble('error', done.error); return; }\n\t\t\tmessages.push({ role: 'assistant', content: done.reply });\n\t\t\tsave();\n\t\t\tvar answer = bubble('assistant', done.reply);\n\t\t\tofferTasks(answer, done);\n\t\t\tif (done.capture) { rate(answer, done.capture); }\n\t\t}).catch(function (e) {\n\t\t\twait.remove();\n\t\t\tbubble('error', e.name === 'AbortError' ? 'Stopped.' : String(e));\n\t\t}).finally(function () {\n\t\t\trefreshStats();\n\t\t\trunning = null;\n\t\t\tsend.hidden = false;\n\t\t\tstop.hidden = true;\n\t\t\tinput.focus();\n\t\t});\n\t}\n\tstop.addEventListener('click', function () { if (running) { running.abort(); } });\n\n\t// rate adds 👍 and 👎 to a kept answer; pressing the chosen one again takes the rating back\n\tfunction rate(b, id) {\n\t\tvar row = document.createElement('div');\n\t\trow.className = 'mt-2 flex items-center gap-1 text-xs text-zinc-500';\n\t\trow.append('Was this right?');\n\t\tvar value = 0;\n\t\t[[1, '👍', 'Good answer'], [-1, '👎', 'Bad answer']].forEach(function (o) {\n\t\t\tvar btn = document.createElement('button');\n\t\t\tbtn.type = 'button';\n\t\t\tbtn.textContent = o[1];\n\t\t\tbtn.title = o[2];\n\t\t\tbtn.setAttribute('aria-label', o[2]);\n\t\t\tbtn.dataset.value = o[0];\n\t\t\tbtn.className = 'rounded px-1.5 py-0.5 opacity-60 hover:bg-zinc-700 hover:opacity-100';\n\t\t\tbtn.addEventListener('click', function () {\n\t\t\t\tvalue = value === o[0] ? 0 : o[0];\n\t\t\t\tfetch('/assistant/feedback', {\n\t\t\t\t\tmethod: 'POST', headers: { 'Content-Type': 'application/json' },\n\t\t\t\t\tbody: JSON.stringify({ capture: id, value: value }),\n\t\t\t\t}).catch(function () {});\n\t\t\t\trow.querySelectorAll('button').forEach(function (x) {\n\t\t\t\t\tvar on = Number(x.dataset.value) === value;\n\t\t\t\t\tx.classList.toggle('opacity-60', !on);\n\t\t\t\t\tx.classList.toggle('bg-zinc-700', on);\n\t\t\t\t});\n\t\t\t});\n\t\t\trow.appendChild(btn);\n\t\t});\n\t\tb.appendChild(row);\n\t}\n\n\t// refreshStats draws the model's stats again, keeping the panel open or closed\n\tfunction refreshStats() {\n\t\tvar box = document.getElementById('assistant-stats');\n\t\tvar open = box.querySelector('details') ? box.querySelector('details').open : true;\n\t\tfetch('/assistant/stats').then(function (r) { return r.text(); }).then(function (html) {\n\t\t\tbox.innerHTML = html;\n\t\t\tvar d = box.querySelector('details');\n\t\t\tif (d) { d.open = open; }\n\t\t}).catch(function () {});\n\t}\n\t// The models panel: its list is drawn again by the server after each action, and every two\n\t// seconds while a download runs.\n\tvar models = document.getElementById('assistant-models');\n\tif (models) {\n\t\tvar list = document.getElementById('models-list');\n\t\tvar hub = document.getElementById('hub-results');\n\t\tvar polling = null;\n\t\tfunction showList(html) {\n\t\t\tlist.innerHTML = html;\n\t\t\trefreshStats();\n\t\t\tvar busy = !!list.querySelector('[data-downloading]');\n\t\t\tif (busy && !polling) {\n\t\t\t\tpolling = setInterval(function () { fetch('/assistant/models').then(function (r) { return r.text(); }).then(showList).catch(function () {}); }, 2000);\n\t\t\t}\n\t\t\tif (!busy && polling) { clearInterval(polling); polling = null; }\n\t\t}\n\t\tfunction post(url, data) {\n\t\t\tlist.setAttribute('aria-busy', 'true');\n\t\t\tlist.style.opacity = '0.6';\n\t\t\treturn fetch(url, { method: 'POST', body: new URLSearchParams(data) })\n\t\t\t\t.then(function (r) { return r.text(); })\n\t\t\t\t.then(showList)\n\t\t\t\t.finally(function () { list.style.opacity = ''; list.removeAttribute('aria-busy'); });\n\t\t}\n\t\tfunction showHub(url) {\n\t\t\thub.innerHTML = '<p class=\"text-zinc-500\">Asking Hugging Face…</p>';\n\t\t\tfetch(url).then(function (r) { return r.text(); }).then(function (html) { hub.innerHTML = html; })\n\t\t\t\t.catch(function () { hub.innerHTML = '<p class=\"text-red-300\">Could not reach Hugging Face.</p>'; });\n\t\t}\n\t\tmodels.addEventListener('click', function (e) {\n\t\t\tvar b = e.target.closest('button');\n\t\t\tif (!b) { return; }\n\t\t\tif (b.dataset.modelAction) {\n\t\t\t\tif (b.dataset.confirm && !confirm(b.dataset.confirm)) { return; }\n\t\t\t\tb.disabled = true;\n\t\t\t\tif (b.dataset.modelAction === 'use' || b.dataset.modelAction === 'load') { b.textContent = 'Opening…'; }\n\t\t\t\tpost('/assistant/models/' + b.dataset.modelAction, { name: b.dataset.name || '', force: b.dataset.force || '' });\n\t\t\t} else if (b.dataset.hubRepo) {\n\t\t\t\tshowHub('/assistant/hub/files?' + new URLSearchParams({ repo: b.dataset.hubRepo, q: b.dataset.query || '' }));\n\t\t\t} else if (b.dataset.hubBack !== undefined) {\n\t\t\t\tshowHub('/assistant/hub/search?' + new URLSearchParams({ q: b.dataset.hubBack }));\n\t\t\t} else if (b.dataset.hubDownload) {\n\t\t\t\tb.disabled = true;\n\t\t\t\tb.textContent = 'Starting…';\n\t\t\t\tpost('/assistant/hub/download', { repo: b.dataset.hubDownload, file: b.dataset.file });\n\t\t\t}\n\t\t});\n\t\tvar search = models.querySelector('[data-hub-search]');\n\t\tif (search) search.addEventListener('submit', function (e) {\n\t\t\te.preventDefault();\n\t\t\tshowHub('/assistant/hub/search?' + new URLSearchParams(new FormData(e.target)));\n\t\t});\n\t\tif (list.querySelector('[data-downloading]')) { showList(list.innerHTML); }\n\t}\n\tform.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });\n\tinput.addEventListener('keydown', function (e) {\n\t\tif (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(input.value); }\n\t});\n\tdocument.querySelectorAll('[data-suggest]').forEach(function (s) {\n\t\ts.addEventListener('click', function () { ask(s.textContent); });\n\t});\n\tdocument.getElementById('chat-clear').addEventListener('click', function () {\n\t\tmessages = []; save(); newConversation();\n\t\tlog.querySelectorAll(':scope > :not(#chat-empty)').forEach(function (n) { n.remove(); });\n\t\tempty.style.display = '';\n\t});\n})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<script>\n(function () {\n\tvar root = document.getElementById('assistant');\n\tvar log = document.getElementById('chat-log');\n\tvar newest = document.getElementById('chat-newest');\n\t// stick is set while the chat is scrolled to the bottom: new text is then followed, and\n\t// scrolling up to read stops that until the bottom is reached again\n\tvar stick = true;\n\tfunction atBottom() { return log.scrollTop + log.clientHeight >= log.scrollHeight - 24; }\n\tfunction follow() {\n\t\tif (stick) { log.scrollTop = log.scrollHeight; }\n\t\tnewest.hidden = stick;\n\t}\n\tlog.addEventListener('scroll', function () {\n\t\tstick = atBottom();\n\t\tif (stick) { newest.hidden = true; }\n\t});\n\tnewest.addEventListener('click', function () { stick = true; follow(); });\n\tvar empty = document.getElementById('chat-empty');\n\tvar form = document.getElementById('chat-form');\n\tvar input = document.getElementById('chat-input');\n\tvar send = document.getElementById('chat-send');\n\tvar addTmpl = document.getElementById('chat-add');\n\tvar run = root.dataset.run || '';\n\tvar key = 'gorunChat:' + run;\n\tvar messages = [];\n\ttry { messages = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch (e) {}\n\t// conversation names this chat, so the turns kept for training stay together\n\tvar conversation = '';\n\ttry { conversation = sessionStorage.getItem(key + ':id') || ''; } catch (e) {}\n\tfunction newConversation() {\n\t\tconversation = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2));\n\t\ttry { sessionStorage.setItem(key + ':id', conversation); } catch (e) {}\n\t}\n\tif (!conversation) { newConversation(); }\n\tfunction save() { try { sessionStorage.setItem(key, JSON.stringify(messages)); } catch (e) {} }\n\n\t// text, with ``` blocks drawn as code; nothing is parsed as HTML\n\tfunction body(el, text) {\n\t\tvar re = /```[a-zA-Z]*\\n?([\\s\\S]*?)(```|$)/g, last = 0, m;\n\t\twhile ((m = re.exec(text)) !== null) {\n\t\t\tif (m.index > last) { para(el, text.slice(last, m.index)); }\n\t\t\tvar pre = document.createElement('pre');\n\t\t\tpre.className = 'my-2 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-200';\n\t\t\tpre.textContent = m[1];\n\t\t\tel.appendChild(pre);\n\t\t\tlast = re.lastIndex;\n\t\t\tif (m[0].length === 0) { break; }\n\t\t}\n\t\tif (last < text.length) { para(el, text.slice(last)); }\n\t}\n\t// prose, with the markdown models write: # headings, **bold** and `code`, drawn as DOM nodes\n\tfunction para(el, text) {\n\t\tif (!text.trim()) { return; }\n\t\tvar p = document.createElement('div');\n\t\tp.className = 'whitespace-pre-wrap';\n\t\ttext.trim().split('\\n').forEach(function (line, i) {\n\t\t\tif (i) { p.appendChild(document.createTextNode('\\n')); }\n\t\t\tvar h = /^#{1,6}\\s+(.*)$/.exec(line);\n\t\t\tvar target = p;\n\t\t\tif (h) {\n\t\t\t\ttarget = document.createElement('strong');\n\t\t\t\ttarget.className = 'text-zinc-100';\n\t\t\t\tp.appendChild(target);\n\t\t\t\tline = h[1];\n\t\t\t}\n\t\t\tinline(target, line);\n\t\t});\n\t\tel.appendChild(p);\n\t}\n\tfunction inline(el, line) {\n\t\tvar re = /\\*\\*(.+?)\\*\\*|`([^`]+)`/g, last = 0, m;\n\t\twhile ((m = re.exec(line)) !== null) {\n\t\t\tel.appendChild(document.createTextNode(line.slice(last, m.index)));\n\t\t\tvar n = document.createElement(m[1] !== undefined ? 'strong' : 'code');\n\t\t\tn.className = m[1] !== undefined ? 'text-zinc-100' : 'rounded bg-zinc-950 px-1 font-mono text-xs';\n\t\t\tn.textContent = m[1] !== undefined ? m[1] : m[2];\n\t\t\tel.appendChild(n);\n\t\t\tlast = re.lastIndex;\n\t\t}\n\t\tel.appendChild(document.createTextNode(line.slice(last)));\n\t}\n\tfunction bubble(role, text) {\n\t\tempty.style.display = 'none';\n\t\tvar b = document.createElement('div');\n\t\tb.className = role === 'user'\n\t\t\t? 'self-end max-w-[85%] rounded-2xl bg-accent/20 px-3 py-2 text-sm text-zinc-100'\n\t\t\t: 'self-start max-w-full rounded-2xl bg-zinc-800/60 px-3 py-2 text-sm text-zinc-200';\n\t\tif (role === 'error') { b.className = 'self-start rounded-2xl border border-red-900/60 bg-red-950/30 px-3 py-2 text-sm text-red-300'; }\n\t\tbody(b, text);\n\t\tlog.appendChild(b);\n\t\tfollow();\n\t\treturn b;\n\t}\n\tfunction offerTasks(b, reply) {\n\t\tif (reply.taskError) {\n\t\t\tvar n = document.createElement('p');\n\t\t\tn.className = 'mt-2 text-xs text-amber-300';\n\t\t\tn.textContent = \"These don't load, so they can't be saved: \" + reply.taskError + '. Ask it to fix them.';\n\t\t\tb.appendChild(n);\n\t\t}\n\t\tif (!reply.tasks || !addTmpl) { return; }\n\t\tvar box = addTmpl.content.firstElementChild.cloneNode(true);\n\t\t// names are \"task\" or \"schedule name\", so the button and link can say which there are\n\t\tvar names = reply.taskNames.split(', ');\n\t\tvar scheds = names.filter(function (n) { return n.indexOf('schedule ') === 0; }).length;\n\t\tvar tasks = names.length - scheds;\n\t\tbox.querySelector('[data-names]').textContent = 'These load: ' + reply.taskNames +\n\t\t\t(reply.replaces ? '. They replace what the Gorunfile has: ' + reply.replaces : '');\n\t\tvar btn = box.querySelector('[data-add]');\n\t\tvar what = [];\n\t\tif (tasks) { what.push(tasks === 1 ? 'task' : 'tasks'); }\n\t\tif (scheds) { what.push(scheds === 1 ? 'schedule' : 'schedules'); }\n\t\tbtn.textContent = (names.length === 1 ? 'Save this ' : 'Save these ') + what.join(' and ');\n\t\tbtn.addEventListener('click', function () {\n\t\t\tbtn.disabled = true;\n\t\t\tfetch('/assistant/add', {\n\t\t\t\tmethod: 'POST', headers: { 'Content-Type': 'application/json' },\n\t\t\t\tbody: JSON.stringify({ tasks: reply.tasks, file: box.querySelector('select[name=file]').value, capture: reply.capture || '' }),\n\t\t\t}).then(function (r) { return r.json(); }).then(function (out) {\n\t\t\t\tbox.innerHTML = '';\n\t\t\t\tvar p = document.createElement('p');\n\t\t\t\tp.className = out.error ? 'text-xs text-red-300' : 'text-xs text-emerald-300';\n\t\t\t\tp.textContent = out.error || out.reply;\n\t\t\t\tbox.appendChild(p);\n\t\t\t\tif (!out.error) {\n\t\t\t\t\tvar a = document.createElement('a');\n\t\t\t\t\ta.href = tasks ? '/tasks' : '/schedules'; a.className = 'text-xs text-accent underline';\n\t\t\t\t\ta.textContent = tasks ? 'See them on the Tasks page' : 'See them on the Schedules page';\n\t\t\t\t\tbox.appendChild(a);\n\t\t\t\t}\n\t\t\t}).catch(function (e) { btn.disabled = false; alert(e); });\n\t\t});\n\t\tb.appendChild(box);\n\t}\n\tmessages.forEach(function (m) { bubble(m.role, m.content); });\n\n\tvar stop = document.getElementById('chat-stop');\n\tvar running = null; // the AbortController of the answer being written\n\n\t// progress is the waiting bubble: what the assistant is doing, and for how long\n\tfunction progress() {\n\t\tempty.style.display = 'none';\n\t\tvar b = document.createElement('div');\n\t\tb.className = 'self-start max-w-full rounded-2xl bg-zinc-800/60 px-3 py-2 text-sm text-zinc-200';\n\t\tvar status = document.createElement('div');\n\t\tstatus.className = 'flex items-center gap-2 text-xs text-zinc-400';\n\t\tvar dot = document.createElement('span');\n\t\tdot.className = 'h-2 w-2 shrink-0 animate-pulse rounded-full bg-violet-400';\n\t\tvar label = document.createElement('span');\n\t\tlabel.textContent = 'Starting';\n\t\tvar clock = document.createElement('span');\n\t\tclock.className = 'tabular-nums text-zinc-500';\n\t\tstatus.append(dot, label, clock);\n\t\tvar text = document.createElement('div');\n\t\ttext.className = 'mt-1';\n\t\ttext.hidden = true;\n\t\tb.append(status, text);\n\t\tlog.appendChild(b);\n\t\tfollow();\n\t\tvar started = Date.now(), written = '';\n\t\tvar tick = setInterval(function () { clock.textContent = Math.round((Date.now() - started) / 1000) + 's'; }, 1000);\n\t\treturn {\n\t\t\tstatus: function (s) { label.textContent = s; },\n\t\t\ttoken: function (t) {\n\t\t\t\twritten += t;\n\t\t\t\ttext.hidden = false;\n\t\t\t\ttext.replaceChildren();\n\t\t\t\tbody(text, written);\n\t\t\t\tfollow();\n\t\t\t},\n\t\t\tremove: function () { clearInterval(tick); b.remove(); },\n\t\t};\n\t}\n\n\t// readEvents calls each for every JSON line of a streamed reply\n\tfunction readEvents(body, each) {\n\t\tvar reader = body.getReader(), dec = new TextDecoder(), buf = '';\n\t\tfunction pump() {\n\t\t\treturn reader.read().then(function (r) {\n\t\t\t\tbuf += dec.decode(r.value || new Uint8Array(), { stream: !r.done });\n\t\t\t\tvar lines = buf.split('\\n');\n\t\t\t\tbuf = lines.pop();\n\t\t\t\tlines.forEach(function (l) { if (l.trim()) { each(JSON.parse(l)); } });\n\t\t\t\tif (r.done) {\n\t\t\t\t\tif (buf.trim()) { each(JSON.parse(buf)); }\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\treturn pump();\n\t\t\t});\n\t\t}\n\t\treturn pump();\n\t}\n\n\tfunction ask(text) {\n\t\ttext = text.trim();\n\t\tif (!text || running) { return; }\n\t\tmessages.push({ role: 'user', content: text });\n\t\tsave();\n\t\tstick = true;\n\t\tbubble('user', text);\n\t\tinput.value = '';\n\t\tsend.hidden = true;\n\t\tstop.hidden = false;\n\t\trunning = new AbortController();\n\t\tvar wait = progress(), done = null;\n\t\tfetch('/assistant/chat', {\n\t\t\tmethod: 'POST', headers: { 'Content-Type': 'application/json' },\n\t\t\tbody: JSON.stringify({ messages: messages, run: run, conversation: conversation, stream: true }),\n\t\t\tsignal: running.signal,\n\t\t}).then(function (r) {\n\t\t\treturn readEvents(r.body, function (ev) {\n\t\t\t\tif (ev.status) { wait.status(ev.status); }\n\t\t\t\tif (ev.token) { wait.token(ev.token); }\n\t\t\t\tif (ev.done) { done = ev.done; }\n\t\t\t});\n\t\t}).then(function () {\n\t\t\twait.remove();\n\t\t\tif (!done) { bubble('error', 'The answer stopped before it finished.'); return; }\n\t\t\tif (done.error) { bubble('error', done.error); return; }\n\t\t\tmessages.push({ role: 'assistant', content: done.reply });\n\t\t\tsave();\n\t\t\tvar answer = bubble('assistant', done.reply);\n\t\t\tofferTasks(answer, done);\n\t\t\tif (done.capture) { rate(answer, done.capture); }\n\t\t}).catch(function (e) {\n\t\t\twait.remove();\n\t\t\tbubble('error', e.name === 'AbortError' ? 'Stopped.' : String(e));\n\t\t}).finally(function () {\n\t\t\trefreshStats();\n\t\t\trunning = null;\n\t\t\tsend.hidden = false;\n\t\t\tstop.hidden = true;\n\t\t\tinput.focus();\n\t\t});\n\t}\n\tstop.addEventListener('click', function () { if (running) { running.abort(); } });\n\n\t// rate adds 👍 and 👎 to a kept answer; pressing the chosen one again takes the rating back\n\tfunction rate(b, id) {\n\t\tvar row = document.createElement('div');\n\t\trow.className = 'mt-2 flex items-center gap-1 text-xs text-zinc-500';\n\t\trow.append('Was this right?');\n\t\tvar value = 0;\n\t\t[[1, '👍', 'Good answer'], [-1, '👎', 'Bad answer']].forEach(function (o) {\n\t\t\tvar btn = document.createElement('button');\n\t\t\tbtn.type = 'button';\n\t\t\tbtn.textContent = o[1];\n\t\t\tbtn.title = o[2];\n\t\t\tbtn.setAttribute('aria-label', o[2]);\n\t\t\tbtn.dataset.value = o[0];\n\t\t\tbtn.className = 'rounded px-1.5 py-0.5 opacity-60 hover:bg-zinc-700 hover:opacity-100';\n\t\t\tbtn.addEventListener('click', function () {\n\t\t\t\tvalue = value === o[0] ? 0 : o[0];\n\t\t\t\tfetch('/assistant/feedback', {\n\t\t\t\t\tmethod: 'POST', headers: { 'Content-Type': 'application/json' },\n\t\t\t\t\tbody: JSON.stringify({ capture: id, value: value }),\n\t\t\t\t}).catch(function () {});\n\t\t\t\trow.querySelectorAll('button').forEach(function (x) {\n\t\t\t\t\tvar on = Number(x.dataset.value) === value;\n\t\t\t\t\tx.classList.toggle('opacity-60', !on);\n\t\t\t\t\tx.classList.toggle('bg-zinc-700', on);\n\t\t\t\t});\n\t\t\t});\n\t\t\trow.appendChild(btn);\n\t\t});\n\t\tb.appendChild(row);\n\t}\n\n\t// refreshStats draws the model's stats again, keeping the panel open or closed\n\tfunction refreshStats() {\n\t\tvar box = document.getElementById('assistant-stats');\n\t\tvar open = box.querySelector('details') ? box.querySelector('details').open : true;\n\t\tfetch('/assistant/stats').then(function (r) { return r.text(); }).then(function (html) {\n\t\t\tbox.innerHTML = html;\n\t\t\tvar d = box.querySelector('details');\n\t\t\tif (d) { d.open = open; }\n\t\t}).catch(function () {});\n\t}\n\t// The models panel: its list is drawn again by the server after each action, and every two\n\t// seconds while a download runs.\n\tvar models = document.getElementById('assistant-models');\n\tif (models) {\n\t\tvar list = document.getElementById('models-list');\n\t\tvar hub = document.getElementById('hub-results');\n\t\tvar polling = null;\n\t\tfunction showList(html) {\n\t\t\tlist.innerHTML = html;\n\t\t\trefreshStats();\n\t\t\tvar busy = !!list.querySelector('[data-downloading]');\n\t\t\tif (busy && !polling) {\n\t\t\t\tpolling = setInterval(function () { fetch('/assistant/models').then(function (r) { return r.text(); }).then(showList).catch(function () {}); }, 2000);\n\t\t\t}\n\t\t\tif (!busy && polling) { clearInterval(polling); polling = null; }\n\t\t}\n\t\tfunction post(url, data) {\n\t\t\tlist.setAttribute('aria-busy', 'true');\n\t\t\tlist.style.opacity = '0.6';\n\t\t\treturn fetch(url, { method: 'POST', body: new URLSearchParams(data) })\n\t\t\t\t.then(function (r) { return r.text(); })\n\t\t\t\t.then(showList)\n\t\t\t\t.finally(function () { list.style.opacity = ''; list.removeAttribute('aria-busy'); });\n\t\t}\n\t\tfunction showHub(url) {\n\t\t\thub.innerHTML = '<p class=\"text-zinc-500\">Asking Hugging Face…</p>';\n\t\t\tfetch(url).then(function (r) { return r.text(); }).then(function (html) { hub.innerHTML = html; })\n\t\t\t\t.catch(function () { hub.innerHTML = '<p class=\"text-red-300\">Could not reach Hugging Face.</p>'; });\n\t\t}\n\t\tmodels.addEventListener('click', function (e) {\n\t\t\tvar b = e.target.closest('button');\n\t\t\tif (!b) { return; }\n\t\t\tif (b.dataset.modelAction) {\n\t\t\t\tif (b.dataset.confirm && !confirm(b.dataset.confirm)) { return; }\n\t\t\t\tb.disabled = true;\n\t\t\t\tif (b.dataset.modelAction === 'use' || b.dataset.modelAction === 'load') { b.textContent = 'Opening…'; }\n\t\t\t\tpost('/assistant/models/' + b.dataset.modelAction, { name: b.dataset.name || '', force: b.dataset.force || '' });\n\t\t\t} else if (b.dataset.hubRepo) {\n\t\t\t\tshowHub('/assistant/hub/files?' + new URLSearchParams({ repo: b.dataset.hubRepo, q: b.dataset.query || '' }));\n\t\t\t} else if (b.dataset.hubBack !== undefined) {\n\t\t\t\tshowHub('/assistant/hub/search?' + new URLSearchParams({ q: b.dataset.hubBack }));\n\t\t\t} else if (b.dataset.hubDownload) {\n\t\t\t\tb.disabled = true;\n\t\t\t\tb.textContent = 'Starting…';\n\t\t\t\tpost('/assistant/hub/download', { repo: b.dataset.hubDownload, file: b.dataset.file });\n\t\t\t}\n\t\t});\n\t\tvar search = models.querySelector('[data-hub-search]');\n\t\tif (search) search.addEventListener('submit', function (e) {\n\t\t\te.preventDefault();\n\t\t\tshowHub('/assistant/hub/search?' + new URLSearchParams(new FormData(e.target)));\n\t\t});\n\t\tif (list.querySelector('[data-downloading]')) { showList(list.innerHTML); }\n\t}\n\tform.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });\n\tinput.addEventListener('keydown', function (e) {\n\t\tif (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(input.value); }\n\t});\n\tdocument.querySelectorAll('[data-suggest]').forEach(function (s) {\n\t\ts.addEventListener('click', function () { ask(s.textContent); });\n\t});\n\tdocument.getElementById('chat-clear').addEventListener('click', function () {\n\t\tmessages = []; save(); newConversation();\n\t\tlog.querySelectorAll(':scope > :not(#chat-empty)').forEach(function (n) { n.remove(); });\n\t\tempty.style.display = '';\n\t});\n})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

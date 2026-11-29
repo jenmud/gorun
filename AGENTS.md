@@ -105,6 +105,11 @@ tests execute tasks locally.
   `go test -race -v ./...` — a failing otelc build breaks CI even though `make build-go` passes.
 - After TUI changes, regenerate the terminal screenshots with `docs/screenshots/capture.sh`
   (needs tmux, chromium, ImageMagick, python3). Dashboard screenshots are taken by hand.
+- The web UI's Help page (`cmd/web/ui/help.templ`, cheat sheets in `help.go`) embeds WebP
+  screenshots and clips from `cmd/web/static/help/`. After a change to a page it shows, record
+  them again with `PW=<dir with playwright-core> docs/screenshots/help.sh` (needs chromium, node,
+  ffmpeg with libwebp, unshare). Each page's `@helpLink("id")` must name a part of the Help
+  page; `TestHelpPage` checks it.
 - The repo is a colocated jj repo (`.jj/`). Use jj, not git: `jj st`, `jj log`, `jj commit`,
   `jj bookmark set`, `jj git push`. A hook blocks git commands in agent shells.
 - Run the web UI on a chosen port with

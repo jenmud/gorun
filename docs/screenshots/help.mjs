@@ -1,0 +1,128 @@
+// Drives gorun -serve with Playwright for the Help page, for help.sh.
+//   node help.mjs <base url> <out dir> <Gorunfile>
+// Stills are <name>.png; clips are frames in <name>/ with an ffmpeg concat list, <name>.txt.
+import { chromium } from "playwright-core";
+import { mkdirSync, writeFileSync } from "node:fs";
+const [base, out, gorunfile] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const viewport = { width: 1100, height: 680 };
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
+const ctx = await b.newContext({ viewport, deviceScaleFactor: 2, timezoneId: "UTC" });
+let p = await ctx.newPage();
+p.on("dialog", (d) => d.accept());
+const wait = (ms) => p.waitForTimeout(ms);
+const go = async (path, ms = 1000) => { await p.goto(base + path); await wait(ms); };
+const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
+
+// the Gorunfile, kept in the database, and the users that runs need
+await go("/gorunfiles");
+await p.fill("form[action='/gorunfiles/new'] input[name=name]", "web");
+await p.click("button:has-text('Create and open')"); await p.waitForURL(/\/config/, { waitUntil: "domcontentloaded" });
+await p.setInputFiles("form[action='/config/import'] input[type=file]", gorunfile);
+await p.click("form[action='/config/import'] button:has-text('Import')"); await p.waitForURL(/flash=Imported/, { waitUntil: "domcontentloaded" });
+await go("/gorunfiles");
+await p.click("form[action='/gorunfiles/delete']:has(input[value=default]) button", { timeout: 5000 }).catch(() => {});
+await go("/gorunfiles"); await shot("gorunfiles");
+await go("/users");
+for (const name of ["alice", "bob"]) {
+  await p.fill("form[action='/users/add'] input[name=name]", name);
+  await p.fill("form[action='/users/add'] input[name=password]", "demo-password-" + name);
+  await Promise.all([p.waitForNavigation(), p.click("form[action='/users/add'] button")]);
+}
+await wait(400); await shot("users");
+await go("/config"); await shot("config");
+await go("/bundles"); await shot("bundles");
+await go("/schedules"); await shot("schedules");
+await go("/assistant"); await shot("assistant");
+await go("/tasks?edit=upstreams");
+await p.click("[data-raw-switch] button[data-mode=raw]"); await wait(500);
+await p.locator("[data-raw-fields]").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -120)); await wait(300);
+await shot("raw");
+await p.click("[data-raw-switch] button[data-mode=form]"); // the next pages open in the form
+const state = await ctx.storageState();
+
+// clip records one scenario with Chrome's screencast: a frame each time the page changes, kept
+// with how long it showed, in <name>/ with an ffmpeg concat list, <name>.txt.
+async function clip(name, path, scenario) {
+  const c = await b.newContext({ viewport, timezoneId: "UTC", storageState: state });
+  p = await c.newPage();
+  p.on("dialog", (d) => d.accept());
+  await go(path, 1200);
+  mkdirSync(`${out}/${name}`, { recursive: true });
+  const cdp = await c.newCDPSession(p);
+  const frames = [];
+  cdp.on("Page.screencastFrame", async (f) => {
+    const file = `${out}/${name}/${String(frames.length).padStart(5, "0")}.jpg`;
+    writeFileSync(file, Buffer.from(f.data, "base64"));
+    frames.push({ file, t: f.metadata.timestamp });
+    await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+  });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: viewport.width, maxHeight: viewport.height, everyNthFrame: 1 });
+  await wait(300);
+  await scenario();
+  const end = Date.now() / 1000;
+  await cdp.send("Page.stopScreencast");
+  await c.close();
+  let list = "";
+  frames.forEach((f, i) => {
+    const next = i + 1 < frames.length ? frames[i + 1].t : end;
+    list += `file '${f.file}'\nduration ${Math.max(0.01, next - f.t).toFixed(3)}\n`;
+  });
+  if (frames.length) { list += `file '${frames[frames.length - 1].file}'\n`; }
+  writeFileSync(`${out}/${name}.txt`, list);
+}
+const type = (text, delay = 70) => p.keyboard.type(text, { delay });
+const cm = (field) => p.locator(`textarea[name=${field}] + .gorun-editor .cm-content`).first();
+
+await clip("add-task", "/tasks", async () => {
+  await p.click("summary:has-text('Add a task')"); await wait(500);
+  await p.click("form[action='/tasks/add'] input[name=name]"); await type("restart-app");
+  await p.click("form[action='/tasks/add'] input[name=description]"); await type("Restart the app", 40);
+  await cm("cmd").click(); await type("systemctl restart app");
+  await p.locator("form[action='/tasks/add'] textarea[name=check] + .gorun-editor .cm-content").scrollIntoViewIfNeeded();
+  await p.locator("form[action='/tasks/add'] textarea[name=verify] + .gorun-editor .cm-content").click(); await type("systemctl is-active app");
+  await p.check("form[action='/tasks/add'] input[name=sudo]"); await wait(400);
+  await p.click("form[action='/tasks/add'] button:has-text('Add task')"); await wait(800);
+  await p.evaluate(() => scrollTo(0, 0)); await wait(2000);
+});
+
+await clip("editor", "/tasks?edit=upstreams", async () => {
+  const c = cm("cmd"); await c.scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 120));
+  await c.click(); await p.keyboard.press("End");
+  await type("; echo {{ range $b := .vars.backends", 80); await wait(300);
+  await type(" }}", 150); await wait(900);
+  await type("server {{ $b.", 110); await wait(1600);
+  await p.keyboard.press("Enter"); await wait(300);
+  await type(" }} weight={{ $b.", 110); await wait(1400);
+  await p.keyboard.press("ArrowDown"); await wait(500); await p.keyboard.press("Enter");
+  await type(" }}; ", 110); await wait(2500);
+});
+
+await clip("vim", "/tasks?edit=disk", async () => {
+  await p.selectOption("textarea[name=cmd] + .gorun-editor select[data-pref=mode]", "vim"); await wait(700);
+  const c = cm("cmd"); await c.click(); await wait(300);
+  await p.keyboard.press("Escape"); await type("0", 200); await wait(300);
+  await type("f;", 250); await wait(400);
+  await type("C", 250); await wait(300); await type("; df -h /", 90); await wait(400);
+  await p.keyboard.press("Escape"); await wait(500);
+  await type(":w", 300); await wait(500); await p.keyboard.press("Enter"); await wait(2200);
+  // leave normal keys for the clips after this one
+  await p.evaluate(() => { try { const k = "gorun.editor"; const v = JSON.parse(localStorage.getItem(k) || "{}"); v.mode = "normal"; localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} });
+});
+
+await clip("run", "/run", async () => {
+  for (const s of ["web-1", "web-2", "web-3"]) { await p.check(`input[name=server][value=${s}]`); await wait(250); }
+  await p.check("input[name=bundle][value=webapp]"); await wait(500);
+  await p.click("button:has-text('Run selected')"); await wait(2500);
+  await p.locator("details.group\\/run > summary").first().click().catch(() => {}); await wait(9000);
+  await p.locator("details.group\\/srv:has-text('web-3') > summary").first().click().catch(() => {}); await wait(800);
+  await p.locator("details.group\\/srv:has-text('web-3')").first().scrollIntoViewIfNeeded().catch(() => {}); await wait(3500);
+});
+
+// History, after the run above
+p = await ctx.newPage();
+await go("/history", 1500);
+await p.click("a[href^='/history/']"); await wait(1500);
+await p.getByText("exit 7").first().scrollIntoViewIfNeeded().catch(() => {}); await p.evaluate(() => scrollBy(0, 200)); await wait(400);
+await shot("history");
+await b.close();

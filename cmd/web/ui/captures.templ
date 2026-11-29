@@ -31,7 +31,7 @@ templ CapturesPage(d CapturesPageData) {
 	}
 	<div class="mb-6 max-w-3xl">
 		<p class="text-sm"><a href="/assistant" class="text-accent hover:underline">← Assistant</a></p>
-		<h1 class="mt-1 text-xl font-semibold text-zinc-100">Training data</h1>
+		<h1 class="mt-1 flex items-center gap-2 text-xl font-semibold text-zinc-100">Training data @helpLink("assistant")</h1>
 		<p class="mt-1 text-sm text-zinc-400">With capture on, every assistant answer is kept in the history database, rated or not: the whole conversation up to it with the system prompt the model got (your Gorunfile and recent runs included, never env vars or template variables), the reply, whether its tasks loaded or needed fixing, whether someone saved them, how they ran after, and the 👍 or 👎 the asker gave. Nothing leaves this machine until you export it.</p>
 	</div>
 	if d.NoStore {

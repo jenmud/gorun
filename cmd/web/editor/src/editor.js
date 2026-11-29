@@ -233,6 +233,13 @@ class Editor {
     this.hint = document.createElement('span');
     this.hint.className = 'text-zinc-600';
     bar.appendChild(this.hint);
+    const help = document.createElement('a');
+    help.href = '/help#editor-keys';
+    help.target = '_blank';
+    help.title = "The editor's keys and template completion";
+    help.className = 'rounded-full border border-zinc-700 px-1.5 text-zinc-400 hover:border-accent hover:text-white';
+    help.textContent = '?';
+    bar.appendChild(help);
     this.host = document.createElement('div');
     this.status = document.createElement('p');
     this.status.className = 'mt-1 hidden text-[11px]';

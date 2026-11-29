@@ -4,7 +4,7 @@ package ui
 templ SourcePage(d SourcePageData) {
 	<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
 		<div class="max-w-3xl">
-			<h1 class="text-xl font-semibold text-zinc-100">Edit as text</h1>
+			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Edit as text @helpLink("task-keys")</h1>
 			<p class="mt-1 text-sm text-zinc-400">
 				The whole of <span class="font-mono text-zinc-200">{ d.Label }</span>, in TOML, or as YAML or JSON if you pick them (it is saved as TOML either way).
 				Saving checks that the Gorunfile still loads, then

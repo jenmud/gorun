@@ -260,6 +260,21 @@ Every task and bundle name in the UI is a link to its card. The link opens the c
 it, so you can click through from a schedule to its target, from a bundle to its tasks, or from a
 task to the bundles that include it.
 
+### Help
+
+**Help**, the last item in the menu, teaches the web UI step by step: open a Gorunfile, add a
+user, servers and a task, write it in the editor (with vim keys and template completion), raw
+mode, bundles, running and watching a run, History, schedules and the assistant. Each step has a
+screenshot or a short animated clip of the real page; click one to enlarge it. Below the steps
+are cheat sheets to keep coming back to: templates, task settings, servers, groups and bundles,
+files to copy, cron patterns, starting `gorun -serve` and secrets, and the editor's keys in normal
+and vim mode.
+
+The search box at the top (`/` focuses it) keeps the steps, sheets and lines that have every word
+typed, so `cron weekdays` finds the pattern for weekdays. The **?** next to each page's title, on
+an edit form's Form/Raw switch and on each editor's bar opens that part of the Help page. The
+help is built into gorun and works offline.
+
 ### Live
 
 The front page (`/`) shows what is running now: runs started from the Run page, from the

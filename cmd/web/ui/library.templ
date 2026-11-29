@@ -10,7 +10,7 @@ templ notLoaded() {
 templ TasksPage(d TasksPageData) {
 	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
 		<div class="max-w-2xl">
-			<h1 class="text-xl font-semibold text-zinc-100">Tasks</h1>
+			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Tasks @helpLink("tasks")</h1>
 			<p class="mt-1 text-sm text-zinc-400">Every task in your Gorunfile. Open one to see what it runs, how it is set up, what it depends on and where it runs. Sorted slowest first by average time in recent runs; tasks that have not run yet come last.</p>
 		</div>
 		if d.Loaded {
@@ -297,7 +297,7 @@ templ linkRow(label string, items []string, none string) {
 templ BundlesPage(d BundlesPageData) {
 	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
 		<div class="max-w-2xl">
-			<h1 class="text-xl font-semibold text-zinc-100">Bundles</h1>
+			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Bundles @helpLink("bundles")</h1>
 			<p class="mt-1 text-sm text-zinc-400">A bundle is a named list of tasks, written <span class="font-mono">{ "@name" }</span> wherever a task list goes. Open one to see its tasks in order and everything it expands to.</p>
 		</div>
 		if d.Loaded {
@@ -464,6 +464,7 @@ templ rawMode(e EditFields, fieldsClass string) {
 		<button type="button" data-mode="form" class="rounded-md border border-zinc-700 px-2 py-0.5 text-zinc-300">Form</button>
 		<button type="button" data-mode="raw" class="rounded-md border border-zinc-700 px-2 py-0.5 text-zinc-300">Raw</button>
 		<span data-raw-note class="ml-2 text-zinc-600"></span>
+		@helpLink("raw")
 	</div>
 	<div data-form-fields class={ fieldsClass }>
 		{ children... }

@@ -231,6 +231,8 @@ func (a *app) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", a.livePage)
 	mux.HandleFunc("GET /static/editor.js", static.Editor)
+	mux.HandleFunc("GET /static/help/{name}", static.Help)
+	mux.HandleFunc("GET /help", a.helpPage)
 	mux.HandleFunc("GET /events", a.events)
 	mux.HandleFunc("POST /clear", a.clearFinished)
 	mux.HandleFunc("POST /runs/{id}/cancel", a.cancelRun)

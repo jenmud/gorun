@@ -4,6 +4,20 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.43.0 (since v0.42.0)
+
+### Help in the web UI
+- A **Help** page, in the menu: a tutorial of the web UI in 13 steps, from opening a Gorunfile
+  to scheduling a task, with screenshots and short animated clips of each step. Click one to
+  enlarge it.
+- Cheat sheets to come back to: templates, task settings, servers, groups and bundles, files to
+  copy, cron, starting `gorun -serve` and secrets, and the editor's keys, normal and vim.
+- A search box filters the steps, the sheets and their lines by every word typed (`/` focuses it).
+- Each page's heading, each edit form's Form/Raw switch and each editor's bar has a **?** that
+  opens its part of the Help page.
+- The images are built into gorun (about 0.8 MB, WebP). `docs/screenshots/help.sh` records them
+  again from a real `gorun -serve`.
+
 ## v0.42.0 (since v0.41.0)
 
 ### A code editor in the web UI

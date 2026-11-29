@@ -10,7 +10,7 @@ templ ConfigPage(d ConfigPageData) {
 		@editModal(d)
 	}
 	<div class="mb-6 max-w-3xl">
-		<h1 class="text-xl font-semibold text-zinc-100">Config</h1>
+		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Config @helpLink("servers")</h1>
 		if d.Stored {
 			<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers, groups, tasks, bundles and schedules in the Gorunfile <span class="font-semibold text-zinc-200">{ d.StoredName }</span>. It is kept in gorun's history database, not in a file. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which saves them as a new version. Runs use the saved version.</p>
 		} else {

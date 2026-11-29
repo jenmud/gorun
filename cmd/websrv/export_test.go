@@ -76,7 +76,7 @@ cron = "0 3 * * *"
 	}
 
 	var buf bytes.Buffer
-	if err := exportZip(&buf, filepath.Join(dir, "Gorunfile"), nil, time.Date(2026, 11, 26, 0, 0, 0, 0, time.UTC)); err != nil {
+	if err := exportZip(&buf, filepath.Join(dir, "Gorunfile"), nil, nil, time.Date(2026, 11, 26, 0, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
 	out := t.TempDir()

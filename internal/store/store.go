@@ -494,7 +494,10 @@ func (s *Store) Gorunfiles(ctx context.Context) ([]StoredGorunfile, error) {
 	return out, rows.Err()
 }
 
-// DeleteGorunfile removes the Gorunfile called name, with every version of it.
+// DeleteGorunfile removes the Gorunfile called name, with every version of it and its files.
 func (s *Store) DeleteGorunfile(ctx context.Context, name string) error {
+	if err := s.exec(ctx, `DELETE FROM gorunfile_files WHERE name = ?`, name); err != nil {
+		return err
+	}
 	return s.exec(ctx, `DELETE FROM gorunfiles WHERE `+gorunfileName+` = ?`, name)
 }

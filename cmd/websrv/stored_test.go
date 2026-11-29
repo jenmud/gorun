@@ -199,7 +199,7 @@ func TestImportReplacesTheStoredGorunfile(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(src, "Gorunfile"), []byte("title = \"imported\"\ninclude = [\"more.toml\"]\n[tasks.a]\ncmd = \"true\"\n[servers.hosts.box]\nhostname = \"10.0.0.9\"\ntasks = [\"a\", \"b\"]\n"), 0o644)
 	_ = os.WriteFile(filepath.Join(src, "more.toml"), []byte("[tasks.b]\ncmd = \"true\"\ndepends_on = [\"a\"]\n"), 0o644)
 	var zipped bytes.Buffer
-	if err := exportZip(&zipped, filepath.Join(src, "Gorunfile"), nil, time.Now()); err != nil {
+	if err := exportZip(&zipped, filepath.Join(src, "Gorunfile"), nil, nil, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if msg := upload(t, a, zipped.Bytes()); !strings.Contains(msg, "Imported a Gorunfile with 2 tasks into default") {
@@ -340,5 +340,116 @@ func TestLiveDashboardRendersWithAStoredGorunfile(t *testing.T) {
 	}
 	if a.currentStored() != store.DefaultGorunfile {
 		t.Errorf("currentStored() = %q", a.currentStored())
+	}
+}
+
+// zipOf zips files, by slash path, with their modes, as GitHub's "Download ZIP" does.
+func zipOf(t *testing.T, files map[string]string, modes map[string]os.FileMode) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	for name, content := range files {
+		h := &zip.FileHeader{Name: name, Method: zip.Deflate}
+		h.SetMode(cmpMode(modes[name]))
+		w, err := z.CreateHeader(h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte(content))
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func cmpMode(m os.FileMode) os.FileMode {
+	if m == 0 {
+		return 0o644
+	}
+	return m
+}
+
+// A repository like github.com/jenmud/mud-setup imports whole: its tasks/*.toml are folded into
+// the Gorunfile, and its scripts and config files are kept with it, so tasks that run
+// cmd_file scripts or read files/ beside the Gorunfile work. Secrets and git's files aren't kept.
+func TestImportKeepsTheFilesTasksUse(t *testing.T) {
+	t.Setenv("GORUN_CACHE_DIR", t.TempDir())
+	a, st := newStoredApp(t)
+	ctx := context.Background()
+	repo := map[string]string{
+		"mud-setup-main/Gorunfile":                "title = \"MUD machine setup\"\ninclude = [\"tasks/*.toml\"]\n[servers]\ntasks = []\n[servers.hosts.localhost]\ntags = [\"workstation\"]\n",
+		"mud-setup-main/tasks/common.toml":        "[tasks.conf]\nlocal = true\ncheck = \"cmp -s files/app.conf installed.conf\"\ncmd_file = \"tasks/scripts/install.sh\"\nverify = \"cmp -s files/app.conf installed.conf\"\n",
+		"mud-setup-main/tasks/scripts/install.sh": "set -eu\ninstall -m644 files/app.conf installed.conf\n",
+		"mud-setup-main/files/app.conf":           "port = 80\n",
+		"mud-setup-main/.env.example":             "GIT_NAME=\n",
+		"mud-setup-main/.env":                     "GITHUB_TOKEN=secret\n",
+		"mud-setup-main/.git/config":              "[core]\n",
+	}
+	data := zipOf(t, repo, map[string]os.FileMode{"mud-setup-main/tasks/scripts/install.sh": 0o755})
+	if msg := upload(t, a, data); !strings.Contains(msg, "1 tasks into default, with 3 other files") {
+		t.Fatalf("import = %q", msg)
+	}
+	kept, err := st.GorunfileFiles(ctx, store.DefaultGorunfile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var paths []string
+	for _, f := range kept {
+		paths = append(paths, f.Path)
+		if f.Path == "tasks/scripts/install.sh" && f.Mode != 0o755 {
+			t.Errorf("the script's mode = %v, want 0755", f.Mode)
+		}
+	}
+	if got := strings.Join(paths, " "); got != ".env.example files/app.conf tasks/scripts/install.sh" {
+		t.Errorf("kept files = %s", got)
+	}
+
+	// the task runs in the Gorunfile's folder, with its script and files there
+	cfg := a.newConfig()
+	if err := cfg.LoadFile(gorun.StoredPath(store.DefaultGorunfile)); err != nil {
+		t.Fatal(err)
+	}
+	dir := cfg.Tasks["conf"].WorkDir
+	if dir == "" {
+		t.Fatal("the imported task has no folder to run in")
+	}
+	if err := cfg.RunLocal(ctx, "conf"); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "installed.conf")); string(got) != "port = 80\n" {
+		t.Errorf("installed.conf = %q", got)
+	}
+
+	// an export holds them again, so it imports as it was
+	var zipped bytes.Buffer
+	if err := exportZip(&zipped, gorun.StoredPath(store.DefaultGorunfile), a.storedText, kept, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	zr, _ := zip.NewReader(bytes.NewReader(zipped.Bytes()), int64(zipped.Len()))
+	found := map[string]os.FileMode{}
+	for _, f := range zr.File {
+		found[f.Name] = f.Mode().Perm()
+	}
+	if found[exportDir+"tasks/scripts/install.sh"] != 0o755 || found[exportDir+"files/app.conf"] == 0 {
+		t.Errorf("export = %v", found)
+	}
+
+	// a lone Gorunfile leaves the kept files alone, so it can still use them
+	if msg := upload(t, a, []byte("[tasks.again]\nlocal = true\ncmd_file = \"tasks/scripts/install.sh\"\n")); !strings.Contains(msg, "Imported") {
+		t.Errorf("plain import = %q", msg)
+	}
+	if again, _ := st.GorunfileFiles(ctx, store.DefaultGorunfile); len(again) != 3 {
+		t.Errorf("a plain import changed the kept files to %d", len(again))
+	}
+	// changing the kept files rewrites the folder
+	if err := st.SaveGorunfileFiles(ctx, store.DefaultGorunfile, []store.GorunfileFile{{Path: "tasks/scripts/install.sh", Mode: 0o644, Content: []byte("true\n")}}, time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.storedDir(store.DefaultGorunfile); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "files", "app.conf")); !os.IsNotExist(err) {
+		t.Errorf("a file no longer kept is still in the folder: %v", err)
 	}
 }

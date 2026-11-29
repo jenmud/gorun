@@ -4,6 +4,20 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.45.0 (since v0.44.0)
+
+### Importing a repository keeps its scripts and files
+- Importing a zip on the Config page, such as a repository from GitHub's **Download ZIP**, now
+  keeps its other files with the stored Gorunfile: `cmd_file` scripts, and the config files its
+  commands install or compare. Before, only the Gorunfile and its includes were kept, so every
+  task with a `cmd_file` failed and commands reading files beside it found nothing.
+- Each gorun on the database writes them to `stored/<name>/` in `GORUN_CACHE_DIR`, and that
+  Gorunfile's tasks run their local commands, checks and verifies there, as beside a Gorunfile on
+  disk. `.env` files and `.git/` are never kept. A new migration adds the `gorunfile_files` table.
+- Export puts them back in the zip, so an import exports as it came in.
+- Library: `Config.StoredDir` gives a stored Gorunfile a folder, and `Task.WorkDir` is the folder
+  a task's local commands run in.
+
 ## v0.44.0 (since v0.43.2)
 
 ### Claude as the assistant

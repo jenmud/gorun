@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -200,7 +201,7 @@ func dropTables(t *testing.T, location string) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	for _, table := range []string{"tasks", "servers", "runs", "gorunfiles", "users", "settings", "assistant_captures", "schema_migrations"} {
+	for _, table := range []string{"tasks", "servers", "runs", "gorunfiles", "users", "settings", "assistant_captures", "gorunfile_files", "schema_migrations"} {
 		if _, err := db.Exec("DROP TABLE IF EXISTS " + table); err != nil {
 			t.Fatalf("drop %s: %v", table, err)
 		}
@@ -289,6 +290,26 @@ func exerciseStore(t *testing.T, location string) {
 		t.Errorf("Gorunfile = %q %v, versions %d, list %+v", content, ok, versions, list)
 	}
 	must(st.DeleteGorunfile(ctx, "base"))
+
+	// files kept with a Gorunfile: binary content and modes survive, and saving replaces them all
+	bin := []byte{0, 1, 2, 0xff, 0xfe}
+	must(st.SaveGorunfileFiles(ctx, "web", []GorunfileFile{{Path: "old.sh", Mode: 0o644, Content: []byte("x")}}, start))
+	must(st.SaveGorunfileFiles(ctx, "web", []GorunfileFile{
+		{Path: "tasks/scripts/run.sh", Mode: 0o755, Content: []byte("echo hi\n")},
+		{Path: "files/blob.bin", Mode: 0o644, Content: bin},
+	}, start.Add(time.Minute)))
+	gf, err := st.GorunfileFiles(ctx, "web")
+	must(err)
+	if len(gf) != 2 || gf[0].Path != "files/blob.bin" || !bytes.Equal(gf[0].Content, bin) || gf[1].Mode != 0o755 {
+		t.Errorf("GorunfileFiles = %+v", gf)
+	}
+	stamp, err := st.GorunfileFilesStamp(ctx, "web")
+	must(err)
+	none, err := st.GorunfileFilesStamp(ctx, "base")
+	must(err)
+	if stamp == "" || none != "" {
+		t.Errorf("GorunfileFilesStamp = %q and %q for none", stamp, none)
+	}
 
 	// users and the session key
 	must(st.AddUser(ctx, User{Name: "alice", PasswordHash: "h1", Admin: true, CreatedAt: start}))

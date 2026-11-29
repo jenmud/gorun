@@ -75,6 +75,12 @@ type Config struct {
 	// that Gorunfile's tasks and bundles. Without it both are errors.
 	Stored func(name string) (string, error) `toml:"-"`
 
+	// StoredDir, when set, returns the folder holding the files kept with the stored Gorunfile
+	// called name, such as the scripts and config files of an imported zip, or "" when it has
+	// none. LoadFile then resolves that Gorunfile's cmd_files and copy sources there, and its
+	// tasks run their local commands in it, as they would beside a Gorunfile on disk.
+	StoredDir func(name string) (string, error) `toml:"-"`
+
 	// Includes are the git includes LoadFile read, with the commit each one used.
 	Includes []IncludeSource `toml:"-"`
 
@@ -157,6 +163,15 @@ func (c *Config) LoadFile(path string) error {
 	}
 	defer func() { _ = f.Close() }()
 	return newLoader(c).load(f, abs)
+}
+
+// inDir makes tasks run in dir, with their relative cmd_files and copy sources resolved there.
+func inDir(tasks map[string]Task, dir string) {
+	(&Config{Tasks: tasks}).ResolvePaths(dir)
+	for name, t := range tasks {
+		t.WorkDir = dir
+		tasks[name] = t
+	}
 }
 
 // ResolvePaths makes the relative file paths in the config (SSH identity and config files, task

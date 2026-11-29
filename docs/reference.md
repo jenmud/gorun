@@ -57,7 +57,7 @@ already set.
 |---|---|---|
 | `GORUN_NAME` | `gorun` | name for OpenTelemetry and NATS |
 | `GORUN_DB_PATH` | `~/.gorun/gorun.db` | history database: an SQLite file, or a `postgres://` or `mysql://` URL (see [storage](storage.md)) |
-| `GORUN_CACHE_DIR` | `~/.cache/gorun` | where git includes are fetched and kept |
+| `GORUN_CACHE_DIR` | `~/.cache/gorun` | where git includes are fetched and kept, and the folders `gorun -serve` writes an imported Gorunfile's files to |
 | `GORUN_LOG_FILE` | `~/.gorun/gorun.log` | log file |
 | `GORUN_ADDRESS` | `:8080` | web UI listen address |
 | `GORUN_ADMIN_PASSWORD` | unset | web UI: a password that signs in as `admin`, who may change everything; users kept in the history database are added on the Users page instead (see [signing in](web.md#signing-in)) |

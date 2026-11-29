@@ -137,6 +137,10 @@ type Task struct {
 	// Rendered is set by ForServer once it has filled in the task's templates, so nothing fills
 	// them in twice (a value may contain {{ once filled in). It isn't read from a Gorunfile.
 	Rendered bool `toml:"-"`
+
+	// WorkDir is the folder the task's local command, check and verify run in; empty runs them in
+	// gorun's own. LoadFile sets it to Config.StoredDir's folder for a stored Gorunfile's tasks.
+	WorkDir string `toml:"-"`
 }
 
 // Attempts returns how many times the task may run, including the first try.

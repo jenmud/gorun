@@ -33,8 +33,10 @@ keep several, each with a name:
 - **Only in the database**: runs, the editor, the assistant and the schedulers read them from
   the database, and no file is written for them. An edit is checked to load before it is saved,
   so a broken one never becomes a version. A stored Gorunfile can include only other stored ones
-  (`stored::<name>`): local and git includes need a folder, and it has none. Relative paths in it,
-  such as a copy's `src`, are relative to the folder gorun was started in, so use absolute paths.
+  (`stored::<name>`): local and git includes need a folder, and it has none. An imported zip's
+  other files, its scripts and config files, are kept with it, and its tasks run in a folder that
+  holds them (see [Config](#config)); without them, relative paths such as a copy's `src` are
+  relative to the folder gorun was started in, so use absolute paths.
 - **Import and export**: the Config page imports a Gorunfile into the open one, and exports it as
   a zip with each task and bundle in a file of its own; see [Config](#config).
 - **The Config page** names the open one, with **Switch or create**, **Export as zip** and
@@ -456,14 +458,27 @@ gorunfile/
 ```
 
 Local included files are folded in, and so are the tasks and bundles of `stored::` includes, so
-the zip loads anywhere. Git includes are kept, with `Gorunfile.lock`. Unsaved changes,
-comments, and the files tasks copy or run (`copy` sources, `cmd_file`) aren't in the zip.
+the zip loads anywhere. Git includes are kept, with `Gorunfile.lock`, and so are the files kept with
+an imported Gorunfile (see Import), so an import exports as it came in. Unsaved changes, comments,
+and other files tasks copy or run aren't in the zip.
 
 **Import**, shown when the open Gorunfile is one kept in the history database, replaces it with an
-uploaded Gorunfile, or a zip holding one and the files it includes, such as an export. Local
-includes are folded into one file. It is checked to load before anything changes. The Gorunfile
-before it is kept in the database as an earlier version, and unsaved changes are dropped. Uploads
-are limited to 10 MB.
+uploaded Gorunfile, or a zip holding one and the files it includes, such as an export or a
+repository from GitHub's **Code → Download ZIP**. The Gorunfile nearest the top of the zip is the
+one used. Local includes are folded into one file. It is checked to load before anything changes.
+The Gorunfile before it is kept in the database as an earlier version, and unsaved changes are
+dropped. Uploads are limited to 10 MB, and a zip to 50 MB unpacked.
+
+A zip's other files in the Gorunfile's folder and below, such as `cmd_file` scripts and the config
+files its commands install, are kept with it in the database. Each gorun on that database writes
+them to a folder of their own, `stored/<name>/` in `GORUN_CACHE_DIR`, and the Gorunfile's tasks
+run their local commands, checks and verifies there, with `cmd_file` and copy sources resolved
+there, as they would beside the file on disk. So a repository like
+[mud-setup](https://github.com/jenmud/mud-setup), with tasks in `tasks/*.toml`, scripts in
+`tasks/scripts/` and config files in `files/`, imports and runs as it is. `.env` files are never
+kept, as they hold secrets: set those variables in gorun's environment. Neither is `.git/`.
+Importing a lone Gorunfile, not a zip, keeps the files already kept, and importing a zip replaces
+them.
 
 **Generate tasks** (experimental) asks a language model to write tasks from a description, such
 as "install postgres and back it up every night". The tasks it writes are checked so they load,

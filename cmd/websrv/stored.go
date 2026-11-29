@@ -124,7 +124,7 @@ func (a *app) storedPage(ctx context.Context, d *ui.ConfigPageData) bool {
 func (a *app) newConfig() *gorun.Config {
 	cfg := &gorun.Config{}
 	if a.keepsStored {
-		cfg.Stored = a.storedText
+		cfg.Stored, cfg.StoredDir = a.storedText, a.storedDir
 	}
 	return cfg
 }
@@ -301,15 +301,40 @@ func (a *app) importHandler(w http.ResponseWriter, r *http.Request) {
 		fail(err.Error())
 		return
 	}
-	text, err := flatten(files, root)
+	text, folded, err := flatten(files, root)
 	if err != nil {
 		fail(err.Error())
 		return
 	}
+	// a zip's scripts and other files are kept with it; a lone Gorunfile leaves those kept already
+	zipped := bytes.HasPrefix(data, []byte("PK\x03\x04"))
+	var kept []store.GorunfileFile
+	if zipped {
+		if kept, err = importedFiles(files, root, folded); err != nil {
+			fail(err.Error())
+			return
+		}
+	}
 
 	a.saveMu.Lock()
 	defer a.saveMu.Unlock()
+	ctx := context.WithoutCancel(r.Context())
+	var old []store.GorunfileFile
+	if zipped {
+		// the files go first, as the Gorunfile is checked to load with them
+		if old, err = a.store.GorunfileFiles(ctx, name); err == nil {
+			err = a.store.SaveGorunfileFiles(ctx, name, kept, time.Now())
+		}
+		if err != nil {
+			fail("keep its files: " + err.Error())
+			return
+		}
+	}
 	if err := a.saveStored(map[string]string{name: string(text)}, []string{name}); err != nil {
+		if zipped {
+			// the Gorunfile kept already goes on with its own files
+			_ = a.store.SaveGorunfileFiles(ctx, name, old, time.Now())
+		}
 		fail(err.Error())
 		return
 	}
@@ -320,7 +345,11 @@ func (a *app) importHandler(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	n := len(a.cfg.Tasks)
 	a.mu.Unlock()
-	redirectWith(w, r, "/config", fmt.Sprintf("Imported a Gorunfile with %d tasks into %s. The one before is kept as an earlier version.", n, name), false)
+	msg := fmt.Sprintf("Imported a Gorunfile with %d tasks into %s", n, name)
+	if zipped {
+		msg += fmt.Sprintf(", with %d other files its tasks use", len(kept))
+	}
+	redirectWith(w, r, "/config", msg+". The one before is kept as an earlier version.", false)
 }
 
 // unpackImport reads an upload into memory and returns its files and the Gorunfile to load: the
@@ -354,7 +383,8 @@ func unpackImport(data []byte) (fs.FS, string, error) {
 		if total += len(b); total > maxUnpacked {
 			return nil, "", errors.New("the zip unpacks to more than 50 MB")
 		}
-		files[name] = &fstest.MapFile{Data: b, Mode: 0o600}
+		// scripts keep their executable bit
+		files[name] = &fstest.MapFile{Data: b, Mode: f.Mode().Perm() | 0o600}
 		if path.Base(name) == "Gorunfile" && (root == "" || strings.Count(name, "/") < strings.Count(root, "/")) {
 			root = name
 		}

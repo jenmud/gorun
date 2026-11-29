@@ -18,18 +18,30 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"github.com/jenmud/gorun"
+	"github.com/jenmud/gorun/internal/store"
 )
 
 // exportDir is the folder the zip unpacks into.
 const exportDir = "gorunfile/"
+
+// generatedPart matches the task and bundle files an export writes and includes.
+var generatedPart = regexp.MustCompile(`^(tasks|bundles)/[^/]+\.toml$`)
 
 // exportHandler downloads the saved Gorunfile as a zip; see exportZip.
 func (a *app) exportHandler(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	path := a.cfgPath
 	a.mu.Unlock()
+	var kept []store.GorunfileFile
+	if name := a.storedNameOf(path); name != "" {
+		var err error
+		if kept, err = a.store.GorunfileFiles(r.Context(), name); err != nil {
+			redirectWith(w, r, "/config", "Could not export: "+err.Error(), true)
+			return
+		}
+	}
 	var buf bytes.Buffer
-	if err := exportZip(&buf, path, a.newConfig().Stored, time.Now()); err != nil {
+	if err := exportZip(&buf, path, a.newConfig().Stored, kept, time.Now()); err != nil {
 		redirectWith(w, r, "/config", "Could not export: "+err.Error(), true)
 		return
 	}
@@ -42,8 +54,9 @@ func (a *app) exportHandler(w http.ResponseWriter, r *http.Request) {
 // as it is: a Gorunfile with the settings, servers, groups and schedules, and one file per task
 // and bundle in tasks/ and bundles/, which it includes. path may be a stored Gorunfile's, and
 // the tasks and bundles of stored:: includes are added: resolve reads their text. Git includes are
-// kept, with their lock file. Comments aren't, and files the tasks copy or run aren't added.
-func exportZip(w io.Writer, path string, resolve func(string) (string, error), at time.Time) error {
+// kept, with their lock file. Comments aren't. kept, the files kept with a stored Gorunfile, are
+// added at their paths, so the zip imports as it was; other files the tasks copy or run aren't.
+func exportZip(w io.Writer, path string, resolve func(string) (string, error), kept []store.GorunfileFile, at time.Time) error {
 	ex := newExporter(nil, resolve)
 	if err := ex.read(path); err != nil {
 		return err
@@ -60,15 +73,21 @@ func exportZip(w io.Writer, path string, resolve func(string) (string, error), a
 	}
 
 	z := zip.NewWriter(w)
-	add := func(name string, data []byte) error {
-		f, err := z.CreateHeader(&zip.FileHeader{Name: exportDir + name, Method: zip.Deflate, Modified: at})
+	addMode := func(name string, data []byte, mode fs.FileMode) error {
+		h := &zip.FileHeader{Name: exportDir + name, Method: zip.Deflate, Modified: at}
+		h.SetMode(mode)
+		f, err := z.CreateHeader(h)
 		if err != nil {
 			return err
 		}
 		_, err = f.Write(data)
 		return err
 	}
+	add := func(name string, data []byte) error { return addMode(name, data, 0o644) }
 	head := fmt.Sprintf("# Exported by gorun on %s. Each task and bundle is a file of its own in tasks/ and\n# bundles/, included below. Files the tasks copy or run aren't in the export.\n\n", at.Format("2006-01-02"))
+	if len(kept) > 0 {
+		head = fmt.Sprintf("# Exported by gorun on %s. Each task and bundle is a file of its own in tasks/ and\n# bundles/, included below. The scripts and other files kept with it are here too.\n\n", at.Format("2006-01-02"))
+	}
 	top, err := encodeTOML(ex.top)
 	if err != nil {
 		return err
@@ -90,6 +109,15 @@ func exportZip(w io.Writer, path string, resolve func(string) (string, error), a
 			}
 		}
 	}
+	for _, f := range kept {
+		// the export's own tasks/ and bundles/ files are included by pattern; a kept one there would be too
+		if f.Path == "Gorunfile" || generatedPart.MatchString(f.Path) {
+			continue
+		}
+		if err := addMode(f.Path, f.Content, f.Mode); err != nil {
+			return err
+		}
+	}
 	if _, stored := gorun.StoredName(path); len(ex.git) > 0 && !stored {
 		if lock, err := os.ReadFile(filepath.Join(filepath.Dir(path), "Gorunfile.lock")); err == nil {
 			if err := add("Gorunfile.lock", lock); err != nil {
@@ -101,11 +129,11 @@ func exportZip(w io.Writer, path string, resolve func(string) (string, error), a
 }
 
 // flatten returns the Gorunfile at root in files, and the files it includes there, as one
-// Gorunfile. Git and stored:: includes are kept.
-func flatten(files fs.FS, root string) ([]byte, error) {
+// Gorunfile. Git and stored:: includes are kept. folded holds the paths of the files read into it.
+func flatten(files fs.FS, root string) (text []byte, folded map[string]bool, err error) {
 	ex := newExporter(files, nil)
 	if err := ex.read(root); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(ex.git) > 0 {
 		ex.top["include"] = ex.git
@@ -116,7 +144,8 @@ func flatten(files fs.FS, root string) ([]byte, error) {
 	if len(ex.bundles) > 0 {
 		ex.top["bundles"] = ex.bundles
 	}
-	return encodeTOML(ex.top)
+	text, err = encodeTOML(ex.top)
+	return text, ex.seen, err
 }
 
 // exporter gathers a Gorunfile and its local includes into one top-level table, its tasks and

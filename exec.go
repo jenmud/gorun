@@ -284,6 +284,7 @@ func (t *TaskExec) runLocal(ctx context.Context, command string, copies bool) ([
 
 	name, args := t.task.localArgs(command, stdin != nil)
 	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = t.task.WorkDir
 	configureCommand(cmd)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, &stdout, &stderr

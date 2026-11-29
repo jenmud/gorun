@@ -100,6 +100,15 @@ func (l *loader) read(r io.Reader, path string, root bool) error {
 		return err
 	}
 	tag(&f, path)
+	if name, ok := StoredName(path); ok && l.cfg.StoredDir != nil {
+		dir, err := l.cfg.StoredDir(name)
+		if err != nil {
+			return fmt.Errorf("the files kept with %s: %w", name, err)
+		}
+		if dir != "" {
+			inDir(f.Tasks, dir)
+		}
+	}
 
 	// catch typos, which would otherwise be silently ignored
 	if undecoded := md.Undecoded(); len(undecoded) > 0 {

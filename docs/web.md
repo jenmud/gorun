@@ -197,9 +197,12 @@ builds a Debian image instead, with llama.cpp and gorun's model already inside, 
 answers its first question without downloading anything, and works offline:
 
 ```bash
-make docker                                   # or: docker build --target llm -t gorun:llm .
-docker run --rm -p 127.0.0.1:8080:8080 -v gorun-data:/var/lib/gorun gorun:llm
+docker run --rm -p 127.0.0.1:8080:8080 -v gorun-data:/var/lib/gorun ghcr.io/jenmud/gorun:llm
 ```
+
+Each release publishes it as `X.Y.Z-llm` too (see [below](#publish-from-a-release)), with the
+model that release uses. To build it yourself: `make docker`, or
+`docker build --target llm -t gorun:llm .`.
 
 The image is about 3 GB, most of it the model. The model is in `/opt/gorun/llm`
 (`GORUN_LLM_DIR`), outside the `/var/lib/gorun` volume, so mounting a volume doesn't hide it. It
@@ -231,12 +234,14 @@ A multi-platform build can't be loaded into the local Docker; add `--push` to se
 
 ### Publish from a release
 
-Every version tag `vX.Y.Z` builds an image for `linux/amd64` and `linux/arm64`, and pushes it as
-`X.Y.Z`, `X.Y` and `latest`. The workflow is `.github/workflows/docker.yml`. It always pushes to
-GitHub Container Registry, with the built-in token and no setup:
+Every version tag `vX.Y.Z` builds both images for `linux/amd64` and `linux/arm64`: the default
+Alpine one as `X.Y.Z`, `X.Y` and `latest`, and the one with the assistant's model built in as
+`X.Y.Z-llm`, `X.Y-llm` and `llm`. The workflow is `.github/workflows/docker.yml`. It always pushes
+to GitHub Container Registry, with the built-in token and no setup:
 
 ```bash
-docker pull ghcr.io/jenmud/gorun:latest
+docker pull ghcr.io/jenmud/gorun:latest       # Alpine, about 60 MB
+docker pull ghcr.io/jenmud/gorun:llm          # Debian, with the model, about 3 GB
 ```
 
 The first push creates the package as private. To make it public, open the package's settings on

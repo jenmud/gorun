@@ -68,8 +68,9 @@ and restart. Another admin can also set the password on the Users page, with no 
 
 Yes: the repository's Dockerfile builds an image that runs `gorun -serve` on port 8080. Keep
 `/var/lib/gorun` in a volume; it holds the history database, the log, git include checkouts and the
-Gorunfiles kept in the database. `make docker` builds a larger image with the assistant's model
-built in, so it works offline. See [running in Docker](web.md#running-in-docker).
+Gorunfiles kept in the database. Releases are published as `ghcr.io/jenmud/gorun:latest`, and
+`ghcr.io/jenmud/gorun:llm` is a larger image with the assistant's model built in, so it works
+offline (`make docker` builds it locally). See [running in Docker](web.md#running-in-docker).
 
 ## How does gorun connect to servers?
 

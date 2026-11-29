@@ -4,6 +4,14 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.43.2 (since v0.43.1)
+
+### The image with the model is published
+- Each release now also publishes the web service image with the assistant's model built in, for
+  `linux/amd64` and `linux/arm64`: `ghcr.io/jenmud/gorun:X.Y.Z-llm`, `X.Y-llm` and `llm`
+  (Debian, about 3 GB). The default Alpine image, `X.Y.Z`, `X.Y` and `latest`, can only use a
+  model server through `GORUN_LLM_URL`.
+
 ## v0.43.1 (since v0.43.0)
 
 ### The assistant's model is v6

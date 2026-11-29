@@ -1,5 +1,7 @@
-# Publishes the gorun web server image on each version tag. The image always goes to GitHub
-# Container Registry (ghcr.io/<owner>/<repo>) with the built-in GITHUB_TOKEN. It also goes to
+# Publishes the gorun web server images on each version tag: the default Alpine one (0.43.1,
+# 0.43, latest) and the Debian one with the assistant's model built in (0.43.1-llm, 0.43-llm,
+# llm). They always go to GitHub Container Registry (ghcr.io/<owner>/<repo>) with the built-in
+# GITHUB_TOKEN. It also goes to
 # Docker Hub when the repository variable DOCKERHUB_IMAGE (e.g. youruser/gorun) is set, which
 # needs the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
 
@@ -16,11 +18,21 @@ permissions:
 jobs:
   image:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: '', suffix: '', latest: latest}
+          - {target: llm, suffix: '-llm', latest: llm}
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
+
+      # the llm image carries a 2.5 GB model for each platform, more than a runner has free
+      - if: matrix.target == 'llm'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
 
       - id: names
         env:
@@ -50,14 +62,15 @@ jobs:
         with:
           images: ${{ steps.names.outputs.list }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=sha,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=semver,pattern={{version}},suffix=${{ matrix.suffix }}
+            type=semver,pattern={{major}}.{{minor}},suffix=${{ matrix.suffix }}
+            type=raw,value=${{ matrix.latest }},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=sha,suffix=${{ matrix.suffix }},enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - uses: docker/build-push-action@v6
         with:
           context: .
+          target: ${{ matrix.target }}
           platforms: linux/amd64,linux/arm64
           push: true
           build-args: VERSION=${{ github.ref_name }}

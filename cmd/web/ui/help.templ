@@ -97,6 +97,7 @@ templ HelpPage() {
 			@helpStep(13, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
 				<p>The <a href="/assistant">Assistant</a> (experimental) is a small model that runs on this machine. It explains failed runs, summarises them, answers questions about your Gorunfile, and writes tasks and schedules: <strong>Save</strong> puts one in the Gorunfile. Read everything it writes before you run it.</p>
 				<p>Your env vars and template variables are never sent to it.</p>
+				<p>To have <strong>Claude</strong> answer instead, start gorun with <code>GORUN_LLM_URL=https://api.anthropic.com</code> and your Anthropic API key in <code>GORUN_LLM_API_KEY</code>. Questions, with the Gorunfile and run output, then go to Anthropic and are billed to that key, and the page says the chat isn't private.</p>
 			}
 			<h2 class="pt-4 text-sm font-semibold uppercase tracking-wider text-zinc-400">Cheat sheet</h2>
 			<div class="grid gap-4 xl:grid-cols-2">

@@ -92,6 +92,9 @@ var helpEnv = []HelpRow{
 	{`GORUN_ADDRESS=127.0.0.1:9090`, "where it listens (default :8080)"},
 	{`GORUN_ADMIN_PASSWORD=...`, "a password that signs in as admin"},
 	{`GORUN_DB_PATH=postgres://...`, "the history database: an SQLite file, Postgres or MySQL"},
+	{`GORUN_LLM_URL=https://api.anthropic.com`, "the assistant asks Claude; the key goes in GORUN_LLM_API_KEY or ANTHROPIC_API_KEY"},
+	{`GORUN_LLM_MODEL=claude-sonnet-5-5`, "which model answers (Claude: claude-opus-5-5 by default)"},
+	{`GORUN_LLM_URL=http://localhost:11434/v1`, "the assistant asks a model server such as Ollama"},
 	{`TOKEN = "${REGISTRY_TOKEN}"`, "in env vars: a secret, filled in from gorun's environment when the task runs"},
 }
 

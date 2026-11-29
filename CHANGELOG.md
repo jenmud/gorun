@@ -13,6 +13,8 @@ the release notes when a version is cut.
   default. Replies stream in, the prompt and Gorunfile are cached between turns, and a declined
   question falls back to the model Anthropic picks. The page says the chat isn't private, as for
   any model server off this machine.
+- The Help page's "Ask the assistant" step and the `gorun -serve` cheat sheet say how to use
+  Claude or a model server.
 
 ## v0.43.2 (since v0.43.1)
 

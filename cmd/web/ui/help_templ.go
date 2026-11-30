@@ -168,7 +168,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p>A <strong>Gorunfile</strong> lists your servers and the tasks to run on them. Started as <code>gorun -serve</code>, gorun keeps Gorunfiles in its history database, every save a new version; the first start makes an empty one called <code>default</code>.</p><p>The <a href=\"/gorunfiles\">Gorunfiles</a> page lists them: <strong>Create and open</strong> a new one, open another, or delete one nothing includes. Started as <code>gorun -serve Gorunfile</code>, it serves that file instead, and edits are written to it.</p><p>Have one already? <strong>Import</strong> it on the Config page, or a zip of it and its files.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p>A <strong>Gorunfile</strong> lists your servers and the tasks to run on them. Started as <code>gorun -serve</code>, gorun keeps Gorunfiles in its history database, every save a new version; the first start makes an empty one called <code>default</code>.</p><p>The <a href=\"/gorunfiles\">Gorunfiles</a> page lists them: <strong>Create and open</strong> a new one, open another, or delete one nothing includes. Started as <code>gorun -serve Gorunfile</code>, it serves that file instead, and edits are written to it.</p><p>Have one already? <strong>Import</strong> it on the Config page: the file, a zip, or a checked-out folder, such as a repository. Pick the folder, then its Gorunfile, and its tasks, includes, scripts and files all come in. Git's files and <code>.env</code> files are never sent.</p><p>Every save is a version. <strong>Versions</strong> on the Gorunfiles page, or the \"saved versions\" link on Config, lists them with what each changed, compares any with the current one, and <strong>Make current</strong> switches back to an older one, saved as a new version so nothing is lost.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -190,7 +190,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p>Running tasks needs a signed-in user, recorded on every run. Open <a href=\"/users\">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p><p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p>Running tasks needs a signed-in user, recorded on every run. Until there is one, the header shows <strong>Set up login</strong>. Open <a href=\"/users\">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p><p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -234,7 +234,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p>On <a href=\"/tasks\">Tasks</a>, open <strong>Add a task</strong>. Give it a name and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p><ul class=\"list-disc space-y-1 pl-5\"><li><strong>Check</strong> runs first: when it exits 0 there is nothing to do, and the task is marked unchanged.</li><li><strong>Verify</strong> runs after the command and fails the task when the change didn't take.</li><li><strong>Depends on</strong> runs other tasks first, <strong>Sudo</strong> runs it as root, <strong>Local</strong> runs it on this machine only.</li><li><strong>Files to copy</strong> are sent before the command, one per line: <code>conf/app.conf -> /etc/app.conf</code>.</li></ul>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p>On <a href=\"/tasks\">Tasks</a>, open <strong>Add a task</strong>. Give it a name and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p><ul class=\"list-disc space-y-1 pl-5\"><li><strong>Check</strong> runs first: when it exits 0 there is nothing to do, and the task is marked unchanged.</li><li><strong>Verify</strong> runs after the command and fails the task when the change didn't take.</li><li><strong>Depends on</strong> runs other tasks first, <strong>Sudo</strong> runs it as root, <strong>Local</strong> runs it on this machine only.</li><li><strong>Files to copy</strong> are sent before the command, one per line: <code>conf/app.conf -> /etc/app.conf</code>.</li></ul><p>Editing a task or bundle shows its <strong>history</strong> below the form: each saved version that changed it, with the diff of that item alone. <strong>Restore this version</strong> puts it back, saved as a new version.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -366,7 +366,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<p><a href=\"/\">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. Open a server for its tasks, and a task for its output. A failed task turns red and opens.</p><p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<p><a href=\"/\">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. Open a server for its tasks, and a task for its output. A failed task turns red and opens.</p><p>While a run is going, its progress bar moves and its running tasks pulse, and every page's header shows the runs going with their tasks done. Click it to come back here.</p><p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -518,7 +518,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 		var templ_7745c5c3_Var24 string
 		templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 122, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 125, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
 		if templ_7745c5c3_Err != nil {
@@ -553,7 +553,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 		var templ_7745c5c3_Var27 string
 		templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(n)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 126, Col: 122}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 129, Col: 122}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 		if templ_7745c5c3_Err != nil {
@@ -566,7 +566,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 		var templ_7745c5c3_Var28 string
 		templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 127, Col: 12}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 130, Col: 12}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
 		if templ_7745c5c3_Err != nil {
@@ -592,7 +592,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 			var templ_7745c5c3_Var29 string
 			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.ResolveAttributeValue(static.HelpSrc(media))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 133, Col: 37}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 136, Col: 37}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var29)
 			if templ_7745c5c3_Err != nil {
@@ -605,7 +605,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 			var templ_7745c5c3_Var30 string
 			templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.ResolveAttributeValue(alt)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 133, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 136, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var30)
 			if templ_7745c5c3_Err != nil {
@@ -618,7 +618,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 			var templ_7745c5c3_Var31 string
 			templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinStringErrs(alt)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 134, Col: 61}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 137, Col: 61}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
 			if templ_7745c5c3_Err != nil {
@@ -665,7 +665,7 @@ func helpSheet(id, title, note string, rows []HelpRow, mono bool) templ.Componen
 		var templ_7745c5c3_Var33 string
 		templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 142, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 145, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var33)
 		if templ_7745c5c3_Err != nil {
@@ -678,7 +678,7 @@ func helpSheet(id, title, note string, rows []HelpRow, mono bool) templ.Componen
 		var templ_7745c5c3_Var34 string
 		templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 143, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 146, Col: 57}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var34))
 		if templ_7745c5c3_Err != nil {
@@ -696,7 +696,7 @@ func helpSheet(id, title, note string, rows []HelpRow, mono bool) templ.Componen
 			var templ_7745c5c3_Var35 string
 			templ_7745c5c3_Var35, templ_7745c5c3_Err = templ.JoinStringErrs(note)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 145, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 148, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var35))
 			if templ_7745c5c3_Err != nil {
@@ -724,7 +724,7 @@ func helpSheet(id, title, note string, rows []HelpRow, mono bool) templ.Componen
 				var templ_7745c5c3_Var36 string
 				templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(r.Code)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 153, Col: 87}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 156, Col: 87}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 				if templ_7745c5c3_Err != nil {
@@ -742,7 +742,7 @@ func helpSheet(id, title, note string, rows []HelpRow, mono bool) templ.Componen
 				var templ_7745c5c3_Var37 string
 				templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.JoinStringErrs(r.Code)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 155, Col: 128}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 158, Col: 128}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var37))
 				if templ_7745c5c3_Err != nil {
@@ -760,7 +760,7 @@ func helpSheet(id, title, note string, rows []HelpRow, mono bool) templ.Componen
 			var templ_7745c5c3_Var38 string
 			templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(r.Text)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 158, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 161, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var38))
 			if templ_7745c5c3_Err != nil {
@@ -808,7 +808,7 @@ func helpLink(id string) templ.Component {
 		var templ_7745c5c3_Var40 templ.SafeURL
 		templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL("/help#" + id))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 168, Col: 39}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/help.templ`, Line: 171, Col: 39}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
 		if templ_7745c5c3_Err != nil {

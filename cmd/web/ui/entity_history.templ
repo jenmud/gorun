@@ -1,0 +1,72 @@
+package ui
+
+import "strconv"
+
+// EntityChange is one saved version of a Gorunfile that changed a task or bundle: when, whether it
+// was added, changed or removed, and the diff of that item alone from the version before.
+type EntityChange struct {
+	ID         int64
+	SavedAt    string
+	State      string // added, changed or removed
+	Diff       []GorunfileDiffLine
+	Current    bool // the newest change, which is how it is now
+	Restorable bool // it existed in that version and isn't the current one
+}
+
+// entityHistoryPanel lists how a task or bundle changed across its Gorunfile's versions, each with
+// its diff, and restores it as it was in any of them.
+templ entityHistoryPanel(gorunfile string, rows []EntityChange, action, name, kind string) {
+	<section class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+		<h2 class="text-sm font-semibold text-zinc-100">History of { kind } <span class="font-mono">{ name }</span></h2>
+		if gorunfile == "" {
+			<p class="mt-1 text-xs text-zinc-500">Its Gorunfile is a file, not kept in the history database, so it has no saved versions. Keep the file in git for its history.</p>
+		} else if len(rows) == 0 {
+			<p class="mt-1 text-xs text-zinc-500">No saved version of { gorunfile } has it yet.</p>
+		} else {
+			<p class="mt-1 text-xs text-zinc-500">
+				Each save of <a href={ templ.SafeURL("/gorunfiles/versions?name=" + gorunfile) } class="underline underline-offset-2 hover:text-zinc-300">{ gorunfile }</a> that changed this { kind }, newest first, with what changed. Restoring puts it back as it was and saves that as a new version, so it can be undone the same way.
+			</p>
+			<ul class="mt-3 space-y-2">
+				for i, c := range rows {
+					<li class="rounded-lg border border-zinc-800 bg-zinc-950/40">
+						<details open?={ i == 0 }>
+							<summary class="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-xs text-zinc-300">
+								<span class="font-mono text-zinc-100">version { strconv.FormatInt(c.ID, 10) }</span>
+								<span class={ "rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider " + changeClass(c.State) }>{ c.State }</span>
+								if c.Current {
+									<span class="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-violet-300">current</span>
+								}
+								<span class="text-zinc-500">saved { c.SavedAt }</span>
+							</summary>
+							<div class="border-t border-zinc-800 px-3 py-2">
+								if c.Restorable {
+									<form method="post" action={ templ.SafeURL(action) } class="mb-2">
+										<input type="hidden" name="name" value={ name }/>
+										<input type="hidden" name="id" value={ strconv.FormatInt(c.ID, 10) }/>
+										<button class="rounded-lg border border-violet-700 px-3 py-1 text-xs text-violet-200 transition hover:bg-violet-950/40">Restore this version</button>
+									</form>
+								}
+								<pre class="max-h-80 overflow-auto rounded bg-zinc-950 py-1 font-mono text-xs leading-5">
+									for _, l := range c.Diff {
+										<span class={ "block whitespace-pre px-3 " + diffClass(l.Op) }>{ l.Op }{ " " }{ l.Text }</span>
+									}
+								</pre>
+							</div>
+						</details>
+					</li>
+				}
+			</ul>
+		}
+	</section>
+}
+
+// changeClass colours a change's state.
+func changeClass(state string) string {
+	switch state {
+	case "added":
+		return "bg-emerald-950/60 text-emerald-300"
+	case "removed":
+		return "bg-red-950/60 text-red-300"
+	}
+	return "bg-zinc-800 text-zinc-300"
+}

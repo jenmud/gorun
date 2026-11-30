@@ -69,6 +69,12 @@ tests execute tasks locally.
   After editing `src/`, run `make editor` (npm ci, the `node --test` tests, esbuild) and commit
   the bundle. Any `<textarea data-editor="toml|shell|text">` becomes an editor; `data-template`
   adds completion, `data-formats` the TOML/YAML/JSON switch.
+- Pages load nothing from a CDN: `cmd/web/static/app.css` (Tailwind 3, built from the templates
+  and the Go code's class names by `cmd/web/editor/tailwind.config.cjs`), `datastar.js` (vendored
+  in `cmd/web/editor/vendor/`) and `inter.woff2` are built by `make editor` too and committed.
+  **A Tailwind class the templates didn't use before has no style until you run `make editor`
+  and commit `app.css`**; `TestPagesLoadNothingFromAnotherHost` checks no page loads from
+  another host.
 - `*_templ.go` files are generated and committed — edit the `.templ` file, then `make templ-gen`.
   `templ` must be installed at `$(go env GOPATH)/bin/templ`; it is not a `go.mod` tool.
 - `make build-otel` runs `go tool otelc go build ./cmd` (~30s). It builds in the gitignored

@@ -58,8 +58,12 @@ templ processCard(p *ProcessState) {
 				</form>
 			}
 		</summary>
-		<div class="h-1 w-full bg-zinc-800">
+		<div class="relative h-1 w-full overflow-hidden bg-zinc-800" role="progressbar" aria-label="Tasks done" aria-valuemin="0" aria-valuemax="100" aria-valuenow={ itoa(processProgress(p)) }>
 			<div class={ progressClass(processHasFailed(p)) } style={ "width: " + itoa(processProgress(p)) + "%" }></div>
+			if !p.Finished {
+				// moves while the run is going, so a long task still shows work being done
+				<div class="gorun-working"></div>
+			}
 		</div>
 		if serversFailed(p) > 0 {
 			<div class="space-y-2 px-4 pt-4">

@@ -47,7 +47,8 @@ TEMPL := $(shell go env GOPATH)/bin/templ
 templ-gen:
 	$(TEMPL) generate ./cmd/web/...
 
-# The web UI's code editor, bundled into the committed cmd/web/static/editor.js. Needs Node.
+# The web UI's assets, committed in cmd/web/static: the code editor (editor.js), the Tailwind
+# stylesheet (app.css), Datastar and the Inter font. Needs Node. Run it after adding a Tailwind class.
 editor:
 	cd cmd/web/editor && npm ci && npm test && npm run build
 

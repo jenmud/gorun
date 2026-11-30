@@ -36,6 +36,7 @@ func (a *app) tasksPage(w http.ResponseWriter, r *http.Request) {
 				d.Error = msg
 			} else {
 				d.EditingName, d.Edit = name, fields
+				d.HistoryOf, d.History = a.entityHistory(r.Context(), cfg, pending, kindTask, name)
 			}
 		}
 	}
@@ -72,6 +73,7 @@ func (a *app) bundlesPage(w http.ResponseWriter, r *http.Request) {
 				d.Error = msg
 			} else {
 				d.EditingName, d.Edit = name, fields
+				d.HistoryOf, d.History = a.entityHistory(r.Context(), cfg, pending, kindBundle, name)
 			}
 		}
 	}

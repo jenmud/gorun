@@ -451,3 +451,16 @@ func serverCopy(srv *ServerInfo) *CopyInfo {
 	}
 	return nil
 }
+
+// Active sums the runs that haven't finished: how many, and their tasks done and in all.
+func (s DashboardState) Active() (runs, done, total int) {
+	for _, p := range s.Processes {
+		if p == nil || p.Finished {
+			continue
+		}
+		runs++
+		done += processDone(p)
+		total += processTotal(p)
+	}
+	return runs, done, total
+}

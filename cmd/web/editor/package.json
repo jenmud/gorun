@@ -1,10 +1,13 @@
 {
   "name": "gorun-editor",
   "private": true,
-  "description": "The web UI's code editor: CodeMirror with vim mode and Go template completion, bundled into cmd/web/static/editor.js",
+  "description": "The web UI's assets: CodeMirror with vim mode and Go template completion, bundled into cmd/web/static/editor.js, the Tailwind stylesheet in cmd/web/static/app.css, Datastar and the Inter font, so pages need no CDN",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/editor.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=../static/editor.js",
+    "build": "npm run build:js && npm run build:css && npm run build:copy",
+    "build:js": "esbuild src/editor.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=../static/editor.js",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i src/app.css -o ../static/app.css --minify",
+    "build:copy": "cp vendor/datastar-1.0.0-RC.8.js ../static/datastar.js && cp node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 ../static/inter.woff2",
     "test": "node --test src/*.test.js"
   },
   "dependencies": {
@@ -23,6 +26,8 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "@fontsource-variable/inter": "5.3.0",
+    "esbuild": "0.28.2",
+    "tailwindcss": "3.4.19"
   }
 }

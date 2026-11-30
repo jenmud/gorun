@@ -104,6 +104,10 @@ GORUN_NATS_SERVER_CONFIG=nats.conf gorun -serve Gorunfile
 
 The embedded server stops when `gorun -serve` exits.
 
+While runs are going, the header of every page shows how many, with their tasks done and a bar
+that moves while they work, linking to **Live**; it hides when none are. On Live, an unfinished
+run's progress bar moves and its running tasks pulse, so a long task still shows it is working.
+
 ## Signing in
 
 **Running tasks always needs a signed-in user**, so every run started from the web UI records who
@@ -485,6 +489,12 @@ there, as they would beside the file on disk. So a repository like
 kept, as they hold secrets: set those variables in gorun's environment. Neither is `.git/`.
 Importing a lone Gorunfile, not a zip, keeps the files already kept, and importing a zip replaces
 them.
+
+Editing a task or a bundle on the **Tasks** or **Bundles** page shows its **history** below the
+form: each saved version of its Gorunfile that changed it, newest first, marked added, changed or
+removed, with the diff of that task or bundle alone. **Restore this version** puts it back as it
+was in that version, saved as a new version, so a restore can be undone the same way. A Gorunfile
+kept in a file has no saved versions; keep it in git for its history.
 
 **Versions** of a stored Gorunfile, on the **Gorunfiles** page, list every save, newest first, with
 how many lines each one added and removed. **Changes** shows the diff from the version before, and

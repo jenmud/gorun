@@ -10,23 +10,9 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<title>{ title } · gorun</title>
-			<script src="https://cdn.tailwindcss.com"></script>
-			<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.0-RC.8/bundles/datastar.js"></script>
+			<link rel="stylesheet" href={ static.CSSHref() }/>
+			<script type="module" src={ static.DatastarSrc() }></script>
 			<script type="module" src={ static.EditorSrc() }></script>
-			<script>
-				tailwind.config = {
-					darkMode: 'class',
-					theme: {
-						extend: {
-							colors: { accent: '#7C3AED' },
-							fontFamily: {
-								sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-								mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-							},
-						},
-					},
-				}
-			</script>
 			<script>
 // A task picker shows its comma separated field as labels, with the tasks and bundles to pick
 // from below them; the field stays the one the form posts.
@@ -167,9 +153,6 @@ function gorunSelect(formId, on) {
 	});
 }
 			</script>
-			<link rel="preconnect" href="https://fonts.googleapis.com"/>
-			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 		</head>
 		<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-accent/30">
 			<header class="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur">
@@ -209,6 +192,7 @@ function gorunSelect(formId, on) {
 					} else {
 						<span class="ml-auto text-xs text-amber-400">NATS is off ({ nats.Reason }): runs and live updates are off</span>
 					}
+					@runIndicator()
 					if v := viewer(ctx); v.LoginOn && v.User != "" {
 						<span class="flex items-center gap-2 text-xs text-zinc-400">
 							signed in as <span class="font-mono text-zinc-200">{ v.User }</span>
@@ -233,4 +217,40 @@ function gorunSelect(formId, on) {
 
 templ navLink(href string, label string, on bool) {
 	<a href={ href } class={ navClass(on) }>{ label }</a>
+}
+
+// runIndicator shows, on every page, that runs are going: how many, their tasks done, and a bar
+// that moves while they work. It asks /runs/active every two seconds, and hides when none are.
+templ runIndicator() {
+	<a id="run-indicator" href="/" title="Runs in progress: open Live" class="hidden relative items-center gap-2 overflow-hidden rounded border border-violet-800/60 px-2 py-0.5 text-xs text-violet-200 hover:bg-zinc-800">
+		<span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
+		<span data-run-text>running</span>
+		<span class="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-zinc-800">
+			<span data-run-bar class="block h-full bg-accent transition-all" style="width: 0%"></span>
+			<span class="gorun-working"></span>
+		</span>
+	</a>
+	<script>
+(function () {
+	var el = document.getElementById('run-indicator');
+	if (!el || el.dataset.started) return;
+	el.dataset.started = '1';
+	var text = el.querySelector('[data-run-text]');
+	var bar = el.querySelector('[data-run-bar]');
+	function update() {
+		if (document.hidden) return;
+		fetch('/runs/active', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (a) {
+			// a class, not the hidden attribute, which Tailwind's display classes override
+			el.classList.toggle('hidden', !a.runs);
+			el.classList.toggle('flex', !!a.runs);
+			if (!a.runs) return;
+			text.textContent = (a.runs === 1 ? '1 run' : a.runs + ' runs') + ' running · ' + a.done + '/' + a.total + ' tasks';
+			bar.style.width = (a.total ? Math.round(a.done * 100 / a.total) : 0) + '%';
+		}, function () {});
+	}
+	update();
+	setInterval(update, 2000);
+	document.addEventListener('visibilitychange', update);
+})();
+	</script>
 }

@@ -422,7 +422,8 @@ func stateIcon(state int) string {
 func stateClass(state int) string {
 	switch state {
 	case store.StateRunning:
-		return "text-accent"
+		// it pulses, so a long task shows it is still working
+		return "text-accent animate-pulse"
 	case store.StateDone:
 		return "text-emerald-400"
 	case store.StateFailed:
@@ -559,6 +560,10 @@ type TasksPageData struct {
 	Files       []FileOption
 	EditingName string
 	Edit        EditFields
+
+	// the edited one's changes across its stored Gorunfile's versions, newest first
+	HistoryOf string
+	History   []EntityChange
 }
 
 // BundleItem is one entry of a bundle: a task, or another bundle.
@@ -592,6 +597,10 @@ type BundlesPageData struct {
 	Targets     []string
 	EditingName string
 	Edit        EditFields
+
+	// the edited one's changes across its stored Gorunfile's versions, newest first
+	HistoryOf string
+	History   []EntityChange
 }
 
 // NATSStatus is how the web service reaches NATS, for the header and the Config page.

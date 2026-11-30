@@ -1,0 +1,28 @@
+/* Inter, served by gorun itself (from @fontsource-variable/inter). */
+@font-face {
+	font-family: 'Inter';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('/static/inter.woff2') format('woff2-variations');
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* A stripe that moves across a progress bar while work is going on. */
+@keyframes gorun-working {
+	from { transform: translateX(-100%); }
+	to { transform: translateX(300%); }
+}
+.gorun-working {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 33%;
+	background: linear-gradient(90deg, transparent, rgba(196, 181, 253, 0.7), transparent);
+	animation: gorun-working 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.gorun-working { animation: none; opacity: 0.5; width: 100%; }
+}

@@ -4,6 +4,19 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.47.0 (since v0.46.1)
+
+### Each task's and bundle's history, a running indicator, and no CDN
+- While runs are going, every page's header shows how many and their tasks done, with a bar that
+  moves while they work; it links to Live. On Live, a running run's progress bar moves and its
+  running tasks pulse, so a long task still shows work being done.
+- Editing a task or a bundle shows its history: each saved version of its Gorunfile that changed
+  it, newest first, marked added, changed or removed, with the diff of that item alone.
+  **Restore this version** puts it back as it was, saved as a new version so it can be undone.
+- The web UI loads nothing from a CDN: its stylesheet (built from the templates with Tailwind),
+  Datastar and the Inter font are built into gorun, so it works with no internet and pages make
+  no requests to other hosts.
+
 ## v0.46.1 (since v0.46.0)
 
 ### Embedded NATS starts with a .env, and setting up a login is shown

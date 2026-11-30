@@ -23,6 +23,7 @@ templ TasksPage(d TasksPageData) {
 	@pageNotes(d.Notice, d.Error)
 	if d.EditingName != "" {
 		@taskEditPanel(d)
+		@entityHistoryPanel(d.HistoryOf, d.History, "/tasks/restore", d.EditingName, "task")
 	}
 	if !d.Loaded {
 		@notLoaded()
@@ -310,6 +311,7 @@ templ BundlesPage(d BundlesPageData) {
 	@pageNotes(d.Notice, d.Error)
 	if d.EditingName != "" {
 		@bundleEditPanel(d)
+		@entityHistoryPanel(d.HistoryOf, d.History, "/bundles/restore", d.EditingName, "bundle")
 	}
 	if !d.Loaded {
 		@notLoaded()

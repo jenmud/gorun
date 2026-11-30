@@ -1,5 +1,6 @@
-// Package static serves the web UI's bundled scripts. editor.js is built from cmd/web/editor
-// with make editor and committed, so building gorun needs no Node.
+// Package static serves the web UI's scripts, stylesheet and font, embedded so pages need no CDN.
+// They are built from cmd/web/editor with make editor and committed, so building gorun needs no
+// Node.
 package static
 
 import (
@@ -12,29 +13,67 @@ import (
 	"strings"
 )
 
-//go:embed editor.js
-var editorJS []byte
-
 var (
-	editorHash = hashOf(editorJS)
-	editorGzip = gzipped(editorJS)
+	//go:embed editor.js
+	editorJS []byte
+	//go:embed datastar.js
+	datastarJS []byte
+	//go:embed app.css
+	appCSS []byte
+	//go:embed inter.woff2
+	interFont []byte
 )
 
-// EditorSrc is the editor script's URL, which changes with its content so browsers can keep it.
-func EditorSrc() string { return "/static/editor.js?v=" + editorHash }
+// asset is one embedded file, served at a URL that changes with its content so browsers can keep it.
+type asset struct {
+	path, contentType string
+	body, gz          []byte // gz is nil for a file that doesn't shrink, such as a font
+	hash              string
+}
 
-// Editor serves the editor script, gzipped when the browser takes it.
-func Editor(w http.ResponseWriter, r *http.Request) {
-	h := w.Header()
-	h.Set("Content-Type", "text/javascript; charset=utf-8")
-	h.Set("Vary", "Accept-Encoding")
-	if r.URL.Query().Get("v") == editorHash {
-		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+func newAsset(path, contentType string, body []byte, compress bool) *asset {
+	a := &asset{path: path, contentType: contentType, body: body, hash: hashOf(body)}
+	if compress {
+		a.gz = gzipped(body)
 	}
-	body := editorJS
-	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+	return a
+}
+
+var (
+	editor   = newAsset("/static/editor.js", "text/javascript; charset=utf-8", editorJS, true)
+	datastar = newAsset("/static/datastar.js", "text/javascript; charset=utf-8", datastarJS, true)
+	css      = newAsset("/static/app.css", "text/css; charset=utf-8", appCSS, true)
+	font     = newAsset("/static/inter.woff2", "font/woff2", interFont, false)
+)
+
+// EditorSrc, DatastarSrc and CSSHref are the URLs pages load the assets from.
+func EditorSrc() string   { return editor.src() }
+func DatastarSrc() string { return datastar.src() }
+func CSSHref() string     { return css.src() }
+
+// Editor, Datastar, CSS and Font serve the assets.
+func Editor(w http.ResponseWriter, r *http.Request)   { editor.serve(w, r) }
+func Datastar(w http.ResponseWriter, r *http.Request) { datastar.serve(w, r) }
+func CSS(w http.ResponseWriter, r *http.Request)      { css.serve(w, r) }
+
+// Font serves Inter. The stylesheet names it without a version, so it is cached for a day.
+func Font(w http.ResponseWriter, r *http.Request) { font.serve(w, r) }
+
+func (a *asset) src() string { return a.path + "?v=" + a.hash }
+
+func (a *asset) serve(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Content-Type", a.contentType)
+	h.Set("Vary", "Accept-Encoding")
+	if r.URL.Query().Get("v") == a.hash {
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		h.Set("Cache-Control", "public, max-age=86400")
+	}
+	body := a.body
+	if a.gz != nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 		h.Set("Content-Encoding", "gzip")
-		body = editorGzip
+		body = a.gz
 	}
 	_, _ = w.Write(body)
 }

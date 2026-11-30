@@ -4,7 +4,20 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Next (since v0.45.0)
+## v0.46.1 (since v0.46.0)
+
+### Embedded NATS starts with a .env, and setting up a login is shown
+- `gorun -serve` didn't start its NATS server when `GORUN_NATS_CLIENT_URL` was set, even to this
+  machine's default address with nothing running there, as a `.env` file can leave it, so NATS,
+  live updates and runs were off. A client URL on this machine with nothing answering now gets the
+  embedded server at that address; one on another machine that doesn't answer is reported.
+- `GORUN_NATS_SERVER_CONFIG` expands a leading `~/`, and a file that doesn't exist is a warning:
+  the server starts with the defaults instead of not at all.
+- With no login set up, the sign in page says how to set one up (add the first user, who is an
+  admin, or set `GORUN_ADMIN_PASSWORD`) instead of sending you away, and the header links to it.
+- The Config page's "saved versions" count links to the Gorunfile's versions.
+
+## v0.46.0 (since v0.45.0)
 
 ### Import a checked-out folder, and versions of a Gorunfile
 - The Config page imports a checked-out folder: pick the folder, then the Gorunfile in it. Its

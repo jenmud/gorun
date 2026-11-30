@@ -81,7 +81,7 @@ templ storedPanel(d ConfigPageData) {
 				<a href="/config/export" download title="The saved version, with each task and bundle in a file of its own. Unsaved changes aren't in it." class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Export as zip</a>
 			</div>
 		</div>
-		<p class="mt-2 text-sm text-zinc-200"><span class="font-mono font-semibold">{ d.StoredName }</span> <span class="text-zinc-500">· kept in the history database · { plural(d.StoredVersions, "saved version") }</span></p>
+		<p class="mt-2 text-sm text-zinc-200"><span class="font-mono font-semibold">{ d.StoredName }</span> <span class="text-zinc-500">· kept in the history database · <a href={ templ.SafeURL("/gorunfiles/versions?name=" + d.StoredName) } class="underline underline-offset-2 hover:text-zinc-300" title="Every save, with diffs, and switching back to an older one">{ plural(d.StoredVersions, "saved version") }</a></span></p>
 		if len(d.Files) > 1 {
 			<p class="mt-1 text-xs text-zinc-500">
 				Uses the tasks of

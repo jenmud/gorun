@@ -218,6 +218,8 @@ function gorunSelect(formId, on) {
 						</span>
 					} else if v.LoginOn {
 						<a href={ templ.SafeURL("/login?" + loginQuery(v.Path)) } class="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-200 hover:bg-zinc-800">Sign in</a>
+					} else {
+						<a href="/login" title="No login is set up yet: nobody can run tasks" class="rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-300 hover:bg-zinc-800">Set up login</a>
 					}
 					<a href="https://github.com/jenmud/gorun" target="_blank" rel="noopener noreferrer" class="text-xs text-zinc-400 underline underline-offset-2 hover:text-white">GitHub</a>
 				</div>

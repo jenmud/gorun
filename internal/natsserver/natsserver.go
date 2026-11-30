@@ -1,11 +1,18 @@
 // Package natsserver starts an embedded NATS server when none is running, so the web service
-// works out of the box. A NATS address given by the user always wins: no server is started.
+// works out of the box. A NATS address given by the user is used when a server answers there;
+// when it names this machine and none does, the embedded server is started at that address.
 package natsserver
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/nats-io/nats-server/v2/server"
@@ -52,17 +59,33 @@ func Ensure(s Settings) (*Embedded, error) {
 	if s.Skip {
 		return nil, nil
 	}
+	var host string
+	var port int
 	if s.ClientURL != "" {
-		slog.Info("nats: using the server given by GORUN_NATS_CLIENT_URL", "url", s.ClientURL)
-		return nil, nil
-	}
-	if reachable(s.ProbeURL) {
+		if reachable(s.ClientURL) {
+			slog.Info("nats: using the server given by GORUN_NATS_CLIENT_URL", "url", s.ClientURL)
+			return nil, nil
+		}
+		// a server named on this machine that isn't running yet is the one to start
+		var ok bool
+		if host, port, ok = localAddress(s.ClientURL); !ok {
+			return nil, fmt.Errorf("no NATS server answers at %s, the GORUN_NATS_CLIENT_URL, and it isn't on this machine, so none is started", s.ClientURL)
+		}
+	} else if reachable(s.ProbeURL) {
 		return nil, nil
 	}
 
 	opts, err := options(s.ConfigPath)
+	if errors.Is(err, os.ErrNotExist) {
+		// a missing file holds no settings: start with the defaults rather than not at all
+		slog.Warn("nats: the server config file doesn't exist; starting with the defaults", "config", s.ConfigPath)
+		opts, err = options("")
+	}
 	if err != nil {
 		return nil, err
+	}
+	if host != "" {
+		opts.Host, opts.Port = host, port
 	}
 	srv, err := server.NewServer(opts)
 	if err != nil {
@@ -95,6 +118,10 @@ func options(configPath string) (*server.Options, error) {
 	if configPath == "" {
 		return opts, nil
 	}
+	configPath = expandHome(configPath)
+	if _, err := os.Stat(configPath); err != nil {
+		return nil, fmt.Errorf("nats server config %s: %w", configPath, err)
+	}
 	fromFile, err := server.ProcessConfigFile(configPath)
 	if err != nil {
 		return nil, fmt.Errorf("nats server config %s: %w", configPath, err)
@@ -122,4 +149,41 @@ func reachable(url string) bool {
 	}
 	nc.Close()
 	return true
+}
+
+// expandHome replaces a leading ~/ with the home directory, as a shell would; a path in a .env
+// file isn't expanded by one.
+func expandHome(p string) string {
+	rest, ok := strings.CutPrefix(p, "~/")
+	if !ok {
+		return p
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return p
+	}
+	return filepath.Join(home, rest)
+}
+
+// localAddress returns the host and port of a nats:// URL that names this machine.
+func localAddress(raw string) (host string, port int, ok bool) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return "", 0, false
+	}
+	host = u.Hostname()
+	if host == "localhost" {
+		host = DefaultHost
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsLoopback() {
+		return "", 0, false
+	}
+	port = DefaultPort
+	if p := u.Port(); p != "" {
+		if port, err = strconv.Atoi(p); err != nil {
+			return "", 0, false
+		}
+	}
+	return host, port, true
 }

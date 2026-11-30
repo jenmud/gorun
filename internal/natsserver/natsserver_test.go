@@ -36,8 +36,50 @@ func TestEnsureStartsNothingWhenToldNotTo(t *testing.T) {
 	if e, err := Ensure(Settings{Skip: true, ProbeURL: "nats://127.0.0.1:1"}); e != nil || err != nil {
 		t.Errorf("skip: started %v err %v", e, err)
 	}
-	if e, err := Ensure(Settings{ClientURL: "nats://elsewhere:4222", ProbeURL: "nats://127.0.0.1:1"}); e != nil || err != nil {
-		t.Errorf("given address: started %v err %v", e, err)
+	// a server named on another machine is never started here; that none answers is reported
+	if e, err := Ensure(Settings{ClientURL: "nats://elsewhere.invalid:4222", ProbeURL: "nats://127.0.0.1:1"}); e != nil || err == nil {
+		t.Errorf("given remote address: started %v err %v, want nothing started and an error", e, err)
+	}
+}
+
+// A GORUN_NATS_CLIENT_URL on this machine with nothing answering, as a .env naming the default
+// address leaves it, gets the embedded server at that address; one that answers is used as it is.
+func TestEnsureStartsTheServerAtALocalClientURL(t *testing.T) {
+	port := freePort(t)
+	want := fmt.Sprintf("nats://localhost:%d", port)
+	e, err := Ensure(Settings{ClientURL: want, ProbeURL: "nats://127.0.0.1:1"})
+	if err != nil || e == nil {
+		t.Fatalf("Ensure = %v, %v, want a server started at %s", e, err, want)
+	}
+	defer e.Stop()
+	if !reachable(want) {
+		t.Errorf("nothing answers at %s", want)
+	}
+	if again, err := Ensure(Settings{ClientURL: want}); again != nil || err != nil {
+		t.Errorf("a running server at the client URL: started %v err %v, want it used", again, err)
+	}
+}
+
+// A config file that doesn't exist, as a .env can name, still starts a server, with the defaults.
+func TestEnsureStartsWithDefaultsWhenTheConfigIsMissing(t *testing.T) {
+	port := freePort(t)
+	e, err := Ensure(Settings{
+		ConfigPath: filepath.Join(t.TempDir(), "missing.conf"),
+		ClientURL:  fmt.Sprintf("nats://127.0.0.1:%d", port),
+	})
+	if err != nil || e == nil {
+		t.Fatalf("Ensure = %v, %v, want a server with the defaults", e, err)
+	}
+	e.Stop()
+}
+
+func TestExpandHomeInTheConfigPath(t *testing.T) {
+	t.Setenv("HOME", "/home/someone")
+	if got := expandHome("~/.config/gorun/nats.conf"); got != "/home/someone/.config/gorun/nats.conf" {
+		t.Errorf("expandHome = %q", got)
+	}
+	if got := expandHome("/etc/nats.conf"); got != "/etc/nats.conf" {
+		t.Errorf("an absolute path changed: %q", got)
 	}
 }
 

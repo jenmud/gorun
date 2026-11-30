@@ -350,15 +350,19 @@ func localPath(next string) string {
 }
 
 func (a *app) loginPage(w http.ResponseWriter, r *http.Request) {
-	if !a.auth.on() {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
-	}
-	a.page(w, r, "Sign in", "", ui.LoginPage(a.loginData(localPath(r.URL.Query().Get("next")), "")))
+	d := a.loginData(localPath(r.URL.Query().Get("next")), "")
+	// with no login yet, the page says how to set one up rather than sending the visitor away
+	d.Setup = !a.auth.on()
+	a.page(w, r, "Sign in", "", ui.LoginPage(d))
 }
 
 func (a *app) loginData(next, errText string) ui.LoginPageData {
-	return ui.LoginPageData{Next: next, Error: errText, Form: a.auth.password != "" || a.auth.usersExist(), AdminPassword: a.auth.password != ""}
+	d := ui.LoginPageData{Next: next, Error: errText}
+	if a.auth != nil {
+		d.AdminPassword = a.auth.password != ""
+		d.Form = d.AdminPassword || a.auth.usersExist()
+	}
+	return d
 }
 
 func (a *app) loginHandler(w http.ResponseWriter, r *http.Request) {

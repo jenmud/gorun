@@ -105,8 +105,9 @@ NATS gorun runs as normal. Set `GORUN_SKIP_NATS=1` to not try at all.
 **`gorun -serve` starts its own NATS server** when none is running at `nats://127.0.0.1:4222`, so
 the live view and history work with no setup. Its settings come from a
 [NATS server config](https://docs.nats.io/running-a-nats-service/configuration) file named by
-`GORUN_NATS_SERVER_CONFIG`; the file overrides the defaults it sets, and a host or port it leaves
-out falls back to `127.0.0.1:4222`:
+`GORUN_NATS_SERVER_CONFIG` (a leading `~/` is your home folder); the file overrides the defaults
+it sets, and a host or port it leaves out falls back to `127.0.0.1:4222`. A file that doesn't exist
+is logged as a warning, and the server starts with the defaults:
 
 ```conf
 # nats.conf: listen on the LAN so other machines can publish to this web service
@@ -114,7 +115,10 @@ host: "0.0.0.0"
 port: 4222
 ```
 
-If `GORUN_NATS_CLIENT_URL` names a server, that server is used and nothing is started. The
+If `GORUN_NATS_CLIENT_URL` names a server that answers, it is used and nothing is started. If it
+names this machine (`localhost` or a loopback address) and nothing answers there, the embedded
+server starts at that address. A server on another machine that doesn't answer is reported, and
+NATS is off until it does. The
 embedded server stops when `gorun -serve` exits, so other gorun processes that use it stop with it.
 The web UI's header shows how it reaches NATS and the address, next to **live**.
 

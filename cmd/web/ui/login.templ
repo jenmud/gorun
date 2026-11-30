@@ -8,6 +8,7 @@ type LoginPageData struct {
 	Error         string
 	Form          bool // there are users or an admin password to sign in with
 	AdminPassword bool // GORUN_ADMIN_PASSWORD is set, which signs in as admin
+	Setup         bool // no login is set up yet: there is no user and no admin password
 }
 
 // LoginPage signs a user in, or says to sign in through the proxy.
@@ -18,7 +19,13 @@ templ LoginPage(d LoginPageData) {
 		if d.Error != "" {
 			<p class="mt-3 rounded border border-red-900/60 bg-red-950/30 px-2 py-1 text-sm text-red-300">{ d.Error }</p>
 		}
-		if d.Form {
+		if d.Setup {
+			<p class="mt-4 text-sm text-zinc-300">No login is set up yet, so there is nobody to sign in as, and nobody can run tasks.</p>
+			<ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-300">
+				<li>Add the first user on the <a href="/users" class="text-violet-300 underline underline-offset-2">Users</a> page. The first one is an admin. Then sign in here.</li>
+				<li>Or start <span class="font-mono">gorun -serve</span> with <span class="font-mono">GORUN_ADMIN_PASSWORD</span> set, which signs in as <span class="font-mono">admin</span>.</li>
+			</ul>
+		} else if d.Form {
 			<form method="post" action="/login" class="mt-4 space-y-3">
 				<input type="hidden" name="next" value={ d.Next }/>
 				<label class="block text-sm text-zinc-300">

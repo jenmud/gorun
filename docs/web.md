@@ -76,7 +76,7 @@ If the address is taken, it prints `gorun: listen <addr>: <err>` and exits with 
 | `GORUN_ADMIN_PASSWORD` | unset | a password that signs in as `admin`; or add users on the Users page, see [signing in](#signing-in) |
 | `GORUN_ADMINS` | unset | users an auth proxy signs in who are admins |
 | `GORUN_DB_PATH` | `~/.gorun/gorun.db` | history database: an SQLite file, or a `postgres://` or `mysql://` URL (see [storage](storage.md)) |
-| `GORUN_NATS_CLIENT_URL` | none | a NATS server to use; when set, none is started |
+| `GORUN_NATS_CLIENT_URL` | none | a NATS server to use; when it is on this machine and not running, the embedded server starts there |
 | `GORUN_NATS_SERVER_CONFIG` | none | a NATS server config file for the server the web service starts |
 | `GORUN_EVENT_TOPIC` | `gorun.events` | the NATS subject run events go to |
 | `GORUN_SKIP_NATS` | unset | never start or use NATS |
@@ -108,7 +108,9 @@ The embedded server stops when `gorun -serve` exits.
 
 **Running tasks always needs a signed-in user**, so every run started from the web UI records who
 started it (its **Web user**, shown first on the run in Live and History, and sent to
-OpenTelemetry as `enduser.id`). With no login set up, the Run page says to add a user first.
+OpenTelemetry as `enduser.id`). With no login set up, the header shows **Set up login**, and the
+sign in page and the Run page say to add the first user on the Users page (the first one is an
+admin) or to set `GORUN_ADMIN_PASSWORD`.
 
 Without a login, anyone who can reach the port can browse folders, edit the Gorunfile and download
 models, and the web UI listens on all interfaces by default. There are three ways to turn the

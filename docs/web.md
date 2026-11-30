@@ -507,7 +507,7 @@ with a Gorunfile are the same for every version; only its text is versioned.
 as "install postgres and back it up every night". The tasks it writes are checked so they load,
 then queued as unsaved changes: read and fix each one before you save, because the model gets
 commands wrong. The model is Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, run inside `gorun -serve` on the GPU
-when one is found. It needs about 4 GB of GPU memory; when there isn't that much free, such as
+when one is found. A virtual or software GPU counts as one but is slower than the CPU. An admin can keep the built-in model on the CPU with **Run on the CPU only** on the Assistant page, which applies from the next answer and is kept across restarts; `GORUN_LLM_CPU=1` does the same from the environment and can't be switched off on the page. It needs about 4 GB of GPU memory; when there isn't that much free, such as
 when another program or another `gorun -serve` is using it, the model runs on the CPU instead,
 which is slower, and the chat says so. The first use downloads llama.cpp (about 36 MB) and the model (2.5 GB) into
 `GORUN_LLM_DIR` (default `GORUN_CACHE_DIR/llm`); `gorun -pull-model` downloads them ahead, and the

@@ -150,7 +150,7 @@ func run(configPath, logPath string, live bool) error {
 		noFile:      configPath == "",
 		keepsStored: stored,
 	}
-	a.genp.Store(newGenerator(a.startProvider(context.Background())))
+	a.genp.Store(a.newGen(a.startProvider(context.Background())))
 	defer func() { a.gen().close() }()
 	defer a.download.stop()
 	if nc != nil {
@@ -262,6 +262,7 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("GET /assistant/stats", a.assistantStatsHandler)
 	mux.HandleFunc("GET /assistant/models", a.modelsHandler)
 	mux.HandleFunc("POST /assistant/provider", a.providerHandler)
+	mux.HandleFunc("POST /assistant/cpu", a.cpuHandler)
 	mux.HandleFunc("POST /assistant/models/{action}", a.modelActionHandler)
 	mux.HandleFunc("GET /assistant/hub/search", a.hubSearchHandler)
 	mux.HandleFunc("GET /assistant/hub/files", a.hubFilesHandler)

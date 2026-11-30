@@ -4,6 +4,14 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.49.0 (since v0.48.0)
+
+### Run the built-in model on the CPU
+- A virtual machine's emulated GPU counts as a GPU, so the built-in model was slow there. An admin
+  can turn on **Run on the CPU only** on the Assistant page: the model never uses a GPU, from the
+  next answer, and the choice is kept across restarts. `GORUN_LLM_CPU=1` does the same from the
+  environment and can't be switched off on the page.
+
 ## v0.48.0 (since v0.47.0)
 
 ### Pick the assistant's provider on the page

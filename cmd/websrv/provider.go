@@ -111,7 +111,7 @@ func (a *app) startProvider(ctx context.Context) provider {
 // useProvider switches the assistant to p. A chat already running finishes with the model it
 // started with; the built-in model it leaves is closed to free its memory.
 func (a *app) useProvider(p provider) {
-	old := a.genp.Swap(newGenerator(p))
+	old := a.genp.Swap(a.newGen(p))
 	if old != nil && old.engine != nil {
 		go old.close()
 	}

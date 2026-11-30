@@ -31,6 +31,7 @@ type Engine struct {
 	loaded  bool // the model is loaded
 
 	statsMu sync.Mutex // guards stats, which Stats reads without waiting for e.mu
+	cpu     string     // why the model must run on the CPU; "" lets it use a GPU, see SetCPU
 	stats   Stats
 	model   llama.Model
 	lctx    llama.Context
@@ -85,7 +86,11 @@ func (e *Engine) load(ctx context.Context) error {
 	trace.Statusf("Loading the model; it stays loaded for the next question")
 	start := time.Now()
 	gpuLayers, cpuReason := int32(gpuAll), ""
-	if !llama.SupportsGpuOffload() {
+	cpuOnly := e.cpuReason()
+	switch {
+	case cpuOnly != "":
+		gpuLayers, cpuReason = 0, cpuOnly
+	case !llama.SupportsGpuOffload():
 		gpuLayers, cpuReason = 0, "llama.cpp found no GPU it can use"
 	}
 	if err := e.open(file, gpuLayers > 0); err != nil {
@@ -268,6 +273,26 @@ func (e *Engine) unload() {
 	e.statsMu.Lock()
 	e.stats = Stats{Answers: e.stats.Answers}
 	e.statsMu.Unlock()
+}
+
+// SetCPU makes the model run on the CPU only when reason is set, saying why, and on a GPU when it
+// is empty. A loaded model is unloaded, so the next question loads it the new way; a question
+// being answered finishes first.
+func (e *Engine) SetCPU(reason string) {
+	e.statsMu.Lock()
+	changed := e.cpu != reason
+	e.cpu = reason
+	e.statsMu.Unlock()
+	if changed {
+		go e.Close()
+	}
+}
+
+// cpuReason is the reason the model runs on the CPU only, or "".
+func (e *Engine) cpuReason() string {
+	e.statsMu.Lock()
+	defer e.statsMu.Unlock()
+	return e.cpu
 }
 
 // Close frees the model and llama.cpp.

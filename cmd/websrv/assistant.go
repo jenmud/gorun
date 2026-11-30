@@ -79,6 +79,7 @@ func (a *app) assistantPage(w http.ResponseWriter, r *http.Request) {
 	if a.engine() != nil {
 		m := a.modelsData("")
 		d.Models = &m
+		d.CPU = a.cpuData(r.Context())
 	}
 	d.Capturing, _ = a.capturing(r.Context())
 	d.Provider = a.providerData()

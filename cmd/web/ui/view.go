@@ -270,6 +270,7 @@ type AssistantPageData struct {
 	Stats    AssistantStats
 	Models   *ModelsData  // the built-in model's models; nil with a model server
 	Provider ProviderData // who answers, for an admin to change
+	CPU      CPUData      // whether the built-in model runs on the CPU only
 	// Capturing is set when answers are kept for training, which the page says
 	Capturing bool
 }

@@ -1,0 +1,32 @@
+package ui
+
+// CPUPanel lets an admin run the built-in model on the CPU only: a virtual or software GPU is
+// slower than the CPU, and llama.cpp uses it anyway. It applies from the next answer.
+templ CPUPanel(d CPUData) {
+	<section id="assistant-cpu" class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs">
+		<div class="flex flex-wrap items-center gap-3">
+			<span class="font-semibold text-zinc-200">Run on the CPU only</span>
+			<span class="text-zinc-500">
+				if d.FromEnv {
+					set by GORUN_LLM_CPU, so it stays on the CPU
+				} else if d.On {
+					on: the model never uses the GPU
+				} else {
+					off: the model uses a GPU when one is found
+				}
+			</span>
+			if !d.FromEnv {
+				<form method="post" action="/assistant/cpu" class="flex items-center gap-2">
+					if d.On {
+						<input type="hidden" name="on" value="off"/>
+						<button class="rounded-lg border border-zinc-700 px-3 py-1 text-zinc-200 transition hover:bg-zinc-800">Use the GPU when found</button>
+					} else {
+						<input type="hidden" name="on" value="on"/>
+						<button class="rounded-lg border border-zinc-700 px-3 py-1 text-zinc-200 transition hover:bg-zinc-800">Run on the CPU only</button>
+					}
+				</form>
+			}
+		</div>
+		<p class="mt-1 text-zinc-500">A virtual machine's emulated GPU counts as a GPU, and it is often slower than the CPU. It applies from the next answer; the model is reloaded then.</p>
+	</section>
+}

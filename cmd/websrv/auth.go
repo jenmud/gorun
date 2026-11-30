@@ -270,7 +270,7 @@ var openPosts = []string{"/assistant/chat", "/assistant/feedback", "/login", "/l
 // adminOnly is whether path is for admins alone: managing users, and the assistant's models,
 // which includes asking Hugging Face for this machine.
 func adminOnly(path string) bool {
-	for _, p := range []string{"/users", "/assistant/models/", "/assistant/provider", "/assistant/hub/", "/assistant/captures"} {
+	for _, p := range []string{"/users", "/assistant/models/", "/assistant/provider", "/assistant/cpu", "/assistant/hub/", "/assistant/captures"} {
 		if path == p || strings.HasPrefix(path, strings.TrimSuffix(p, "/")+"/") {
 			return true
 		}

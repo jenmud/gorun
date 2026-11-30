@@ -15,6 +15,9 @@ templ AssistantPage(d AssistantPageData) {
 			@ProviderPanel(d.Provider)
 		}
 		if d.Models != nil {
+			if canAdmin(ctx) {
+				@CPUPanel(d.CPU)
+			}
 			@ModelsPanel(*d.Models)
 		}
 		if d.RunID != "" {

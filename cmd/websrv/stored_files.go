@@ -2,13 +2,19 @@ package websrv
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"io/fs"
+	"mime/multipart"
+	"net/http"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 	"sync"
+	"testing/fstest"
 
 	"github.com/jenmud/gorun/internal/envvars"
 	"github.com/jenmud/gorun/internal/store"
@@ -145,4 +151,83 @@ func secretOrGit(p string) bool {
 	}
 	base := path.Base(p)
 	return base == ".env" || (strings.HasPrefix(base, ".env.") && !strings.HasSuffix(base, ".example"))
+}
+
+// formFileData reads the uploaded file called field, at most maxImport bytes.
+func formFileData(r *http.Request, field string) ([]byte, error) {
+	f, _, err := r.FormFile(field)
+	if err != nil {
+		return nil, fmt.Errorf("pick a Gorunfile or a zip, at most 10 MB")
+	}
+	defer func() { _ = f.Close() }()
+	data, err := io.ReadAll(io.LimitReader(f, maxImport+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > maxImport {
+		return nil, fmt.Errorf("pick a Gorunfile or a zip, at most 10 MB")
+	}
+	return data, nil
+}
+
+// folderImport reads a folder the browser sent, one part per file: paths is the JSON list of each
+// file's path, starting with the folder's own name, which is dropped. root is the Gorunfile to
+// load, by the same path, or when empty the Gorunfile nearest the top of the folder. Files that
+// git or secrets live in are never read.
+func folderImport(parts []*multipart.FileHeader, paths string, root string) (fs.FS, string, error) {
+	var names []string
+	if err := json.Unmarshal([]byte(paths), &names); err != nil {
+		return nil, "", fmt.Errorf("the folder's file list is unreadable: %w", err)
+	}
+	if len(names) != len(parts) {
+		return nil, "", errors.New("the folder's files don't match their paths")
+	}
+	files, total := fstest.MapFS{}, 0
+	for i, part := range parts {
+		_, rel, ok := strings.Cut(names[i], "/")
+		if !ok || rel == "" || secretOrGit(rel) {
+			continue
+		}
+		name := path.Clean(rel)
+		if !fs.ValidPath(name) {
+			return nil, "", fmt.Errorf("the folder holds %s, outside it", names[i])
+		}
+		f, err := part.Open()
+		if err != nil {
+			return nil, "", err
+		}
+		b, err := io.ReadAll(io.LimitReader(f, maxFolder-int64(total)+1))
+		_ = f.Close()
+		if err != nil {
+			return nil, "", err
+		}
+		if total += len(b); total > maxFolder {
+			return nil, "", errors.New("the folder is more than 100 MB")
+		}
+		files[name] = &fstest.MapFile{Data: b, Mode: 0o644}
+	}
+	if root != "" {
+		_, rel, ok := strings.Cut(root, "/")
+		if !ok || files[path.Clean(rel)] == nil {
+			return nil, "", errors.New("the Gorunfile you picked isn't in the folder")
+		}
+		return files, path.Clean(rel), nil
+	}
+	found := shallowestGorunfile(files)
+	if found == "" {
+		return nil, "", errors.New("the folder has no file named Gorunfile")
+	}
+	return files, found, nil
+}
+
+// shallowestGorunfile is the Gorunfile nearest the top of files, or "" when it has none.
+func shallowestGorunfile(files fs.FS) string {
+	var best string
+	_ = fs.WalkDir(files, ".", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && path.Base(p) == "Gorunfile" && (best == "" || strings.Count(p, "/") < strings.Count(best, "/")) {
+			best = p
+		}
+		return nil
+	})
+	return best
 }

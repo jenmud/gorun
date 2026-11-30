@@ -267,10 +267,12 @@ func (a *app) stopBackground() {
 	}
 }
 
-// maxImport caps an uploaded Gorunfile or zip, and maxUnpacked what a zip unpacks to.
+// maxImport caps an uploaded Gorunfile or zip, maxUnpacked what a zip unpacks to, and maxFolder a
+// folder upload, both in bytes and unpacked.
 const (
 	maxImport   = 10 << 20
 	maxUnpacked = 50 << 20
+	maxFolder   = 100 << 20
 )
 
 // importHandler replaces the open stored Gorunfile with an uploaded one: a Gorunfile, or a zip
@@ -284,19 +286,26 @@ func (a *app) importHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	fail := func(msg string) { redirectWith(w, r, "/config", "Could not import: "+msg, true) }
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxImport)
-	f, _, err := r.FormFile("file")
-	if err != nil {
-		fail("pick a Gorunfile or a zip, at most 10 MB")
+	r.Body = http.MaxBytesReader(w, r.Body, maxFolder)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		fail("pick a Gorunfile, a zip, or a folder of at most 100 MB")
 		return
 	}
-	data, err := io.ReadAll(f)
-	_ = f.Close()
-	if err != nil {
-		fail(err.Error())
-		return
+	// a folder comes with each file's path in the folder; a Gorunfile or a zip is one file
+	var files fs.FS
+	var root string
+	var err error
+	folder := len(r.MultipartForm.Value["paths"]) > 0
+	zipped := folder
+	if folder {
+		files, root, err = folderImport(r.MultipartForm.File["file"], r.MultipartForm.Value["paths"][0], r.FormValue("root"))
+	} else {
+		var data []byte
+		if data, err = formFileData(r, "file"); err == nil {
+			zipped = bytes.HasPrefix(data, []byte("PK\x03\x04"))
+			files, root, err = unpackImport(data)
+		}
 	}
-	files, root, err := unpackImport(data)
 	if err != nil {
 		fail(err.Error())
 		return
@@ -306,8 +315,7 @@ func (a *app) importHandler(w http.ResponseWriter, r *http.Request) {
 		fail(err.Error())
 		return
 	}
-	// a zip's scripts and other files are kept with it; a lone Gorunfile leaves those kept already
-	zipped := bytes.HasPrefix(data, []byte("PK\x03\x04"))
+	// a zip's or folder's scripts and other files are kept with it; a lone Gorunfile leaves those kept already
 	var kept []store.GorunfileFile
 	if zipped {
 		if kept, err = importedFiles(files, root, folded); err != nil {

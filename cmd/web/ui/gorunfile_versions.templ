@@ -1,0 +1,76 @@
+package ui
+
+import "strconv"
+
+// GorunfileVersionsPage lists a stored Gorunfile's saved versions, shows what changed between two
+// of them, and makes any of them the current one again. Older versions are never lost: a switch
+// saves the old text as the newest version.
+templ GorunfileVersionsPage(d GorunfileVersionsData) {
+	if d.Flash != "" {
+		@flash(d.Flash, d.FlashBad)
+	}
+	<div class="mb-6 max-w-3xl">
+		<p class="text-xs text-zinc-500"><a href="/gorunfiles" class="underline hover:text-zinc-300">Gorunfiles</a> / { d.Name }</p>
+		<h1 class="mt-1 text-xl font-semibold text-zinc-100">Versions of { d.Name }</h1>
+		<p class="mt-1 text-sm text-zinc-400">
+			Every save is a version. Compare two to see what changed, or make an older one the current version. The switch is saved as the newest version, so nothing is lost and it can be switched back.
+			if d.Open {
+				This is the open Gorunfile, so it reloads at once.
+			}
+		</p>
+		<p class="mt-2 text-xs text-zinc-500">The scripts and files kept with it are the same for every version; only the Gorunfile's text is versioned.</p>
+	</div>
+	<div class="grid gap-6 lg:grid-cols-[1fr_1fr]">
+		<section class="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40">
+			<ul class="divide-y divide-zinc-800">
+				for _, v := range d.Versions {
+					<li class="flex flex-wrap items-center gap-3 px-4 py-3">
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-2">
+								<span class="font-mono text-sm text-zinc-100">version { strconv.FormatInt(v.ID, 10) }</span>
+								if v.Newest {
+									<span class="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-violet-300">current</span>
+								}
+							</div>
+							<p class="mt-0.5 text-xs text-zinc-500">
+								saved { v.SavedAt }
+								if v.ChangesURL != "" {
+									· <span class="text-emerald-300">+{ strconv.Itoa(v.Added) }</span> <span class="text-red-300">−{ strconv.Itoa(v.Removed) }</span> lines
+								}
+							</p>
+						</div>
+						if v.ChangesURL != "" {
+							<a href={ templ.SafeURL(v.ChangesURL) } class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-200 transition hover:bg-zinc-800">Changes</a>
+						}
+						<a href={ templ.SafeURL(v.CompareURL) } class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-200 transition hover:bg-zinc-800">Compare with current</a>
+						if !v.Newest {
+							<form method="post" action="/gorunfiles/versions/switch">
+								<input type="hidden" name="name" value={ d.Name }/>
+								<input type="hidden" name="id" value={ strconv.FormatInt(v.ID, 10) }/>
+								<button class="rounded-lg border border-violet-700 px-3 py-1 text-xs text-violet-200 transition hover:bg-violet-950/40">Make current</button>
+							</form>
+						}
+					</li>
+				}
+			</ul>
+		</section>
+		if d.FromID != 0 {
+			<section class="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+				<h2 class="text-sm font-semibold text-zinc-100">{ d.Title }</h2>
+				<p class="mt-1 text-xs text-zinc-500">Red lines are removed, green ones added, going from the first version to the second.</p>
+				if d.CanSwitch {
+					<form method="post" action="/gorunfiles/versions/switch" class="mt-3">
+						<input type="hidden" name="name" value={ d.Name }/>
+						<input type="hidden" name="id" value={ strconv.FormatInt(d.FromID, 10) }/>
+						<button class="rounded-lg border border-violet-700 px-3 py-1 text-xs text-violet-200 transition hover:bg-violet-950/40">Make version { strconv.FormatInt(d.FromID, 10) } current</button>
+					</form>
+				}
+				<pre class="mt-3 max-h-[70vh] overflow-auto rounded-lg bg-zinc-950 py-2 font-mono text-xs leading-5">
+					for _, l := range d.Diff {
+						<span class={ "block whitespace-pre px-3 " + diffClass(l.Op) }>{ l.Op }{ " " }{ l.Text }</span>
+					}
+				</pre>
+			</section>
+		}
+	</div>
+}

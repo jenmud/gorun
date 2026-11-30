@@ -4,6 +4,17 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Next (since v0.45.0)
+
+### Import a checked-out folder, and versions of a Gorunfile
+- The Config page imports a checked-out folder: pick the folder, then the Gorunfile in it. Its
+  tasks, includes, scripts and files all come in; git's files and `.env` files are never sent.
+  Without a pick, the Gorunfile nearest the top of the folder is used.
+- A stored Gorunfile's versions are on the Gorunfiles page under **Versions**: each save, with the
+  lines it added and removed, a diff against the version before or against the current one, and
+  **Make current** to switch to any older version. The switch is saved as the newest version, so
+  nothing is lost. Only the Gorunfile's text is versioned, not its files.
+
 ## v0.45.0 (since v0.44.0)
 
 ### Importing a repository keeps its scripts and files

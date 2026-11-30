@@ -37,8 +37,10 @@ keep several, each with a name:
   other files, its scripts and config files, are kept with it, and its tasks run in a folder that
   holds them (see [Config](#config)); without them, relative paths such as a copy's `src` are
   relative to the folder gorun was started in, so use absolute paths.
-- **Import and export**: the Config page imports a Gorunfile into the open one, and exports it as
-  a zip with each task and bundle in a file of its own; see [Config](#config).
+- **Import and export**: the Config page imports a Gorunfile into the open one, a checked-out folder
+  of one (pick the folder, then its Gorunfile), or a zip, and exports it as a zip with each task
+  and bundle in a file of its own; see [Config](#config). Each Gorunfile's saved versions, with
+  what changed between two of them, are on the **Gorunfiles** page under **Versions**.
 - **The Config page** names the open one, with **Switch or create**, **Export as zip** and
   **Import**. It has no file browser: to use a Gorunfile file as it is, start
   `gorun -serve <Gorunfile>`; to bring one into the database, import it.
@@ -463,8 +465,10 @@ an imported Gorunfile (see Import), so an import exports as it came in. Unsaved 
 and other files tasks copy or run aren't in the zip.
 
 **Import**, shown when the open Gorunfile is one kept in the history database, replaces it with an
-uploaded Gorunfile, or a zip holding one and the files it includes, such as an export or a
-repository from GitHub's **Code → Download ZIP**. The Gorunfile nearest the top of the zip is the
+uploaded Gorunfile, a zip holding one and the files it includes, such as an export or a repository
+from GitHub's **Code → Download ZIP**, or a checked-out folder: pick the folder and then the
+Gorunfile in it. The folder's tasks, includes, scripts and files all come in, but git's files and
+`.env` files are never sent. The Gorunfile nearest the top of the zip is the
 one used. Local includes are folded into one file. It is checked to load before anything changes.
 The Gorunfile before it is kept in the database as an earlier version, and unsaved changes are
 dropped. Uploads are limited to 10 MB, and a zip to 50 MB unpacked.
@@ -479,6 +483,13 @@ there, as they would beside the file on disk. So a repository like
 kept, as they hold secrets: set those variables in gorun's environment. Neither is `.git/`.
 Importing a lone Gorunfile, not a zip, keeps the files already kept, and importing a zip replaces
 them.
+
+**Versions** of a stored Gorunfile, on the **Gorunfiles** page, list every save, newest first, with
+how many lines each one added and removed. **Changes** shows the diff from the version before, and
+**Compare with current** the diff from any version to the current one. **Make current** switches to
+an older version: its text is saved as the newest version, so every version stays and the switch can
+be undone the same way. Switching the open Gorunfile reloads it at once. The scripts and files kept
+with a Gorunfile are the same for every version; only its text is versioned.
 
 **Generate tasks** (experimental) asks a language model to write tasks from a description, such
 as "install postgres and back it up every night". The tasks it writes are checked so they load,

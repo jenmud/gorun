@@ -101,7 +101,77 @@ templ storedPanel(d ConfigPageData) {
 				<button class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Import</button>
 			</div>
 		</form>
+		<form method="post" action="/config/import" enctype="multipart/form-data" id="folder-import" class="mt-4 border-t border-zinc-800 pt-3">
+			<p class="text-xs text-zinc-500">Or a checked-out folder, such as a repository: pick the folder, then its Gorunfile. Its tasks, bundles, scripts and files all come in with it, and the current Gorunfile is kept as an earlier version. Git and <code class="font-mono">.env</code> files aren't sent.</p>
+			<div class="mt-2 flex flex-wrap items-center gap-2">
+				<input type="file" id="folder-pick" webkitdirectory multiple class="min-w-0 flex-1 text-xs text-zinc-300 file:mr-2 file:rounded-lg file:border file:border-zinc-700 file:bg-transparent file:px-3 file:py-1 file:text-xs file:text-zinc-300"/>
+				<select id="folder-root" name="root" class={ inputClass() } disabled>
+					<option value="">Pick a folder first</option>
+				</select>
+				<button id="folder-go" disabled class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-40">Import folder</button>
+			</div>
+			<p id="folder-status" class="mt-2 text-xs text-zinc-500"></p>
+		</form>
+		@folderImportScript()
 	</section>
+}
+
+// folderImportScript sends a picked folder's files with their paths, as a browser form can't, and
+// lists the Gorunfiles in it to choose from.
+templ folderImportScript() {
+	<script>
+(function () {
+	var form = document.getElementById('folder-import');
+	if (!form) return;
+	var pick = document.getElementById('folder-pick');
+	var root = document.getElementById('folder-root');
+	var go = document.getElementById('folder-go');
+	var status = document.getElementById('folder-status');
+	var files = [];
+	// skipped: git's files and env files, which hold secrets
+	function skip(p) {
+		var parts = p.split('/').slice(1);
+		if (parts.indexOf('.git') >= 0) return true;
+		var base = parts[parts.length - 1] || '';
+		return base === '.env' || (base.indexOf('.env.') === 0 && base.slice(-8) !== '.example');
+	}
+	pick.addEventListener('change', function () {
+		files = Array.prototype.slice.call(pick.files).filter(function (f) { return !skip(f.webkitRelativePath); });
+		var gorunfiles = files.map(function (f) { return f.webkitRelativePath; }).filter(function (p) {
+			return p.split('/').pop() === 'Gorunfile';
+		}).sort(function (a, b) { return a.split('/').length - b.split('/').length || a.localeCompare(b); });
+		root.innerHTML = '';
+		gorunfiles.forEach(function (p) {
+			var o = document.createElement('option');
+			o.value = p;
+			o.textContent = p.split('/').slice(1).join('/') || p;
+			root.appendChild(o);
+		});
+		var none = gorunfiles.length === 0;
+		root.disabled = none;
+		go.disabled = none;
+		status.textContent = none ? 'No file named Gorunfile in that folder.' : files.length + ' files. Pick the Gorunfile to import.';
+	});
+	form.addEventListener('submit', function (e) {
+		if (form.elements.root && root.disabled) { e.preventDefault(); return; }
+		e.preventDefault();
+		if (!confirm('Replace this Gorunfile with the one in the folder? Its tasks, files and bundles come with it. The current one is kept as an earlier version, and unsaved changes are dropped.')) return;
+		var fd = new FormData();
+		var paths = [];
+		files.forEach(function (f) { fd.append('file', f, f.name); paths.push(f.webkitRelativePath); });
+		fd.append('paths', JSON.stringify(paths));
+		fd.append('root', root.value);
+		go.disabled = true;
+		status.textContent = 'Sending ' + files.length + ' files...';
+		fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (res) {
+			window.location.href = res.url || '/config';
+		}, function (err) {
+			go.disabled = false;
+			status.textContent = 'Could not send the folder: ' + err;
+		});
+	});
+})();
+	</script>
 }
 
 // zonePickerScript fills every time zone dropdown with the zones the browser knows. A dropdown

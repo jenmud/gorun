@@ -68,3 +68,30 @@ func (s *Store) GorunfileFilesStamp(ctx context.Context, name string) (string, e
 	}
 	return fmt.Sprintf("%d@%s", n, *saved), nil
 }
+
+// GorunfileVersion is one saved version of a stored Gorunfile.
+type GorunfileVersion struct {
+	ID      int64
+	Content string
+	SavedAt time.Time
+}
+
+// GorunfileHistory returns every saved version of the Gorunfile called name, the newest first.
+func (s *Store) GorunfileHistory(ctx context.Context, name string) ([]GorunfileVersion, error) {
+	rows, err := s.query(ctx, `SELECT id, content, saved_at FROM gorunfiles WHERE `+gorunfileName+` = ? ORDER BY id DESC`, name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []GorunfileVersion
+	for rows.Next() {
+		var v GorunfileVersion
+		var saved string
+		if err := rows.Scan(&v.ID, &v.Content, &saved); err != nil {
+			return nil, err
+		}
+		v.SavedAt, _ = time.Parse(time.RFC3339Nano, saved)
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}

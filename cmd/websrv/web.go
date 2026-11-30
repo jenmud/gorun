@@ -302,6 +302,8 @@ func (a *app) routes() *http.ServeMux {
 		mux.HandleFunc("POST /gorunfiles/new", a.newGorunfile)
 		mux.HandleFunc("POST /gorunfiles/open", a.openGorunfile)
 		mux.HandleFunc("POST /gorunfiles/delete", a.deleteGorunfile)
+		mux.HandleFunc("GET /gorunfiles/versions", a.versionsPage)
+		mux.HandleFunc("POST /gorunfiles/versions/switch", a.switchVersionHandler)
 	}
 	return mux
 }

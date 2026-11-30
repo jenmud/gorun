@@ -61,10 +61,10 @@ func (a *app) modelName() string {
 	if e := a.engine(); e != nil {
 		return e.Stats().Model
 	}
-	if a.gen == nil {
+	if a.gen() == nil {
 		return ""
 	}
-	return cmp.Or(a.gen.assistant.Model, gorun.DefaultAssistantModel)
+	return cmp.Or(a.gen().assistant.Model, gorun.DefaultAssistantModel)
 }
 
 // messagesJSON is a prompt for a capture.

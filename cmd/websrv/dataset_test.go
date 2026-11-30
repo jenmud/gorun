@@ -223,7 +223,7 @@ func (b *builder) newScenario(path string) *dsScenario {
 		t.Cleanup(a.stopScheduler)
 	}
 	rec := &seqEngine{}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: rec}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: rec}})
 	return &dsScenario{name: path, app: a, rec: rec, cfg: a.cfg}
 }
 

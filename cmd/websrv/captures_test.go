@@ -23,7 +23,7 @@ func TestCaptureKeepsAnswersForTraining(t *testing.T) {
 	t.Cleanup(a.stopScheduler)
 	ctx := context.Background()
 	e := &recordingEngine{reply: "Here you go:\n```toml\n[tasks.nginx]\ncmd = \"curl http://10.1.2.3/ && echo AKIAABCDEFGHIJKLMNOP\"\ncheck = \"false\"\nverify = \"true\"\n```"}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 	ask := chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "install nginx; mail ops@example.org"}}}
 
 	if out := postJSON(t, a, "/assistant/chat", ask); out.Capture != "" {
@@ -95,7 +95,7 @@ func TestCaptureKeepsWholeConversations(t *testing.T) {
 	t.Setenv("GORUN_ASSISTANT_CAPTURE", "1")
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
-	a.gen = &generator{assistant: gorun.Assistant{Engine: &recordingEngine{reply: "Use df -h."}}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: &recordingEngine{reply: "Use df -h."}}})
 
 	var conv []gorun.ChatMessage
 	for i := range maxChatTurns {

@@ -38,7 +38,7 @@ func TestManyUsersShareTheModel(t *testing.T) {
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
 	e := &gateEngine{open: make(chan struct{})}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 
 	ask := func(ctx context.Context) error {
 		release, err := a.genQ.acquire(ctx, nil)
@@ -46,7 +46,7 @@ func TestManyUsersShareTheModel(t *testing.T) {
 			return err
 		}
 		defer release()
-		_, err = a.gen.assistant.Chat(ctx, nil)
+		_, err = a.gen().assistant.Chat(ctx, nil)
 		return err
 	}
 

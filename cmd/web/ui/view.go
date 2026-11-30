@@ -268,9 +268,20 @@ type AssistantPageData struct {
 	RunID    string // the run the chat starts on, if any
 	RunTitle string
 	Stats    AssistantStats
-	Models   *ModelsData // the built-in model's models; nil with a model server
+	Models   *ModelsData  // the built-in model's models; nil with a model server
+	Provider ProviderData // who answers, for an admin to change
 	// Capturing is set when answers are kept for training, which the page says
 	Capturing bool
+}
+
+// ProviderData is the Assistant page's form for who answers: the built-in model, Claude, or an
+// OpenAI-compatible API. The API key itself is never sent to the page.
+type ProviderData struct {
+	Kind, URL, Model string
+	HasKey           bool // a key is set; an empty key field keeps it
+	KeyFromEnv       bool // Claude's key comes from ANTHROPIC_API_KEY
+	Saved            bool // picked on this page, rather than from gorun's environment
+	CanSave          bool // the history database is open, so the choice survives a restart
 }
 
 // ModelsData is the Assistant page's list of downloaded models and the one in use.
@@ -641,4 +652,44 @@ type SourcePageData struct {
 	Pending int  // unsaved changes on the Config page, which must be saved or dropped first
 	Notice  string
 	Error   string
+}
+
+// providerLabel names a provider kind for the Assistant page.
+func providerLabel(kind string) string {
+	switch kind {
+	case "claude":
+		return "Claude"
+	case "openai":
+		return "an OpenAI-compatible API"
+	}
+	return "the built-in model"
+}
+
+// providerURL is the URL field's value: only an OpenAI-compatible provider has one to change.
+func providerURL(d ProviderData) string {
+	if d.Kind == "openai" {
+		return d.URL
+	}
+	return ""
+}
+
+// providerModel is the model field's value: the built-in model is picked in Models instead.
+func providerModel(d ProviderData) string {
+	if d.Kind == "builtin" {
+		return ""
+	}
+	return d.Model
+}
+
+// keyPlaceholder says whether a key is set, without showing it.
+func keyPlaceholder(d ProviderData) string {
+	switch {
+	case d.KeyFromEnv:
+		return "from ANTHROPIC_API_KEY; type one to use it instead"
+	case d.HasKey:
+		return "set; leave empty to keep it"
+	case d.Kind == "claude":
+		return "sk-ant-…, or empty to use ANTHROPIC_API_KEY"
+	}
+	return "empty if the API needs none, such as a local Ollama"
 }

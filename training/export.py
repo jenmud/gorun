@@ -14,7 +14,7 @@ from huggingface_hub import snapshot_download
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-BASE = "Qwen/Qwen3-4B-Instruct-2507"
+BASE = "Qwen/Qwen3-4B-Instruct-2507"  # --base picks another, the one the adapter was trained on
 LLAMA = next(Path(".llama.cpp").glob("llama.cpp-*"))
 
 
@@ -22,9 +22,10 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--adapter", default="out/adapter")
     p.add_argument("--name", default="gorun-qwen3-4b")
+    p.add_argument("--base", default=BASE)
     args = p.parse_args()
 
-    base = snapshot_download(BASE)
+    base = snapshot_download(args.base)
     merged = Path("out/merged")
     model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.float16)
     model = PeftModel.from_pretrained(model, args.adapter).merge_and_unload()

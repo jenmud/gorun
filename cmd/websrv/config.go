@@ -174,7 +174,7 @@ func (a *app) configPage(w http.ResponseWriter, r *http.Request) {
 	d := configData(cfg, pending)
 	d.NATS = a.natsStatus()
 	d.Flash, d.FlashBad = msg, bad
-	d.Model = a.gen.describe()
+	d.Model = a.gen().describe()
 	if !a.storedPage(r.Context(), &d) {
 		d.Browser = browse(pickerDir(r.URL.Query().Get("dir"), d.Path))
 	}
@@ -202,7 +202,7 @@ func (a *app) editPage(w http.ResponseWriter, r *http.Request) {
 	d := configData(cfg, pending)
 	d.NATS = a.natsStatus()
 	d.EditingKind, d.EditingName = kind, name
-	d.Model = a.gen.describe()
+	d.Model = a.gen().describe()
 	if !a.storedPage(r.Context(), &d) {
 		d.Browser = browse(pickerDir("", d.Path))
 	}

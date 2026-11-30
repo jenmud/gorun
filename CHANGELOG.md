@@ -4,6 +4,19 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.48.0 (since v0.47.0)
+
+### Pick the assistant's provider on the page
+- An admin can change who answers the assistant on the Assistant page's **Provider** panel,
+  without restarting gorun: the built-in model, Claude with an Anthropic API key, or OpenAI or
+  another OpenAI-compatible API such as Ollama or LM Studio. **Save and switch** takes effect at
+  once; a chat already going finishes with its model, and the built-in model is closed to free
+  its memory.
+- The choice and its key are kept in the history database, so they last across restarts, and win
+  over `GORUN_LLM_URL`, `GORUN_LLM_MODEL` and `GORUN_LLM_API_KEY`. **Use gorun's environment
+  settings** forgets them. The key is never shown on the page again.
+- Training: `train.py` and `export.py` take `--base` to train and export on another base model.
+
 ## v0.47.0 (since v0.46.1)
 
 ### Each task's and bundle's history, a running indicator, and no CDN

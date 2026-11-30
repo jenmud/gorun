@@ -1,0 +1,68 @@
+package ui
+
+// ProviderPanel lets an admin pick who answers the assistant: the built-in model, Claude, or an
+// OpenAI-compatible API such as OpenAI's own or Ollama. Saving switches at once.
+templ ProviderPanel(d ProviderData) {
+	<details id="assistant-provider" class="group/provider rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs">
+		<summary class="flex cursor-pointer list-none items-center gap-2 text-zinc-300">
+			<span class="inline-block text-zinc-500 transition group-open/provider:rotate-90">▸</span>
+			<span class="font-semibold text-zinc-200">Provider</span>
+			<span class="text-zinc-500">{ providerLabel(d.Kind) + providerSource(d.Saved) }</span>
+		</summary>
+		<form method="post" action="/assistant/provider" class="mt-3 grid gap-3" data-provider>
+			<label class="grid gap-1">
+				<span class="text-zinc-400">Who answers</span>
+				<select name="kind" class={ inputClass() } data-provider-kind>
+					<option value="builtin" selected?={ d.Kind == "builtin" }>Built in: gorun's own model, on this machine</option>
+					<option value="claude" selected?={ d.Kind == "claude" }>Claude, through Anthropic's API</option>
+					<option value="openai" selected?={ d.Kind == "openai" }>OpenAI, or another OpenAI-compatible API (Ollama, LM Studio, …)</option>
+				</select>
+			</label>
+			<label class="grid gap-1" data-for="openai">
+				<span class="text-zinc-400">API URL</span>
+				<input name="url" value={ providerURL(d) } placeholder="https://api.openai.com/v1" class={ inputClass() + " font-mono" }/>
+			</label>
+			<label class="grid gap-1" data-for="claude openai">
+				<span class="text-zinc-400">Model <span class="text-zinc-500" data-for="claude">(empty: claude-opus-5-5)</span><span class="text-zinc-500" data-for="openai">(its name, as that API lists it)</span></span>
+				<input name="model" value={ providerModel(d) } class={ inputClass() + " font-mono" }/>
+			</label>
+			<label class="grid gap-1" data-for="claude openai">
+				<span class="text-zinc-400">API key</span>
+				<input name="api_key" type="password" autocomplete="off" placeholder={ keyPlaceholder(d) } class={ inputClass() + " font-mono" }/>
+			</label>
+			<p class="text-zinc-500" data-for="claude openai">Not private: each question sends the Gorunfile and run output to that API, billed to the key. Env vars and template variables are never sent. The key is kept in the history database, readable by whoever can read that database, and never shown here again.</p>
+			<p class="text-zinc-500" data-for="builtin">The model runs inside gorun; nothing leaves this machine. Pick which one in Models.</p>
+			if !d.CanSave {
+				<p class="text-amber-300">The history database isn't open, so this is used until gorun stops.</p>
+			}
+			<div class="flex flex-wrap items-center gap-2">
+				<button class="rounded-lg bg-accent px-3 py-1.5 font-medium text-white transition hover:opacity-90">Save and switch</button>
+				if d.Saved {
+					<button name="reset" value="1" formnovalidate class="rounded-lg border border-zinc-700 px-3 py-1.5 text-zinc-200 transition hover:bg-zinc-800">Use gorun's environment settings</button>
+				}
+			</div>
+		</form>
+		<script>
+(function () {
+	var form = document.querySelector('[data-provider]');
+	var kind = form.querySelector('[data-provider-kind]');
+	function show() {
+		form.querySelectorAll('[data-for]').forEach(function (el) {
+			// a class like grid would win over the hidden attribute
+			el.style.display = el.getAttribute('data-for').split(' ').indexOf(kind.value) < 0 ? 'none' : '';
+		});
+	}
+	kind.addEventListener('change', show);
+	show();
+})();
+		</script>
+	</details>
+}
+
+// providerSource says where the provider in use came from.
+func providerSource(saved bool) string {
+	if saved {
+		return ", picked here"
+	}
+	return ", from gorun's environment"
+}

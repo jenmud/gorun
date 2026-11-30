@@ -533,6 +533,20 @@ Every question sends the
 Gorunfile and run output to Anthropic and is billed to that key, and the page says the chat isn't
 private. Env vars and template variables are still never sent.
 
+#### Picking the provider on the page
+
+An admin can change who answers without restarting gorun: the Assistant page's **Provider** panel
+picks **Built in** (gorun's own model, on this machine), **Claude** (a model name and an Anthropic
+API key) or **OpenAI**, or another OpenAI-compatible API such as Ollama or LM Studio (its URL, the
+model's name, and a key if it needs one). **Save and switch** switches at once: a chat already
+going finishes with the model it started with, and the built-in model is closed to free its
+memory.
+
+The choice is kept in the history database, so it lasts across restarts, and it wins over
+`GORUN_LLM_URL`, `GORUN_LLM_MODEL` and `GORUN_LLM_API_KEY`; **Use gorun's environment settings**
+forgets it. The API key is kept there too, readable by whoever can read that database, and is
+never shown on the page again. Without a history database the choice lasts until gorun stops.
+
 ### Assistant
 
 A chat (experimental) with the same language model. Ask it about the loaded Gorunfile's tasks and

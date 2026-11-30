@@ -84,6 +84,7 @@ func TestGuardLetsAnyoneLookButOnlyUsersChange(t *testing.T) {
 		{"POST", "/config/save", 403, 200, 200},
 		{"POST", "/assistant/models/use", 403, 403, 200},
 		{"POST", "/assistant/hub/download", 403, 403, 200},
+		{"POST", "/assistant/provider", 403, 403, 200},
 		{"GET", "/assistant/hub/search", 403, 403, 200}, // asks Hugging Face for this machine
 		{"GET", "/users", 403, 403, 200},
 		{"GET", "/assistant/captures", 403, 403, 200},

@@ -19,7 +19,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from transformers.integrations import sdpa_attention
 from trl import SFTConfig, SFTTrainer
 
-BASE = "Qwen/Qwen3-4B-Instruct-2507"  # Apache 2.0
+BASE = "Qwen/Qwen3-4B-Instruct-2507"  # Apache 2.0; --base picks another, such as Qwen/Qwen2.5-7B-Instruct
 
 
 def load(path, tok, max_len):
@@ -44,6 +44,7 @@ def main():
     p.add_argument("--out", default="out/adapter")
     # a released model's adapter, to train it further instead of starting from the base model
     p.add_argument("--from-adapter")
+    p.add_argument("--base", default=BASE)
     args = p.parse_args()
 
     # The math attention kernel holds every head's full score matrix in fp32, 800 MB at 2560
@@ -53,7 +54,7 @@ def main():
     sdpa_attention.use_gqa_in_sdpa = lambda *_, **__: False
     torch.backends.cuda.enable_math_sdp(False)
 
-    base = snapshot_download(BASE)  # a local path, so nothing asks the Hub again
+    base = snapshot_download(args.base)  # a local path, so nothing asks the Hub again
     tok = AutoTokenizer.from_pretrained(base)
     train = load(args.data, tok, args.max_len)
 

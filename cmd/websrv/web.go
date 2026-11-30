@@ -52,9 +52,9 @@ var Version string
 
 // app holds the state the handlers share. Each piece is guarded by mu.
 type app struct {
-	saveMu sync.Mutex // one direct save from a page at a time, so edits can't overwrite each other
-	genQ   modelQueue // one use of the model at a time, in order
-	gen    *generator
+	saveMu sync.Mutex                // one direct save from a page at a time, so edits can't overwrite each other
+	genQ   modelQueue                // one use of the model at a time, in order
+	genp   atomic.Pointer[generator] // swapped when an admin picks another provider
 	// download is the model being downloaded from Hugging Face, one at a time
 	download modelDownload
 	store    *store.Store
@@ -145,13 +145,13 @@ func run(configPath, logPath string, live bool) error {
 		hub:   &hub{clients: map[chan string]struct{}{}},
 		runs:  map[string]context.CancelFunc{},
 		nats:  natsStartState(emb, nc, err, envvars.Get("GORUN_SKIP_NATS") != ""),
-		gen:   newGenerator(),
 		auth:  newAuth(context.Background(), envvars.Get("GORUN_ADMIN_PASSWORD"), envvars.Get("GORUN_ADMINS"), envvars.Get("GORUN_PROXY_USERS"), st),
 
 		noFile:      configPath == "",
 		keepsStored: stored,
 	}
-	defer a.gen.close()
+	a.genp.Store(newGenerator(a.startProvider(context.Background())))
+	defer func() { a.gen().close() }()
 	defer a.download.stop()
 	if nc != nil {
 		defer nc.Close()
@@ -261,6 +261,7 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("POST /assistant/captures/delete", a.captureDeleteHandler)
 	mux.HandleFunc("GET /assistant/stats", a.assistantStatsHandler)
 	mux.HandleFunc("GET /assistant/models", a.modelsHandler)
+	mux.HandleFunc("POST /assistant/provider", a.providerHandler)
 	mux.HandleFunc("POST /assistant/models/{action}", a.modelActionHandler)
 	mux.HandleFunc("GET /assistant/hub/search", a.hubSearchHandler)
 	mux.HandleFunc("GET /assistant/hub/files", a.hubFilesHandler)

@@ -17,7 +17,7 @@ func (e replyEngine) Chat(context.Context, []gorun.ChatMessage) (string, error) 
 }
 
 func withModel(a *app, reply string) {
-	a.gen = &generator{assistant: gorun.Assistant{Engine: replyEngine(reply)}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: replyEngine(reply)}})
 }
 
 // Generated tasks are queued as unsaved changes, and the form only shows when there is a model.

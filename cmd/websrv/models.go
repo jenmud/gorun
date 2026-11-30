@@ -83,10 +83,10 @@ func (d *modelDownload) stop() {
 
 // engine is the built-in model, or nil with a model server or no assistant.
 func (a *app) engine() *llm.Engine {
-	if a.gen == nil {
+	if a.gen() == nil {
 		return nil
 	}
-	return a.gen.engine
+	return a.gen().engine
 }
 
 // modelsData lists gorun's own model and the downloaded ones, marking the one in use.

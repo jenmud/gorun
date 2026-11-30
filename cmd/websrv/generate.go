@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/jenmud/gorun"
-	"github.com/jenmud/gorun/internal/envvars"
 	"github.com/jenmud/gorun/internal/llm"
 	"github.com/jenmud/gorun/internal/store"
 )
@@ -22,23 +21,22 @@ import (
 // TUI never download llama.cpp or a model. One request runs at a time.
 type generator struct {
 	assistant gorun.Assistant
-	engine    *llm.Engine // the built-in model, loaded on first use; nil with GORUN_LLM_URL
+	engine    *llm.Engine // the built-in model, loaded on first use; nil with a model server
+	provider  provider    // what it was made from, for the Assistant page's form
 }
 
-// newGenerator uses the model server at GORUN_LLM_URL (Claude, when it is Anthropic's API), or
-// else the built-in model.
-func newGenerator() *generator {
-	a := gorun.Assistant{
-		URL:    envvars.Get("GORUN_LLM_URL"),
-		Model:  envvars.Get("GORUN_LLM_MODEL"),
-		APIKey: envvars.Get("GORUN_LLM_API_KEY"),
-	}
-	if gorun.IsClaudeURL(a.URL) {
+// newGenerator asks the provider's model: Claude, an OpenAI-compatible API, or else the built-in
+// model.
+func newGenerator(p provider) *generator {
+	a := gorun.Assistant{URL: p.URL, Model: p.Model, APIKey: p.APIKey}
+	if p.Kind == providerClaude {
+		a.URL = cmp.Or(a.URL, "https://api.anthropic.com")
 		a.Model = cmp.Or(a.Model, gorun.DefaultClaudeModel)
 		a.Engine = &gorun.ClaudeEngine{APIKey: a.APIKey, Model: a.Model}
 	}
-	g := &generator{assistant: a}
-	if a.URL == "" {
+	g := &generator{assistant: a, provider: p}
+	if p.Kind == providerBuiltin {
+		g.assistant.URL = ""
 		dir := llm.Dir()
 		// GORUN_LLM_MODEL wins; else the model last opened on the Assistant page
 		g.engine = &llm.Engine{Dir: dir, Model: cmp.Or(a.Model, llm.SavedModel(dir)), Progress: os.Stderr}
@@ -110,7 +108,7 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if a.gen == nil {
+	if a.gen() == nil {
 		redirectWith(w, r, "/config", "Task generation is off.", true)
 		return
 	}
@@ -120,7 +118,7 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/config", "Could not generate tasks: "+err.Error(), true)
 		return
 	}
-	text, err := a.gen.assistant.GenerateTasks(r.Context(), request, cfg)
+	text, err := a.gen().assistant.GenerateTasks(r.Context(), request, cfg)
 	release()
 	if err == nil {
 		a.capture(r, store.Capture{Kind: "generate", Messages: messagesJSON([]gorun.ChatMessage{{Role: "user", Content: request}}), Reply: text, Tasks: text})

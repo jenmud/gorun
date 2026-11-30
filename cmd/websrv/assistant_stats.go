@@ -13,7 +13,7 @@ import (
 // assistantStats describes the assistant's model for the Assistant page: where it runs, its
 // memory, and how its last answer went.
 func (a *app) assistantStats() ui.AssistantStats {
-	g := a.gen
+	g := a.gen()
 	if g == nil {
 		return ui.AssistantStats{State: "The assistant is off."}
 	}

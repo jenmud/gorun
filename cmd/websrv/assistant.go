@@ -75,14 +75,15 @@ func (g *generator) host() string {
 
 // assistantPage is the chat. ?run=ID starts it on that run.
 func (a *app) assistantPage(w http.ResponseWriter, r *http.Request) {
-	d := ui.AssistantPageData{Model: a.gen.describe(), Private: a.gen.private(), Stats: a.assistantStats()}
+	d := ui.AssistantPageData{Model: a.gen().describe(), Private: a.gen().private(), Stats: a.assistantStats()}
 	if a.engine() != nil {
 		m := a.modelsData("")
 		d.Models = &m
 	}
 	d.Capturing, _ = a.capturing(r.Context())
+	d.Provider = a.providerData()
 	if !d.Private {
-		d.Host = a.gen.host()
+		d.Host = a.gen().host()
 	}
 	a.mu.Lock()
 	d.CanAdd = a.cfg != nil
@@ -135,7 +136,7 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, chatReply{Error: "send the conversation as JSON"})
 		return
 	}
-	if a.gen == nil {
+	if a.gen() == nil {
 		writeJSON(w, http.StatusServiceUnavailable, chatReply{Error: "the assistant is off"})
 		return
 	}
@@ -173,7 +174,7 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 		finish(http.StatusServiceUnavailable, chatReply{Error: err.Error()})
 		return
 	}
-	reply, err := a.gen.assistant.Chat(ctx, messages)
+	reply, err := a.gen().assistant.Chat(ctx, messages)
 	release()
 	if err != nil {
 		if ctx.Err() == nil {
@@ -249,7 +250,7 @@ func (a *app) repairTasks(ctx context.Context, messages []gorun.ChatMessage, rep
 		if cerr != nil {
 			return "", cerr
 		}
-		fix, cerr := a.gen.assistant.Chat(quiet, ask)
+		fix, cerr := a.gen().assistant.Chat(quiet, ask)
 		release()
 		if cerr != nil {
 			return "", cerr

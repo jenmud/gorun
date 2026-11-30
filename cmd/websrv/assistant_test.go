@@ -66,7 +66,7 @@ func TestChatSendsContextAndAddsTasks(t *testing.T) {
 	t.Cleanup(a.stopScheduler)
 	saveFailedRun(t, a.store)
 	e := &recordingEngine{reply: "Here you go:\n```toml\n[tasks.nginx]\ncmd = \"apt-get install -y nginx\"\ncheck = \"false\"\nverify = \"true\"\ndepends_on = [\"hello\"]\n```"}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 
 	out := postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "why did it fail?"}}})
 	if out.Error != "" || out.TaskNames != "nginx" || out.TaskError != "" {
@@ -113,7 +113,7 @@ func TestChatChangesExistingTasks(t *testing.T) {
 	a, path := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
 	e := &recordingEngine{reply: "```toml\n[tasks.hello]\ncmd = \"echo hello\"\ncheck = \"false\"\nverify = \"true\"\ntimeout = \"1m\"\n```"}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 
 	out := postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "Add a timeout to the hello task"}}})
 	if out.Replaces != "hello" || out.TaskError != "" {
@@ -134,7 +134,7 @@ func TestChatWritesAndChangesSchedules(t *testing.T) {
 	t.Cleanup(a.stopScheduler)
 	add := "```toml\n[[schedule]]\nname = \"nightly-hello\"\ntarget = \"hello\"\ncron = \"0 2 * * *\"\n```"
 	e := &recordingEngine{reply: add}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 
 	out := postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "Run hello every night at 2"}}})
 	if out.TaskNames != "schedule nightly-hello" || out.Replaces != "" || out.TaskError != "" {
@@ -168,7 +168,7 @@ func TestChatWritesAndChangesSchedules(t *testing.T) {
 func TestChatReportsTasksThatDontLoad(t *testing.T) {
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
-	a.gen = &generator{assistant: gorun.Assistant{Engine: &recordingEngine{reply: "```toml\n[tasks.x]\ndepends_on = [\"nope\"]\ncmd = \"true\"\n```"}}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: &recordingEngine{reply: "```toml\n[tasks.x]\ndepends_on = [\"nope\"]\ncmd = \"true\"\n```"}}})
 	out := postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "write a task"}}})
 	if out.Tasks != "" || !strings.Contains(out.TaskError, "nope") {
 		t.Errorf("reply = %+v", out)
@@ -272,7 +272,7 @@ func (streamingEngine) Chat(ctx context.Context, _ []gorun.ChatMessage) (string,
 func TestChatStreamsProgress(t *testing.T) {
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
-	a.gen = &generator{assistant: gorun.Assistant{Engine: streamingEngine{}}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: streamingEngine{}}})
 
 	data, _ := json.Marshal(chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "why?"}}, Stream: true})
 	rec := httptest.NewRecorder()
@@ -325,8 +325,8 @@ func TestTaskBlockNeedsACodeBlock(t *testing.T) {
 func TestAssistantStatsPanel(t *testing.T) {
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
-	a.gen = &generator{engine: &llm.Engine{Dir: t.TempDir()}}
-	a.gen.assistant.Engine = a.gen.engine
+	a.genp.Store(&generator{engine: &llm.Engine{Dir: t.TempDir()}})
+	a.gen().assistant.Engine = a.gen().engine
 	page := get(t, a, "/assistant").Body.String()
 	for _, want := range []string{`id="assistant-stats"`, "Not downloaded yet", "gorun-qwen3-4b-v6-q4_k_m.gguf"} {
 		if !strings.Contains(page, want) {
@@ -337,7 +337,7 @@ func TestAssistantStatsPanel(t *testing.T) {
 		t.Errorf("/assistant/stats = %q, want just the panel", body)
 	}
 
-	a.gen = &generator{assistant: gorun.Assistant{URL: "http://gpu-box:11434/v1", Model: "qwen3:4b"}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{URL: "http://gpu-box:11434/v1", Model: "qwen3:4b"}})
 	if body := get(t, a, "/assistant/stats").Body.String(); !strings.Contains(body, "Answered by a model server") || !strings.Contains(body, "questions are sent there") {
 		t.Errorf("server stats = %q", body)
 	}
@@ -365,7 +365,7 @@ func TestChatRepairsTasksThatDontLoad(t *testing.T) {
 	broken := "Here they are:\n```toml\n[tasks.page]\ncmd = '''python3 -c \"print('''hi''')\"'''\n```\nRun page first."
 	fixed := "```toml\n[tasks.page]\ncmd = \"echo hi\"\ncheck = \"false\"\nverify = \"true\"\n```"
 	e := &sequenceEngine{replies: []string{broken, fixed}}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 
 	out := postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "a page"}}})
 	if out.TaskError != "" || out.TaskNames != "page" {
@@ -380,7 +380,7 @@ func TestChatRepairsTasksThatDontLoad(t *testing.T) {
 
 	// a model that never gets it right is asked twice more, then the error is shown
 	e = &sequenceEngine{replies: []string{broken}}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 	out = postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "a page"}}})
 	if out.TaskError == "" || len(e.asked) != 1+chatRepairs {
 		t.Errorf("after %d calls, taskError = %q", len(e.asked), out.TaskError)
@@ -413,7 +413,7 @@ func TestChatSendsDocsWithQuestions(t *testing.T) {
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
 	e := &recordingEngine{reply: "ok"}
-	a.gen = &generator{assistant: gorun.Assistant{Engine: e}}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
 	postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "Is the web UI safe to expose?"}}})
 	if system := e.got[0].Content; !strings.Contains(system, "## From gorun's docs") || !strings.Contains(system, "GORUN_ADMIN_PASSWORD") {
 		t.Errorf("the context has no docs on exposing the web UI:\n%s", system)

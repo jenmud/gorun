@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## v0.50.0 (since v0.49.0)
 
 ### One task for servers on different distributions
 - A task can have a part per distribution family: `[tasks.<name>.debian]`, `.redhat`, `.alpine`
@@ -53,6 +53,19 @@ the release notes when a version is cut.
   commands in its cheat sheet.
 - Library: `Config.Lint`, `Config.Doctor`, `Catalog`, `CatalogFor`, `DistroFamily`,
   `Config.AddCatalog` and `InitSpec`.
+
+### The assistant's model is v8
+- The assistant is set up as a Linux systems administrator: it answers only from what it is sent
+  and says when that doesn't show something, asks first when a request to write tasks leaves out
+  what it needs (the servers, the distribution), and declines questions that aren't about gorun,
+  Linux, servers or deployment. Questions about a run send each task's whole record: its check,
+  verify and command with their exit codes, and the end of stdout and stderr.
+- The default model is now `gorun-qwen3-4b-v8-q4_k_m.gguf`: v6 trained with that context and the
+  new scope seeds (v7), then on many more schedule timings, with replies that work out each cron
+  field from the request before writing the cron. On a held-out set of 938 examples it scores
+  87.2%, against v7's 83.5%: schedules are 118 of 118 (v7 put a cron's numbers in the wrong
+  fields), writing tasks in chat 126 of 141, and summarising runs 149 of 149. Pin v6 with
+  `GORUN_LLM_MODEL` if you need it.
 
 ## v0.49.0 (since v0.48.0)
 

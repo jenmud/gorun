@@ -8,6 +8,7 @@ package websrv
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -64,6 +65,25 @@ type qaSeed struct {
 	Q    []string `toml:"q"`
 	A    string   `toml:"a"`
 	Want []string `toml:"want"`
+}
+
+// scopeSeeds are scope.toml: questions to decline, things no context shows, and vague requests to
+// ask about first.
+type scopeSeeds struct {
+	Offtopic []struct {
+		Q    []string `toml:"q"`
+		A    []string `toml:"a"`
+		Want []string `toml:"want"`
+	} `toml:"offtopic"`
+	Unknown   []qaSeed `toml:"unknown"`
+	Interview []struct {
+		Q      []string          `toml:"q"`
+		A      string            `toml:"a"`
+		Want   []string          `toml:"want"`
+		Reply  string            `toml:"reply"`
+		Task   string            `toml:"task"`
+		Params map[string]string `toml:"params"`
+	} `toml:"interview"`
 }
 
 // output is what a read-only command prints, for simulated runs, and what it shows.
@@ -147,7 +167,8 @@ func TestBuildDataset(t *testing.T) {
 	var outs struct {
 		Output []output `toml:"output"`
 	}
-	for file, v := range map[string]any{"generate.toml": &gen, "qa.toml": &qa, "failures.toml": &fails, "outputs.toml": &outs} {
+	var scope scopeSeeds
+	for file, v := range map[string]any{"generate.toml": &gen, "qa.toml": &qa, "failures.toml": &fails, "outputs.toml": &outs, "scope.toml": &scope} {
 		if _, err := toml.DecodeFile(filepath.Join(seedDir, file), v); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
@@ -159,8 +180,9 @@ func TestBuildDataset(t *testing.T) {
 		b.taskExamples(s)
 	}
 	for _, q := range qa.QA {
-		b.qaExamples(q)
+		b.qaExamples(q, "qa")
 	}
+	b.scopeExamples(scope, gen.Task)
 	for _, sc := range b.scenarios {
 		if sc.cfg != nil {
 			b.gorunfileExamples(sc)
@@ -440,7 +462,7 @@ func (b *builder) chatGenExample(id, q, answer, note string) {
 	}
 }
 
-func (b *builder) qaExamples(q qaSeed) {
+func (b *builder) qaExamples(q qaSeed, kind string) {
 	for i, text := range q.Q {
 		for range 4 {
 			sc := b.pick()
@@ -449,7 +471,7 @@ func (b *builder) qaExamples(q qaSeed) {
 				b.saveRun(sc, b.simulate(sc, nil, nil, ""), time.Now())
 			}
 			id := fmt.Sprintf("qa/%s/%d", slug(q.Q[0]), i)
-			b.add(dsExample{ID: id, Kind: "qa", Scenario: sc.name, Want: q.Want,
+			b.add(dsExample{ID: id, Kind: kind, Scenario: sc.name, Want: q.Want,
 				Messages: b.chat(sc, b.withPrefix(text), "", q.A)}, id)
 		}
 	}
@@ -654,8 +676,9 @@ func (b *builder) clearRuns(sc *dsScenario) {
 
 // simTask is one task of a simulated run.
 type simTask struct {
-	server, addr, name, cmd, stdout, stderr, verify string
-	state, exit                                     int
+	server, addr, name, cmd, stdout, stderr, check, verify string
+	state, exit                                            int
+	dur                                                    time.Duration
 }
 
 type simRun struct {
@@ -716,7 +739,7 @@ func (b *builder) simulate(sc *dsScenario, failOn []string, f *failure, task str
 	for _, s := range servers {
 		state := map[string]int{}
 		for _, t := range s.Tasks {
-			st := simTask{server: s.Name, addr: s.Address(), name: t.Name, cmd: t.Cmd, verify: t.Verify, state: store.StateDone}
+			st := simTask{server: s.Name, addr: s.Address(), name: t.Name, cmd: t.Cmd, check: t.Check, verify: t.Verify, state: store.StateDone}
 			for _, d := range t.DependsOn {
 				if ds, ok := state[d]; ok && (ds == store.StateFailed || ds == store.StateSkipped) {
 					st.state = store.StateSkipped
@@ -734,6 +757,10 @@ func (b *builder) simulate(sc *dsScenario, failOn []string, f *failure, task str
 			}
 			if st.state == store.StateDone {
 				st.stdout = b.outputFor(t.Cmd).Stdout
+			}
+			st.dur = time.Duration(200+b.rng.IntN(20000)) * time.Millisecond
+			if st.state == store.StateSkipped || st.state == store.StateUnchanged {
+				st.dur /= 20
 			}
 			state[t.Name] = st.state
 			r.tasks = append(r.tasks, st)
@@ -794,14 +821,24 @@ func (b *builder) saveRun(sc *dsScenario, r simRun, at time.Time) {
 	}
 	var total time.Duration
 	for _, t := range r.tasks {
-		d := time.Duration(200+b.rng.IntN(20000)) * time.Millisecond
-		if t.state == store.StateSkipped || t.state == store.StateUnchanged {
-			d /= 20
+		total += t.dur
+		must(st.UpsertTask(ctx, r.id, t.server, t.name, t.state, t.cmd, strings.TrimLeft(t.stdout, "\n"), t.stderr, t.exit, t.dur))
+		// the check and verify, as a real run records them
+		var check, verify *store.Step
+		if t.check != "" && t.state != store.StateSkipped {
+			check = &store.Step{Command: t.check, ExitCode: 1}
+			if t.state == store.StateUnchanged {
+				check.ExitCode = 0
+			}
 		}
-		total += d
-		must(st.UpsertTask(ctx, r.id, t.server, t.name, t.state, t.cmd, strings.TrimLeft(t.stdout, "\n"), t.stderr, t.exit, d))
-		if t.state == store.StateFailed && strings.Contains(t.stderr, "verify failed") {
-			must(st.SetTaskSteps(ctx, r.id, t.server, t.name, nil, &store.Step{Command: t.verify, ExitCode: 3, Stdout: "inactive"}))
+		switch {
+		case t.state == store.StateFailed && strings.Contains(t.stderr, "verify failed"):
+			verify = &store.Step{Command: t.verify, ExitCode: 3, Stdout: "inactive"}
+		case t.state == store.StateDone && t.verify != "":
+			verify = &store.Step{Command: t.verify}
+		}
+		if check != nil || verify != nil {
+			must(st.SetTaskSteps(ctx, r.id, t.server, t.name, check, verify))
 		}
 	}
 	failed := r.count(store.StateFailed)
@@ -1183,8 +1220,8 @@ func score(ex dsExample, reply string, cfg *gorun.Config) (bool, string) {
 			return false, "no code block"
 		}
 		extract := gorun.ExtractTasks
-		if ex.Kind == "chat-edit" {
-			// an edit replaces a task, as the chat's Save does
+		if ex.Kind == "chat-edit" || ex.Kind == "chat-sched" {
+			// an edit replaces a task or schedule, as the chat's Save does
 			extract = gorun.ExtractTaskEdits
 		}
 		text, err := extract(reply, cfg)
@@ -1215,8 +1252,9 @@ func score(ex dsExample, reply string, cfg *gorun.Config) (bool, string) {
 		}
 		low = strings.ToLower(string(data))
 	}
+	// a wanted word may list alternatives, a|b
 	for _, w := range ex.Want {
-		if !strings.Contains(low, strings.ToLower(w)) {
+		if !slices.ContainsFunc(strings.Split(strings.ToLower(w), "|"), func(alt string) bool { return strings.Contains(low, alt) }) {
 			return false, "missing " + w
 		}
 	}
@@ -1304,6 +1342,24 @@ var whens = []when{
 	{"at 5 past every hour", "5 * * * *", "", "hourly-5"},
 	{"on 1 January every year at midnight", "0 0 1 1 *", "", "yearly"},
 	{"every weekend at 9am", "0 9 * * 0,6", "", "weekends"},
+	{"every Sunday at 3:20am", "20 3 * * 0", "", "sunday-early"},
+	{"on the 10th of each month at 2:30am", "30 2 10 * *", "", "tenth"},
+	{"every Tuesday and Thursday at 6pm", "0 18 * * 2,4", "", "tue-thu"},
+	{"every day at 4:45am", "45 4 * * *", "", "dawn"},
+	{"on the first day of each quarter at 1am", "0 1 1 1,4,7,10 *", "", "quarterly"},
+	{"every 10 minutes from 9 to 5 on weekdays", "*/10 9-17 * * 1-5", "", "work-hours"},
+	{"at 9am and 5pm every day", "0 9,17 * * *", "", "twice-daily"},
+	{"every Monday at 12:05am", "5 0 * * 1", "", "monday-midnight"},
+	{"every day at 23:59", "59 23 * * *", "", "end-of-day"},
+	{"every 5 minutes", "*/5 * * * *", "", "every-5m"},
+	{"on the 28th of each month at 7:10pm", "10 19 28 * *", "", "month-end"},
+	{"every Thursday at 3pm", "0 15 * * 4", "", "thursday"},
+	{"every day in July at 6am", "0 6 * 7 *", "", "july"},
+	{"on 31 December at 10pm", "0 22 31 12 *", "", "new-years-eve"},
+	{"every 4 hours at half past", "30 */4 * * *", "", "every-4h"},
+	{"every Saturday at 3am", "0 3 * * 6", "", "saturday-early"},
+	{"on the 3rd of every month at 9:15am", "15 9 3 * *", "", "third"},
+	{"every Sunday at 6:00pm", "0 18 * * 0", "", "sunday-evening"},
 }
 
 // cronFields names a cron pattern's five fields, in their order.
@@ -1326,10 +1382,12 @@ func cronWords(cron string) string {
 			continue
 		case strings.HasPrefix(v, "*/"):
 			say = "every " + v[2:]
-		case i == 4:
+		default:
 			say = strings.NewReplacer("-", " to ", ",", " and ").Replace(v)
-			for d, name := range weekdays {
-				say = strings.ReplaceAll(say, strconv.Itoa(d), name)
+			if i == 4 {
+				for d, name := range weekdays {
+					say = strings.ReplaceAll(say, strconv.Itoa(d), name)
+				}
 			}
 		}
 		parts[i] = cronFields[i] + " " + say
@@ -1381,14 +1439,10 @@ func (b *builder) timing(s *gorun.Schedule, w when) string {
 }
 
 func scheduleNote(s gorun.Schedule, what string) string {
-	when := "on cron " + s.Cron
-	if w := cronWords(s.Cron); w != "" {
-		when += " (" + w + ")"
+	n := fmt.Sprintf("This schedule runs %s once, at %s", what, s.At)
+	if s.Cron != "" {
+		n = fmt.Sprintf("This schedule runs %s with %s, so its cron is %q", what, cronWords(s.Cron), s.Cron)
 	}
-	if s.At != "" {
-		when = "once, at " + s.At
-	}
-	n := fmt.Sprintf("This schedule runs %s %s", what, when)
 	if s.Timezone != "" {
 		n += " in " + s.Timezone
 	}
@@ -1411,7 +1465,7 @@ func (b *builder) scheduleExamples(sc *dsScenario) {
 		return
 	}
 	asks := []string{"Run %s%s", "Schedule %s to run%s", "can you set up a schedule that runs %s%s?", "I want %s to run%s", "add a schedule: %s%s"}
-	for i := range 24 {
+	for i := range 36 {
 		target := one(b.rng, targets)
 		w := one(b.rng, whens)
 		s := gorun.Schedule{Name: strings.TrimPrefix(target, gorun.BundlePrefix) + "-" + w.suffix, Target: target}
@@ -1423,6 +1477,7 @@ func (b *builder) scheduleExamples(sc *dsScenario) {
 		q := fmt.Sprintf(one(b.rng, asks), what, say)
 		b.scheduleChat(sc, fmt.Sprintf("sched/%s/add/%d", sc.name, i), q, scheduleNote(s, what), scheduleTOML(s))
 	}
+	b.cronQuestions(sc)
 	for i, old := range cfg.Schedules[:min(len(cfg.Schedules), 4)] {
 		for j := range 3 {
 			s := old
@@ -1434,8 +1489,8 @@ func (b *builder) scheduleExamples(sc *dsScenario) {
 				s.Cron, s.At = w.cron, w.at
 				q = fmt.Sprintf(one(b.rng, []string{"Change %s to run %s", "move the %s schedule to %s", "make %s run %s instead"}), old.Name, w.say)
 				note = "This replaces " + old.Name + " with the new timing; the rest stays as it was."
-				if cw := cronWords(w.cron); cw != "" {
-					note = "This replaces " + old.Name + " with cron " + w.cron + " (" + cw + "); the rest stays as it was."
+				if w.cron != "" {
+					note = "This replaces " + old.Name + "'s timing with " + cronWords(w.cron) + ", so its cron is \"" + w.cron + "\"; the rest stays as it was."
 				}
 			case 1:
 				z := one(b.rng, zones)
@@ -1460,6 +1515,27 @@ func (b *builder) scheduleExamples(sc *dsScenario) {
 			}
 			b.scheduleChat(sc, fmt.Sprintf("sched/%s/edit/%d/%d", sc.name, i, j), q, note, scheduleTOML(s))
 		}
+	}
+}
+
+// cronQuestions ask what cron a timing is, and what a cron means, answered field by field.
+func (b *builder) cronQuestions(sc *dsScenario) {
+	for i := range 6 {
+		w := one(b.rng, whens)
+		if w.cron == "" {
+			continue
+		}
+		id := fmt.Sprintf("cron/%s/%d", sc.name, i)
+		var q, a string
+		if b.rng.IntN(2) == 0 {
+			q = fmt.Sprintf(one(b.rng, []string{"What cron runs %s?", "what's the cron for %s", "how do I write %s as a cron?"}), w.say)
+			a = fmt.Sprintf("%s is %s, so the cron is %q. gorun's cron has five fields, in this order: minute, hour, day of the month, month, weekday (0 is Sunday).", upper(w.say), cronWords(w.cron), w.cron)
+		} else {
+			q = fmt.Sprintf(one(b.rng, []string{"What does the cron %q mean?", "when does %q run?", "explain cron %s"}), w.cron)
+			a = fmt.Sprintf("Read its five fields in order: %s. So %q runs %s.", cronWords(w.cron), w.cron, w.say)
+		}
+		b.add(dsExample{ID: id, Kind: "chat-sched", Scenario: sc.name, Want: []string{w.cron},
+			Messages: b.chat(sc, b.withPrefix(q), "", a)}, id)
 	}
 }
 
@@ -1632,8 +1708,10 @@ func (b *builder) runChatRounds(sc *dsScenario) int {
 func bullets(lines []string) string { return "- " + strings.Join(lines, "\n- ") }
 
 // runChatExamples ask about a passed run on one server: its counts, which tasks were unchanged
-// and why, the list sorted, a wrong count put right, why tasks ran, and what they printed. The
-// answers come from the run's record, which the context counts and lists.
+// and why, the list sorted, a wrong count put right, why tasks ran, the slowest ones, each task's
+// check, command and verify, what they printed, and answers put right when told they're wrong.
+// The answers come only from the run's record, as the context shows it: a quarter of the runs
+// come from elsewhere, so the Gorunfile here doesn't have their tasks.
 func (b *builder) runChatExamples(sc *dsScenario) {
 	r := b.simulate(sc, nil, nil, "")
 	if len(r.tasks) == 0 {
@@ -1651,13 +1729,19 @@ func (b *builder) runChatExamples(sc *dsScenario) {
 	if len(r.tasks) > maxListedTasks {
 		return
 	}
-	b.clearRuns(sc)
+	home := sc
+	if b.rng.IntN(4) == 0 {
+		home = b.scenarios[0] // no Gorunfile: the runs came from another program or Gorunfile
+	}
+	b.clearRuns(home)
 	now := time.Date(2026, 11, 24+b.rng.IntN(4), b.rng.IntN(24), b.rng.IntN(60), 0, 0, time.UTC)
-	b.olderRuns(sc, now)
-	b.saveRun(sc, r, now)
+	for i := range b.rng.IntN(4) {
+		b.saveRun(home, b.simulate(sc, nil, nil, ""), now.Add(-time.Duration(i+1)*time.Duration(3+b.rng.IntN(20))*time.Hour))
+	}
+	b.saveRun(home, r, now)
 	focus, this := "", "the last run"
 	if b.rng.IntN(2) == 0 {
-		b.saveRun(sc, b.simulate(sc, nil, nil, ""), now.Add(time.Hour))
+		b.saveRun(home, b.simulate(sc, nil, nil, ""), now.Add(time.Hour))
 		focus, this = r.id, "this run"
 	}
 	var ran, unchanged []simTask
@@ -1672,8 +1756,13 @@ func (b *builder) runChatExamples(sc *dsScenario) {
 	base := "runchat/" + sc.name + "/" + r.id[:8]
 	ask := func(id, kind string, conv []gorun.ChatMessage, a string, want []string) {
 		id = base + "/" + id
-		b.add(dsExample{ID: id, Kind: kind, Scenario: sc.name, Want: want,
-			Messages: b.chat(sc, conv, focus, a)}, id)
+		b.add(dsExample{ID: id, Kind: kind, Scenario: home.name, Want: want,
+			Messages: b.chat(home, conv, focus, a)}, id)
+	}
+	// shown reports whether the context sent with conv holds t's record: answers use only that
+	shown := func(conv []gorun.ChatMessage, t simTask) bool {
+		sys := b.chat(home, conv, focus, "")[0].Content
+		return strings.Contains(sys, "### "+t.name+" on "+t.server+":")
 	}
 	turn := func(conv []gorun.ChatMessage, a, q string) []gorun.ChatMessage {
 		return append(slices.Clone(conv), gorun.ChatMessage{Role: "assistant", Content: a}, gorun.ChatMessage{Role: "user", Content: q})
@@ -1694,24 +1783,18 @@ func (b *builder) runChatExamples(sc *dsScenario) {
 	sumConv := user(sq)
 	ask("summary", "summary", sumConv, summary, []string{"passed", strconv.Itoa(len(r.tasks))})
 
-	// which were unchanged, and why: each one's check
-	why := func(ts []simTask) []string {
-		var out []string
-		for _, t := range ts {
-			c := sc.cfg.Tasks[t.name]
-			switch {
-			case c.Check != "":
-				out = append(out, fmt.Sprintf("%s: its check, `%s`, exited 0", t.name, c.Check))
-			case c.CheckCopies:
-				out = append(out, t.name+": its files were already there, as check_copies checks")
-			default:
-				out = append(out, t.name)
+	// which were unchanged, and why: each one's check, from the record
+	if len(unchanged) > 0 {
+		lines := make([]string, len(unchanged))
+		for i, t := range unchanged {
+			if c := quoted(t.check); c != "" {
+				lines[i] = fmt.Sprintf("%s: its check, %s, exited 0", t.name, c)
+			} else if t.check != "" {
+				lines[i] = t.name + ": its check exited 0"
+			} else {
+				lines[i] = t.name + ": its copies already matched the files on the server"
 			}
 		}
-		return out
-	}
-	if len(unchanged) > 0 {
-		lines := why(unchanged)
 		uq := one(b.rng, []string{"Which tasks were unchanged, and why?", "which checks were unchanged? show me why for each of them", "Which tasks didn't need to run?"})
 		ua := fmt.Sprintf("%d tasks were unchanged on %s. A check exits 0 when there is nothing to do, so the task's command didn't run:\n\n%s\n\nThe other %d ran.", len(unchanged), srv.Name, bullets(lines), len(ran))
 		if len(unchanged) == 1 {
@@ -1744,11 +1827,7 @@ func (b *builder) runChatExamples(sc *dsScenario) {
 		})
 		pa := fmt.Sprintf("The record of run %s shows %d unchanged on %s, not %d: %s.", r.id, len(unchanged), srv.Name, wrong, list(names))
 		if len(ran) > 0 {
-			rn := make([]string, len(ran))
-			for i, t := range ran {
-				rn[i] = t.name
-			}
-			pa += fmt.Sprintf(" The other %d ran (done): %s.", len(ran), list(rn))
+			pa += fmt.Sprintf(" The other %d ran (done): %s.", len(ran), list(taskNames(ran)))
 		}
 		pa += " If you're looking at another run, tell me which one and I'll check it."
 		ask("pushback", "summary", turn(sumConv, summary, pq), pa, []string{strconv.Itoa(len(unchanged))})
@@ -1756,17 +1835,97 @@ func (b *builder) runChatExamples(sc *dsScenario) {
 
 	// why the ones that ran, ran: a check that found work, or no check at all
 	if len(ran) > 0 && len(ran) <= 15 {
-		var lines []string
-		for _, t := range ran {
-			c := sc.cfg.Tasks[t.name]
-			if c.Check != "" || c.CheckCopies {
-				lines = append(lines, t.name+": its check found something to do, so it ran")
-			} else {
-				lines = append(lines, t.name+": it has no check, so it runs every time")
+		lines := make([]string, len(ran))
+		for i, t := range ran {
+			lines[i] = t.name + ": " + checkSaid(t)
+		}
+		rq := one(b.rng, []string{"Which tasks changed, and why?", "which tasks actually ran and why?", "Why did those tasks run?", "which tasks was changed and run"})
+		ask("ran", "summary", user(rq), fmt.Sprintf("%d tasks ran on %s, and all of them passed:\n\n%s", len(ran), srv.Name, bullets(lines)), []string{ran[0].name})
+	}
+
+	// the slowest, sorted as the record's durations are, and why the slowest took long: the
+	// record says how long, not where the time went
+	if len(r.tasks) >= 3 {
+		timed := slices.Clone(r.tasks)
+		slices.SortStableFunc(timed, func(x, y simTask) int { return cmp.Compare(y.dur, x.dur) })
+		top := timed[:min(len(timed), 10)]
+		lines := make([]string, len(top))
+		for i, t := range top {
+			lines[i] = fmt.Sprintf("%d. %s: %s", i+1, t.name, t.dur)
+		}
+		a := fmt.Sprintf("Slowest first, as %s recorded them on %s:\n\n%s", this, srv.Name, strings.Join(lines, "\n"))
+		if len(timed) > len(top) {
+			a += fmt.Sprintf("\n\nThe other %d each took %s or less.", len(timed)-len(top), top[len(top)-1].dur)
+		}
+		kq := one(b.rng, []string{"rank the tasks from slowest to fastest", "which tasks took the longest?", "what were the slowest tasks in " + this + "?", "rank the tasks from slowest to fastest and why"})
+		kConv := user(kq)
+		ask("slowest", "summary", kConv, a, []string{timed[0].name, timed[0].dur.String()})
+
+		if t := timed[0]; t.state == store.StateDone {
+			wq := one(b.rng, []string{"why did %s take so long?", "%s was the slowest, why?", "what made %s slow?", "breakdown why %s took so long"})
+			wConv := turn(kConv, a, fmt.Sprintf(wq, t.name))
+			if shown(wConv, t) {
+				what := "it printed nothing"
+				if t.stdout != "" {
+					what = "its output shows what it did, not how long each part took"
+				}
+				wa := fmt.Sprintf("The record shows %s took %s on %s: %s, and its command, %s, exited 0; %s. It doesn't say where the time went, so I can't tell you which part was slow. To find out, run the command by hand on %s with `time` in front of it.",
+					t.name, t.dur, t.server, checkSaid(t), cmdText(t.cmd), what, t.server)
+				ask("slow/"+t.name, "summary", wConv, wa, []string{t.dur.String(), "time"})
 			}
 		}
-		rq := one(b.rng, []string{"Which tasks changed, and why?", "which tasks actually ran and why?", "Why did those tasks run?"})
-		ask("ran", "summary", user(rq), fmt.Sprintf("%d tasks ran on %s, and all of them passed:\n\n%s", len(ran), srv.Name, bullets(lines)), []string{ran[0].name})
+	}
+
+	// a task's check, command and verify, as the record has them
+	var stepped []simTask
+	for _, t := range append(slices.Clone(ran), unchanged...) {
+		if len(t.cmd) <= 800 && len(t.check) <= 800 {
+			stepped = append(stepped, t)
+		}
+	}
+	if len(stepped) > 0 {
+		t := one(b.rng, stepped)
+		q := one(b.rng, []string{"what did the check, command and verify of %s do?", "show me %s's check, command and verify", "what command did %s run, and what did its check say?", "why did %s run?", "what can you tell me about the %s task?"})
+		conv := user(fmt.Sprintf(q, t.name))
+		if shown(conv, t) {
+			ask("steps/"+t.name, "summary", conv, stepsAnswer(t), []string{t.name, keyWord(cmpOr(t.check, t.cmd))})
+		}
+	}
+
+	// the whole run, task by task, with what the output means
+	if len(r.tasks) >= 2 && len(r.tasks) <= 12 {
+		q := one(b.rng, []string{"break down in detail what %s did and what the outputs mean", "Summarise %s in detail", "explain everything %s did", "what can you tell me about %s?"})
+		conv := user(fmt.Sprintf(q, this))
+		var lines, left []string
+		for _, t := range r.tasks {
+			switch {
+			case t.state != store.StateDone && t.state != store.StateUnchanged:
+				continue
+			case !shown(conv, t):
+				left = append(left, t.name)
+				continue
+			}
+			line := t.name + ": " + checkSaid(t)
+			if t.state == store.StateDone {
+				line += "; its command exited 0"
+				if t.verify != "" {
+					line += " and its verify passed"
+				}
+				if o := b.outputFor(t.cmd); t.stdout != "" && o.Summary != "" {
+					line += ". " + firstSentence(fill(o.Summary, map[string]string{"server": t.server, "task": t.name}))
+				} else if t.stdout == "" {
+					line += "; it printed nothing"
+				}
+			}
+			lines = append(lines, line)
+		}
+		if len(lines) > 0 {
+			a := summary + "\n\n" + bullets(lines)
+			if len(left) > 0 {
+				a += fmt.Sprintf("\n\nThe record I was sent leaves out %s for space; ask about one by name to see it.", list(left))
+			}
+			ask("detail", "summary", conv, a, []string{"passed", strings.SplitN(lines[0], ":", 2)[0]})
+		}
 	}
 
 	// what a task printed, from the record's output
@@ -1782,22 +1941,214 @@ func (b *builder) runChatExamples(sc *dsScenario) {
 		t := one(b.rng, printed)
 		o := b.outputFor(t.cmd)
 		sum := fill(o.Summary, map[string]string{"server": t.server, "task": t.name})
-		q := one(b.rng, []string{"What did %s print?", "summarise the output of %s", "tell me more about the output of %s, what am I looking at?", "what does the stdout of %s say?"})
-		ask("output/"+t.name, "output", user(fmt.Sprintf(q, t.name)), fmt.Sprintf("%s on %s ran `%s`. %s", t.name, t.server, strings.TrimSpace(t.cmd), sum), o.Want)
+		q := one(b.rng, []string{"What did %s print?", "summarise the output of %s", "tell me more about the output of %s, what am I looking at?", "what does the stdout of %s say?", "what can you tell me about the %s stdout, break it down for me"})
+		ask("output/"+t.name, "output", user(fmt.Sprintf(q, t.name)), fmt.Sprintf("%s on %s ran %s. %s", t.name, t.server, cmdText(t.cmd), sum), o.Want)
 		// asked without the task's name, after the summary: the task is the one that printed
 		if len(printed) == 1 {
 			nq := one(b.rng, []string{"what can you tell me about the output of the task that was run", "what can you tell me about the output of the tasks command",
 				"no I am talking about the tasks stdout, what am I looking at, explain it to me", "explain the output to me", "what am I looking at in the stdout?"})
-			ask("output-unnamed/"+t.name, "output", turn(sumConv, summary, nq), fmt.Sprintf("%s on %s ran `%s`. %s", t.name, t.server, strings.TrimSpace(t.cmd), sum), o.Want)
+			ask("output-unnamed/"+t.name, "output", turn(sumConv, summary, nq), fmt.Sprintf("%s on %s ran %s. %s", t.name, t.server, cmdText(t.cmd), sum), o.Want)
 		}
-		sq := one(b.rng, []string{"show me the output of %s", "Show me what %s printed", "paste the stdout of %s"})
-		ask("show/"+t.name, "output", user(fmt.Sprintf(sq, t.name)),
-			fmt.Sprintf("%s printed this on %s (the end of its output, as the run kept it):\n\n```\n%s\n```", t.name, t.server, strings.TrimSpace(t.stdout)), o.Want[:1])
+		shq := one(b.rng, []string{"show me the output of %s", "Show me what %s printed", "paste the stdout of %s", "show me the stdout of task %s"})
+		shConv := user(fmt.Sprintf(shq, t.name))
+		out := strings.TrimSpace(t.stdout)
+		show := fmt.Sprintf("%s printed this on %s (the end of its output, as the run kept it):\n\n```\n%s\n```", t.name, t.server, out)
+		ask("show/"+t.name, "output", shConv, show, o.Want[:1])
+
+		// shown another task's output, the user says so: the record puts it right
+		if len(printed) > 1 {
+			other := one(b.rng, slices.DeleteFunc(slices.Clone(printed), func(p simTask) bool { return p.name == t.name }))
+			if strings.TrimSpace(other.stdout) != out {
+				wrong := fmt.Sprintf("%s printed this on %s (the end of its output, as the run kept it):\n\n```\n%s\n```", t.name, t.server, strings.TrimSpace(other.stdout))
+				cq := one(b.rng, []string{"that's not what %s printed, you made it up", "this is not what is in the stdout of %s", "looks made up and not the actual stdout of %s", "that is the output of another task, not %s"})
+				ca := fmt.Sprintf("You're right, that was wrong: it was what %s printed. The record of %s on %s shows:\n\n```\n%s\n```", other.name, t.name, t.server, out)
+				ask("fix-show/"+t.name, "output", turn(shConv, wrong, fmt.Sprintf(cq, t.name)), ca, o.Want[:1])
+			}
+		}
 	}
 	if len(silent) > 0 {
 		t := one(b.rng, silent)
 		q := one(b.rng, []string{"show me the output of %s", "what did %s print?"})
 		ask("silent/"+t.name, "output", user(fmt.Sprintf(q, t.name)),
 			fmt.Sprintf("%s ran on %s and passed, but it printed nothing: the run kept no output from it.", t.name, t.server), []string{"nothing"})
+	}
+
+	// a made-up claim about a task's check, put right from the record
+	if checked := slices.DeleteFunc(slices.Clone(ran), func(t simTask) bool { return quoted(t.check) == "" }); len(checked) > 0 {
+		t := one(b.rng, checked)
+		q := fmt.Sprintf(one(b.rng, []string{"why did %s run?", "why was %s changed?"}), t.name)
+		wrong := t.name + " ran because it has no check, so it runs every time."
+		cq := one(b.rng, []string{"that's made up, it has a check", "that is not right, look at its check", "you lied, " + t.name + " has a check"})
+		conv := turn(user(q), wrong, cq)
+		if shown(conv, t) {
+			ca := fmt.Sprintf("You're right, that was wrong. The record shows the check of %s, %s, exited 1, so there was something to do and its command ran: %s, which exited 0.", t.name, quoted(t.check), cmdText(t.cmd))
+			ask("fix-check/"+t.name, "summary", conv, ca, []string{keyWord(t.check)})
+		}
+	}
+
+	// a task this run doesn't have: say so, don't make its output up
+	inRun := map[string]bool{}
+	for _, t := range r.tasks {
+		inRun[t.name] = true
+	}
+	var absent []string
+	for _, n := range []string{"container-inspect", "nginx-reload", "db-backup", "compose-files", "cert-renew", "app-migrate"} {
+		if _, ok := sc.cfg.Tasks[n]; !ok && !inRun[n] {
+			absent = append(absent, n)
+		}
+	}
+	if len(absent) > 0 && b.rng.IntN(2) == 0 {
+		n := one(b.rng, absent)
+		q := fmt.Sprintf(one(b.rng, []string{"show me the stdout of %s", "why did %s run?", "what did %s print?", "break down the output of the %s task"}), n)
+		names := taskNames(r.tasks)
+		if len(names) > 12 {
+			names = append(names[:12:12], fmt.Sprintf("%d more", len(r.tasks)-12))
+		}
+		its := "Its tasks are " + list(names)
+		if len(names) == 1 {
+			its = "Its only task is " + names[0]
+		}
+		a := fmt.Sprintf("%s has no task called %s on %s, so I can't see any output from it. %s. If %s ran in another run, tell me which one.", upper(this), n, srv.Name, its, n)
+		ask("absent/"+n, "summary", user(q), a, []string{n, "can't"})
+	}
+}
+
+// quoted is cmd in backticks when it is short and one line, as an answer can quote it, or "".
+func quoted(cmd string) string {
+	cmd = strings.TrimSpace(cmd)
+	if cmd == "" || len(cmd) > 280 || strings.Contains(cmd, "\n") || strings.Contains(cmd, "`") {
+		return ""
+	}
+	return "`" + cmd + "`"
+}
+
+// cmdText is a command for a sentence: quoted, or a code block when it is long.
+func cmdText(cmd string) string {
+	if q := quoted(cmd); q != "" {
+		return q
+	}
+	return "\n\n```\n" + strings.TrimSpace(cmd) + "\n```\n\n"
+}
+
+// checkSaid is what a task's check did, as the record shows it.
+func checkSaid(t simTask) string {
+	switch {
+	case t.state == store.StateUnchanged && t.check == "":
+		return "its copies already matched, so there was nothing to do and its command didn't run"
+	case t.state == store.StateUnchanged && quoted(t.check) != "":
+		return "its check, " + quoted(t.check) + ", exited 0, so there was nothing to do and its command didn't run"
+	case t.state == store.StateUnchanged:
+		return "its check exited 0, so there was nothing to do and its command didn't run"
+	case quoted(t.check) != "":
+		return "its check, " + quoted(t.check) + ", exited 1, so its command ran"
+	case t.check != "":
+		return "its check exited 1, so its command ran"
+	default:
+		return "no check ran, so its command ran"
+	}
+}
+
+// stepsAnswer is a task's check, command and verify, as the record shows them.
+func stepsAnswer(t simTask) string {
+	var lines []string
+	if t.check != "" {
+		ex, then := 1, "there was something to do, so its command ran"
+		if t.state == store.StateUnchanged {
+			ex, then = 0, "there was nothing to do, so its command and verify didn't run"
+		}
+		lines = append(lines, fmt.Sprintf("check: %s exited %d: %s", cmdText(t.check), ex, then))
+	} else if t.state == store.StateUnchanged {
+		lines = append(lines, "check: its copies already matched the files on the server, so its command and verify didn't run")
+	} else {
+		lines = append(lines, "check: none ran, so its command ran")
+	}
+	if t.state == store.StateDone {
+		out := "it printed nothing"
+		if t.stdout != "" {
+			out = "it printed output; ask me to show it"
+		}
+		lines = append(lines, fmt.Sprintf("command: %s exited 0; %s", cmdText(t.cmd), out))
+		if t.verify != "" {
+			lines = append(lines, fmt.Sprintf("verify: %s exited 0, so the change took", cmdText(t.verify)))
+		} else {
+			lines = append(lines, "verify: none ran")
+		}
+	}
+	return fmt.Sprintf("%s on %s, as the run recorded it:\n\n%s", t.name, t.server, bullets(lines))
+}
+
+// taskNames are the names of ts.
+func taskNames(ts []simTask) []string {
+	out := make([]string, len(ts))
+	for i, t := range ts {
+		out[i] = t.name
+	}
+	return out
+}
+
+// firstSentence is s up to the end of its first sentence.
+func firstSentence(s string) string {
+	if i := strings.Index(s, ". "); i >= 0 {
+		return s[:i+1]
+	}
+	return s
+}
+
+// scopeExamples are scope.toml's: questions declined, things the context can't show, and vague
+// requests asked about first, then written once answered.
+func (b *builder) scopeExamples(s scopeSeeds, gen []taskSeed) {
+	for _, o := range s.Offtopic {
+		for i, q := range o.Q {
+			for range 2 {
+				sc := b.pick()
+				b.clearRuns(sc)
+				if sc.cfg != nil && hasSSH(sc.cfg) && b.rng.IntN(2) == 0 {
+					b.saveRun(sc, b.simulate(sc, nil, nil, ""), time.Now())
+				}
+				id := fmt.Sprintf("scope/off/%d", i)
+				b.add(dsExample{ID: id, Kind: "scope", Scenario: sc.name, Want: o.Want,
+					Messages: b.chat(sc, b.withPrefix(q), "", one(b.rng, o.A))}, id)
+			}
+		}
+	}
+	for _, u := range s.Unknown {
+		b.qaExamples(u, "scope")
+	}
+	seeds := map[string]taskSeed{}
+	for _, g := range gen {
+		seeds[g.ID] = g
+	}
+	for _, iv := range s.Interview {
+		for i, q := range iv.Q {
+			id := fmt.Sprintf("interview/%s/%d", slug(iv.Q[0]), i)
+			for range 2 {
+				sc := b.pick()
+				b.add(dsExample{ID: id, Kind: "interview", Scenario: sc.name, Want: iv.Want,
+					Messages: b.chat(sc, b.withPrefix(q), "", iv.A)}, id)
+			}
+			if iv.Task == "" {
+				continue
+			}
+			g, ok := seeds[iv.Task]
+			if !ok {
+				b.t.Fatalf("interview %q: no generate seed %q", iv.Q[0], iv.Task)
+			}
+			p := iv.Params
+			if p == nil && len(g.Params) > 0 {
+				p = g.Params[0]
+			}
+			answer, note := strings.TrimSpace(fill(g.Answer, p)), fill(g.Note, p)
+			conv := []gorun.ChatMessage{{Role: "user", Content: q}, {Role: "assistant", Content: iv.A}, {Role: "user", Content: iv.Reply}}
+			for range 10 {
+				sc := b.pick()
+				answer := localIn(sc, answer)
+				if _, err := gorun.ExtractTasks(answer, sc.cfg); err != nil {
+					continue
+				}
+				b.add(dsExample{ID: id + "/write", Kind: "chat-gen", Scenario: sc.name, Tasks: true,
+					Messages: b.chat(sc, conv, "", chatTasks(note, answer))}, id+"/write")
+				break
+			}
+		}
 	}
 }

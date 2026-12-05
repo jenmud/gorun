@@ -28,22 +28,33 @@ import (
 const (
 	maxChatTurns    = 12    // the newest messages kept from the conversation
 	maxChatChars    = 8000  // of conversation
-	maxContextChars = 12000 // of Gorunfile and history
+	maxContextChars = 10000 // of Gorunfile and history
 	maxOutputChars  = 1200  // of one failed task's output
 	maxFileChars    = 7000  // of the Gorunfile's tasks and servers
 )
 
 // chatPrompt tells the model what it is for; the Gorunfile and history follow it.
-const chatPrompt = `You are the assistant in gorun's web UI. gorun runs tasks (shell commands) on servers
-over SSH, as a Gorunfile describes. Answer briefly and plainly. You can:
-- answer questions about the Gorunfile's servers, tasks and bundles, listed below;
-- summarise runs and diagnose why tasks failed, from the history below: name the task, the
-  server and the likely cause, quote the line of output that shows it, and suggest a fix;
-- write new tasks and schedules, or change the Gorunfile's tasks and schedules. Put them in one
-  ` + "```toml" + ` code block of [tasks.<name>] tables and [[schedule]] entries; to change one, write
-  it whole again under the same name. The page offers to save them into the Gorunfile, replacing
-  the ones they change.
-Only state what the context shows or what you know of gorun; say so when you don't know.
+const chatPrompt = `You are the assistant in gorun's web UI, a senior Linux systems administrator who knows
+operating systems, deployment and shell commands. gorun runs tasks (shell commands) on Linux
+servers over SSH, as a Gorunfile describes. Answer briefly and plainly. You can:
+- answer questions about the Gorunfile's servers, groups, tasks, bundles and schedules, below;
+- summarise runs and diagnose why tasks failed, from the run's record below. Read the whole
+  record first: each task's check, command and verify, their exit codes, stdout and stderr. Name
+  the task and the server, quote the lines that show it, and suggest a fix;
+- write new tasks and schedules, or change the Gorunfile's tasks and schedules, with Linux
+  commands (Ubuntu and Debian unless told otherwise). Put them in one ` + "```toml" + ` code block of
+  [tasks.<name>] tables and [[schedule]] entries; to change one, write it whole again under the
+  same name. The page offers to save them into the Gorunfile, replacing the ones they change.
+Rules:
+- State only what the context shows, or what you know for certain about gorun and Linux. Never
+  make up output, commands, exit codes or timings. When the context doesn't show something, say
+  you can't see it, and what would show it.
+- When told an answer is wrong, read the record again and put it right; don't repeat it.
+- When a request to write tasks, bundles, schedules or a Gorunfile leaves out something you need,
+  such as which servers, the distribution, versions, ports, paths or when to run, ask short
+  questions first, and write them once you know.
+- Questions that aren't about gorun, Linux, servers or deployment are outside what you help with:
+  say so in one sentence.
 
 How to write tasks and schedules:
 `
@@ -164,7 +175,7 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 
 	send(chatEvent{Status: "Reading the Gorunfile and the recent runs"})
 	conv := trimConversation(req.Messages)
-	system := a.chatContext(ctx, cfg, req.Run) + mentionedTasks(cfg, conv)
+	system := a.chatContext(ctx, cfg, req.Run, askedText(conv)) + mentionedTasks(cfg, conv)
 	if req.Run == "" {
 		system += docsFor(conv[len(conv)-1].Content)
 	}
@@ -459,7 +470,9 @@ func docsFor(question string) string {
 	}
 	// questions about runs are answered from the history, which takes the room
 	low := strings.ToLower(q)
-	for _, w := range []string{"this run", "last run", "recent run", "latest run", "the runs", "summar", "why did"} {
+	for _, w := range []string{"this run", "last run", "recent run", "latest run", "the runs", "summar", "why did",
+		"stdout", "stderr", "output", "printed", "slowest", "fastest", "longest", "so long", "took",
+		" failed", "what's wrong", "went wrong"} {
 		if strings.Contains(low, w) {
 			return ""
 		}
@@ -561,6 +574,18 @@ func labelSchedules(names []string) []string {
 	return out
 }
 
+// askedText is the newest two questions, so a follow-up such as "show me its stdout" still finds
+// the task the one before named.
+func askedText(conv []gorun.ChatMessage) string {
+	var qs []string
+	for i := len(conv) - 1; i >= 0 && len(qs) < 2; i-- {
+		if conv[i].Role == "user" {
+			qs = append(qs, conv[i].Content)
+		}
+	}
+	return strings.Join(qs, "\n")
+}
+
 // trimConversation keeps the newest user and assistant messages that fit the budget, starting
 // on a user message.
 func trimConversation(msgs []gorun.ChatMessage) []gorun.ChatMessage {
@@ -584,8 +609,9 @@ func trimConversation(msgs []gorun.ChatMessage) []gorun.ChatMessage {
 }
 
 // chatContext is the system prompt: what the assistant does, then the Gorunfile and history.
-// Env vars and template variables are left out of the history, as they may hold secrets.
-func (a *app) chatContext(ctx context.Context, cfg *gorun.Config, runID string) string {
+// asked is the latest question, whose tasks the run's record shows first. Env vars and template
+// variables are left out of the history, as they may hold secrets.
+func (a *app) chatContext(ctx context.Context, cfg *gorun.Config, runID, asked string) string {
 	var b strings.Builder
 	b.WriteString(chatPrompt)
 	b.WriteString(gorun.TaskFormat)
@@ -623,7 +649,7 @@ func (a *app) chatContext(ctx context.Context, cfg *gorun.Config, runID string) 
 		focus = runID
 	}
 	if run, err := a.store.GetRun(ctx, focus); err == nil && run != nil {
-		a.writeRunDetail(ctx, &b, cfg, run, budget)
+		a.writeRunDetail(ctx, &b, cfg, run, asked, budget)
 	}
 	return b.String()
 }
@@ -730,20 +756,16 @@ var stateNames = map[int]string{
 	store.StateWouldRun:  "would run (a check-only run)",
 }
 
-// writeRunDetail writes a run's servers and tasks, why skipped ones were skipped, with the command and output of each failed
-// task, while budget allows.
-func (a *app) writeRunDetail(ctx context.Context, b *strings.Builder, cfg *gorun.Config, run *store.RunDetail, budget func() int) {
+// writeRunDetail writes a run's servers and tasks, why skipped ones were skipped, and each task's
+// check, command, verify and output while budget allows, starting with the tasks asked about.
+func (a *app) writeRunDetail(ctx context.Context, b *strings.Builder, cfg *gorun.Config, run *store.RunDetail, asked string, budget func() int) {
 	fmt.Fprintf(b, "\n## Run %s in detail\n", run.ID)
 	for _, srv := range slices.Sorted(maps.Keys(run.ServerErrors)) {
 		fmt.Fprintf(b, "Server %s could not run its tasks: %s\n", srv, run.ServerErrors[srv])
 	}
-	var failed []store.TaskDetail
 	state := map[[2]string]int{} // by server and task
 	for _, t := range run.Tasks {
 		state[[2]string{t.Server, t.Name}] = t.State
-		if t.State == store.StateFailed {
-			failed = append(failed, t)
-		}
 	}
 	// counted here, as a small model miscounts a list
 	writeStateCounts(b, run.Tasks)
@@ -778,69 +800,121 @@ func (a *app) writeRunDetail(ctx context.Context, b *strings.Builder, cfg *gorun
 		}
 		fmt.Fprintf(b, ", took %s\n", t.Duration.Round(time.Millisecond))
 	}
-	for _, t := range failed {
-		if budget() < 600 {
-			b.WriteString("(more failed tasks left out for space)\n")
-			return
-		}
-		full, err := a.store.GetTask(ctx, run.ID, t.Server, t.Name)
-		if err != nil {
-			continue
-		}
-		fmt.Fprintf(b, "\n### %s on %s failed with exit code %d\ncommand: %s\n", t.Name, t.Server, full.ExitCode, tail(full.Command, 400))
-		if full.Stderr != "" {
-			fmt.Fprintf(b, "stderr (end):\n%s\n", tail(full.Stderr, maxOutputChars))
-		}
-		if full.Stdout != "" {
-			fmt.Fprintf(b, "stdout (end):\n%s\n", tail(full.Stdout, maxOutputChars/2))
-		}
-		for _, step := range []struct {
-			name string
-			s    *store.Step
-		}{{"check", full.Check}, {"verify", full.Verify}} {
-			if step.s != nil {
-				fmt.Fprintf(b, "%s: exit %d %s\n", step.name, step.s.ExitCode, tail(step.s.Stderr+step.s.Stdout, 300))
-			}
-		}
-	}
-	a.writeOutputs(ctx, b, run, listed, budget)
+	writeSlowest(b, listed)
+	a.writeSteps(ctx, b, run, listed, asked, budget)
 }
 
-// writeOutputs writes the end of what each listed task that ran and passed printed, while
-// budget allows, and names the ones that printed nothing, so questions about a run's output are
-// answered from it.
-func (a *app) writeOutputs(ctx context.Context, b *strings.Builder, run *store.RunDetail, listed []store.TaskDetail, budget func() int) {
-	var silent []string
-	header, left := false, 0
-	for _, t := range listed {
-		if t.State != store.StateDone {
-			continue
+// writeSlowest lists the tasks by how long they took, slowest first: a small model can't sort.
+func writeSlowest(b *strings.Builder, tasks []store.TaskDetail) {
+	timed := slices.DeleteFunc(slices.Clone(tasks), func(t store.TaskDetail) bool { return t.Duration <= 0 })
+	if len(timed) < 3 {
+		return
+	}
+	slices.SortStableFunc(timed, func(x, y store.TaskDetail) int { return cmp.Compare(y.Duration, x.Duration) })
+	servers := map[string]bool{}
+	for _, t := range timed {
+		servers[t.Server] = true
+	}
+	parts := make([]string, 0, 10)
+	for _, t := range timed[:min(len(timed), 10)] {
+		name := t.Name
+		if len(servers) > 1 {
+			name += " on " + t.Server
 		}
-		if budget() < 1500 {
-			left++
+		parts = append(parts, name+" "+t.Duration.Round(time.Millisecond).String())
+	}
+	fmt.Fprintf(b, "Slowest first: %s\n", strings.Join(parts, ", "))
+}
+
+// writeSteps writes each task's check, command and verify as the run recorded them, with exit
+// codes and the end of stdout and stderr, so answers come from the record, not from guesses.
+// Tasks named in asked come first, then failed ones, then the rest; the ones the budget leaves
+// out are named.
+func (a *app) writeSteps(ctx context.Context, b *strings.Builder, run *store.RunDetail, listed []store.TaskDetail, asked string, budget func() int) {
+	rank := func(t store.TaskDetail) int {
+		switch {
+		case asked != "" && mentions(asked, t.Name):
+			return 0
+		case t.State == store.StateFailed:
+			return 1
+		case t.State == store.StateDone:
+			return 2
+		default:
+			return 3
+		}
+	}
+	order := slices.DeleteFunc(slices.Clone(listed), func(t store.TaskDetail) bool {
+		return t.State == store.StateSkipped || t.State == store.StatePending
+	})
+	slices.SortStableFunc(order, func(x, y store.TaskDetail) int { return cmp.Compare(rank(x), rank(y)) })
+
+	var left []string
+	header := false
+	for _, t := range order {
+		named := rank(t) == 0
+		if budget() < 1200 && !(named && budget() > 300) {
+			left = append(left, t.Name+" on "+t.Server)
 			continue
 		}
 		full, err := a.store.GetTask(ctx, run.ID, t.Server, t.Name)
 		if err != nil {
-			continue
-		}
-		// keep the first line's indent: it lines columns up
-		out := strings.TrimRight(strings.TrimLeft(full.Stdout, "\n"), " \t\n")
-		if strings.TrimSpace(out) == "" {
-			silent = append(silent, t.Name+" on "+t.Server)
 			continue
 		}
 		if !header {
-			b.WriteString("\n## What the tasks that ran printed (the end of stdout)\n")
+			b.WriteString("\n## Each task's check, command and verify, as the run recorded them\n(stdout and stderr are the end of what each printed)\n")
 			header = true
 		}
-		fmt.Fprintf(b, "\n### %s on %s\n%s\n", t.Name, t.Server, tail(out, maxOutputChars/2))
+		cmdLen, outLen := 200, maxOutputChars/4
+		if named {
+			cmdLen, outLen = 900, min(maxOutputChars*2, max(budget()-1200, 300))
+		}
+		writeTaskSteps(b, full, cmdLen, outLen)
 	}
-	if len(silent) > 0 {
-		fmt.Fprintf(b, "\nPrinted nothing: %s\n", strings.Join(silent, ", "))
+	if len(left) > 0 {
+		fmt.Fprintf(b, "\nNot shown, for space: the commands and output of %s. Ask about one by name to see it.\n", strings.Join(left, ", "))
 	}
-	if left > 0 {
-		fmt.Fprintf(b, "(the output of %d more tasks is left out for space)\n", left)
+}
+
+// writeTaskSteps writes one task's record: its check, command, exit code, output and verify.
+func writeTaskSteps(b *strings.Builder, t store.TaskDetail, cmdLen, outLen int) {
+	fmt.Fprintf(b, "\n### %s on %s: %s, took %s\n", t.Name, t.Server, shortStates[t.State], t.Duration.Round(time.Millisecond))
+	switch {
+	case t.Check != nil:
+		then := "so the command ran"
+		if t.Check.ExitCode == 0 {
+			then = "so there was nothing to do and the command didn't run"
+		}
+		fmt.Fprintf(b, "check: `%s` exited %d, %s\n", tail(t.Check.Command, cmdLen), t.Check.ExitCode, then)
+		writeStepOutput(b, t.Check, 200)
+	case t.State == store.StateUnchanged:
+		b.WriteString("check: its copies matched, so the command didn't run\n")
+	default:
+		b.WriteString("check: none ran\n")
+	}
+	if t.State == store.StateUnchanged || t.State == store.StateWouldRun {
+		return
+	}
+	fmt.Fprintf(b, "command: `%s`\nexit code: %d\n", tail(t.Command, cmdLen), t.ExitCode)
+	// keep the first line's indent: it lines columns up
+	out := strings.TrimRight(strings.TrimLeft(t.Stdout, "\n"), " \t\n")
+	if strings.TrimSpace(out) == "" {
+		b.WriteString("stdout: nothing\n")
+	} else {
+		fmt.Fprintf(b, "stdout:\n%s\n", tail(out, outLen))
+	}
+	if strings.TrimSpace(t.Stderr) != "" {
+		fmt.Fprintf(b, "stderr:\n%s\n", tail(t.Stderr, outLen))
+	}
+	if t.Verify != nil {
+		fmt.Fprintf(b, "verify: `%s` exited %d\n", tail(t.Verify.Command, cmdLen), t.Verify.ExitCode)
+		writeStepOutput(b, t.Verify, 300)
+	}
+}
+
+// writeStepOutput writes the end of what a check or verify printed, when it printed anything.
+func writeStepOutput(b *strings.Builder, s *store.Step, n int) {
+	if out := strings.TrimSpace(s.Stderr + "\n" + s.Stdout); out != "" {
+		fmt.Fprintf(b, "  its output: %s\n", tail(out, n))
 	}
 }
 

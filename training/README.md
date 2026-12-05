@@ -11,8 +11,10 @@ GORUN_LLM_MODEL=$PWD/training/out/gorun-qwen3-4b-q4_k_m.gguf gorun -serve Gorunf
 ```
 
 It trains a QLoRA adapter (a small set of extra weights on a 4-bit copy of the model), so it
-fits an 8 GB GPU: examples up to 3,072 tokens take about 5.2 GB. On an RTX 2060 SUPER one epoch
-takes about two and a half hours. An RTX 20 has no bf16 or
+fits an 8 GB GPU: examples up to 3,072 tokens take about 5.2 GB, and up to 4,096 (`--max-len
+4096`, which v7 used, as a run's record makes examples longer) about 7.6 GB, the most that fits;
+4,608 runs out of memory. Longer examples are left out, and `train.py` says how many. On an RTX
+2060 SUPER one epoch takes a few hours. An RTX 20 has no bf16 or
 flash attention, so `train.py` trains in fp16 and keeps SDPA on its memory-efficient kernel; the
 math kernel it would otherwise fall back to runs out of memory on the longest examples.
 
@@ -26,6 +28,7 @@ math kernel it would otherwise fall back to runs out of memory on the longest ex
 | `qa.toml` | questions about gorun, a few ways each, with answers from the docs |
 | `failures.toml` | ways tasks fail: the error output, its cause and the fix |
 | `outputs.toml` | what read-only commands (`df -h`, `docker ps`, …) print in simulated runs, and what it shows |
+| `scope.toml` | questions to decline, things no context shows (said so, not guessed), and vague requests to ask about before writing tasks |
 | `scenarios/*/Gorunfile` | Gorunfiles the examples happen in, besides the repository's recipes and examples |
 
 `cmd/websrv/dataset_test.go` turns the seeds into conversations, behind the `dataset` build tag.
@@ -33,8 +36,15 @@ Every example goes through the real prompts: task requests through `GenerateTask
 everything else through the Assistant tab's chat handler, with the Gorunfile loaded and runs
 saved in a history database. So the model learns the exact context it gets in `gorun -serve`.
 
-- It simulates runs (tasks fail, the ones that depend on them are skipped), saves them, and
-  writes the diagnosis from the failure catalogue.
+- It simulates runs (tasks fail, the ones that depend on them are skipped), saves them with each
+  task's check, verify and duration as a real run records them, and writes the diagnosis from the
+  failure catalogue.
+- Answers about a run come only from its record, and only from the tasks the context it is sent
+  shows: why tasks ran, their check, command and verify, the slowest ones (and that the record
+  can't say where the time went), what they printed, a task the run doesn't have, and answers put
+  right after the user says they are wrong. A quarter of these runs are saved with no Gorunfile
+  loaded, as when runs come from another program, so the model learns not to fill in what the
+  record leaves out.
 - Answers about a Gorunfile (what a server runs, what depends on what) are worked out from the
   loaded config.
 - Tasks and schedules in replies are checked with `gorun.ExtractTasks`, so every one learned
@@ -43,6 +53,20 @@ saved in a history database. So the model learns the exact context it gets in `g
   learns to answer from them. A docs change reaches answers at once, but training on it again
   keeps the examples in step.
 - About one example in eight is held out for the evaluation.
+
+## What the model is for
+
+Keep these in mind when writing seeds or picking real answers to train on:
+
+- It is a senior Linux systems administrator for gorun: OS commands, mostly Linux (Ubuntu and
+  Debian first), deployment, and parsing what commands print. Leave out general knowledge; a
+  question outside gorun, Linux, servers and deployment is declined in one sentence.
+- Accuracy over coverage. An answer states only what the context shows; when it can't, it says so
+  and what would show it. No made-up output, commands, exit codes or timings.
+- About a run, it reads the whole record (each task's check, command, verify, exit codes, stdout
+  and stderr) and the whole Gorunfile (servers, groups, bundles, schedules).
+- Tasks, servers and schedules it writes use Linux commands that are checked; when a request for
+  them, or for a bundle or a Gorunfile, leaves out what they need, it asks first.
 
 ## Steps
 

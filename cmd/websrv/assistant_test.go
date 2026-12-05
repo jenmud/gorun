@@ -217,7 +217,7 @@ func TestChatContextSummarisesBigRuns(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got := a.chatContext(ctx, a.cfg, "")
+	got := a.chatContext(ctx, a.cfg, "", "")
 	if strings.Contains(got, "step-07") || !strings.Contains(got, "web-1 ran 61 tasks: 60 done, 1 failed") || !strings.Contains(got, "migrate on web-1: failed") {
 		t.Errorf("context:\n%s", got)
 	}
@@ -239,17 +239,31 @@ func TestChatContextCountsStatesAndShowsOutput(t *testing.T) {
 	must(st.CreateRun(ctx, "run-1", "stats", "box", 1, now))
 	must(st.AddServer(ctx, "run-1", "localhost", "local"))
 	must(st.UpsertTask(ctx, "run-1", "localhost", "stats-dir", store.StateUnchanged, "mkdir -p /tmp/s", "", "", 0, time.Millisecond))
-	must(st.UpsertTask(ctx, "run-1", "localhost", "stats-disk", store.StateDone, "df -h", "Filesystem Size Used\n/dev/sda1 30G 12G", "", 0, time.Millisecond))
-	must(st.UpsertTask(ctx, "run-1", "localhost", "stats-touch", store.StateDone, "touch /tmp/s/x", "", "", 0, time.Millisecond))
+	must(st.SetTaskSteps(ctx, "run-1", "localhost", "stats-dir", &store.Step{Command: "test -d /tmp/s", ExitCode: 0}, nil))
+	must(st.UpsertTask(ctx, "run-1", "localhost", "stats-disk", store.StateDone, "df -h", "Filesystem Size Used\n/dev/sda1 30G 12G", "df: /mnt/x: Stale file handle", 0, 3*time.Second))
+	must(st.SetTaskSteps(ctx, "run-1", "localhost", "stats-disk", nil, &store.Step{Command: "test -s /tmp/s/df", ExitCode: 0}))
+	must(st.UpsertTask(ctx, "run-1", "localhost", "stats-touch", store.StateDone, "touch /tmp/s/x", "", "", 0, 2*time.Second))
+	must(st.SetTaskSteps(ctx, "run-1", "localhost", "stats-touch", &store.Step{Command: "test -f /tmp/s/x", ExitCode: 1}, nil))
 	must(st.FinishRun(ctx, "run-1", true, 3, 0, 0, time.Second, now.Add(time.Second)))
 	must(st.CreateRun(ctx, "missed", "schedule stats missed: paused", "box", 1, now.Add(time.Minute)))
 	must(st.FinishRun(ctx, "missed", true, 0, 0, 0, 0, now.Add(time.Minute)))
 
-	got := a.chatContext(ctx, a.cfg, "")
-	for _, want := range []string{"## Run run-1 in detail", "3 tasks: 2 done, 1 unchanged", "### stats-disk on localhost\nFilesystem Size Used", "Printed nothing: stats-touch on localhost"} {
+	got := a.chatContext(ctx, a.cfg, "", "what did stats-touch do?")
+	for _, want := range []string{
+		"## Run run-1 in detail", "3 tasks: 2 done, 1 unchanged",
+		"Slowest first: stats-disk 3s, stats-touch 2s, stats-dir 1ms",
+		"### stats-disk on localhost: done, took 3s\ncheck: none ran\ncommand: `df -h`\nexit code: 0\nstdout:\nFilesystem Size Used",
+		"stderr:\ndf: /mnt/x: Stale file handle\nverify: `test -s /tmp/s/df` exited 0",
+		"check: `test -f /tmp/s/x` exited 1, so the command ran\ncommand: `touch /tmp/s/x`\nexit code: 0\nstdout: nothing",
+		"### stats-dir on localhost: unchanged, took 1ms\ncheck: `test -d /tmp/s` exited 0, so there was nothing to do",
+	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in context:\n%s", want, got)
 		}
+	}
+	// the task asked about comes first
+	if i, j := strings.Index(got, "### stats-touch"), strings.Index(got, "### stats-disk"); i < 0 || i > j {
+		t.Errorf("stats-touch, asked about, isn't first:\n%s", got)
 	}
 	if strings.Contains(got, "missed: paused") {
 		t.Errorf("the missed run is listed:\n%s", got)
@@ -328,7 +342,7 @@ func TestAssistantStatsPanel(t *testing.T) {
 	a.genp.Store(&generator{engine: &llm.Engine{Dir: t.TempDir()}})
 	a.gen().assistant.Engine = a.gen().engine
 	page := get(t, a, "/assistant").Body.String()
-	for _, want := range []string{`id="assistant-stats"`, "Not downloaded yet", "gorun-qwen3-4b-v6-q4_k_m.gguf"} {
+	for _, want := range []string{`id="assistant-stats"`, "Not downloaded yet", "gorun-qwen3-4b-v8-q4_k_m.gguf"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the Assistant page is missing %q", want)
 		}

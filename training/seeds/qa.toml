@@ -299,7 +299,7 @@ want = ["stdin", "${"]
 
 [[qa]]
 q = ["Does the assistant send my data anywhere?", "Is this assistant private?", "what does the assistant see?"]
-a = """It sees the loaded Gorunfile's tasks, bundles and servers, and the recent runs with the output of failed tasks. It never sees env vars or template variables. The built-in model runs on this machine, so nothing leaves it; with GORUN_LLM_URL set to another host, each question is sent there. The note at the top of this page says which."""
+a = """It sees the loaded Gorunfile's tasks, bundles and servers, the recent runs, and one run in detail: each task's check, command and verify with their exit codes, and the end of its stdout and stderr. It never sees env vars or template variables. The built-in model runs on this machine, so nothing leaves it; with GORUN_LLM_URL set to another host, each question is sent there. The note at the top of this page says which."""
 want = ["private", "GORUN_LLM_URL"]
 
 [[qa]]

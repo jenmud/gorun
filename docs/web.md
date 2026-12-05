@@ -585,10 +585,13 @@ never shown on the page again. Without a history database the choice lasts until
 
 ### Assistant
 
-A chat (experimental) with the same language model. Ask it about the loaded Gorunfile's tasks and
-servers, have it summarise runs or explain why a task failed, or have it write tasks and
-schedules. Each
-question sends it:
+A chat (experimental) with the same language model, set up as a Linux systems administrator. Ask
+it about the loaded Gorunfile's tasks and servers, have it summarise runs or explain why a task
+failed, or have it write tasks and schedules. It answers only from what it is sent and says when
+that doesn't show something, rather than guess; it asks questions first when a request to write
+tasks, bundles, schedules or a Gorunfile leaves out what it needs, such as the servers or the
+distribution; and it declines questions that aren't about gorun, Linux, servers or deployment.
+Each question sends it:
 
 - the Gorunfile's tasks, bundles, schedules and servers, with each server's tasks in run order;
 - the tasks and schedules the question names, as TOML, so it can change them;
@@ -597,9 +600,12 @@ question sends it:
   tasks, and questions about runs aren't sent any;
 - the ten newest runs, leaving out a schedule's missed times (runs of no tasks);
 - the newest run in detail, or the one you asked from: how many tasks ended in each state, every
-  task's state, the command, exit code and end of the output of each failed task, and, while
-  there is room, the end of what each task that passed printed. A run of more than 40 tasks is
-  counted per server instead, and only its tasks that didn't pass are listed.
+  task's state and how long it took, the slowest ten in order, and, while there is room, each
+  task's record as the run kept it: its check and verify commands with their exit codes, its
+  command and exit code, and the end of its stdout and stderr. The tasks the question names come
+  first, with more of their output, then failed tasks, then the rest; the ones left out for room
+  are named, so asking about one by name shows it. A run of more than 40 tasks is counted per
+  server instead, and only its tasks that didn't pass are listed.
 
 The **Model** panel above the chat says where the model stands: not downloaded yet, downloaded
 but not loaded, or loaded on the GPU or the CPU, and why it is on the CPU. Once loaded it shows

@@ -1,13 +1,41 @@
 id = "timezone"
 title = "Set the time zone"
-description = "Sets the time zone with timedatectl. The check skips it when it is already set."
-distros = ["ubuntu", "debian"]
-tasks = '''
+description = "Sets the time zone: with timedatectl where systemd runs, and through /etc/localtime on Alpine. The check skips it when it is already set."
+
+[variants]
+debian = '''
 [tasks.timezone]
 description = "Set the time zone to <<tz>>"
 check = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
 cmd = "timedatectl set-timezone <<tz>>"
 verify = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+sudo = true
+rerun = "safe"
+'''
+redhat = '''
+[tasks.timezone]
+description = "Set the time zone to <<tz>>"
+check = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+cmd = "timedatectl set-timezone <<tz>>"
+verify = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+sudo = true
+rerun = "safe"
+'''
+arch = '''
+[tasks.timezone]
+description = "Set the time zone to <<tz>>"
+check = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+cmd = "timedatectl set-timezone <<tz>>"
+verify = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+sudo = true
+rerun = "safe"
+'''
+alpine = '''
+[tasks.timezone]
+description = "Set the time zone to <<tz>>"
+check = "test \"$(cat /etc/timezone 2>/dev/null)\" = <<tz>>"
+cmd = "apk add --no-cache tzdata && test -f /usr/share/zoneinfo/<<tz>> && ln -sf /usr/share/zoneinfo/<<tz>> /etc/localtime && echo <<tz>> > /etc/timezone"
+verify = "test \"$(cat /etc/timezone)\" = <<tz>>"
 sudo = true
 rerun = "safe"
 '''

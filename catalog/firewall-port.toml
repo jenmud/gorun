@@ -1,0 +1,28 @@
+id = "firewall-port"
+title = "Open a port in the firewall"
+description = "Allows one TCP port through the firewall: ufw on Ubuntu and Debian, firewalld on RHEL, Rocky, Alma and Fedora. The check looks for the rule first, so running it again changes nothing."
+
+[variants]
+debian = '''
+[tasks.allow-<<port>>]
+description = "Allow port <<port>>/tcp through ufw"
+check = "ufw status | grep -qE '^<<port>>/tcp +ALLOW'"
+cmd = "ufw allow <<port>>/tcp"
+verify = "ufw status | grep -qE '^<<port>>/tcp +ALLOW'"
+sudo = true
+rerun = "safe"
+'''
+redhat = '''
+[tasks.allow-<<port>>]
+description = "Allow port <<port>>/tcp through firewalld"
+check = "firewall-cmd --permanent --query-port=<<port>>/tcp >/dev/null 2>&1 && firewall-cmd --query-port=<<port>>/tcp >/dev/null 2>&1"
+cmd = "firewall-cmd --permanent --add-port=<<port>>/tcp && firewall-cmd --reload"
+verify = "firewall-cmd --query-port=<<port>>/tcp"
+sudo = true
+rerun = "safe"
+'''
+
+[[params]]
+name = "port"
+help = "The TCP port to allow"
+default = "443"

@@ -38,7 +38,7 @@ func TestHelpPage(t *testing.T) {
 	}
 
 	links := regexp.MustCompile(`href="/help#([a-z-]+)"`)
-	for _, path := range []string{"/", "/run", "/tasks", "/tasks?edit=hello", "/bundles", "/schedules", "/history", "/config", "/config/source", "/assistant"} {
+	for _, path := range []string{"/", "/run", "/tasks", "/tasks?edit=hello", "/bundles", "/schedules", "/history", "/config", "/config/source", "/assistant", "/catalog", "/doctor", "/lint"} {
 		body := get(t, a, path).Body.String()
 		found := links.FindAllStringSubmatch(body, -1)
 		if len(found) == 0 {

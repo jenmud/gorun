@@ -32,8 +32,8 @@ func TestInitSpecGorunfileLoads(t *testing.T) {
 	spec := InitSpec{
 		Title: `Shop "prod"`, User: "deploy", Servers: servers,
 		Entries: []InitEntry{
-			{ID: "apt-service", Params: map[string]string{"pkg": "nginx", "svc": "nginx", "name": "nginx"}},
-			{ID: "fail2ban-jail"},
+			{ID: "service", Params: map[string]string{"pkg": "nginx", "svc": "nginx", "name": "nginx"}},
+			{ID: "fail2ban"},
 		},
 	}
 	text, err := spec.Gorunfile()
@@ -81,6 +81,20 @@ func TestInitSpecRejectsMistakes(t *testing.T) {
 	} {
 		if _, err := spec.Gorunfile(); err == nil {
 			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+// An Alpine Gorunfile gets the Alpine tasks: apk and OpenRC.
+func TestInitSpecForAlpine(t *testing.T) {
+	servers, _ := ParseInitServers("box=10.0.0.9")
+	text, err := InitSpec{Distro: "alpine", User: "root", Servers: servers, Entries: []InitEntry{{ID: "service"}}}.Gorunfile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"apk add --no-cache nginx", "rc-update add nginx default", `tags = ["linux", "alpine"]`} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
 		}
 	}
 }

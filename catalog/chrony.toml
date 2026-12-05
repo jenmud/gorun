@@ -1,14 +1,42 @@
 id = "chrony"
 title = "Keep the clock in sync"
 description = "Installs chrony, starts it at boot, and verifies it is tracking a time source."
-distros = ["ubuntu", "debian"]
-tasks = '''
+
+[variants]
+debian = '''
 [tasks.chrony]
 description = "Keep the clock in sync with chrony"
 check = "dpkg -s chrony >/dev/null 2>&1 && systemctl is-active --quiet chrony"
 cmd = "apt-get update && apt-get install -y chrony && systemctl enable --now chrony"
 verify = "chronyc tracking >/dev/null"
 envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+rerun = "safe"
+'''
+redhat = '''
+[tasks.chrony]
+description = "Keep the clock in sync with chrony"
+check = "rpm -q chrony >/dev/null 2>&1 && systemctl is-active --quiet chronyd"
+cmd = "dnf install -y chrony && systemctl enable --now chronyd"
+verify = "chronyc tracking >/dev/null"
+sudo = true
+rerun = "safe"
+'''
+alpine = '''
+[tasks.chrony]
+description = "Keep the clock in sync with chrony"
+check = "apk info -e chrony >/dev/null 2>&1 && rc-service chronyd status >/dev/null 2>&1"
+cmd = "apk add --no-cache chrony && rc-update add chronyd default && rc-service chronyd start"
+verify = "chronyc tracking >/dev/null"
+sudo = true
+rerun = "safe"
+'''
+arch = '''
+[tasks.chrony]
+description = "Keep the clock in sync with chrony"
+check = "pacman -Q chrony >/dev/null 2>&1 && systemctl is-active --quiet chronyd"
+cmd = "pacman -Sy --needed --noconfirm chrony && systemctl enable --now chronyd"
+verify = "chronyc tracking >/dev/null"
 sudo = true
 rerun = "safe"
 '''

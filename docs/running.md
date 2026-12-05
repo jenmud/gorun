@@ -214,23 +214,45 @@ gorun Gorunfile --bundles 'web-*' --tag prod               # combine matching bu
 ## Starting a Gorunfile and the task library
 
 ```bash
-gorun -init                          # asks for your servers, the login and some starting tasks
-gorun -init prod/Gorunfile -hosts 'web1=10.0.0.5,web2=10.0.0.6:2222' -user deploy \
-    -add apt-service:pkg=nginx,svc=nginx,name=nginx -add fail2ban-jail
-gorun -library                       # the catalog: what each entry does and asks for
-gorun Gorunfile -add ufw-port:port=443   # save one entry's tasks into an existing Gorunfile
+gorun -init                          # asks for your servers, their distribution, the login and some starting tasks
+gorun -init prod/Gorunfile -hosts 'web1=10.0.0.5,web2=10.0.0.6:2222' -user deploy -distro rocky \
+    -add service:pkg=nginx,svc=nginx,name=nginx -add fail2ban
+gorun -library                       # the catalog: what each entry does, asks for and runs on
+gorun -library -distro alpine        # only the entries with Alpine tasks
+gorun Gorunfile -add firewall-port:port=443   # save one entry's tasks into an existing Gorunfile
 ```
 
 `-init` writes a Gorunfile with a server group, your servers, a `@setup` bundle of the tasks you
 pick, and those tasks; it never overwrites a file and checks that what it wrote loads. Without a
-terminal, give the servers with `-hosts`.
+terminal, give the servers with `-hosts`. The group is tagged with the distribution family, such
+as `redhat`, so a later `-add` writes tasks for it without `-distro`.
 
-The **task library** is a catalog built into gorun: installing a package, a package and its
-service, Docker, fail2ban, a ufw port, unattended upgrades, chrony, the time zone and a disk
-usage alert. They are written for Ubuntu and Debian, and every one has a check that skips it
-when there is nothing to do and a verify that confirms the change. `-add` saves the entry's
-tasks into the Gorunfile; they run once a server or bundle lists them. Values may hold letters,
-digits and `. _ : / @ + = -` only, because they are written into commands.
+The **task library** is a catalog built into gorun. Each entry is written for each distribution's
+package manager and init system, under the same task names, and every one has a check that skips
+it when there is nothing to do and a verify that confirms the change:
+
+| Entry | What it does | Ubuntu, Debian | RHEL, Rocky, Alma, Fedora | Alpine | Arch |
+|---|---|---|---|---|---|
+| `package` | install one package | apt-get | dnf | apk | pacman |
+| `service` | install a package, start its service at boot | apt-get, systemd | dnf, systemd | apk, OpenRC | pacman, systemd |
+| `docker` | install Docker Engine | Docker's install script | Docker's dnf repository | apk, OpenRC | pacman |
+| `fail2ban` | ban addresses after failed SSH logins | ✓ | ✓ (from EPEL) | ✓ | ✓ |
+| `firewall-port` | allow one TCP port | ufw | firewalld | | |
+| `auto-updates` | apply updates automatically | unattended-upgrades | dnf-automatic | | |
+| `chrony` | keep the clock in sync | ✓ | ✓ | ✓ | ✓ |
+| `timezone` | set the time zone | timedatectl | timedatectl | /etc/localtime | timedatectl |
+| `disk-alert` | fail when a filesystem is nearly full | ✓ | ✓ | ✓ | ✓ |
+
+`-distro` takes `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine` or `arch` (or the
+family: `debian`, `redhat`, `alpine`, `arch`). Without it, `-add` uses the family the Gorunfile's
+server tags name, else Ubuntu and Debian's. An entry with no tasks for the distribution is
+refused. Package and service names can differ between distributions (`redis-server` on Debian,
+`redis` elsewhere), so set `pkg` and `svc` for yours.
+
+`-add` saves the entry's tasks into the Gorunfile; they run once a server or bundle lists them.
+Values may hold letters, digits and `. _ : / @ + = -` only, because they are written into
+commands. The entries are written from each distribution's documented commands; try a new one
+with `-check` (a dry run) before the first real run.
 
 The web UI has the same: **Library** adds an entry to the open Gorunfile, and **Gorunfiles →
 Set one up with a few questions** is `-init` (see [the web UI](web.md#library)).
@@ -276,7 +298,8 @@ gorun Gorunfile -doctor -tag prod    # only some servers: the usual filters appl
 
 `-lint` reports, most serious first:
 
-- **error**: `apt-get install` without `-y` (it waits for an answer and hangs), a secret written
+- **error**: `apt-get install`, `dnf install` or `yum` without `-y`, or `pacman -S` without
+  `--noconfirm` (each waits for an answer and hangs), a secret written
   into the Gorunfile (an `envvars` key such as `API_TOKEN` or `DB_PASSWORD` with a value that isn't
   a `$VAR`), an SSH password in the file, a private key readable by others, and a `cmd_file`,
   copy source or `identityfile` that can't be read.
@@ -287,8 +310,8 @@ gorun Gorunfile -doctor -tag prod    # only some servers: the usual filters appl
   `rerun` setting.
 
 `-doctor` connects to each selected server and checks: that it can log in (and, if not, what to
-try), who it logs in as, its distribution, whether `sudo -n` works (a failure when a task uses
-`sudo = true`), free space on `/`, the clock against this machine's, and systemd. Each problem
+try), who it logs in as, its distribution and whether the task library has tasks for it, whether `sudo -n` works (a failure when a task uses
+`sudo = true`), free space on `/`, the clock against this machine's, and systemd (or OpenRC on Alpine). Each problem
 comes with what to run to fix it. It exits 1 when a server fails, so it can gate a pipeline.
 
 In a terminal both open as a tree you can fold, like the `-list-*` lists; with `--plain`, or

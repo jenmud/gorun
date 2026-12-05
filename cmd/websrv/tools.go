@@ -124,16 +124,32 @@ func (a *app) renderDoctor(w http.ResponseWriter, r *http.Request, reports *[]go
 	a.page(w, r, "Doctor", "doctor", ui.DoctorPage(d))
 }
 
-// catalogViews describes the catalog's entries for a page. values holds what to put in each
-// entry's fields, by entry id, such as what a form had before it was sent again.
-func catalogViews(picked map[string]bool, values map[string]map[string]string) []ui.CatalogEntryView {
+// familyOptions are the distribution families to pick from.
+func familyOptions() []ui.FamilyOption {
+	out := make([]ui.FamilyOption, 0, len(gorun.Families))
+	for _, f := range gorun.Families {
+		out = append(out, ui.FamilyOption{Value: f, Label: gorun.FamilyLabel(f)})
+	}
+	return out
+}
+
+// catalogViews describes entries for a page, with their tasks for family. values holds what to
+// put in each entry's fields, by entry id, such as what a form had before it was sent again.
+func catalogViews(entries []gorun.CatalogEntry, family string, picked map[string]bool, values map[string]map[string]string) []ui.CatalogEntryView {
 	var out []ui.CatalogEntryView
-	for _, e := range gorun.Catalog() {
-		v := ui.CatalogEntryView{ID: e.ID, Title: e.Title, Description: e.Description, Distros: e.Distros, Picked: picked[e.ID], Values: values[e.ID]}
+	for _, e := range entries {
+		var labels []string
+		for _, f := range e.Families() {
+			labels = append(labels, gorun.FamilyLabel(f))
+		}
+		v := ui.CatalogEntryView{ID: e.ID, Title: e.Title, Description: e.Description, Families: strings.Join(labels, "; "), Picked: picked[e.ID], Values: values[e.ID]}
 		for _, p := range e.Params {
 			v.Params = append(v.Params, ui.ParamView{Name: p.Name, Help: p.Help, Default: p.Default})
 		}
-		v.Tasks, _ = e.TaskNames(nil)
+		if !e.Supports(family) {
+			family = e.Families()[0]
+		}
+		v.Tasks, _ = e.TaskNames(family, nil)
 		out = append(out, v)
 	}
 	return out
@@ -150,7 +166,9 @@ func (a *app) catalogPage(w http.ResponseWriter, r *http.Request) {
 	if cfg != nil {
 		d.Loaded, d.Path = true, cfg.Path
 		d.Files = fileOptions(cfg)
-		d.Entries = catalogViews(nil, nil)
+		d.Families = familyOptions()
+		d.Family = pageFamily(cfg, r.URL.Query().Get("distro"))
+		d.Entries = catalogViews(gorun.CatalogFor(d.Family), d.Family, nil, nil)
 	}
 	a.page(w, r, "Task library", "catalog", ui.CatalogPage(d))
 }
@@ -158,7 +176,9 @@ func (a *app) catalogPage(w http.ResponseWriter, r *http.Request) {
 // catalogAdd saves a catalog entry's tasks into the chosen file of the open Gorunfile, as the
 // Tasks page's add form does.
 func (a *app) catalogAdd(w http.ResponseWriter, r *http.Request) {
-	fail := func(msg string) { redirectWith(w, r, "/catalog", msg, true) }
+	fail := func(msg string) {
+		redirectWith(w, r, "/catalog?distro="+url.QueryEscape(r.PostFormValue("distro")), msg, true)
+	}
 	if err := r.ParseForm(); err != nil {
 		fail("Could not read the form.")
 		return
@@ -172,7 +192,8 @@ func (a *app) catalogAdd(w http.ResponseWriter, r *http.Request) {
 	for _, p := range entry.Params {
 		values[p.Name] = strings.TrimSpace(r.PostFormValue("param." + p.Name))
 	}
-	text, err := entry.Render(values)
+	family := pageFamily(nil, r.PostFormValue("distro"))
+	text, err := entry.Render(family, values)
 	if err != nil {
 		fail(err.Error())
 		return
@@ -203,13 +224,15 @@ func (a *app) catalogAdd(w http.ResponseWriter, r *http.Request) {
 		fail("Could not save them: " + err.Error())
 		return
 	}
-	redirectWith(w, r, "/catalog", fmt.Sprintf("Added %s to %s. They run once a server or bundle lists them: add them to a server's tasks on the Config page, or to a bundle.", strings.Join(names, ", "), rel(cfg.Path, file)), false)
+	redirectWith(w, r, "/catalog?distro="+url.QueryEscape(family), fmt.Sprintf("Added %s to %s, written for %s. They run once a server or bundle lists them: add them to a server's tasks on the Config page, or to a bundle.", strings.Join(names, ", "), rel(cfg.Path, file), gorun.FamilyLabel(family)), false)
 }
 
 // initPage is the guided form for a new Gorunfile.
 func (a *app) initPage(w http.ResponseWriter, r *http.Request) {
 	msg, bad := flashFrom(r)
-	a.page(w, r, "New Gorunfile", "gorunfiles", ui.InitPage(ui.InitPageData{Flash: msg, FlashBad: bad, Entries: catalogViews(nil, nil)}))
+	d := ui.InitPageData{Flash: msg, FlashBad: bad, Distro: gorun.FamilyDebian, Families: familyOptions()}
+	d.Entries = catalogViews(gorun.Catalog(), gorun.FamilyDebian, nil, nil)
+	a.page(w, r, "New Gorunfile", "gorunfiles", ui.InitPage(d))
 }
 
 // initHandler writes a Gorunfile from the guided form, keeps it under its name and opens it.
@@ -233,7 +256,8 @@ func (a *app) initHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		d := ui.InitPageData{
 			Flash: msg, FlashBad: true, Name: name, Title: r.PostFormValue("title"), Servers: r.PostFormValue("servers"),
-			User: r.PostFormValue("user"), Key: r.PostFormValue("key"), Entries: catalogViews(picked, values),
+			User: r.PostFormValue("user"), Key: r.PostFormValue("key"), Distro: r.PostFormValue("distro"), Families: familyOptions(),
+			Entries: catalogViews(gorun.Catalog(), pageFamily(nil, r.PostFormValue("distro")), picked, values),
 		}
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		a.page(w, r, "New Gorunfile", "gorunfiles", ui.InitPage(d))
@@ -249,7 +273,7 @@ func (a *app) initHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	spec := gorun.InitSpec{
 		Title: r.PostFormValue("title"), User: strings.TrimSpace(r.PostFormValue("user")),
-		Key: strings.TrimSpace(r.PostFormValue("key")), Servers: servers,
+		Key: strings.TrimSpace(r.PostFormValue("key")), Servers: servers, Distro: r.PostFormValue("distro"),
 	}
 	for _, id := range r.Form["entry"] {
 		e := gorun.InitEntry{ID: id, Params: map[string]string{}}
@@ -283,4 +307,18 @@ func (a *app) initHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirectWith(w, r, "/doctor", fmt.Sprintf("Created and opened %s. Check that the servers are ready, then run it.", name), false)
+}
+
+// pageFamily is the family a page shows the catalog for: the one picked, else the one the open
+// Gorunfile's server tags name, else Ubuntu and Debian's.
+func pageFamily(cfg *gorun.Config, picked string) string {
+	if family, ok := gorun.DistroFamily(picked); ok {
+		return family
+	}
+	if cfg != nil {
+		if family, ok := cfg.DistroFamily(); ok {
+			return family
+		}
+	}
+	return gorun.FamilyDebian
 }

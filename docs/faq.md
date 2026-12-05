@@ -14,7 +14,8 @@ documents every key.
 ## How do I start a Gorunfile, and check it and my servers?
 
 `gorun -init` asks for your servers, how to log in and which starting tasks you want (the
-built-in task library: Docker, fail2ban, ufw, chrony and more, for Ubuntu and Debian) and writes
+built-in task library: Docker, fail2ban, a firewall port, chrony and more, for Ubuntu and Debian,
+RHEL, Rocky, Alma and Fedora, Alpine and Arch) and writes
 the Gorunfile. `gorun Gorunfile -lint` checks the file for mistakes and risks, and
 `gorun Gorunfile -doctor` checks that each server can be reached, has passwordless sudo, and has
 disk space and a right clock. The web UI has the same: Gorunfiles, Library, Doctor and Lint. See

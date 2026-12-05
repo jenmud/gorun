@@ -7,9 +7,10 @@ type HelpRow struct{ Code, Text string }
 type HelpPart struct{ ID, Title string }
 
 var helpSteps = []HelpPart{
-	{"gorunfiles", "Open a Gorunfile"}, {"users", "Add yourself as a user"}, {"servers", "Add servers"},
-	{"tasks", "Add a task"}, {"editor", "Write it in the editor"}, {"vim", "Vim keys"}, {"raw", "Raw mode"},
-	{"bundles", "Group tasks into bundles"}, {"run", "Run it"}, {"live", "Watch it live"},
+	{"gorunfiles", "Open a Gorunfile"}, {"init", "Or set one up with questions"}, {"users", "Add yourself as a user"},
+	{"servers", "Add servers"}, {"tasks", "Add a task"}, {"library", "Use the task library"},
+	{"editor", "Write it in the editor"}, {"vim", "Vim keys"}, {"raw", "Raw mode"},
+	{"bundles", "Group tasks into bundles"}, {"doctor", "Check servers and the file"}, {"run", "Run it"}, {"live", "Watch it live"},
 	{"history", "Look back in History"}, {"schedules", "Schedule it"}, {"assistant", "Ask the assistant"},
 }
 
@@ -89,6 +90,11 @@ var helpEnv = []HelpRow{
 	{`gorun -serve`, "keep Gorunfiles in the history database"},
 	{`gorun -serve Gorunfile`, "serve that file, and write edits back to it"},
 	{`gorun -serve -live`, "only Live, History and Assistant, for runs started elsewhere"},
+	{`gorun -init`, "write a new Gorunfile from a few questions, as Gorunfiles → Set one up does"},
+	{`gorun -library -distro rocky`, "the task library, for one distribution, as the Library page"},
+	{`gorun Gorunfile -add package:pkg=jq`, "save a library entry's tasks into the Gorunfile"},
+	{`gorun Gorunfile -doctor`, "check the servers are ready, as the Doctor page"},
+	{`gorun Gorunfile -lint`, "check the Gorunfile for mistakes, as the Lint page"},
 	{`GORUN_ADDRESS=127.0.0.1:9090`, "where it listens (default :8080)"},
 	{`GORUN_ADMIN_PASSWORD=...`, "a password that signs in as admin"},
 	{`GORUN_DB_PATH=postgres://...`, "the history database: an SQLite file, Postgres or MySQL"},

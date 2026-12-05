@@ -1,0 +1,63 @@
+id = "fail2ban"
+title = "Ban addresses after failed SSH logins"
+description = "Installs fail2ban with an sshd jail that bans an address for an hour after too many failed logins. On RHEL, Rocky and Alma fail2ban comes from EPEL, which this turns on where dnf can install epel-release (Rocky and Alma; on RHEL itself enable EPEL first)."
+
+[variants]
+debian = '''
+[tasks.fail2ban]
+description = "Ban IPs after <<n>> failed SSH logins"
+check = "systemctl is-active --quiet fail2ban && fail2ban-client get sshd maxretry 2>/dev/null | grep -qx <<n>>"
+cmd = "apt-get update && apt-get install -y fail2ban && install -m 644 /tmp/sshd.local /etc/fail2ban/jail.d/sshd.local && systemctl enable fail2ban && systemctl restart fail2ban"
+verify = "fail2ban-client status sshd"
+envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+rerun = "safe"
+
+[[tasks.fail2ban.copy]]
+content = "[sshd]\nenabled = true\nmaxretry = <<n>>\nbantime = 1h\n"
+dst = "/tmp/sshd.local"
+'''
+redhat = '''
+[tasks.fail2ban]
+description = "Ban IPs after <<n>> failed SSH logins"
+check = "systemctl is-active --quiet fail2ban && fail2ban-client get sshd maxretry 2>/dev/null | grep -qx <<n>>"
+cmd = "(rpm -q epel-release >/dev/null 2>&1 || dnf install -y epel-release) && dnf install -y fail2ban fail2ban-systemd && install -m 644 /tmp/sshd.local /etc/fail2ban/jail.d/sshd.local && systemctl enable fail2ban && systemctl restart fail2ban"
+verify = "fail2ban-client status sshd"
+sudo = true
+rerun = "safe"
+
+[[tasks.fail2ban.copy]]
+content = "[sshd]\nenabled = true\nbackend = systemd\nmaxretry = <<n>>\nbantime = 1h\n"
+dst = "/tmp/sshd.local"
+'''
+alpine = '''
+[tasks.fail2ban]
+description = "Ban IPs after <<n>> failed SSH logins"
+check = "rc-service fail2ban status >/dev/null 2>&1 && fail2ban-client get sshd maxretry 2>/dev/null | grep -qx <<n>>"
+cmd = "apk add --no-cache fail2ban && install -m 644 /tmp/sshd.local /etc/fail2ban/jail.d/sshd.local && rc-update add fail2ban default && rc-service fail2ban restart"
+verify = "fail2ban-client status sshd"
+sudo = true
+rerun = "safe"
+
+[[tasks.fail2ban.copy]]
+content = "[sshd]\nenabled = true\nlogpath = /var/log/messages\nmaxretry = <<n>>\nbantime = 1h\n"
+dst = "/tmp/sshd.local"
+'''
+arch = '''
+[tasks.fail2ban]
+description = "Ban IPs after <<n>> failed SSH logins"
+check = "systemctl is-active --quiet fail2ban && fail2ban-client get sshd maxretry 2>/dev/null | grep -qx <<n>>"
+cmd = "pacman -Sy --needed --noconfirm fail2ban python-systemd && install -m 644 /tmp/sshd.local /etc/fail2ban/jail.d/sshd.local && systemctl enable fail2ban && systemctl restart fail2ban"
+verify = "fail2ban-client status sshd"
+sudo = true
+rerun = "safe"
+
+[[tasks.fail2ban.copy]]
+content = "[sshd]\nenabled = true\nbackend = systemd\nmaxretry = <<n>>\nbantime = 1h\n"
+dst = "/tmp/sshd.local"
+'''
+
+[[params]]
+name = "n"
+help = "Failed logins before an address is banned"
+default = "5"

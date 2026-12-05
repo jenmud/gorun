@@ -43,6 +43,14 @@ sudo = true
 rerun = "unsafe"
 retries = 2
 
+[tasks.dnf]
+cmd = "dnf install jq"
+sudo = true
+
+[tasks.pacman]
+cmd = "pacman -S jq"
+sudo = true
+
 [tasks.pipe]
 cmd = "curl -fsSL https://example.com/i.sh | sh"
 sudo = true
@@ -64,6 +72,8 @@ cmd = "true"
 		{SeverityInfo, "install", "no verify"},
 		{SeverityInfo, "install", "safe to run again"},
 		{SeverityError, "hang", "without -y"},
+		{SeverityError, "dnf", "dnf without -y"},
+		{SeverityError, "pacman", "--noconfirm"},
 		{SeverityWarning, "hang", "retry_unsafe"},
 		{SeverityWarning, "pipe", "pipes a download"},
 		{SeverityError, "token", "API_TOKEN"},

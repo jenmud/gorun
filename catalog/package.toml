@@ -1,0 +1,56 @@
+id = "package"
+title = "Install a package"
+description = "Installs one package with the distribution's package manager. The check skips it when the package is already installed."
+
+[variants]
+debian = '''
+[tasks.<<name>>]
+description = "Install <<pkg>>"
+check = "dpkg -s <<pkg>> >/dev/null 2>&1"
+cmd = "apt-get update && apt-get install -y <<pkg>>"
+verify = "dpkg -s <<pkg>> >/dev/null 2>&1"
+envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+retries = 2
+rerun = "safe"
+'''
+redhat = '''
+[tasks.<<name>>]
+description = "Install <<pkg>>"
+check = "rpm -q <<pkg>> >/dev/null 2>&1"
+cmd = "dnf install -y <<pkg>>"
+verify = "rpm -q <<pkg>> >/dev/null 2>&1"
+sudo = true
+retries = 2
+rerun = "safe"
+'''
+alpine = '''
+[tasks.<<name>>]
+description = "Install <<pkg>>"
+check = "apk info -e <<pkg>> >/dev/null 2>&1"
+cmd = "apk add --no-cache <<pkg>>"
+verify = "apk info -e <<pkg>> >/dev/null 2>&1"
+sudo = true
+retries = 2
+rerun = "safe"
+'''
+arch = '''
+[tasks.<<name>>]
+description = "Install <<pkg>>"
+check = "pacman -Q <<pkg>> >/dev/null 2>&1"
+cmd = "pacman -Sy --needed --noconfirm <<pkg>>"
+verify = "pacman -Q <<pkg>> >/dev/null 2>&1"
+sudo = true
+retries = 2
+rerun = "safe"
+'''
+
+[[params]]
+name = "pkg"
+help = "The package to install"
+default = "htop"
+
+[[params]]
+name = "name"
+help = "What to call the task"
+default = "htop"

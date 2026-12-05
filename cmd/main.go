@@ -161,7 +161,7 @@ type options struct {
 	parallel                                                                                   int
 	parallelSet                                                                                bool // -parallel was given
 	dumpTasksDir, complete, filename                                                           string
-	title, hosts, user, key                                                                    string
+	title, hosts, user, key, distro                                                            string
 	adds                                                                                       stringSlice
 }
 
@@ -202,6 +202,7 @@ func parseArgs(fs *flag.FlagSet, args []string) *options {
 	fs.StringVar(&o.hosts, "hosts", "", "")
 	fs.StringVar(&o.user, "user", "", "")
 	fs.StringVar(&o.key, "key", "", "")
+	fs.StringVar(&o.distro, "distro", "", "")
 	_ = fs.Parse(args)
 
 	o.filename = fs.Arg(0)
@@ -274,13 +275,15 @@ func main() {
 		if path == "" {
 			path = "Gorunfile"
 		}
-		check(runInit(os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.adds}, interactive))
+		check(runInit(os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.distro, o.adds}, interactive))
 		return
 	case o.library:
+		entries, err := catalogList(o.distro)
+		check(err)
 		if interactive && !o.plain {
-			check(runTreeTUI("Task library", "library", catalogTreeNodes()))
+			check(runTreeTUI("Task library", "library", catalogTreeNodes(entries)))
 		} else {
-			printCatalog(os.Stdout)
+			printCatalog(os.Stdout, entries)
 		}
 		return
 	case o.serve && o.live && o.filename != "":
@@ -319,7 +322,7 @@ func main() {
 		return
 	}
 	if len(o.adds) > 0 {
-		check(runAdd(os.Stdout, cfg, o.adds))
+		check(runAdd(os.Stdout, cfg, o.adds, o.distro))
 		return
 	}
 	// relative paths in the config are relative to the config file, not the working directory
@@ -598,8 +601,10 @@ Options:
             file, always-running tasks, unreadable files) and exit 1 when there is an error
   -doctor   check each selected server over SSH: it connects, who it logs in as, its distribution,
             passwordless sudo, free disk and clock; changes nothing, exit 1 when one fails
-  -library  list the built-in task catalog (Docker, fail2ban, ufw, chrony, ...)
+  -library  list the built-in task catalog (Docker, fail2ban, firewall, chrony, ...); with -distro only its entries
   -add NAME[:param=value,...]  save a catalog entry's tasks into the Gorunfile (repeatable)
+  -distro D  the distribution -init, -add and -library write tasks for: ubuntu, debian, rhel, rocky,
+            alma, fedora, alpine or arch (default: the Gorunfile's server tags, else ubuntu)
   -dump     print a starting Gorunfile that works as-is and documents every option
   -dump-tasks DIR  dump each task as a file in DIR and exit
   -update-includes  look up every git include's ref again, update the lock file and exit

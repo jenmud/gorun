@@ -23,9 +23,10 @@ type InitEntry struct {
 }
 
 // InitSpec is what gorun init, and the web UI's New Gorunfile page, asks for: a title, the
-// servers and how to log in to them, and which catalog tasks to start with.
+// servers, their distribution, how to log in to them, and which catalog tasks to start with.
 type InitSpec struct {
 	Title   string
+	Distro  string // the servers' distribution or family, such as ubuntu or rocky; empty is Debian's
 	User    string // the SSH user, for every server
 	Key     string // the SSH private key, for every server; empty uses the SSH agent and default keys
 	Servers []InitServer
@@ -85,6 +86,10 @@ func (s InitSpec) Gorunfile() (string, error) {
 	if s.Key != "" && !initPath.MatchString(s.Key) {
 		return "", fmt.Errorf("%q isn't a usable key path", s.Key)
 	}
+	family, ok := DistroFamily(cmp.Or(s.Distro, FamilyDebian))
+	if !ok {
+		return "", fmt.Errorf("%q isn't a distribution the catalog knows: use %s", s.Distro, strings.Join(Families, ", "))
+	}
 	title := cmp.Or(strings.TrimSpace(s.Title), "My servers")
 	if strings.ContainsAny(title, "\r\n") {
 		return "", fmt.Errorf("the title is one line")
@@ -97,11 +102,11 @@ func (s InitSpec) Gorunfile() (string, error) {
 		if !ok {
 			return "", fmt.Errorf("the catalog has no %q", e.ID)
 		}
-		text, err := entry.Render(e.Params)
+		text, err := entry.Render(family, e.Params)
 		if err != nil {
 			return "", err
 		}
-		got, _ := entry.TaskNames(e.Params)
+		got, _ := entry.TaskNames(family, e.Params)
 		for _, n := range got {
 			if slices.Contains(names, n) {
 				return "", fmt.Errorf("%s defines the task %s, which another entry already did: give it another name", e.ID, n)
@@ -117,7 +122,7 @@ func (s InitSpec) Gorunfile() (string, error) {
 	if len(names) > 0 {
 		b.WriteString("[servers]\ntasks = [\"@setup\"]\n\n")
 	}
-	b.WriteString("[server_groups.linux]\ntags = [\"linux\"]\n")
+	fmt.Fprintf(&b, "# The servers run %s: the tasks below are written for it.\n[server_groups.linux]\ntags = [\"linux\", %s]\n", FamilyLabel(family), strconv.Quote(family))
 	// a server with no SSH settings at all runs on this machine, so there is always one
 	b.WriteString("\n[server_groups.linux.ssh]\n")
 	if s.User != "" {

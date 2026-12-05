@@ -279,7 +279,8 @@ task to the bundles that include it.
 
 **Help**, the last item in the menu, teaches the web UI step by step: open a Gorunfile, add a
 user, servers and a task, write it in the editor (with vim keys and template completion), raw
-mode, bundles, running and watching a run, History, schedules and the assistant. Each step has a
+mode, bundles, the guided New Gorunfile form, the task library, Doctor and Lint, running and
+watching a run, History, schedules and the assistant. Each step has a
 screenshot or a short animated clip of the real page; click one to enlarge it. Below the steps
 are cheat sheets to keep coming back to: templates, task settings, servers, groups and bundles,
 files to copy, cron patterns, starting `gorun -serve` and secrets, and the editor's keys in normal
@@ -404,9 +405,13 @@ pick tasks the same way. Without JavaScript the field is a comma separated list.
 
 ### Library
 
-The task library: ready-made tasks for Ubuntu and Debian servers (Docker, fail2ban, a ufw port,
-unattended upgrades, chrony, a package and its service, a disk alert), each with a check and a
-verify. Fill in an entry's values and **Add to the Gorunfile**: its tasks are saved into the file
+The task library: ready-made tasks (Docker, fail2ban, a firewall port, automatic updates, chrony,
+the time zone, a package and its service, a disk alert), each with a check and a verify, written
+for each distribution: Ubuntu and Debian, RHEL, Rocky, Alma and Fedora, Alpine, and Arch. **Tasks
+for** at the top picks the distribution, starting on the one the Gorunfile's server tags name, and
+lists only the entries with tasks for it (see the table in
+[running gorun](running.md#starting-a-gorunfile-and-the-task-library)). Fill in an entry's values
+and **Add to the Gorunfile**: its tasks are saved into the file
 you pick straight away, then listed on a server or in a bundle to run. A value that couldn't be
 written safely into a command, such as one with a space or a `;`, is refused. The same as
 `gorun -library` and `-add`.
@@ -415,7 +420,7 @@ written safely into a command, such as one with a space or a `;`, is refused. Th
 
 Tick the servers and **Check** them. Each is asked a few quick questions over SSH, with the keys
 in your Gorunfile: can it log in, who as, which distribution, does `sudo` work without a
-password, how full is the disk, how far off is the clock, is systemd there. Nothing is changed.
+password, how full is the disk, how far off is the clock, is systemd (or OpenRC on Alpine) there. Nothing is changed.
 Each problem says what to try. The same as `gorun -doctor`.
 
 ### Lint

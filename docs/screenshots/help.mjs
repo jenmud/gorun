@@ -31,6 +31,20 @@ for (const name of ["alice", "bob"]) {
 }
 await wait(400); await shot("users");
 await go("/config"); await shot("config");
+await go("/catalog"); await shot("library");
+await go("/doctor");
+await Promise.all([p.waitForNavigation(), p.click("button:has-text('Check the ticked servers')")]);
+await wait(400); await shot("doctor");
+await go("/gorunfiles/init");
+await p.fill("form[action='/gorunfiles/init'] input[name=name]", "shop");
+await p.fill("form[action='/gorunfiles/init'] input[name=title]", "Shop servers");
+await p.fill("form[action='/gorunfiles/init'] textarea[name=servers]", "web1=10.0.0.5, web2=10.0.0.6, db=10.0.0.7:2222");
+await p.selectOption("form[action='/gorunfiles/init'] select[name=distro]", "redhat");
+await p.fill("form[action='/gorunfiles/init'] input[name=user]", "deploy");
+await p.check("form[action='/gorunfiles/init'] input[value=service]");
+await p.check("form[action='/gorunfiles/init'] input[value=fail2ban]");
+await p.evaluate(() => scrollTo(0, 0)); await wait(300);
+await shot("init");
 await go("/bundles"); await shot("bundles");
 await go("/schedules"); await shot("schedules");
 await go("/assistant"); await shot("assistant");

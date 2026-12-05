@@ -36,6 +36,7 @@ type DoctorCheck struct {
 type DoctorReport struct {
 	Server   string
 	Address  string
+	Family   string // the distribution family, as DistroFamily names it; empty when unknown
 	Checks   []DoctorCheck
 	Duration time.Duration
 }
@@ -131,38 +132,45 @@ func inspectServer(ctx context.Context, s Server, needsSudo bool) DoctorReport {
 		add("user", DoctorOK, "logs in as "+user, "")
 	}
 
-	systemCheck(ctx, run, add)
-	sudoCheck(ctx, run, add, user, needsSudo)
+	r.Family = systemCheck(ctx, run, add)
+	sudoCheck(ctx, run, add, user, needsSudo, r.Family)
 	diskCheck(ctx, run, add)
 	clockCheck(ctx, run, add)
 
-	if _, code, err := run(ctx, "command -v systemctl"); err == nil && code != 0 {
-		add("systemd", DoctorWarn, "systemctl isn't there", "Tasks that run systemctl (the catalog's service tasks) need systemd; on this server write them for its init system.")
-	} else if err == nil {
+	switch _, code, err := run(ctx, "command -v systemctl"); {
+	case err != nil:
+	case code == 0:
 		add("systemd", DoctorOK, "systemd is available", "")
+	case r.Family == FamilyAlpine:
+		add("systemd", DoctorOK, "OpenRC, as Alpine uses: the catalog's Alpine tasks use rc-service", "")
+	default:
+		add("systemd", DoctorWarn, "systemctl isn't there", "Tasks that run systemctl (the catalog's service tasks) need systemd; on this server write them for its init system.")
 	}
 	return r
 }
 
-func systemCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) {
+// systemCheck reads the server's distribution and returns its family, or "" when the catalog
+// has no tasks for it.
+func systemCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) string {
 	out, code, err := run(ctx, `. /etc/os-release && echo "$PRETTY_NAME|$ID|$ID_LIKE"`)
 	if err != nil || code != 0 {
 		add("system", DoctorWarn, "can't read /etc/os-release: "+probeFailure(out, code, err), "")
-		return
+		return ""
 	}
 	parts := strings.SplitN(strings.TrimSpace(out), "|", 3)
 	for len(parts) < 3 {
 		parts = append(parts, "")
 	}
 	pretty, id, like := parts[0], parts[1], parts[2]
-	if id == "ubuntu" || id == "debian" || strings.Contains(like, "debian") || strings.Contains(like, "ubuntu") {
-		add("system", DoctorOK, pretty, "")
-		return
+	if family, ok := DistroFamily(id, strings.Fields(like)...); ok {
+		add("system", DoctorOK, fmt.Sprintf("%s: the library's %s tasks fit it", pretty, FamilyLabel(family)), "")
+		return family
 	}
-	add("system", DoctorWarn, pretty, "The built-in catalog's tasks use apt, which is for Ubuntu and Debian; write package tasks for this server's package manager (dnf, zypper, pacman, apk).")
+	add("system", DoctorWarn, pretty, "The built-in catalog has tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch; write package tasks for this server's package manager.")
+	return ""
 }
 
-func sudoCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string), user string, needsSudo bool) {
+func sudoCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string), user string, needsSudo bool, family string) {
 	if user == "root" {
 		add("sudo", DoctorOK, "logs in as root, so sudo isn't needed", "")
 		return
@@ -176,7 +184,11 @@ func sudoCheck(ctx context.Context, run probe, add func(name string, st DoctorSt
 		status, detail = DoctorFail, "sudo asks for a password or isn't installed, and tasks use sudo = true"
 	}
 	who := cmp.Or(user, "the SSH user")
-	add("sudo", status, detail, fmt.Sprintf("Give %s passwordless sudo: on the server run `echo '%s ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/gorun && sudo chmod 440 /etc/sudoers.d/gorun`, or log in as root.", who, cmp.Or(user, "USER")))
+	fix := fmt.Sprintf("Give %s passwordless sudo: as root on the server run `echo '%s ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/gorun && chmod 440 /etc/sudoers.d/gorun`, or log in as root.", who, cmp.Or(user, "USER"))
+	if family == FamilyAlpine {
+		fix = "Alpine has no sudo until it is installed: as root run `apk add sudo`, then " + strings.TrimPrefix(fix, fmt.Sprintf("Give %s passwordless sudo: as root on the server run ", who))
+	}
+	add("sudo", status, detail, fix)
 }
 
 func diskCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) {

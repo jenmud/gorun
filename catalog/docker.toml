@@ -1,0 +1,45 @@
+id = "docker"
+title = "Install Docker Engine"
+description = "Installs Docker and starts it at boot. Ubuntu and Debian use Docker's install script; RHEL, Rocky and Alma use Docker's dnf repository; Alpine and Arch use their own packages. The check skips it when docker already runs."
+
+[variants]
+debian = '''
+[tasks.docker]
+description = "Install Docker Engine"
+check = "command -v docker >/dev/null && systemctl is-active --quiet docker"
+cmd = "curl -fsSL https://get.docker.com -o /tmp/get-docker.sh && sh /tmp/get-docker.sh && systemctl enable --now docker"
+verify = "docker info >/dev/null"
+sudo = true
+timeout = "10m"
+rerun = "safe"
+'''
+redhat = '''
+[tasks.docker]
+description = "Install Docker Engine from Docker's repository"
+check = "command -v docker >/dev/null && systemctl is-active --quiet docker"
+cmd = "dnf install -y dnf-plugins-core && dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo && dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin && systemctl enable --now docker"
+verify = "docker info >/dev/null"
+sudo = true
+timeout = "10m"
+rerun = "safe"
+'''
+alpine = '''
+[tasks.docker]
+description = "Install Docker from Alpine's packages"
+check = "command -v docker >/dev/null && rc-service docker status >/dev/null 2>&1"
+cmd = "apk add --no-cache docker docker-cli-compose && rc-update add docker default && rc-service docker start"
+verify = "docker info >/dev/null"
+sudo = true
+timeout = "10m"
+rerun = "safe"
+'''
+arch = '''
+[tasks.docker]
+description = "Install Docker from Arch's packages"
+check = "command -v docker >/dev/null && systemctl is-active --quiet docker"
+cmd = "pacman -Sy --needed --noconfirm docker docker-compose && systemctl enable --now docker"
+verify = "docker info >/dev/null"
+sudo = true
+timeout = "10m"
+rerun = "safe"
+'''

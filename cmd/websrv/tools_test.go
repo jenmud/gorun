@@ -37,10 +37,13 @@ func TestDoctorPageChecksTickedServers(t *testing.T) {
 
 func TestCatalogPageAddsTasksToTheGorunfile(t *testing.T) {
 	a, path := newTestApp(t)
-	if rec := get(t, a, "/catalog"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "docker-install") {
+	if rec := get(t, a, "/catalog"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Install Docker Engine") {
 		t.Fatalf("GET /catalog: %d", rec.Code)
 	}
-	form := url.Values{"entry": {"ufw-port"}, "param.port": {"8080"}, "file": {path}}
+	if rec := get(t, a, "/catalog?distro=alpine"); strings.Contains(rec.Body.String(), "firewall-port") {
+		t.Error("Alpine lists firewall-port, which has no Alpine tasks")
+	}
+	form := url.Values{"entry": {"firewall-port"}, "param.port": {"8080"}, "file": {path}, "distro": {"redhat"}}
 	if rec := post(t, a, "/catalog/add", form); rec.Code != 303 || strings.Contains(rec.Header().Get("Location"), "bad=1") {
 		t.Fatalf("add: %d %s", rec.Code, rec.Header().Get("Location"))
 	}
@@ -48,13 +51,14 @@ func TestCatalogPageAddsTasksToTheGorunfile(t *testing.T) {
 		t.Fatalf("tasks = %v", a.cfg.Tasks)
 	}
 	data, _ := os.ReadFile(path)
-	if !strings.Contains(string(data), "[tasks.allow-8080]") || !strings.Contains(string(data), "[tasks.hello]") {
+	if !strings.Contains(string(data), "[tasks.allow-8080]") || !strings.Contains(string(data), "firewall-cmd") || !strings.Contains(string(data), "[tasks.hello]") {
 		t.Errorf("file:\n%s", data)
 	}
 	// the same one again is refused, and a value that isn't safe in a command is too
 	for name, f := range map[string]url.Values{
-		"again":  form,
-		"unsafe": {"entry": {"ufw-port"}, "param.port": {"1; reboot"}, "file": {path}},
+		"again":     form,
+		"unsafe":    {"entry": {"firewall-port"}, "param.port": {"1; reboot"}, "file": {path}},
+		"no alpine": {"entry": {"firewall-port"}, "param.port": {"9090"}, "file": {path}, "distro": {"alpine"}},
 	} {
 		if rec := post(t, a, "/catalog/add", f); !strings.Contains(rec.Header().Get("Location"), "bad=1") {
 			t.Errorf("%s: %d %s", name, rec.Code, rec.Header().Get("Location"))
@@ -64,13 +68,13 @@ func TestCatalogPageAddsTasksToTheGorunfile(t *testing.T) {
 
 func TestGuidedNewGorunfile(t *testing.T) {
 	a, st := newStoredApp(t)
-	if rec := get(t, a, "/gorunfiles/init"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "fail2ban-jail") {
+	if rec := get(t, a, "/gorunfiles/init"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "fail2ban") || !strings.Contains(rec.Body.String(), "Alpine") {
 		t.Fatalf("GET: %d", rec.Code)
 	}
 	form := url.Values{
 		"name": {"shop"}, "title": {"Shop"}, "servers": {"web1=10.0.0.5, web2=10.0.0.6"}, "user": {"deploy"},
-		"entry":                 {"apt-service", "chrony"},
-		"param.apt-service.pkg": {"nginx"}, "param.apt-service.svc": {"nginx"}, "param.apt-service.name": {"nginx"},
+		"entry": {"service", "chrony"}, "distro": {"alpine"},
+		"param.service.pkg": {"nginx"}, "param.service.svc": {"nginx"}, "param.service.name": {"nginx"},
 	}
 	rec := post(t, a, "/gorunfiles/init", form)
 	if rec.Code != 303 || strings.Contains(rec.Header().Get("Location"), "bad=1") {
@@ -80,7 +84,7 @@ func TestGuidedNewGorunfile(t *testing.T) {
 		t.Errorf("open = %q", got)
 	}
 	content, ok, err := st.Gorunfile(t.Context(), "shop")
-	if err != nil || !ok || !strings.Contains(content, "[tasks.chrony]") {
+	if err != nil || !ok || !strings.Contains(content, "[tasks.chrony]") || !strings.Contains(content, "rc-update add chronyd") {
 		t.Fatalf("stored = %q, %v, %v", content, ok, err)
 	}
 	var cfg gorun.Config

@@ -46,15 +46,20 @@ type ParamView struct{ Name, Help, Default string }
 // CatalogEntryView is one entry of the task catalog.
 type CatalogEntryView struct {
 	ID, Title, Description string
-	Distros                []string
+	Families               string // the distributions it has tasks for
 	Params                 []ParamView
 	Tasks                  []string // the tasks it adds, with its defaults
 	Picked                 bool     // ticked on the New Gorunfile form
 	Values                 map[string]string
 }
 
+// FamilyOption is a distribution family to pick.
+type FamilyOption struct{ Value, Label string }
+
 // CatalogPageData is everything the Task library page shows.
 type CatalogPageData struct {
+	Family        string // the family the entries are shown and added for
+	Families      []FamilyOption
 	Loaded        bool
 	Path          string
 	Entries       []CatalogEntryView
@@ -67,6 +72,8 @@ type InitPageData struct {
 	Flash                           string
 	FlashBad                        bool
 	Name, Title, Servers, User, Key string
+	Distro                          string
+	Families                        []FamilyOption
 	Entries                         []CatalogEntryView
 }
 

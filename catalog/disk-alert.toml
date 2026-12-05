@@ -1,13 +1,14 @@
 id = "disk-alert"
 title = "Fail when a disk is nearly full"
-description = "Checks every filesystem's usage and fails, naming each one over the limit. It reports every run, so its check never passes."
-distros = ["ubuntu", "debian"]
-tasks = """
+description = "Checks every filesystem's usage with df and fails, naming each one over the limit. It works on every distribution, BusyBox's df included. It reports every run, so its check never passes."
+
+[variants]
+any = """
 [tasks.<<name>>]
 description = "Fail when a filesystem is over <<max>>% full"
 check = "false"
-cmd = '''df --output=pcent,target -x tmpfs -x devtmpfs -x overlay | awk 'NR > 1 { sub("%", "", $1); if ($1 + 0 > <<max>>) { print $2 " is " $1 "% full"; bad = 1 } } END { if (!bad) print "every filesystem is under <<max>>%"; exit bad }' '''
-verify = "df --output=pcent / >/dev/null"
+cmd = '''df -P | awk 'NR > 1 && $1 !~ /^(tmpfs|devtmpfs|overlay|shm|udev|none)$/ { sub("%", "", $5); if ($5 + 0 > <<max>>) { print $6 " is " $5 "% full"; bad = 1 } } END { if (!bad) print "every filesystem is under <<max>>%"; exit bad }' '''
+verify = "df -P / >/dev/null"
 rerun = "safe"
 """
 

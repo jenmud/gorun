@@ -42,17 +42,39 @@ func parseAdds(specs []string) ([]gorun.InitEntry, error) {
 	return out, nil
 }
 
-// runAdd saves catalog entries into the loaded Gorunfile.
-func runAdd(w io.Writer, cfg *gorun.Config, specs []string) error {
+// familyFor is the distribution family -add and -library use: -distro's, else the one the
+// Gorunfile's server tags name, else Ubuntu and Debian's.
+func familyFor(cfg *gorun.Config, distro string) (string, error) {
+	if distro != "" {
+		family, ok := gorun.DistroFamily(distro)
+		if !ok {
+			return "", fmt.Errorf("-distro %s: the catalog has tasks for %s", distro, strings.Join(gorun.Families, ", "))
+		}
+		return family, nil
+	}
+	if cfg != nil {
+		if family, ok := cfg.DistroFamily(); ok {
+			return family, nil
+		}
+	}
+	return gorun.FamilyDebian, nil
+}
+
+// runAdd saves catalog entries, written for distro, into the loaded Gorunfile.
+func runAdd(w io.Writer, cfg *gorun.Config, specs []string, distro string) error {
 	entries, err := parseAdds(specs)
 	if err != nil {
 		return err
 	}
-	names, err := cfg.AddCatalog(cfg.Path, entries...)
+	family, err := familyFor(cfg, distro)
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(w, "added %s to %s\nthey run once a server or bundle lists them: put them in a server's tasks, or in a bundle\n", strings.Join(names, ", "), cfg.Path)
+	names, err := cfg.AddCatalog(cfg.Path, family, entries...)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "added %s to %s, written for %s\nthey run once a server or bundle lists them: put them in a server's tasks, or in a bundle\n", strings.Join(names, ", "), cfg.Path, gorun.FamilyLabel(family))
 	return nil
 }
 
@@ -166,27 +188,49 @@ func runDoctor(ctx context.Context, cfg *gorun.Config, o *options, interactive b
 	return ok, nil
 }
 
+// catalogList is the whole catalog, or with -distro the entries that have tasks for it.
+func catalogList(distro string) ([]gorun.CatalogEntry, error) {
+	if distro == "" {
+		return gorun.Catalog(), nil
+	}
+	family, err := familyFor(nil, distro)
+	if err != nil {
+		return nil, err
+	}
+	return gorun.CatalogFor(family), nil
+}
+
+// familyNames lists the families an entry has tasks for, as people know them.
+func familyNames(e gorun.CatalogEntry) string {
+	var labels []string
+	for _, f := range e.Families() {
+		labels = append(labels, gorun.FamilyLabel(f))
+	}
+	return strings.Join(labels, "; ")
+}
+
 // printCatalog lists the catalog's entries with what each asks for.
-func printCatalog(w io.Writer) {
-	for _, e := range gorun.Catalog() {
-		fmt.Fprintf(w, "%s — %s\n    %s\n", e.ID, e.Title, e.Description)
+func printCatalog(w io.Writer, entries []gorun.CatalogEntry) {
+	for _, e := range entries {
+		fmt.Fprintf(w, "%s — %s\n    %s\n    for: %s\n", e.ID, e.Title, e.Description, familyNames(e))
 		for _, p := range e.Params {
 			fmt.Fprintf(w, "    %s=%s  %s\n", p.Name, p.Default, p.Help)
 		}
 	}
-	fmt.Fprintln(w, "\nadd one with: gorun Gorunfile -add apt-package:pkg=jq,name=jq")
+	fmt.Fprintln(w, "\nadd one with: gorun Gorunfile -add package:pkg=jq,name=jq   (-distro rocky, alpine or arch for theirs)")
 }
 
 // catalogTreeNodes is a tree of the catalog's entries with their params and the tasks they add.
-func catalogTreeNodes() []*treeNode {
+func catalogTreeNodes(entries []gorun.CatalogEntry) []*treeNode {
 	var nodes []*treeNode
-	for _, e := range gorun.Catalog() {
+	for _, e := range entries {
 		n := &treeNode{label: e.ID, detail: e.Title}
 		n.children = append(n.children, &treeNode{label: e.Description, detailSep: " "})
+		n.children = append(n.children, &treeNode{label: "for", detail: familyNames(e), detailSep: " "})
 		for _, p := range e.Params {
 			n.children = append(n.children, &treeNode{label: p.Name + "=" + p.Default, detail: p.Help})
 		}
-		if names, err := e.TaskNames(nil); err == nil {
+		if names, err := e.TaskNames(e.Families()[0], nil); err == nil {
 			n.children = append(n.children, &treeNode{label: "adds", detail: strings.Join(names, ", "), detailSep: " "})
 		}
 		nodes = append(nodes, n)
@@ -196,8 +240,8 @@ func catalogTreeNodes() []*treeNode {
 
 // initFlags are what -init is given on the command line; the wizard asks for the rest.
 type initFlags struct {
-	title, servers, user, key string
-	adds                      []string
+	title, servers, user, key, distro string
+	adds                              []string
 }
 
 // runInit writes a new Gorunfile at path. In a terminal it asks for what the flags left out.
@@ -205,7 +249,7 @@ func runInit(in io.Reader, out io.Writer, path string, f initFlags, interactive 
 	if _, err := os.Stat(path); err == nil {
 		return fmt.Errorf("%s exists already: -init never overwrites a file", path)
 	}
-	spec := gorun.InitSpec{Title: f.title, User: f.user, Key: f.key}
+	spec := gorun.InitSpec{Title: f.title, User: f.user, Key: f.key, Distro: f.distro}
 	var err error
 	if f.servers != "" {
 		if spec.Servers, err = gorun.ParseInitServers(f.servers); err != nil {
@@ -286,16 +330,24 @@ func initWizard(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec, haveTasks 
 	if haveTasks {
 		return nil
 	}
-	distro, err := ask(r, out, "Which distribution do they run (ubuntu, debian or other)", "ubuntu")
-	if err != nil {
-		return err
+	family := ""
+	for family == "" {
+		distro := spec.Distro
+		if distro == "" {
+			if distro, err = ask(r, out, "Which distribution do they run (ubuntu, debian, rhel, rocky, alma, fedora, alpine, arch)", "ubuntu"); err != nil {
+				return err
+			}
+		}
+		f, ok := gorun.DistroFamily(distro)
+		if !ok {
+			fmt.Fprintf(out, "  the catalog has no tasks for %s; pick one of the above, then write tasks for your package manager yourself or with the assistant\n", distro)
+			spec.Distro = ""
+			continue
+		}
+		family, spec.Distro = f, distro
 	}
-	if d := strings.ToLower(distro); d != "ubuntu" && d != "debian" {
-		fmt.Fprintln(out, "The catalog's tasks use apt, so none are added; write tasks for your package manager, or ask the assistant in gorun -serve.")
-		return nil
-	}
-	catalog := gorun.Catalog()
-	fmt.Fprintln(out, "\nTasks to start with:")
+	catalog := gorun.CatalogFor(family)
+	fmt.Fprintf(out, "\nTasks to start with, for %s:\n", gorun.FamilyLabel(family))
 	for i, e := range catalog {
 		fmt.Fprintf(out, "  %2d. %s — %s\n", i+1, e.ID, e.Title)
 	}

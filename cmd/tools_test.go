@@ -11,11 +11,11 @@ import (
 )
 
 func TestParseAdd(t *testing.T) {
-	e, err := parseAdd("apt-package:pkg=jq,name=jq")
-	if err != nil || e.ID != "apt-package" || e.Params["pkg"] != "jq" || e.Params["name"] != "jq" {
+	e, err := parseAdd("package:pkg=jq,name=jq")
+	if err != nil || e.ID != "package" || e.Params["pkg"] != "jq" || e.Params["name"] != "jq" {
 		t.Errorf("parseAdd = %+v, %v", e, err)
 	}
-	for _, bad := range []string{"nope", "apt-package:pkg", "apt-package:=x"} {
+	for _, bad := range []string{"nope", "package:pkg", "package:=x"} {
 		if _, err := parseAdd(bad); err == nil {
 			t.Errorf("%q was accepted", bad)
 		}
@@ -30,10 +30,10 @@ func TestRunInitWizard(t *testing.T) {
 		"web1=10.0.0.5, web2", // servers
 		"deploy",              // user
 		"",                    // key
-		"ubuntu",              // distribution
-		"2 4",                 // catalog picks
-		"", "", "",            // defaults of the first pick's params
-		"", // and the second's
+		"suse",                // a distribution the catalog has no tasks for
+		"rocky",               // so it asks again
+		"1 8",                 // catalog picks: auto-updates and service
+		"", "", "",            // defaults of service's params
 		"",
 	}, "\n") + "\n"
 	var out bytes.Buffer
@@ -47,6 +47,12 @@ func TestRunInitWizard(t *testing.T) {
 	if cfg.Title != "Shop" || len(cfg.Servers) != 2 || len(cfg.Tasks) == 0 {
 		t.Errorf("title %q, %d servers, %d tasks", cfg.Title, len(cfg.Servers), len(cfg.Tasks))
 	}
+	if !strings.Contains(cfg.Tasks["auto-updates"].Cmd, "dnf-automatic") || !strings.Contains(cfg.Tasks["nginx-install"].Cmd, "dnf install -y nginx") {
+		t.Errorf("not the Red Hat tasks: %+v", cfg.Tasks)
+	}
+	if family, ok := cfg.DistroFamily(); !ok || family != gorun.FamilyRedHat {
+		t.Errorf("family = %q", family)
+	}
 	if err := runInit(strings.NewReader(""), &out, path, initFlags{}, false); err == nil || !strings.Contains(err.Error(), "never overwrites") {
 		t.Errorf("an existing file: %v", err)
 	}
@@ -54,12 +60,12 @@ func TestRunInitWizard(t *testing.T) {
 
 func TestRunInitFlagsOnly(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "Gorunfile")
-	f := initFlags{servers: "a=1.2.3.4", user: "root", adds: []string{"chrony"}}
+	f := initFlags{servers: "a=1.2.3.4", user: "root", distro: "arch", adds: []string{"chrony"}}
 	if err := runInit(strings.NewReader(""), &bytes.Buffer{}, path, f, false); err != nil {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(path)
-	if !strings.Contains(string(data), "[tasks.chrony]") {
+	if !strings.Contains(string(data), "[tasks.chrony]") || !strings.Contains(string(data), "pacman") {
 		t.Errorf("no chrony task in\n%s", data)
 	}
 	if err := runInit(strings.NewReader(""), &bytes.Buffer{}, path+"2", initFlags{}, false); err == nil {
@@ -77,7 +83,7 @@ func TestRunAddAndLintOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := runAdd(&out, &cfg, []string{"ufw-port:port=8080"}); err != nil || !strings.Contains(out.String(), "allow-8080") {
+	if err := runAdd(&out, &cfg, []string{"firewall-port:port=8080"}, "rocky"); err != nil || !strings.Contains(out.String(), "allow-8080") || !strings.Contains(out.String(), "RHEL") {
 		t.Fatalf("runAdd = %v, %q", err, out.String())
 	}
 	var again gorun.Config
@@ -86,6 +92,12 @@ func TestRunAddAndLintOutput(t *testing.T) {
 	}
 	out.Reset()
 	printFindings(&out, again.Lint())
+	if !strings.Contains(again.Tasks["allow-8080"].Cmd, "firewall-cmd") {
+		t.Errorf("not the firewalld task: %q", again.Tasks["allow-8080"].Cmd)
+	}
+	if err := runAdd(&out, &again, []string{"firewall-port:port=9090"}, "alpine"); err == nil || !strings.Contains(err.Error(), "no tasks for Alpine") {
+		t.Errorf("firewall-port on Alpine: %v", err)
+	}
 	if !strings.Contains(out.String(), "allow-8080") || !strings.Contains(out.String(), "never runs") {
 		t.Errorf("lint output = %q", out.String())
 	}
@@ -113,8 +125,9 @@ func TestDoctorAndCatalogViews(t *testing.T) {
 		t.Errorf("doctor tree = %+v", nodes)
 	}
 	out.Reset()
-	printCatalog(&out)
-	if !strings.Contains(out.String(), "docker-install") || len(catalogTreeNodes()) != len(gorun.Catalog()) {
+	alpine, _ := catalogList("alpine")
+	printCatalog(&out, alpine)
+	if !strings.Contains(out.String(), "docker") || strings.Contains(out.String(), "firewall-port") || len(catalogTreeNodes(alpine)) != len(alpine) {
 		t.Errorf("catalog output = %q", out.String())
 	}
 }

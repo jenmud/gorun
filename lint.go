@@ -40,7 +40,8 @@ func (f Finding) String() string {
 var (
 	secretKey   = regexp.MustCompile(`(?i)(pass(word|wd)?|secret|token|api[_-]?key|private[_-]?key)`)
 	needsRoot   = regexp.MustCompile(`(^|[\s;&|(])(apt-get|apt|dpkg|dnf|yum|systemctl|useradd|usermod|groupadd|ufw|sysctl|mount|umount|timedatectl|hostnamectl|modprobe|chown|install)\s`)
-	aptNoYes    = regexp.MustCompile(`(^|[\s;&|(])apt(-get)?\s+(install|upgrade|dist-upgrade|remove|purge)\b`)
+	aptNoYes    = regexp.MustCompile(`(^|[\s;&|(])(apt(-get)?|dnf|yum)\s+(install|upgrade|dist-upgrade|remove|purge|update)\b`)
+	pacmanAsks  = regexp.MustCompile(`(^|[\s;&|(])pacman\s+-S`)
 	curlToShell = regexp.MustCompile(`(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|da)?sh\b`)
 )
 
@@ -139,8 +140,11 @@ func lintTask(name string, t Task, add func(Severity, string, string, string, ..
 	if command != "" && !t.Sudo && !t.Local && needsRoot.MatchString(command) && !strings.Contains(command, "sudo") {
 		add(SeverityWarning, "task", name, "runs a command that needs root (apt-get, systemctl, ufw and the like) but sudo isn't set: it fails unless the SSH user is root")
 	}
-	if aptNoYes.MatchString(command) && !strings.Contains(command, "-y") && !strings.Contains(command, "--yes") && !strings.Contains(command, "--assume-yes") {
-		add(SeverityError, "task", name, "runs apt without -y, so it waits for an answer nobody gives and hangs until the timeout")
+	if tool := asksForYes(command); tool != "" {
+		add(SeverityError, "task", name, "runs %s without -y, so it waits for an answer nobody gives and hangs until the timeout", tool)
+	}
+	if pacmanAsks.MatchString(command) && !asksNothing(command, "--noconfirm") {
+		add(SeverityError, "task", name, "runs pacman -S without --noconfirm, so it waits for an answer nobody gives and hangs until the timeout")
 	}
 	if curlToShell.MatchString(command) {
 		add(SeverityWarning, "task", name, "pipes a download into a shell: pin and check what you run, or download, verify and then run it")
@@ -222,4 +226,24 @@ func (c *Config) lintSecrets(add func(Severity, string, string, string, ...any))
 	for _, s := range c.Servers {
 		check("server", s.Name, "its envvars", s.EnvVars)
 	}
+}
+
+// asksNothing reports whether command has one of the flags that stop a package manager asking.
+func asksNothing(command string, flags ...string) bool {
+	return slices.ContainsFunc(flags, func(f string) bool { return strings.Contains(command, f) })
+}
+
+// asksForYes returns the package manager that command runs in a way that asks before changing
+// anything, or "". apt-get update never asks; dnf update does.
+func asksForYes(command string) string {
+	if asksNothing(command, "-y", "--yes", "--assume-yes") {
+		return ""
+	}
+	for _, m := range aptNoYes.FindAllStringSubmatch(command, -1) {
+		if strings.HasPrefix(m[2], "apt") && m[4] == "update" {
+			continue
+		}
+		return m[2]
+	}
+	return ""
 }

@@ -54,6 +54,15 @@ func TestCatalogPageAddsTasksToTheGorunfile(t *testing.T) {
 	if !strings.Contains(string(data), "[tasks.allow-8080]") || !strings.Contains(string(data), "firewall-cmd") || !strings.Contains(string(data), "[tasks.hello]") {
 		t.Errorf("file:\n%s", data)
 	}
+	// for every distribution, the task gets a part for each family the entry has
+	every := url.Values{"entry": {"fail2ban"}, "param.n": {"4"}, "file": {path}, "distro": {"any"}}
+	if rec := post(t, a, "/catalog/add", every); rec.Code != 303 || strings.Contains(rec.Header().Get("Location"), "bad=1") {
+		t.Fatalf("add for every distribution: %d %s", rec.Code, rec.Header().Get("Location"))
+	}
+	ban := a.cfg.Tasks["fail2ban"]
+	if ban.Debian == nil || ban.RedHat == nil || ban.Alpine == nil || ban.Arch == nil || !strings.Contains(ban.Alpine.Cmd, "apk add") {
+		t.Errorf("fail2ban should have every family's part: %+v", ban)
+	}
 	// the same one again is refused, and a value that isn't safe in a command is too
 	for name, f := range map[string]url.Values{
 		"again":     form,

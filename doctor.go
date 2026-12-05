@@ -62,10 +62,10 @@ const probeTimeout = 15 * time.Second
 // clock. It changes nothing on them. onReport, if set, gets each server's report as it is
 // done, one call at a time; the reports are returned in the order of servers.
 func (c *Config) Doctor(ctx context.Context, servers []Server, onReport func(DoctorReport)) []DoctorReport {
-	needsSudo := map[string]bool{}
+	tasks := map[string][]Task{}
 	if pipes, err := c.ServersPipeline(); err == nil {
 		for name, s := range pipes {
-			needsSudo[name] = slices.ContainsFunc(s.Tasks, func(t Task) bool { return t.Sudo })
+			tasks[name] = s.Tasks
 		}
 	}
 
@@ -80,7 +80,7 @@ func (c *Config) Doctor(ctx context.Context, servers []Server, onReport func(Doc
 			defer wg.Done()
 			defer func() { <-slots }()
 			start := time.Now()
-			r := inspectServer(ctx, s, needsSudo[s.Name])
+			r := inspectServer(ctx, s, tasks[s.Name])
 			r.Duration = time.Since(start)
 			mu.Lock()
 			defer mu.Unlock()
@@ -98,7 +98,19 @@ func (c *Config) Doctor(ctx context.Context, servers []Server, onReport func(Doc
 // only when the command couldn't run at all.
 type probe func(ctx context.Context, command string) (out string, code int, err error)
 
-func inspectServer(ctx context.Context, s Server, needsSudo bool) DoctorReport {
+// inspectServer runs the checks on s, which runs tasks.
+func inspectServer(ctx context.Context, s Server, tasks []Task) DoctorReport {
+	needsSudo := slices.ContainsFunc(tasks, func(t Task) bool {
+		if t.Sudo {
+			return true
+		}
+		for _, f := range t.VariantFamilies() {
+			if v, _ := t.ForOS(OS{Family: f}); v.Sudo {
+				return true
+			}
+		}
+		return false
+	})
 	r := DoctorReport{Server: s.Name, Address: s.Address()}
 	add := func(name string, st DoctorStatus, detail, fix string) {
 		r.Checks = append(r.Checks, DoctorCheck{name, st, detail, fix})
@@ -133,6 +145,10 @@ func inspectServer(ctx context.Context, s Server, needsSudo bool) DoctorReport {
 	}
 
 	r.Family = systemCheck(ctx, run, add)
+	if f, ok := DistroFamily(s.Distro); ok {
+		r.Family = f // what a run goes by
+	}
+	variantCheck(tasks, r.Family, add)
 	sudoCheck(ctx, run, add, user, needsSudo, r.Family)
 	diskCheck(ctx, run, add)
 	clockCheck(ctx, run, add)
@@ -147,6 +163,36 @@ func inspectServer(ctx context.Context, s Server, needsSudo bool) DoctorReport {
 		add("systemd", DoctorWarn, "systemctl isn't there", "Tasks that run systemctl (the catalog's service tasks) need systemd; on this server write them for its init system.")
 	}
 	return r
+}
+
+// variantCheck reports the tasks with distribution variants that have no command for family.
+func variantCheck(tasks []Task, family string, add func(name string, st DoctorStatus, detail, fix string)) {
+	var missing, fine []string
+	for _, t := range tasks {
+		if !t.HasVariants() {
+			continue
+		}
+		if _, err := t.ForOS(OS{Family: family}); err != nil {
+			missing = append(missing, t.Name)
+		} else {
+			fine = append(fine, t.Name)
+		}
+	}
+	label := cmp.Or(FamilyLabel(family), "this distribution")
+	switch {
+	case len(missing) > 0:
+		add("tasks", DoctorFail, fmt.Sprintf("%s %s no command for %s, so a run fails on this server before any of its tasks start", strings.Join(missing, ", "), plural(len(missing), "has", "have"), label),
+			fmt.Sprintf("Give each a [tasks.<name>.%s] part, or a cmd that works on every distribution.", cmp.Or(family, "<family>")))
+	case len(fine) > 0:
+		add("tasks", DoctorOK, fmt.Sprintf("every task written per distribution has a command for %s", label), "")
+	}
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }
 
 // systemCheck reads the server's distribution and returns its family, or "" when the catalog

@@ -334,12 +334,19 @@ func checkTasks(text string, cfg *Config, replace bool) error {
 				return fmt.Errorf("task %s depends on %s, which doesn't exist", name, dep)
 			}
 		}
-		// a model's task must say how to tell it is done and that it worked
-		if strings.TrimSpace(task.Check) == "" {
-			return fmt.Errorf("task %s has no check: add check, a command that exits 0 when the step is done already", name)
-		}
-		if strings.TrimSpace(task.Verify) == "" {
-			return fmt.Errorf("task %s has no verify: add verify, a command that exits non-zero when cmd didn't work", name)
+		// a model's task must say how to tell it is done and that it worked, on every
+		// distribution it has a part for
+		for _, v := range task.AsRun() {
+			where := ""
+			if v.Variant != "" {
+				where = " for " + v.Variant
+			}
+			if strings.TrimSpace(v.Check) == "" {
+				return fmt.Errorf("task %s has no check%s: add check, a command that exits 0 when the step is done already", name, where)
+			}
+			if strings.TrimSpace(v.Verify) == "" {
+				return fmt.Errorf("task %s has no verify%s: add verify, a command that exits non-zero when cmd didn't work", name, where)
+			}
 		}
 	}
 	return checkSchedules(file.Schedule, file.Tasks, cfg, replace)

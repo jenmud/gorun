@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -95,9 +96,10 @@ func (e CatalogEntry) Families() []string {
 	return out
 }
 
-// Supports reports whether the entry has tasks for family.
+// Supports reports whether the entry has tasks for family. Every entry has tasks for "", every
+// distribution, though they may not cover them all.
 func (e CatalogEntry) Supports(family string) bool {
-	return slices.Contains(e.Families(), family)
+	return family == "" || slices.Contains(e.Families(), family)
 }
 
 var (
@@ -163,8 +165,13 @@ var paramValue = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@+=-]*$`)
 
 // Render fills in the entry's tasks for family with values (a Param left out uses its default)
 // and returns the Gorunfile TOML. It checks that every value is safe to put into a command and
-// that the result is valid TOML with at least one task.
+// that the result is valid TOML with at least one task. Family "" writes the tasks for every
+// distribution: each task once, with a [tasks.<name>.<family>] table for each family the entry
+// has, so gorun runs the right one on each server.
 func (e CatalogEntry) Render(family string, values map[string]string) (string, error) {
+	if family == "" {
+		return e.renderAll(values)
+	}
 	text, ok := e.Variants[family]
 	if !ok {
 		text, ok = e.Variants["any"]
@@ -197,6 +204,99 @@ func (e CatalogEntry) Render(family string, values map[string]string) (string, e
 		return "", fmt.Errorf("%s: %w", e.ID, err)
 	}
 	return text, nil
+}
+
+// variantKeys are the task settings a family's table may hold (see TaskVariant).
+var variantKeys = map[string]bool{"cmd": true, "cmd_file": true, "check": true, "verify": true, "shell": true,
+	"sudo": true, "timeout": true, "copy": true, "envvars": true, "vars": true}
+
+// renderAll writes the entry's tasks for every family it has. A setting every family shares is
+// written once, on the task, but a command only when every family has the entry: a family
+// without one must find no command to run rather than another family's.
+func (e CatalogEntry) renderAll(values map[string]string) (string, error) {
+	if _, ok := e.Variants["any"]; ok {
+		return e.Render(FamilyDebian, values)
+	}
+	families := e.Families()
+	perFamily := map[string]map[string]map[string]any{}
+	for _, f := range families {
+		text, err := e.Render(f, values)
+		if err != nil {
+			return "", err
+		}
+		if perFamily[f], err = catalogTasks(text); err != nil {
+			return "", err
+		}
+	}
+	first := perFamily[families[0]]
+	names := slices.Sorted(maps.Keys(first))
+	for _, f := range families[1:] {
+		if got := slices.Sorted(maps.Keys(perFamily[f])); !slices.Equal(got, names) {
+			return "", fmt.Errorf("%s writes tasks %v for %s but %v for %s: every family must write the same tasks", e.ID, names, families[0], got, f)
+		}
+	}
+
+	var out []string
+	for _, name := range names {
+		body := map[string]any{}
+		keys := map[string]bool{}
+		for _, f := range families {
+			for k := range perFamily[f][name] {
+				keys[k] = true
+			}
+		}
+		for _, k := range slices.Sorted(maps.Keys(keys)) {
+			if !variantKeys[k] {
+				if v, ok := first[name][k]; ok {
+					body[k] = v
+				}
+				continue
+			}
+			shared, v0 := len(families) == len(Families), first[name][k]
+			for _, f := range families {
+				v, ok := perFamily[f][name][k]
+				shared = shared && ok && reflect.DeepEqual(v, v0)
+			}
+			if shared {
+				body[k] = v0
+				continue
+			}
+			for _, f := range families {
+				if v, ok := perFamily[f][name][k]; ok {
+					table, _ := body[f].(map[string]any)
+					if table == nil {
+						table = map[string]any{}
+						body[f] = table
+					}
+					table[k] = v
+				}
+			}
+		}
+		// the task's own settings, then each family's table in the order of Families
+		tables := map[string]any{}
+		for _, f := range Families {
+			if t, ok := body[f]; ok {
+				tables[f] = t
+				delete(body, f)
+			}
+		}
+		lines, err := encodeTable([]string{"tasks"}, name, body)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", e.ID, err)
+		}
+		parts := []string{strings.Join(lines, "\n")}
+		for _, f := range Families {
+			if t, ok := tables[f]; ok {
+				lines, err := encodeTable([]string{"tasks", name}, f, t)
+				if err != nil {
+					return "", fmt.Errorf("%s: %w", e.ID, err)
+				}
+				parts = append(parts, strings.Join(lines, "\n"))
+			}
+		}
+		out = append(out, strings.Join(parts, "\n\n"))
+	}
+	return strings.Join(out, "\n\n") + "\n", nil
 }
 
 // TaskNames returns the names of the tasks Render writes for family and values.

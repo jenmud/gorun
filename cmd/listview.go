@@ -750,8 +750,8 @@ func newTaskDetail(cfg *gorun.Config, task gorun.Task) *taskDetail {
 		description:   task.Description,
 		details:       task.Details,
 		execution:     taskExecutionOptions(task),
-		check:         taskCheckText(task),
-		verify:        task.Verify,
+		check:         task.PerDistribution(taskCheckText),
+		verify:        task.PerDistribution(func(t gorun.Task) string { return t.Verify }),
 		copies:        task.CopySummaries(),
 		commandSource: "none",
 		commandLoaded: true,
@@ -767,6 +767,8 @@ func newTaskDetail(cfg *gorun.Config, task gorun.Task) *taskDetail {
 	}
 
 	switch {
+	case task.HasVariants():
+		d.commandSource, d.command = "per distribution", task.PerDistribution(commandText)
 	case task.Cmd != "":
 		d.commandSource, d.command = "cmd", task.Cmd
 	case task.CmdFile != "":
@@ -777,6 +779,14 @@ func newTaskDetail(cfg *gorun.Config, task gorun.Task) *taskDetail {
 		d.command = "(no command configured; this task may only copy files)"
 	}
 	return d
+}
+
+// commandText is a task's command for the task pane: its cmd, or the cmd_file it runs.
+func commandText(t gorun.Task) string {
+	if t.CmdFile != "" {
+		return "cmd_file " + t.CmdFile
+	}
+	return t.Cmd
 }
 
 // taskOption is one execution setting of a task, as a label and a value.

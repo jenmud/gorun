@@ -30,6 +30,18 @@ library, and the Doctor, Library and Help pages list the same. The tasks still r
 releases in some cases, but a task can fail at its first step, such as `apt-get update` on an
 end-of-life Ubuntu. See [running gorun](running.md#starting-a-gorunfile-and-the-task-library).
 
+## My servers run different distributions. Do I need a task for each?
+
+No. Give one task a part per distribution family, `[tasks.<name>.debian]`, `.redhat`, `.alpine`
+and `.arch`, each with its own `cmd` (and `check`, `verify`, `sudo` and so on if they differ).
+gorun reads each server's `/etc/os-release` and runs the part for its distribution, so one task
+and one bundle cover the whole fleet. A distribution with no part runs the task's own `cmd`, or
+fails before anything runs if there is none; `-lint` and `-doctor` warn first. Templates see
+`{{.OS.ID}}`, `{{.OS.Version}}` and `{{.OS.Family}}` for differences between releases, and
+`distro = "rocky"` on a server or group skips reading the file. The task library and `gorun -init`
+write their tasks this way. Gorunfiles without parts run exactly as before. See
+[servers with different distributions](gorunfile.md#servers-with-different-distributions).
+
 ## How do I install gorun?
 
 ```bash

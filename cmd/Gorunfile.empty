@@ -90,6 +90,26 @@ local = true
 # dst = "{{ .Server.Vars.config }}/site.conf"  # dst and dir are templates
 # raw = true                      # keep this copy's dst and content exactly as written
 
+# Servers running different distributions: give a task a part for each family, and gorun
+# reads each server's /etc/os-release and runs the part for its distribution. A part's
+# settings replace the task's own (envvars and vars merge); a family without a part uses the
+# task's own cmd, and with no cmd there the server fails before its tasks start.
+# Families: debian (Ubuntu, Debian), redhat (RHEL, Rocky, Alma, Fedora), alpine, arch.
+# Templates see the distribution as {{.OS.ID}}, {{.OS.Version}} and {{.OS.Family}}.
+# [tasks.nginx]
+# description = "Install nginx"
+# sudo = true
+# [tasks.nginx.debian]
+# cmd = "apt-get install -y nginx"
+# check = "dpkg -s nginx"         # cmd, cmd_file, check, verify, shell, sudo, timeout,
+#                                 # copy, envvars and vars can differ per family
+# [tasks.nginx.redhat]
+# cmd = "dnf install -y nginx"
+# [tasks.nginx.alpine]
+# cmd = "apk add nginx"
+# [tasks.nginx.arch]
+# cmd = "pacman -S --noconfirm nginx"
+
 #
 # Bundles: named task lists. Use "@name" in any task list, or `--task @name`.
 #
@@ -118,6 +138,7 @@ envvars = { REGION = "home" }
 # envvars = { APP_ENV = "production" }
 # vars = { region = "eu-west-1", config = "/etc/{{ .Name }}" }  # templates, filled in per server
 # raw = true                      # keep this group's vars and envvars exactly as written
+# distro = "rocky"                # skip reading /etc/os-release: its servers run this
 #   [server_groups.prod.ssh]
 #   username = "deploy"
 #   identityfile = "~/.ssh/id_ed25519"
@@ -146,6 +167,8 @@ tags = ["dev"]
 # vars = { region = "eu-west-1" }
 # raw = true                      # keep this server's own vars and envvars exactly as written
 # log_level = "info"
+# distro = "ubuntu"               # or a family; only for tasks with parts per distribution,
+#                                 # when the server's /etc/os-release is missing or wrong
 #   [servers.hosts.web-01.ssh]    # fills in what the groups don't set
 #   username = "root"
 #   port = 22

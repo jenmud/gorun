@@ -33,6 +33,12 @@
 // Every option is described in
 // https://github.com/jenmud/gorun/blob/master/docs/gorunfile.md.
 //
+// A task can have a part per distribution family ([Task.Debian], [Task.RedHat], [Task.Alpine],
+// [Task.Arch], each a [TaskVariant]): when a server runs one, [Config.Run] reads the server's
+// /etc/os-release after connecting ([Server.OS]) and runs the part for its family, or the task's
+// own command for a family without one. [Server.Distro] names the distribution instead. Tasks
+// without parts don't read it.
+//
 // # Loading and running
 //
 // [Config.LoadFile] reads and validates a Gorunfile and the files it includes, and

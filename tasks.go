@@ -134,6 +134,18 @@ type Task struct {
 	// of them is a template, filled in for each server.
 	Raw bool `toml:"raw,omitempty"`
 
+	// Debian, RedHat, Alpine and Arch are the task's settings for servers of that distribution
+	// family ([tasks.<name>.debian] and so on), laid over its own when it runs there. gorun
+	// reads each server's /etc/os-release to choose; see TaskVariant and Server.Distro.
+	Debian *TaskVariant `toml:"debian,omitempty"`
+	RedHat *TaskVariant `toml:"redhat,omitempty"`
+	Alpine *TaskVariant `toml:"alpine,omitempty"`
+	Arch   *TaskVariant `toml:"arch,omitempty"`
+
+	// Variant is the family whose settings ForOS laid over the task, or empty. It isn't read
+	// from a Gorunfile.
+	Variant string `toml:"-"`
+
 	// Rendered is set by ForServer once it has filled in the task's templates, so nothing fills
 	// them in twice (a value may contain {{ once filled in). It isn't read from a Gorunfile.
 	Rendered bool `toml:"-"`
@@ -471,7 +483,7 @@ func (t Task) validateKeys() error {
 	switch {
 	case commands > 1:
 		return fmt.Errorf("task %s cannot have both cmd and cmd_file", t.Name)
-	case commands == 0 && len(copies) == 0:
+	case commands == 0 && len(copies) == 0 && !t.HasVariants():
 		return fmt.Errorf("task %s has no command specified", t.Name)
 	case t.CheckCopies && len(copies) == 0:
 		return fmt.Errorf("task %s sets check_copies but copies nothing", t.Name)
@@ -488,6 +500,12 @@ func (t Task) validateKeys() error {
 		}
 		if c.Dst == "" && c.Dir == "" {
 			return fmt.Errorf("task %s copy requires dst or dir", t.Name)
+		}
+	}
+	for _, f := range t.VariantFamilies() {
+		v, _ := t.ForOS(OS{Family: f})
+		if err := v.validateKeys(); err != nil {
+			return fmt.Errorf("%s variant: %w", f, err)
 		}
 	}
 	return nil

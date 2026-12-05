@@ -400,6 +400,9 @@ func (l *loader) finish() error {
 		if err := c.composeServer(&server, l.defaultTasks, h.ownTasks); err != nil {
 			return fmt.Errorf("error with loading config: server %q: %w", server.Name, err)
 		}
+		if _, ok := DistroFamily(server.Distro); server.Distro != "" && !ok {
+			return fmt.Errorf("error with loading config: server %q: distro %q isn't a distribution gorun knows: use one of %s, or a distribution such as ubuntu or rocky", server.Name, server.Distro, strings.Join(Families, ", "))
+		}
 		c.Servers = append(c.Servers, server)
 	}
 	return nil
@@ -474,6 +477,12 @@ var removedKeys = map[string]string{
 func removedKey(key toml.Key) string {
 	if len(key) == 0 {
 		return ""
+	}
+	// [tasks.<name>.ubuntu]: variants are per family, so point at the family's table
+	if len(key) >= 3 && key[0] == "tasks" {
+		if family, ok := DistroFamily(key[2]); ok && family != key[2] {
+			return fmt.Sprintf("task variants are per distribution family: write [tasks.%s.%s], which covers %s", key[1], family, FamilyLabel(family))
+		}
 	}
 	last := key[len(key)-1]
 	instead, ok := removedKeys[last]

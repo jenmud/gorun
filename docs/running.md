@@ -214,18 +214,22 @@ gorun Gorunfile --bundles 'web-*' --tag prod               # combine matching bu
 ## Starting a Gorunfile and the task library
 
 ```bash
-gorun -init                          # asks for your servers, their distribution, the login and some starting tasks
-gorun -init prod/Gorunfile -hosts 'web1=10.0.0.5,web2=10.0.0.6:2222' -user deploy -distro rocky \
+gorun -init                          # asks for your servers, the login and some starting tasks
+gorun -init prod/Gorunfile -hosts 'web1=10.0.0.5,web2=10.0.0.6:2222' -user deploy \
     -add service:pkg=nginx,svc=nginx,name=nginx -add fail2ban
 gorun -library                       # the catalog: what each entry does, asks for and runs on
 gorun -library -distro alpine        # only the entries with Alpine tasks
 gorun Gorunfile -add firewall-port:port=443   # save one entry's tasks into an existing Gorunfile
+gorun Gorunfile -add chrony -distro rocky     # only Rocky's commands, for a Gorunfile of Rocky servers
 ```
 
 `-init` writes a Gorunfile with a server group, your servers, a `@setup` bundle of the tasks you
 pick, and those tasks; it never overwrites a file and checks that what it wrote loads. Without a
-terminal, give the servers with `-hosts`. The group is tagged with the distribution family, such
-as `redhat`, so a later `-add` writes tasks for it without `-distro`.
+terminal, give the servers with `-hosts`. It doesn't ask which distribution the servers run: each
+task is written with a [part for each distribution](gorunfile.md#servers-with-different-distributions)
+the entry has, and gorun reads each server's `/etc/os-release` and runs its part, so the servers
+can be any mix. With `-distro`, it writes only that distribution's commands and tags the group
+with its family, such as `redhat`, so a later `-add` does the same.
 
 The **task library** is a catalog built into gorun. Each entry is written for each distribution's
 package manager and init system, under the same task names, and every one has a check that skips
@@ -258,9 +262,12 @@ table in `support.go`. An old release may still work, but a task can fail at its
 as `apt-get update` on an end-of-life Ubuntu, which the library doesn't work around.
 
 `-distro` takes `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine` or `arch` (or the
-family: `debian`, `redhat`, `alpine`, `arch`). Without it, `-add` uses the family the Gorunfile's
-server tags name, else Ubuntu and Debian's. An entry with no tasks for the distribution is
-refused. Package and service names can differ between distributions (`redis-server` on Debian,
+family: `debian`, `redhat`, `alpine`, `arch`), or `any`. Without it, `-add` uses the family the
+Gorunfile's server tags name, as a Gorunfile from an older `-init` has, else it writes every
+distribution's part. With one distribution, an entry with no tasks for it is refused. Written for
+every distribution, an entry that has no tasks for some (`firewall-port` and `auto-updates` have
+none for Alpine and Arch) fails on those servers before anything runs, and `-lint` and `-doctor`
+say so first. Package and service names can differ between distributions (`redis-server` on Debian,
 `redis` elsewhere), so set `pkg` and `svc` for yours.
 
 `-add` saves the entry's tasks into the Gorunfile; they run once a server or bundle lists them.
@@ -317,16 +324,18 @@ gorun Gorunfile -doctor -tag prod    # only some servers: the usual filters appl
   into the Gorunfile (an `envvars` key such as `API_TOKEN` or `DB_PASSWORD` with a value that isn't
   a `$VAR`), an SSH password in the file, a private key readable by others, and a `cmd_file`,
   copy source or `identityfile` that can't be read.
-- **warning**: a server tagged with one distribution family (`redhat`, `debian`, ...) that runs a
-  task using another family's tools, such as `apt-get` on a `redhat` server, which would fail
-  there; a command that needs root (`apt-get`, `systemctl`, `ufw` and the like) without
+- **warning**: a server tagged with one distribution family (`redhat`, `debian`, ...) or with a
+  `distro` that runs a task using another family's tools, such as `apt-get` on a `redhat` server,
+  which would fail there, or a task with parts per distribution that has none for it; a task's
+  `redhat` part (or another) using another family's tools; a command that needs root (`apt-get`, `systemctl`, `ufw` and the like) without
   `sudo = true`, a download piped into a shell, `retries` on a `rerun = "unsafe"` task without
   `retry_unsafe`, two servers that are the same host and user, and an empty bundle.
 - **suggestion**: a task nothing uses, a task with no check (it runs every time), no verify, or no
   `rerun` setting.
 
 `-doctor` connects to each selected server and checks: that it can log in (and, if not, what to
-try), who it logs in as, its distribution and whether the task library has tasks for it, whether `sudo -n` works (a failure when a task uses
+try), who it logs in as, its distribution and whether the task library has tasks for it, whether
+every task with parts per distribution has one for it (a failure, since the run would stop there), whether `sudo -n` works (a failure when a task uses
 `sudo = true`), free space on `/`, the clock against this machine's, and systemd (or OpenRC on Alpine). It also reads the release:
 a distribution the library has no tasks for, or a release older than the library supports (see
 `releaseMinimum` in `support.go`: Ubuntu 22.04, Debian 12, RHEL and its rebuilds 8, Fedora 40,

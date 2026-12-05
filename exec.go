@@ -67,11 +67,31 @@ func NewTaskExec(server *ssh.Client, task ...Task) ([]*TaskExec, error) {
 		user, session = server.User(), server.RemoteAddr().String()
 	}
 
+	// Config.Run renders templated settings for each server while planning; a task handed
+	// straight here is rendered for the default target instead, after reading its distribution
+	// when it needs it.
+	target := &Server{Name: "localhost"}
+	if hasOSTasks(task) {
+		run := runLocalProbe
+		if server != nil {
+			run = func(ctx context.Context, command string) (string, int, error) {
+				return runRemoteProbe(ctx, server, command)
+			}
+		}
+		sys, err := serverOS(context.Background(), *target, run)
+		if err != nil {
+			return nil, err
+		}
+		target.OS = sys
+	}
 	tasks := make([]*TaskExec, len(task))
 	for i, t := range task {
-		// Config.Run renders templated settings for each server while planning; a task
-		// handed straight here is rendered for the default target instead.
-		target := &Server{Name: "localhost"}
+		if t.NeedsOS() {
+			var err error
+			if t, err = t.ForOS(target.OS); err != nil {
+				return nil, err
+			}
+		}
 		t, err := t.ForServer(target)
 		if err != nil {
 			return nil, err

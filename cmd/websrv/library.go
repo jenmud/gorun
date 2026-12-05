@@ -150,9 +150,9 @@ func taskCards(cfg *gorun.Config, avg map[string]time.Duration) []ui.TaskCard {
 			Average:     avg[name],
 			Options:     executionOptions(t),
 			Copies:      t.CopySummaries(),
-			Check:       t.Check,
+			Check:       t.PerDistribution(func(v gorun.Task) string { return v.Check }),
 			CheckCopies: t.CheckCopies,
-			Verify:      t.Verify,
+			Verify:      t.PerDistribution(func(v gorun.Task) string { return v.Verify }),
 			DependsOn:   t.DependsOn,
 			InBundles:   inBundles[name],
 			RunsOn:      runsOn[name],
@@ -199,10 +199,13 @@ func taskBadges(t gorun.Task) []string {
 	if t.Raw {
 		b = append(b, "raw")
 	}
-	if t.Check != "" || t.CheckCopies {
+	if fams := t.VariantFamilies(); len(fams) > 0 {
+		b = append(b, "per distribution: "+strings.Join(fams, ", "))
+	}
+	if t.PerDistribution(func(v gorun.Task) string { return v.Check }) != "" || t.CheckCopies {
 		b = append(b, "check")
 	}
-	if t.Verify != "" {
+	if t.PerDistribution(func(v gorun.Task) string { return v.Verify }) != "" {
 		b = append(b, "verify")
 	}
 	if t.Rerun == gorun.RerunUnsafe {
@@ -231,6 +234,8 @@ func taskCommand(t gorun.Task, dir string) (source, command string) {
 		return kind + " · " + path, string(data)
 	}
 	switch {
+	case t.HasVariants():
+		return "per distribution", t.PerDistribution(func(v gorun.Task) string { return cmp.Or(v.Cmd, strings.TrimPrefix(" cmd_file "+v.CmdFile, " ")) })
 	case t.Cmd != "":
 		return "cmd", t.Cmd
 	case t.CmdFile != "":
@@ -276,9 +281,9 @@ func executionOptions(t gorun.Task) []ui.Option {
 		{Name: "Local only", Value: yes(t.Local)},
 		{Name: "Log level", Value: or(t.LogLevel, "inherit")},
 		{Name: "File copies", Value: fmt.Sprint(copies)},
-		{Name: "Check", Value: or(t.Check, "none")},
+		{Name: "Check", Value: or(t.PerDistribution(func(v gorun.Task) string { return v.Check }), "none")},
 		{Name: "Check copies", Value: yes(t.CheckCopies)},
-		{Name: "Verify", Value: or(t.Verify, "none")},
+		{Name: "Verify", Value: or(t.PerDistribution(func(v gorun.Task) string { return v.Verify }), "none")},
 		{Name: "Templates", Value: map[bool]string{false: "on", true: "off (raw)"}[t.Raw]},
 	}
 }

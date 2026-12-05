@@ -478,6 +478,58 @@ A task that depends on a left-out task is left out too. This applies to every wa
 tasks, including a bundle checked in the picker, so checking a bundle of remote checks doesn't run
 them on your own machine.
 
+### Servers with different distributions
+
+When your servers run different distributions, give a task a part for each family instead of
+writing a task and a bundle per distribution:
+
+```toml
+[tasks.nginx]
+description = "Install nginx"
+sudo = true
+check = "command -v nginx"            # shared by every distribution
+verify = "nginx -v"
+
+[tasks.nginx.debian]                  # Ubuntu, Debian (and Mint, Pop!_OS, Raspbian)
+cmd = "apt-get install -y nginx"
+
+[tasks.nginx.redhat]                  # RHEL, Rocky, AlmaLinux, Oracle Linux, CentOS Stream, Fedora
+cmd = "dnf install -y nginx"
+
+[tasks.nginx.alpine]
+cmd = "apk add nginx"
+
+[tasks.nginx.arch]                    # Arch, Manjaro, EndeavourOS
+cmd = "pacman -S --needed --noconfirm nginx"
+```
+
+A bundle or server list then names `nginx` once, whatever the servers run.
+
+- When a server has a task with parts, gorun reads its `/etc/os-release` once, after connecting,
+  and runs the part for its distribution. A distribution it doesn't know by `ID` is matched by
+  `ID_LIKE`, so Zorin or AlmaLinux find their family's part.
+- A part may set `cmd`, `cmd_file`, `check`, `verify`, `shell`, `sudo`, `timeout`, `copy`,
+  `envvars` and `vars`. They replace the task's own settings; `envvars` and `vars` are merged in,
+  the part's winning. Everything else (`description`, `depends_on`, `rerun`, `retries`, ...) is
+  the task's.
+- A server whose family has no part runs the task's own `cmd`. With no `cmd` there either, the
+  server fails before any of its tasks start, and the error says which part to add. Nothing runs
+  half-way. `gorun -lint` and `gorun -doctor` report this before a run.
+- Templates see the distribution as `{{.OS.ID}}` (`ubuntu`), `{{.OS.Version}}` (`24.04`),
+  `{{.OS.Family}}` (`debian`) and `{{.OS.Name}}`. A task that uses them waits for the
+  distribution too, which is how to handle a difference between releases:
+  `{{if eq .OS.Version "22.04"}}...{{end}}`.
+- `distro = "rocky"` on a server or [group](#server-groups-and-tags) (a distribution or a family)
+  is used instead of reading `/etc/os-release`, for a server without one or one that says the
+  wrong thing.
+- The run's output, the dashboard and the history show which distribution each task ran on and
+  which part ran.
+
+> [!NOTE]
+> A Gorunfile without parts and without `.OS` runs as it always has: gorun reads nothing extra
+> from its servers. The [task library](running.md#starting-a-gorunfile-and-the-task-library)
+> writes its tasks this way unless you pick one distribution.
+
 ## Servers
 
 ```toml
@@ -841,6 +893,13 @@ Every key, grouped by the table it belongs to. `gorun -dump` prints the same lis
 | `description`, `details`, `rerun` | descriptions and rerun safety |
 | `local` | run only on local (no-SSH) servers; without it, the task runs only over SSH |
 
+### `[tasks.<name>.debian]`, `.redhat`, `.alpine`, `.arch`
+
+The task's settings for servers of that family; see [servers with different
+distributions](#servers-with-different-distributions). Each may set `cmd`, `cmd_file`,
+`check`, `verify`, `shell`, `sudo`, `timeout`, `copy` (`[[tasks.<name>.<family>.copy]]`),
+`envvars` and `vars`.
+
 ### `[tasks.<name>.copy]` / `[[tasks.<name>.copy]]`
 
 | Key | Description |
@@ -873,6 +932,7 @@ Every key, grouped by the table it belongs to. `gorun -dump` prints the same lis
 | `vars` | template variables (merged into the server) |
 | `raw` | keep its `vars` and `envvars` exactly as written |
 | `log_level` | log level |
+| `distro` | its servers' distribution or family, used instead of reading `/etc/os-release` |
 | `[ssh]` | `username`, `port`, `identityfile`, `password`, `config_file` |
 
 ### `[[schedule]]`
@@ -900,4 +960,5 @@ the default, or `run`). See [schedules](schedules.md).
 | `vars` | template variables for this host (read as `{{.Server.Vars.KEY}}`) |
 | `raw` | keep its own `vars` and `envvars` exactly as written |
 | `log_level` | log level for this host |
+| `distro` | its distribution (`ubuntu`, `rocky`, ...) or family, used instead of reading `/etc/os-release`; only tasks with [parts per distribution](#servers-with-different-distributions) need it |
 | `[ssh]` | `username`, `port`, `identityfile`, `password`, `config_file` |

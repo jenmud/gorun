@@ -408,9 +408,12 @@ pick tasks the same way. Without JavaScript the field is a comma separated list.
 The task library: ready-made tasks (Docker, fail2ban, a firewall port, automatic updates, chrony,
 the time zone, a package and its service, a disk alert), each with a check and a verify, written
 for each distribution: Ubuntu and Debian, RHEL, Rocky, Alma and Fedora, Alpine, and Arch. **Tasks
-for** at the top picks the distribution, starting on the one the Gorunfile's server tags name, and
-lists only the entries with tasks for it (see the table in
-[running gorun](running.md#starting-a-gorunfile-and-the-task-library)). Fill in an entry's values
+for** at the top starts on **Every distribution**: an entry is added as one task with a
+[part for each distribution](gorunfile.md#servers-with-different-distributions), and each server
+runs its own part, so it fits a mix of servers. Pick a distribution to add only its commands and
+list only the entries with tasks for it (see the table in
+[running gorun](running.md#starting-a-gorunfile-and-the-task-library)); a Gorunfile whose servers
+are tagged with one family, as older guided ones are, starts on that one. Fill in an entry's values
 and **Add to the Gorunfile**: its tasks are saved into the file
 you pick straight away, then listed on a server or in a bundle to run. A value that couldn't be
 written safely into a command, such as one with a space or a `;`, is refused. The same as
@@ -421,7 +424,8 @@ written safely into a command, such as one with a space or a `;`, is refused. Th
 Tick the servers and **Check** them. Each is asked a few quick questions over SSH, with the keys
 in your Gorunfile: can it log in, who as, which distribution, does `sudo` work without a
 password, how full is the disk, how far off is the clock, is systemd (or OpenRC on Alpine) there, and
-whether the release is one the library supports. A server on an older release, or a distribution
+whether the release is one the library supports. It also fails a server for which a task with
+parts per distribution has no part, since a run would stop there. A server on an older release, or a distribution
 the library has no tasks for, gets a warning that names what is supported. The page lists the
 supported releases, as the Library and the guided form do; see
 [running gorun](running.md#starting-a-gorunfile-and-the-task-library) for the list. Nothing is changed.

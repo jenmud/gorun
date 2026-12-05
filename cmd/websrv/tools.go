@@ -1,6 +1,7 @@
 package websrv
 
 import (
+	"cmp"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -126,7 +127,7 @@ func (a *app) renderDoctor(w http.ResponseWriter, r *http.Request, reports *[]go
 
 // familyOptions are the distribution families to pick from.
 func familyOptions() []ui.FamilyOption {
-	out := make([]ui.FamilyOption, 0, len(gorun.Families))
+	out := []ui.FamilyOption{{Value: "any", Label: "Every distribution: each server runs its own part"}}
 	for _, f := range gorun.Families {
 		out = append(out, ui.FamilyOption{Value: f, Label: gorun.FamilyLabel(f)})
 	}
@@ -167,8 +168,9 @@ func (a *app) catalogPage(w http.ResponseWriter, r *http.Request) {
 		d.Loaded, d.Path = true, cfg.Path
 		d.Files = fileOptions(cfg)
 		d.Families = familyOptions()
-		d.Family = pageFamily(cfg, r.URL.Query().Get("distro"))
-		d.Entries = catalogViews(gorun.CatalogFor(d.Family), d.Family, nil, nil)
+		family := pageFamily(cfg, r.URL.Query().Get("distro"))
+		d.Family = familyValue(family)
+		d.Entries = catalogViews(gorun.CatalogFor(family), family, nil, nil)
 	}
 	a.page(w, r, "Task library", "catalog", ui.CatalogPage(d))
 }
@@ -224,14 +226,18 @@ func (a *app) catalogAdd(w http.ResponseWriter, r *http.Request) {
 		fail("Could not save them: " + err.Error())
 		return
 	}
-	redirectWith(w, r, "/catalog?distro="+url.QueryEscape(family), fmt.Sprintf("Added %s to %s, written for %s. They run once a server or bundle lists them: add them to a server's tasks on the Config page, or to a bundle.", strings.Join(names, ", "), rel(cfg.Path, file), gorun.FamilyLabel(family)), false)
+	written := gorun.FamilyLabel(family)
+	if family == "" {
+		written = "every distribution: gorun runs each server's own part"
+	}
+	redirectWith(w, r, "/catalog?distro="+url.QueryEscape(familyValue(family)), fmt.Sprintf("Added %s to %s, written for %s. They run once a server or bundle lists them: add them to a server's tasks on the Config page, or to a bundle.", strings.Join(names, ", "), rel(cfg.Path, file), written), false)
 }
 
 // initPage is the guided form for a new Gorunfile.
 func (a *app) initPage(w http.ResponseWriter, r *http.Request) {
 	msg, bad := flashFrom(r)
-	d := ui.InitPageData{Flash: msg, FlashBad: bad, Distro: gorun.FamilyDebian, Families: familyOptions()}
-	d.Entries = catalogViews(gorun.Catalog(), gorun.FamilyDebian, nil, nil)
+	d := ui.InitPageData{Flash: msg, FlashBad: bad, Distro: "any", Families: familyOptions()}
+	d.Entries = catalogViews(gorun.Catalog(), "", nil, nil)
 	a.page(w, r, "New Gorunfile", "gorunfiles", ui.InitPage(d))
 }
 
@@ -310,8 +316,12 @@ func (a *app) initHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // pageFamily is the family a page shows the catalog for: the one picked, else the one the open
-// Gorunfile's server tags name, else Ubuntu and Debian's.
+// Gorunfile's server tags name (as older Gorunfiles from init are tagged), else "" for every
+// distribution.
 func pageFamily(cfg *gorun.Config, picked string) string {
+	if picked == "any" {
+		return ""
+	}
 	if family, ok := gorun.DistroFamily(picked); ok {
 		return family
 	}
@@ -320,5 +330,10 @@ func pageFamily(cfg *gorun.Config, picked string) string {
 			return family
 		}
 	}
-	return gorun.FamilyDebian
+	return ""
+}
+
+// familyValue is a family's value in the pages' distribution pickers.
+func familyValue(family string) string {
+	return cmp.Or(family, "any")
 }

@@ -197,7 +197,13 @@ func (c *Config) ResolvePaths(dir string) {
 	resolveSSH(&c.SSH)
 	for name, task := range c.Tasks {
 		task.CmdFile = resolve(task.CmdFile)
-		for _, list := range [][]Copy{task.Copy, task.Copies, task.Upload, task.Files} {
+		lists := [][]Copy{task.Copy, task.Copies, task.Upload, task.Files}
+		for _, f := range task.VariantFamilies() {
+			v := task.variant(f)
+			v.CmdFile = resolve(v.CmdFile)
+			lists = append(lists, v.Copy)
+		}
+		for _, list := range lists {
 			for i, cp := range list {
 				cp = cp.normalized()
 				cp.Src = resolve(cp.Src)

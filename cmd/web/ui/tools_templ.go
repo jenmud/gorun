@@ -600,7 +600,7 @@ func CatalogPage(d CatalogPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Ready-made tasks for Linux servers, written for each distribution's package manager and init system, each with a check that skips it when there is nothing to do and a verify that confirms the change took. Fill in the values and add one to your Gorunfile; it is saved to the file straight away. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun -library</code> and <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">-add</code>.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Ready-made tasks for Linux servers, written for each distribution's package manager and init system. Added for every distribution, a task has a part per distribution and each server runs its own, so it fits a mix of servers. Each has a check that skips it when there is nothing to do and a verify that confirms the change took. Fill in the values and add one to your Gorunfile; it is saved to the file straight away. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun -library</code> and <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">-add</code>.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1137,7 +1137,7 @@ func InitPage(d InitPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 107, "</select> <span class=\"text-[11px] text-zinc-500\">The tasks are written for its package manager and init system. An entry with no tasks for it is refused. Older releases are warned about by Doctor.</span><div class=\"mt-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 107, "</select> <span class=\"text-[11px] text-zinc-500\">With every distribution, each task gets a part for each distribution it has one for, and gorun reads each server's /etc/os-release and runs its own part, so one Gorunfile covers a mix. Pick one to write only its commands. Older releases are warned about by Doctor.</span><div class=\"mt-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

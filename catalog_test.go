@@ -1,6 +1,7 @@
 package gorun
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -98,5 +99,52 @@ func TestCatalogRenderRejectsUnsafeAndUnknownValues(t *testing.T) {
 	}
 	if _, err := e.Render(FamilyDebian, map[string]string{"colour": "red"}); err == nil {
 		t.Error("an unknown param was accepted")
+	}
+}
+
+// Written for every distribution, each entry's tasks are, on each family, what they are when
+// written for that family alone; and a family the entry has no tasks for finds no command.
+func TestCatalogForEveryFamilyMatchesEachFamily(t *testing.T) {
+	load := func(t *testing.T, text string) map[string]Task {
+		t.Helper()
+		var cfg Config
+		if err := cfg.Load(strings.NewReader(text)); err != nil {
+			t.Fatalf("doesn't load: %v\n%s", err, text)
+		}
+		return cfg.Tasks
+	}
+	for _, e := range Catalog() {
+		t.Run(e.ID, func(t *testing.T) {
+			text, err := e.Render("", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			all := load(t, text)
+			for _, f := range Families {
+				if !e.Supports(f) {
+					for name, task := range all {
+						if _, err := task.ForOS(OS{ID: f, Family: f}); err == nil {
+							t.Errorf("%s on %s: want no command, since %s has no tasks for it", name, f, e.ID)
+						}
+					}
+					continue
+				}
+				single, err := e.Render(f, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for name, want := range load(t, single) {
+					got, err := all[name].ForOS(OS{ID: f, Family: f})
+					if err != nil {
+						t.Fatalf("%s on %s: %v", name, f, err)
+					}
+					// a task written for every family has one description, its first family's
+					got.Variant, got.Description = "", want.Description
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("%s on %s:\n got %+v\nwant %+v", name, f, got, want)
+					}
+				}
+			}
+		})
 	}
 }

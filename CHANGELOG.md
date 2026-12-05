@@ -6,6 +6,27 @@ the release notes when a version is cut.
 
 ## Unreleased
 
+### One task for servers on different distributions
+- A task can have a part per distribution family: `[tasks.<name>.debian]`, `.redhat`, `.alpine`
+  and `.arch`, each with its own `cmd`, `cmd_file`, `check`, `verify`, `shell`, `sudo`, `timeout`,
+  `copy`, `envvars` and `vars`. gorun reads each server's `/etc/os-release` once, after
+  connecting, and runs the part for its distribution (matching `ID_LIKE` for derivatives), so a
+  mixed fleet needs one task and one bundle instead of one per distribution. A family without a
+  part runs the task's own `cmd`; with none, that server fails before any task starts and says
+  which part to add.
+- Templates see the distribution as `{{.OS.ID}}`, `{{.OS.Version}}`, `{{.OS.Family}}` and
+  `{{.OS.Name}}`.
+- `distro` on a server or server group names its distribution instead of reading `/etc/os-release`.
+- `gorun -init`, `-add` and the web UI's Library and guided form write each catalog entry as one
+  task with every distribution's part, and no longer ask for the distribution; `-distro` (or the
+  page's picker) still writes one distribution's commands only.
+- Lint checks each part, warns when a part uses another family's tools, and when a server with a
+  family tag or `distro` runs a task with no part for it. Doctor fails a server that a task has no
+  part for. Task events, the live view, `-plain`, the dashboard and the history show the
+  distribution each task ran on and which part ran.
+- Gorunfiles without parts or `.OS` run as before: gorun reads nothing extra from their servers.
+  `[tasks.<name>.ubuntu]` and the like are refused with the family table to write instead.
+
 ### Init, lint, doctor and a task library
 - `gorun -init` writes a new Gorunfile: it asks for the servers, their distribution, the SSH login
   and starting tasks, or takes them as flags. The web UI's Gorunfiles page has the same as a guided form.

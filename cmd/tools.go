@@ -43,12 +43,13 @@ func parseAdds(specs []string) ([]gorun.InitEntry, error) {
 }
 
 // familyFor is the distribution family -add and -library use: -distro's, else the one the
-// Gorunfile's server tags name, else Ubuntu and Debian's.
+// Gorunfile's server tags name (as -init tagged them before it wrote every distribution's
+// commands), else "" for every distribution.
 func familyFor(cfg *gorun.Config, distro string) (string, error) {
 	if distro != "" {
-		family, ok := gorun.DistroFamily(distro)
-		if !ok {
-			return "", fmt.Errorf("-distro %s: the catalog has tasks for %s", distro, strings.Join(gorun.Families, ", "))
+		family, err := gorun.InitFamily(distro)
+		if err != nil {
+			return "", fmt.Errorf("-distro %s: the catalog has tasks for %s, or any for all of them", distro, strings.Join(gorun.Families, ", "))
 		}
 		return family, nil
 	}
@@ -57,7 +58,15 @@ func familyFor(cfg *gorun.Config, distro string) (string, error) {
 			return family, nil
 		}
 	}
-	return gorun.FamilyDebian, nil
+	return "", nil
+}
+
+// writtenFor says which distributions catalog tasks were written for.
+func writtenFor(family string) string {
+	if family == "" {
+		return "every distribution: gorun runs each server's own part"
+	}
+	return gorun.FamilyLabel(family)
 }
 
 // runAdd saves catalog entries, written for distro, into the loaded Gorunfile.
@@ -74,7 +83,7 @@ func runAdd(w io.Writer, cfg *gorun.Config, specs []string, distro string) error
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(w, "added %s to %s, written for %s\nthey run once a server or bundle lists them: put them in a server's tasks, or in a bundle\n", strings.Join(names, ", "), cfg.Path, gorun.FamilyLabel(family))
+	fmt.Fprintf(w, "added %s to %s, written for %s\nthey run once a server or bundle lists them: put them in a server's tasks, or in a bundle\n", strings.Join(names, ", "), cfg.Path, writtenFor(family))
 	return nil
 }
 
@@ -190,9 +199,6 @@ func runDoctor(ctx context.Context, cfg *gorun.Config, o *options, interactive b
 
 // catalogList is the whole catalog, or with -distro the entries that have tasks for it.
 func catalogList(distro string) ([]gorun.CatalogEntry, error) {
-	if distro == "" {
-		return gorun.Catalog(), nil
-	}
 	family, err := familyFor(nil, distro)
 	if err != nil {
 		return nil, err
@@ -217,7 +223,7 @@ func printCatalog(w io.Writer, entries []gorun.CatalogEntry) {
 			fmt.Fprintf(w, "    %s=%s  %s\n", p.Name, p.Default, p.Help)
 		}
 	}
-	fmt.Fprintln(w, "\nadd one with: gorun Gorunfile -add package:pkg=jq,name=jq   (-distro rocky, alpine or arch for theirs)")
+	fmt.Fprintln(w, "\nadd one with: gorun Gorunfile -add package:pkg=jq,name=jq\nit is written for every distribution, and each server runs its own part; -distro ubuntu (or rocky, alpine, arch) writes one only")
 }
 
 // catalogTreeNodes is a tree of the catalog's entries with their params and the tasks they add.
@@ -330,26 +336,22 @@ func initWizard(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec, haveTasks 
 	if haveTasks {
 		return nil
 	}
-	family := ""
-	for family == "" {
-		distro := spec.Distro
-		if distro == "" {
-			if distro, err = ask(r, out, "Which distribution do they run (ubuntu, debian, rhel, rocky, alma, fedora, alpine, arch)", "ubuntu"); err != nil {
-				return err
-			}
-		}
-		f, ok := gorun.DistroFamily(distro)
-		if !ok {
-			fmt.Fprintf(out, "  the catalog has no tasks for %s; pick one of the above, then write tasks for your package manager yourself or with the assistant\n", distro)
-			spec.Distro = ""
-			continue
-		}
-		family, spec.Distro = f, distro
+	family, err := gorun.InitFamily(spec.Distro)
+	if err != nil {
+		return err
 	}
 	catalog := gorun.CatalogFor(family)
-	fmt.Fprintf(out, "\nTasks to start with, for %s:\n", gorun.FamilyLabel(family))
+	if family == "" {
+		fmt.Fprintln(out, "\nTasks to start with. Each is written for every distribution it lists, and gorun runs each server's own part:")
+	} else {
+		fmt.Fprintf(out, "\nTasks to start with, for %s:\n", gorun.FamilyLabel(family))
+	}
 	for i, e := range catalog {
-		fmt.Fprintf(out, "  %2d. %s — %s\n", i+1, e.ID, e.Title)
+		fmt.Fprintf(out, "  %2d. %s — %s", i+1, e.ID, e.Title)
+		if family == "" && len(e.Families()) < len(gorun.Families) {
+			fmt.Fprintf(out, " (%s only)", familyNames(e))
+		}
+		fmt.Fprintln(out)
 	}
 	picks, err := ask(r, out, "Numbers, separated by spaces (empty: none)", "")
 	if err != nil {

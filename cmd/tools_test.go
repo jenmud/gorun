@@ -30,8 +30,6 @@ func TestRunInitWizard(t *testing.T) {
 		"web1=10.0.0.5, web2", // servers
 		"deploy",              // user
 		"",                    // key
-		"suse",                // a distribution the catalog has no tasks for
-		"rocky",               // so it asks again
 		"1 8",                 // catalog picks: auto-updates and service
 		"", "", "",            // defaults of service's params
 		"",
@@ -47,11 +45,16 @@ func TestRunInitWizard(t *testing.T) {
 	if cfg.Title != "Shop" || len(cfg.Servers) != 2 || len(cfg.Tasks) == 0 {
 		t.Errorf("title %q, %d servers, %d tasks", cfg.Title, len(cfg.Servers), len(cfg.Tasks))
 	}
-	if !strings.Contains(cfg.Tasks["auto-updates"].Cmd, "dnf-automatic") || !strings.Contains(cfg.Tasks["nginx-install"].Cmd, "dnf install -y nginx") {
-		t.Errorf("not the Red Hat tasks: %+v", cfg.Tasks)
+	// it doesn't ask for a distribution: each task has every distribution's part
+	install := cfg.Tasks["nginx-install"]
+	if install.RedHat == nil || !strings.Contains(install.RedHat.Cmd, "dnf install -y nginx") || install.Alpine == nil || install.Debian == nil {
+		t.Errorf("nginx-install should have every distribution's part: %+v", install)
 	}
-	if family, ok := cfg.DistroFamily(); !ok || family != gorun.FamilyRedHat {
-		t.Errorf("family = %q", family)
+	if updates := cfg.Tasks["auto-updates"]; updates.RedHat == nil || updates.Alpine != nil || updates.Cmd != "" {
+		t.Errorf("auto-updates should have parts for Debian and Red Hat only: %+v", updates)
+	}
+	if family, ok := cfg.DistroFamily(); ok {
+		t.Errorf("the servers shouldn't be tagged with a family, got %q", family)
 	}
 	if err := runInit(strings.NewReader(""), &out, path, initFlags{}, false); err == nil || !strings.Contains(err.Error(), "never overwrites") {
 		t.Errorf("an existing file: %v", err)

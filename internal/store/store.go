@@ -63,6 +63,10 @@ type TaskDetail struct {
 	// Check and Verify are the task's check and verify results, when they ran.
 	Check  *Step
 	Verify *Step
+	// OS is the distribution the server ran, and Variant the family whose settings the task
+	// ran with, when the task had distribution variants or used .OS.
+	OS      string
+	Variant string
 }
 
 // Include is a git include a run read: the repository, the ref asked for and the commit used.
@@ -235,14 +239,26 @@ func boolInt(b bool) int {
 
 // SetTaskSteps stores a task's check and verify results.
 func (s *Store) SetTaskSteps(ctx context.Context, runID, server, name string, check, verify *Step) error {
-	return s.exec(ctx, `UPDATE tasks SET steps=? WHERE run_id=? AND server=? AND name=?`,
-		toJSON(steps{check, verify}), runID, server, name)
+	return s.setSteps(ctx, runID, server, name, steps{Check: check, Verify: verify})
 }
 
-// steps is how a task's check and verify results are kept in its steps column.
+// SetTaskOS stores a task's check and verify results with the distribution its server runs and
+// the variant it ran.
+func (s *Store) SetTaskOS(ctx context.Context, runID, server, name string, check, verify *Step, os, variant string) error {
+	return s.setSteps(ctx, runID, server, name, steps{Check: check, Verify: verify, OS: os, Variant: variant})
+}
+
+func (s *Store) setSteps(ctx context.Context, runID, server, name string, st steps) error {
+	return s.exec(ctx, `UPDATE tasks SET steps=? WHERE run_id=? AND server=? AND name=?`, toJSON(st), runID, server, name)
+}
+
+// steps is how a task's check and verify results, and its distribution, are kept in its steps
+// column: a JSON column, so they need no migration.
 type steps struct {
-	Check  *Step `json:"check,omitempty"`
-	Verify *Step `json:"verify,omitempty"`
+	Check   *Step  `json:"check,omitempty"`
+	Verify  *Step  `json:"verify,omitempty"`
+	OS      string `json:"os,omitempty"`
+	Variant string `json:"variant,omitempty"`
 }
 
 // SetTaskEnvVars stores a task's merged envvars and vars.
@@ -369,7 +385,7 @@ func (s *Store) GetRun(ctx context.Context, id string) (*RunDetail, error) {
 		t.Duration = time.Duration(duration.Int64)
 		var st steps
 		fromJSON(stepsCol, &st)
-		t.Check, t.Verify = st.Check, st.Verify
+		t.Check, t.Verify, t.OS, t.Variant = st.Check, st.Verify, st.OS, st.Variant
 		r.Tasks = append(r.Tasks, t)
 	}
 	return &r, tasks.Err()
@@ -391,7 +407,7 @@ func (s *Store) GetTask(ctx context.Context, runID, server, name string) (TaskDe
 	fromJSON(vars, &t.Vars)
 	var st steps
 	fromJSON(stepsCol, &st)
-	t.Check, t.Verify = st.Check, st.Verify
+	t.Check, t.Verify, t.OS, t.Variant = st.Check, st.Verify, st.OS, st.Variant
 	return t, nil
 }
 

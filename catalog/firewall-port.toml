@@ -5,7 +5,7 @@ description = "Allows one TCP port through the firewall: ufw on Ubuntu and Debia
 [variants]
 debian = '''
 [tasks.allow-<<port>>]
-description = "Allow port <<port>>/tcp through ufw"
+description = "Allow port <<port>>/tcp through the firewall"
 check = "ufw status | grep -qE '^<<port>>/tcp +ALLOW'"
 cmd = "ufw allow <<port>>/tcp"
 verify = "ufw status | grep -qE '^<<port>>/tcp +ALLOW'"
@@ -14,7 +14,7 @@ rerun = "safe"
 '''
 redhat = '''
 [tasks.allow-<<port>>]
-description = "Allow port <<port>>/tcp through firewalld"
+description = "Allow port <<port>>/tcp through the firewall"
 check = "firewall-cmd --permanent --query-port=<<port>>/tcp >/dev/null 2>&1 && firewall-cmd --query-port=<<port>>/tcp >/dev/null 2>&1"
 cmd = "firewall-cmd --permanent --add-port=<<port>>/tcp && firewall-cmd --reload"
 verify = "firewall-cmd --query-port=<<port>>/tcp"

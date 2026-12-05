@@ -23,6 +23,7 @@ import (
 type limitedSSHServer struct {
 	maxSessions int
 	hang        string
+	reply       func(command string) string // what a command prints, when set
 	open        atomic.Int32
 	peak        atomic.Int32
 	rejected    atomic.Int32
@@ -88,6 +89,9 @@ func (s *limitedSSHServer) start(t *testing.T) *ssh.Client {
 					_ = ssh.Unmarshal(req.Payload, &exec)
 					if s.hang != "" && strings.Contains(exec.Command, s.hang) {
 						continue
+					}
+					if s.reply != nil {
+						_, _ = ch.Write([]byte(s.reply(exec.Command)))
 					}
 					time.Sleep(5 * time.Millisecond)
 					_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
@@ -219,5 +223,24 @@ func TestRemoteTimeoutKeepsTheConnection(t *testing.T) {
 	}
 	if err := tasks[2].Execute(context.Background()); err != nil {
 		t.Errorf("task after the timeout: %v", err)
+	}
+}
+
+// A task with variants passed straight to NewTaskExec reads the server's distribution over SSH.
+func TestNewTaskExecReadsTheDistroOverSSH(t *testing.T) {
+	srv := &limitedSSHServer{maxSessions: maxSessions, reply: func(cmd string) string {
+		if strings.Contains(cmd, "os-release") {
+			return "Rocky Linux 9.4|rocky|rhel centos fedora|9.4\n"
+		}
+		return ""
+	}}
+	client := srv.start(t)
+	tasks, err := NewTaskExec(client, Task{Name: "web",
+		Debian: &TaskVariant{Cmd: "apt-get install -y nginx"}, RedHat: &TaskVariant{Cmd: "dnf install -y nginx"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := tasks[0].task.Cmd; got != "dnf install -y nginx" || tasks[0].task.Variant != FamilyRedHat {
+		t.Errorf("got cmd %q variant %q, want the redhat variant", got, tasks[0].task.Variant)
 	}
 }

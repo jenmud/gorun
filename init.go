@@ -26,7 +26,7 @@ type InitEntry struct {
 // servers, their distribution, how to log in to them, and which catalog tasks to start with.
 type InitSpec struct {
 	Title   string
-	Distro  string // the servers' distribution or family, such as ubuntu or rocky; empty is Debian's
+	Distro  string // the servers' distribution or family, such as ubuntu or rocky; empty or "any" writes every family's commands
 	User    string // the SSH user, for every server
 	Key     string // the SSH private key, for every server; empty uses the SSH agent and default keys
 	Servers []InitServer
@@ -75,6 +75,19 @@ func ParseInitServers(text string) ([]InitServer, error) {
 	return out, nil
 }
 
+// InitFamily returns the family a distro names for init, -add and the library pages: "" for
+// every family when distro is empty or "any".
+func InitFamily(distro string) (string, error) {
+	if distro == "" || strings.EqualFold(distro, "any") {
+		return "", nil
+	}
+	family, ok := DistroFamily(distro)
+	if !ok {
+		return "", fmt.Errorf("%q isn't a distribution the catalog knows: use %s, or any", distro, strings.Join(Families, ", "))
+	}
+	return family, nil
+}
+
 // Gorunfile writes the new Gorunfile's text, and checks that it loads.
 func (s InitSpec) Gorunfile() (string, error) {
 	if len(s.Servers) == 0 {
@@ -86,9 +99,9 @@ func (s InitSpec) Gorunfile() (string, error) {
 	if s.Key != "" && !initPath.MatchString(s.Key) {
 		return "", fmt.Errorf("%q isn't a usable key path", s.Key)
 	}
-	family, ok := DistroFamily(cmp.Or(s.Distro, FamilyDebian))
-	if !ok {
-		return "", fmt.Errorf("%q isn't a distribution the catalog knows: use %s", s.Distro, strings.Join(Families, ", "))
+	family, err := InitFamily(s.Distro)
+	if err != nil {
+		return "", err
 	}
 	title := cmp.Or(strings.TrimSpace(s.Title), "My servers")
 	if strings.ContainsAny(title, "\r\n") {
@@ -122,7 +135,11 @@ func (s InitSpec) Gorunfile() (string, error) {
 	if len(names) > 0 {
 		b.WriteString("[servers]\ntasks = [\"@setup\"]\n\n")
 	}
-	fmt.Fprintf(&b, "# The servers run %s: the tasks below are written for it.\n[server_groups.linux]\ntags = [\"linux\", %s]\n", FamilyLabel(family), strconv.Quote(family))
+	if family == "" {
+		b.WriteString("# gorun reads each server's /etc/os-release and runs the part of each task written for its\n# distribution: [tasks.<name>.debian], .redhat, .alpine or .arch.\n[server_groups.linux]\ntags = [\"linux\"]\n")
+	} else {
+		fmt.Fprintf(&b, "# The servers run %s: the tasks below are written for it.\n[server_groups.linux]\ntags = [\"linux\", %s]\n", FamilyLabel(family), strconv.Quote(family))
+	}
 	// a server with no SSH settings at all runs on this machine, so there is always one
 	b.WriteString("\n[server_groups.linux.ssh]\n")
 	if s.User != "" {

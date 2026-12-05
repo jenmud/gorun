@@ -39,7 +39,7 @@ await go("/gorunfiles/init");
 await p.fill("form[action='/gorunfiles/init'] input[name=name]", "shop");
 await p.fill("form[action='/gorunfiles/init'] input[name=title]", "Shop servers");
 await p.fill("form[action='/gorunfiles/init'] textarea[name=servers]", "web1=10.0.0.5, web2=10.0.0.6, db=10.0.0.7:2222");
-await p.selectOption("form[action='/gorunfiles/init'] select[name=distro]", "redhat");
+await p.selectOption("form[action='/gorunfiles/init'] select[name=distro]", "any");
 await p.fill("form[action='/gorunfiles/init'] input[name=user]", "deploy");
 await p.check("form[action='/gorunfiles/init'] input[value=service]");
 await p.check("form[action='/gorunfiles/init'] input[value=fail2ban]");

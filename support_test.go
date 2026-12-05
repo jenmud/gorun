@@ -94,7 +94,7 @@ cmd = "apt-get install -y jq"
 check = "dpkg -s jq"
 verify = "rpm -q jq"
 `)
-	if !has(findings, SeverityWarning, "server", "box", "is tagged redhat, but task install uses Ubuntu, Debian's tools") {
+	if !has(findings, SeverityWarning, "server", "box", "runs RHEL, Rocky, Alma, Fedora, but task install uses Ubuntu, Debian's tools") {
 		t.Errorf("no mismatch warning in %v", findings)
 	}
 	clean := lintText(t, `

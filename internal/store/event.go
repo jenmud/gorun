@@ -50,6 +50,8 @@ type Event struct {
 	Phase    string            `json:"phase,omitempty"`
 	Check    *Step             `json:"check,omitempty"`
 	Verify   *Step             `json:"verify,omitempty"`
+	OS       string            `json:"os,omitempty"`
+	Variant  string            `json:"variant,omitempty"`
 
 	// copy_progress
 	File           string  `json:"file,omitempty"`
@@ -131,8 +133,8 @@ func (s *Store) Apply(ctx context.Context, ev *Event) {
 		}
 		check("save task", s.UpsertTask(ctx, ev.GorunUUID, ev.Server, ev.Task, ev.State, ev.Command, ev.Stdout, ev.Stderr, ev.ExitCode, time.Duration(ev.Duration)))
 		check("set task envvars", s.SetTaskEnvVars(ctx, ev.GorunUUID, ev.Server, ev.Task, ev.EnvVars, ev.Vars))
-		if ev.Check != nil || ev.Verify != nil {
-			check("set task steps", s.SetTaskSteps(ctx, ev.GorunUUID, ev.Server, ev.Task, ev.Check, ev.Verify))
+		if ev.Check != nil || ev.Verify != nil || ev.OS != "" || ev.Variant != "" {
+			check("set task steps", s.SetTaskOS(ctx, ev.GorunUUID, ev.Server, ev.Task, ev.Check, ev.Verify, ev.OS, ev.Variant))
 		}
 	case "process_finished":
 		check("finish run", s.FinishRun(ctx, ev.GorunUUID, ev.Success, ev.TotalTasks, ev.Failed, ev.Skipped, time.Duration(ev.Duration), parseTime(ev.FinishedAt)))

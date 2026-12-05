@@ -36,6 +36,8 @@ type ServerGroup struct {
 	EnvVars  map[string]string `toml:"envvars,omitempty"`
 	Vars     map[string]any    `toml:"vars,omitempty"`
 	SSH      SSH               `toml:"ssh,omitempty"`
+	// Distro is the distribution of the group's servers; see Server.Distro.
+	Distro string `toml:"distro,omitempty"`
 	// Raw keeps the group's vars and envvars exactly as written, with no templating.
 	Raw bool `toml:"raw,omitempty"`
 }
@@ -46,6 +48,23 @@ func (c *Config) validateLibrary() error {
 	for _, name := range slices.Sorted(maps.Keys(c.Tasks)) {
 		if strings.HasPrefix(name, BundlePrefix) {
 			return fmt.Errorf("task %q: task names must not start with %q, which marks a bundle", name, BundlePrefix)
+		}
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(c.Tasks)) {
+		t := c.Tasks[name]
+		for _, f := range t.VariantFamilies() {
+			v, _ := t.ForOS(OS{Family: f})
+			if v.Cmd != "" && v.CmdFile != "" {
+				return fmt.Errorf("task %q%s: its %s variant can't have both cmd and cmd_file", name, c.definedIn(t.Source), f)
+			}
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(c.Groups)) {
+		if d := c.Groups[name].Distro; d != "" {
+			if _, ok := DistroFamily(d); !ok {
+				return fmt.Errorf("server group %q: distro %q isn't a distribution gorun knows: use one of %s, or a distribution such as ubuntu or rocky", name, d, strings.Join(Families, ", "))
+			}
 		}
 	}
 
@@ -240,6 +259,15 @@ func (c *Config) composeServer(s *Server, globalTasks []string, ownTasks bool) e
 			for _, group := range slices.Backward(groups) {
 				if group.LogLevel != "" {
 					s.LogLevel = group.LogLevel
+					break
+				}
+			}
+		}
+
+		if s.Distro == "" {
+			for _, group := range slices.Backward(groups) {
+				if group.Distro != "" {
+					s.Distro = group.Distro
 					break
 				}
 			}

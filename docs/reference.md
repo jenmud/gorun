@@ -38,12 +38,12 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-list-tags` | list tags and their servers (a collapsible tree in a terminal) |
 | `-list-groups` | list server groups and their servers (a collapsible tree in a terminal) |
 | `-list-bundles` | list bundles and what they expand to (a collapsible tree in a terminal) |
-| `-init [Gorunfile]` | write a new Gorunfile (default `Gorunfile`, never overwriting): in a terminal it asks for the servers, their distribution, the login and starting tasks; `-title`, `-hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `-distro`, `-user`, `-key` and `-add` answer the questions |
+| `-init [Gorunfile]` | write a new Gorunfile (default `Gorunfile`, never overwriting): in a terminal it asks for the servers, the login and starting tasks, written for every distribution so each server runs its own part; `-title`, `-hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `-distro`, `-user`, `-key` and `-add` answer the questions |
 | `-lint` | check the Gorunfile for mistakes and risks that loading it doesn't catch, and exit 1 when there is an error (see [linting](running.md#linting-and-the-doctor)) |
 | `-doctor` | check each selected server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock; exit 1 when one fails |
 | `-library` | list the built-in task catalog: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for; with `-distro`, only that distribution's |
 | `-add NAME[:param=value,...]` | save a catalog entry's tasks into the Gorunfile, such as `-add fail2ban:n=3`; repeatable |
-| `-distro <name>` | the distribution `-init`, `-add` and `-library` write tasks for: `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine` or `arch`; default: the family the Gorunfile's server tags name, else Ubuntu and Debian (the releases the library supports are listed under [running gorun](running.md#starting-a-gorunfile-and-the-task-library)) |
+| `-distro <name>` | write `-init` and `-add` tasks for one distribution only, and list only its `-library` entries: `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine`, `arch`, or `any` for all; default: the family the Gorunfile's server tags name (as older `-init` files have), else every distribution, each task with a part per family (the releases the library supports are listed under [running gorun](running.md#starting-a-gorunfile-and-the-task-library)) |
 | `-dump` | print a starting Gorunfile |
 | `-dump-tasks DIR` | dump each task as a runnable shell file in DIR |
 | `-update-includes` | look up every git include's ref again, update `Gorunfile.lock`, print the commits and exit |
@@ -124,10 +124,11 @@ The instrumented build also honours the standard `OTEL_*` variables (see
 | `check`, `check_copies`, `verify` | [checks](gorunfile.md#checks-run-only-when-needed): skip the task when there is nothing to do (a command, or an MD5 comparison of its copies), and confirm the change afterwards |
 | `description`, `details`, `rerun` | [descriptions and rerun safety](gorunfile.md#descriptions-and-rerun-safety) |
 | `local` | run only on local (no-SSH) servers; without it, the task runs only over SSH |
+| `[tasks.<name>.debian]`, `.redhat`, `.alpine`, `.arch` | the task's `cmd`, `cmd_file`, `check`, `verify`, `shell`, `sudo`, `timeout`, `copy`, `envvars` and `vars` for servers of that family; gorun reads each server's `/etc/os-release` to choose ([servers with different distributions](gorunfile.md#servers-with-different-distributions)) |
 
 **`[bundles.<name>]`**: `tasks` (task names and `@bundles`), `description`, `vars` (template variables for the tasks it pulls in) and `raw` (keep its vars as written).
 
-**`[server_groups.<name>]`**: `tags`, `tasks`, `envvars`, `vars`, `raw` (keep its vars and envvars as written), `log_level` and an `ssh` table.
+**`[server_groups.<name>]`**: `tags`, `tasks`, `envvars`, `vars`, `raw` (keep its vars and envvars as written), `log_level`, `distro` (its servers' distribution, instead of reading `/etc/os-release`) and an `ssh` table.
 
 **`[[schedule]]`**: `name`, `target` (a task or `@bundle`), `cron` or `at`, `timezone` and `missed` (`skip` or `run`); [schedules](schedules.md).
 
@@ -146,6 +147,7 @@ The instrumented build also honours the standard `OTEL_*` variables (see
 | `vars` | template variables for this host (read as `{{.Server.Vars.KEY}}`) |
 | `raw` | keep its own `vars` and `envvars` exactly as written |
 | `log_level` | log level for this host |
+| `distro` | its distribution (`ubuntu`, `rocky`, ...) or family, used instead of reading `/etc/os-release` for tasks with parts per distribution |
 | `ssh` | `username`, `port`, `identityfile`, `password`, `config_file` |
 
 ## Keyboard shortcuts

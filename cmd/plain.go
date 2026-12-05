@@ -113,6 +113,9 @@ func (p *plainPrinter) event(event any) {
 		if ev.Attempts > 1 {
 			attempt = fmt.Sprintf(", attempt %d/%d", ev.Attempt, ev.Attempts)
 		}
+		if ev.Variant != "" {
+			attempt += ", " + ev.Variant + " part" // which distribution's commands ran
+		}
 		switch ev.State {
 		case gorun.TaskRunning:
 			if ev.Attempt > 1 {

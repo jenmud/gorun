@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/jenmud/gorun/internal/store"
+import (
+	"github.com/jenmud/gorun"
+	"github.com/jenmud/gorun/internal/store"
+)
 
 templ HistoryPage(d HistoryPageData) {
 	if d.Flash != "" {
@@ -226,6 +229,11 @@ templ taskInspector(t TaskView) {
 				<span class="font-mono text-zinc-200">{ t.Server }</span>
 				if t.Address != "" {
 					<span class="font-mono text-zinc-500"> { t.Address }</span>
+				}
+			}
+			if ran := gorun.RanOn(t.OS, t.Variant); ran != "" {
+				@fact("Distribution") {
+					<span class="text-zinc-200">{ ran }</span>
 				}
 			}
 		</dl>

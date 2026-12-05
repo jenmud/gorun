@@ -61,7 +61,7 @@ func (c *Config) Lint() []Finding {
 		if !used[name] {
 			add(SeverityInfo, "task", name, "no server, bundle, schedule or other task uses it, so it never runs unless you pick it with -task")
 		}
-		lintTask(name, t, add)
+		lintTaskVariants(name, t, add)
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(c.Bundles)) {
@@ -83,6 +83,40 @@ func (c *Config) Lint() []Finding {
 	rank := map[Severity]int{SeverityError: 0, SeverityWarning: 1, SeverityInfo: 2}
 	slices.SortStableFunc(out, func(a, b Finding) int { return rank[a.Severity] - rank[b.Severity] })
 	return out
+}
+
+// lintTaskVariants lints a task as each server runs it: once for each family it has its own
+// settings for, and as it is for the others. A finding they share is reported once.
+func lintTaskVariants(name string, t Task, add func(Severity, string, string, string, ...any)) {
+	if !t.HasVariants() {
+		lintTask(name, t, add)
+		return
+	}
+	seen := map[string]bool{}
+	once := func(prefix string) func(Severity, string, string, string, ...any) {
+		return func(sev Severity, kind, name, format string, args ...any) {
+			msg := fmt.Sprintf(format, args...)
+			if seen[msg] {
+				return
+			}
+			seen[msg] = true
+			add(sev, kind, name, "%s%s", prefix, msg)
+		}
+	}
+	for _, f := range t.VariantFamilies() {
+		v, _ := t.ForOS(OS{Family: f})
+		lintTask(name, v, once(""))
+		text := strings.Join([]string{v.Cmd, v.Check, v.Verify}, "\n")
+		for _, tf := range toolFamilies {
+			if tf.family != f && tf.re.MatchString(text) {
+				add(SeverityWarning, "task", name, "its %s part uses %s's tools, which %s doesn't have", f, FamilyLabel(tf.family), FamilyLabel(f))
+				break
+			}
+		}
+	}
+	if base, err := t.ForOS(OS{}); err == nil && base.hasCommand() {
+		lintTask(name, base, once("as written for other distributions: "))
+	}
 }
 
 // LintHasErrors reports whether any finding is an error.
@@ -270,19 +304,29 @@ func (c *Config) lintFamilies(add func(Severity, string, string, string, ...any)
 		return
 	}
 	for _, s := range c.Servers {
-		family, ok := familyTag(s.Tags)
+		family, ok := DistroFamily(s.Distro)
+		if !ok {
+			family, ok = familyTag(s.Tags)
+		}
 		if !ok {
 			continue
 		}
 		reported := map[string]bool{}
 		for _, t := range pipes[s.Name].Tasks {
+			if t.HasVariants() {
+				var err error
+				if t, err = t.ForOS(OS{ID: family, Family: family}); err != nil {
+					add(SeverityWarning, "server", s.Name, "runs %s, but task %s has no command for it: add [tasks.%s.%s] or a cmd for every distribution", FamilyLabel(family), t.Name, t.Name, family)
+					continue
+				}
+			}
 			text := strings.Join([]string{t.Cmd, t.Check, t.Verify}, "\n")
 			for _, tf := range toolFamilies {
 				if tf.family == family || reported[tf.family] || !tf.re.MatchString(text) {
 					continue
 				}
 				reported[tf.family] = true
-				add(SeverityWarning, "server", s.Name, "is tagged %s, but task %s uses %s's tools: that task fails here, so write it for %s or move the server", family, t.Name, FamilyLabel(tf.family), FamilyLabel(family))
+				add(SeverityWarning, "server", s.Name, "runs %s, but task %s uses %s's tools: that task fails here, so give it a [tasks.%s.%s] part or move the server", FamilyLabel(family), t.Name, FamilyLabel(tf.family), t.Name, family)
 			}
 		}
 	}

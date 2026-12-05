@@ -38,6 +38,15 @@ type Server struct {
 	AddTasks  []string `toml:"add_tasks,omitempty"`
 	SkipTasks []string `toml:"skip_tasks,omitempty"`
 
+	// Distro is the server's distribution or family (ubuntu, rocky, redhat, ...), for a server
+	// whose /etc/os-release gorun can't or shouldn't read. Without it gorun reads that file,
+	// when a task has distribution variants. Load takes it from the server's groups too.
+	Distro string `toml:"distro,omitempty"`
+
+	// OS is the distribution the server runs, filled in by Run when a task needs it, and seen
+	// by templates as .OS.
+	OS OS `toml:"-"`
+
 	// Tasks is the resolved pipeline, including dependencies, set by ServerPipeline.
 	Tasks []Task `toml:"-"`
 }

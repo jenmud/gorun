@@ -163,24 +163,18 @@ func (c *Config) plan(servers []Server) ([]Server, error) {
 		s.Vars = withDefaults(s.Vars, c.Vars)
 		s.EnvVars = withDefaults(s.EnvVars, c.EnvVars)
 		s.LogLevel = cmp.Or(s.LogLevel, c.LogLevel)
-		for i := range s.Tasks {
-			t := &s.Tasks[i]
-			rendered, err := t.ForServer(&s)
-			if err != nil {
+		for i, t := range s.Tasks {
+			if t.NeedsOS() {
+				// filled in once gorun has read the server's distribution; its template
+				// mistakes are found now, for every variant
+				if err := c.checkVariants(&s, t); err != nil {
+					return nil, fmt.Errorf("server %s: %w", s.Name, err)
+				}
+				continue
+			}
+			if s.Tasks[i], err = c.prepareTask(&s, t); err != nil {
 				return nil, fmt.Errorf("server %s: %w", s.Name, err)
 			}
-			*t = rendered
-			t.LogLevel = cmp.Or(t.LogLevel, s.LogLevel)
-			// A task's environment is the global envvars, then the server's (with its
-			// groups'), then its own, later ones winning. Names are upper-cased and values
-			// expand $VAR from gorun's environment.
-			env := map[string]string{}
-			for _, layer := range []map[string]string{c.EnvVars, s.EnvVars, t.EnvVars} {
-				for k, v := range layer {
-					env[strings.ToUpper(k)] = ExpandEnv(v)
-				}
-			}
-			t.EnvVars = env
 		}
 		planned[s.Name] = s
 	}
@@ -194,6 +188,43 @@ func (c *Config) plan(servers []Server) ([]Server, error) {
 	}
 	slices.SortFunc(out, func(a, b Server) int { return cmp.Compare(a.Name, b.Name) })
 	return out, nil
+}
+
+// prepareTask fills in the task's templates for server, and sets its log level and environment.
+func (c *Config) prepareTask(s *Server, t Task) (Task, error) {
+	t, err := t.ForServer(s)
+	if err != nil {
+		return t, err
+	}
+	t.LogLevel = cmp.Or(t.LogLevel, s.LogLevel)
+	// A task's environment is the global envvars, then the server's (with its groups'), then
+	// its own, later ones winning. Names are upper-cased and values expand $VAR from gorun's
+	// environment.
+	env := map[string]string{}
+	for _, layer := range []map[string]string{c.EnvVars, s.EnvVars, t.EnvVars} {
+		for k, v := range layer {
+			env[strings.ToUpper(k)] = ExpandEnv(v)
+		}
+	}
+	t.EnvVars = env
+	return t, nil
+}
+
+// checkVariants fills in a task that waits on the server's distribution for each family it
+// has settings for, and for none, so a template mistake stops the run before anything starts.
+func (c *Config) checkVariants(s *Server, t Task) error {
+	for _, f := range append([]string{""}, t.VariantFamilies()...) {
+		v, err := t.ForOS(OS{Family: f})
+		if err != nil {
+			continue // no command for this family: reported if a server turns out to run it
+		}
+		probe := *s
+		probe.OS = OS{Family: f}
+		if _, err := c.prepareTask(&probe, v); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // withDefaults fills the keys m doesn't set from defaults, creating m if needed.
@@ -247,6 +278,22 @@ func (r *run) runServer(ctx context.Context, server Server) {
 		}
 		logger.DebugContext(ctx, "connected to server via SSH")
 		defer func() { _ = closeSSHClient(client) }()
+	}
+
+	run := runLocalProbe
+	if client != nil {
+		run = func(ctx context.Context, command string) (string, int, error) {
+			return runRemoteProbe(ctx, client, command)
+		}
+	}
+	if err := fillInOS(ctx, &server, run, c.prepareTask); err != nil {
+		fail(err)
+		return
+	}
+	if server.OS.Family != "" || server.OS.ID != "" {
+		span.SetAttributes(attribute.String("server.os.id", server.OS.ID), attribute.String("server.os.version", server.OS.Version),
+			attribute.String("server.os.family", server.OS.Family))
+		logger.DebugContext(ctx, "read the server's distribution", slog.String("os", server.OS.String()), slog.String("family", server.OS.Family))
 	}
 
 	tasks, err := NewTaskExec(client, server.Tasks...)
@@ -314,7 +361,12 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 				env[strings.ToUpper(k)] = v
 			}
 		}
-		return TaskEvent{Type: "task", GorunUUID: c.GorunUUID, Server: server.Name, Task: name, State: state, EnvVars: env, Vars: task.task.Vars}
+		ev := TaskEvent{Type: "task", GorunUUID: c.GorunUUID, Server: server.Name, Task: name, State: state, EnvVars: env, Vars: task.task.Vars,
+			Variant: task.task.Variant}
+		if server.OS.ID != "" {
+			ev.OS = server.OS.String()
+		}
+		return ev
 	}
 	finish := func(err error) {
 		sr.mu.Lock()

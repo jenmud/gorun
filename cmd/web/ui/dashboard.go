@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/internal/store"
 )
 
@@ -21,6 +22,7 @@ type TaskInfo struct {
 	Attempt     int
 	Attempts    int
 	Command     string
+	RanOn       string // the server's distribution and the task's part that ran, when read
 	Stdout      string
 	Stderr      string
 	Error       string   // why it was skipped
@@ -193,6 +195,9 @@ func (s *DashboardState) Apply(ev store.Event) {
 			t.Command = ev.Command // a running check or verify carries its own command, not the task's
 		}
 		t.Check, t.Verify = ev.Check, ev.Verify
+		if ran := gorun.RanOn(ev.OS, ev.Variant); ran != "" {
+			t.RanOn = ran
+		}
 		t.Stdout = ev.Stdout
 		t.Stderr = ev.Stderr
 		t.Error = ev.Error

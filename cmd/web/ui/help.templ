@@ -44,7 +44,7 @@ templ HelpPage() {
 				<p>Every save is a version. <strong>Versions</strong> on the Gorunfiles page, or the "saved versions" link on Config, lists them with what each changed, compares any with the current one, and <strong>Make current</strong> switches back to an older one, saved as a new version so nothing is lost.</p>
 			}
 			@helpStep(2, "init", "Or set one up with a few questions", "init.webp", "The guided New Gorunfile form: servers, distribution, login and starting tasks") {
-				<p>New to gorun? On <a href="/gorunfiles">Gorunfiles</a>, <strong>Set one up with a few questions</strong>. Give it a name, your servers (<code>web1=10.0.0.5, web2=10.0.0.6:2222</code>), their <strong>distribution</strong>, the SSH user and key, and tick tasks from the library to start with.</p>
+				<p>New to gorun? On <a href="/gorunfiles">Gorunfiles</a>, <strong>Set one up with a few questions</strong>. Give it a name, your servers (<code>web1=10.0.0.5, web2=10.0.0.6:2222</code>), the SSH user and key, and tick tasks from the library to start with. Leave <strong>Distribution</strong> on <strong>Every distribution</strong> and each task gets a part for each one, so the servers can be any mix; gorun reads each server's <code>/etc/os-release</code> and runs its part.</p>
 				<p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on the Doctor page, to check the servers are ready. In a terminal, <code>gorun -init</code> asks the same questions.</p>
 			}
 			@helpStep(3, "users", "Add yourself as a user", "users.webp", "The Users page with two users") {
@@ -67,7 +67,8 @@ templ HelpPage() {
 			}
 			@helpStep(6, "library", "Use the task library", "library.webp", "The Library page with tasks for Ubuntu and Debian") {
 				<p>The <a href="/catalog">Library</a> has ready-made tasks: a package, a package and its service, Docker, fail2ban, a firewall port, automatic updates, chrony, the time zone and a disk alert. Each has a check, so it is skipped when there is nothing to do, and a verify.</p>
-				<p>Pick the servers' distribution at the top: Ubuntu and Debian (apt), RHEL, Rocky, Alma and Fedora (dnf), Alpine (apk and OpenRC) or Arch (pacman). Only the entries written for it are listed. Fill in the values, such as the package, and <strong>Add to the Gorunfile</strong>. Then list the tasks on a server, or in a bundle, to run them.</p>
+				<p>With <strong>Every distribution</strong> picked at the top, an entry is added as one task with a part for Ubuntu and Debian (apt), RHEL, Rocky, Alma and Fedora (dnf), Alpine (apk and OpenRC) and Arch (pacman), as far as it has one, and each server runs its own part. Pick one distribution to add only its commands. Fill in the values, such as the package, and <strong>Add to the Gorunfile</strong>. Then list the tasks on a server, or in a bundle, to run them.</p>
+				<p>Your own tasks can do the same: in the editor, give a task a <code>[tasks.nginx.debian]</code> table with its <code>cmd</code>, a <code>[tasks.nginx.redhat]</code> table with another, and so on. Templates see <code>&#123;&#123;.OS.ID&#125;&#125;</code>, <code>&#123;&#123;.OS.Version&#125;&#125;</code> and <code>&#123;&#123;.OS.Family&#125;&#125;</code>. A run shows which distribution each task ran on and which part ran.</p>
 				<p>The tasks are written and tested for these releases. Doctor warns about an older one, or a distribution the library has no tasks for:</p>
 				@releaseList()
 				<p>Values go into commands, so they may hold letters, digits and <code>. _ : / &#64; + = -</code> only. In a terminal: <code>gorun -library</code> and <code>gorun Gorunfile -add package:pkg=jq</code>.</p>

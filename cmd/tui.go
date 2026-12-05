@@ -1186,6 +1186,9 @@ func (m tuiModel) outputBox(t *taskView) string {
 		sections = append(sections, skipStyle.Render("⚠ not safe to rerun: running this task again may change the server"))
 	}
 
+	if ran := gorun.RanOn(t.event.OS, t.event.Variant); ran != "" {
+		sections = append(sections, mutedStyle.Render("ran on "+ran))
+	}
 	if t.state == gorun.TaskSkipped && t.event.Err != nil {
 		sections = append(sections, skipStyle.Render("skipped: ")+t.event.Err.Error())
 	}

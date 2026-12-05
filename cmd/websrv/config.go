@@ -570,6 +570,9 @@ func taskRows(cfg *gorun.Config, root string) []ui.EntityRow {
 		if detail == "" {
 			detail = t.Cmd
 		}
+		if fams := t.VariantFamilies(); len(fams) > 0 {
+			detail = strings.TrimPrefix(detail+" · for "+strings.Join(fams, ", "), " · ")
+		}
 		out = append(out, ui.EntityRow{Name: n, Detail: detail, Source: rel(root, t.Source)})
 	}
 	return out

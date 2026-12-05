@@ -94,7 +94,7 @@ templ DoctorPage(d DoctorPageData) {
 templ CatalogPage(d CatalogPageData) {
 	<div class="mb-6 max-w-3xl">
 		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Task library @helpLink("library")</h1>
-		<p class="mt-1 text-sm text-zinc-400">Ready-made tasks for Linux servers, written for each distribution's package manager and init system, each with a check that skips it when there is nothing to do and a verify that confirms the change took. Fill in the values and add one to your Gorunfile; it is saved to the file straight away. The same as <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">gorun -library</code> and <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">-add</code>.</p>
+		<p class="mt-1 text-sm text-zinc-400">Ready-made tasks for Linux servers, written for each distribution's package manager and init system. Added for every distribution, a task has a part per distribution and each server runs its own, so it fits a mix of servers. Each has a check that skips it when there is nothing to do and a verify that confirms the change took. Fill in the values and add one to your Gorunfile; it is saved to the file straight away. The same as <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">gorun -library</code> and <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">-add</code>.</p>
 	</div>
 	@pageNotes(d.Notice, d.Error)
 	if !d.Loaded {
@@ -169,7 +169,7 @@ templ InitPage(d InitPageData) {
 					<option value={ f.Value } selected?={ f.Value == d.Distro }>{ f.Label }</option>
 				}
 			</select>
-			<span class="text-[11px] text-zinc-500">The tasks are written for its package manager and init system. An entry with no tasks for it is refused. Older releases are warned about by Doctor.</span>
+			<span class="text-[11px] text-zinc-500">With every distribution, each task gets a part for each distribution it has one for, and gorun reads each server's /etc/os-release and runs its own part, so one Gorunfile covers a mix. Pick one to write only its commands. Older releases are warned about by Doctor.</span>
 			<div class="mt-2">@releaseList()</div>
 		</label>
 		<div class="grid gap-3 sm:grid-cols-2">

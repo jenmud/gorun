@@ -101,3 +101,14 @@ func TestGuidedNewGorunfile(t *testing.T) {
 		t.Errorf("duplicate name: %d", dup.Code)
 	}
 }
+
+// The Library and Doctor pages say which releases the library supports, as Doctor checks them.
+func TestSupportedReleasesAreOnThePages(t *testing.T) {
+	a, _ := newTestApp(t)
+	for _, path := range []string{"/catalog", "/doctor", "/help"} {
+		body := get(t, a, path).Body.String()
+		if !strings.Contains(body, "Supported releases") || !strings.Contains(body, "Ubuntu 22.04 and newer") || !strings.Contains(body, "Alpine 3.18 and newer") {
+			t.Errorf("%s doesn't list the supported releases", path)
+		}
+	}
+}

@@ -243,6 +243,20 @@ it when there is nothing to do and a verify that confirms the change:
 | `timezone` | set the time zone | timedatectl | timedatectl | /etc/localtime | timedatectl |
 | `disk-alert` | fail when a filesystem is nearly full | ✓ | ✓ | ✓ | ✓ |
 
+**Supported releases.** The tasks are written and tested for these releases, and `-doctor` warns
+about any server running an older one or a distribution the library has no tasks for:
+
+- Ubuntu 22.04 and newer, Debian 12 and newer (apt)
+- RHEL, Rocky Linux, AlmaLinux and Oracle Linux 8 and newer, CentOS Stream 9 and newer, Fedora 40
+  and newer (dnf)
+- Alpine 3.18 and newer (apk, OpenRC)
+- Arch and its derivatives (pacman): rolling, so there is no release to check
+
+`-add` and `-init` still write tasks for any release of the chosen family, so a warning from
+`-doctor` is the signal to check a server, not a refusal. The minimums are the `releaseMinimum`
+table in `support.go`. An old release may still work, but a task can fail at its first step, such
+as `apt-get update` on an end-of-life Ubuntu, which the library doesn't work around.
+
 `-distro` takes `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine` or `arch` (or the
 family: `debian`, `redhat`, `alpine`, `arch`). Without it, `-add` uses the family the Gorunfile's
 server tags name, else Ubuntu and Debian's. An entry with no tasks for the distribution is
@@ -303,7 +317,9 @@ gorun Gorunfile -doctor -tag prod    # only some servers: the usual filters appl
   into the Gorunfile (an `envvars` key such as `API_TOKEN` or `DB_PASSWORD` with a value that isn't
   a `$VAR`), an SSH password in the file, a private key readable by others, and a `cmd_file`,
   copy source or `identityfile` that can't be read.
-- **warning**: a command that needs root (`apt-get`, `systemctl`, `ufw` and the like) without
+- **warning**: a server tagged with one distribution family (`redhat`, `debian`, ...) that runs a
+  task using another family's tools, such as `apt-get` on a `redhat` server, which would fail
+  there; a command that needs root (`apt-get`, `systemctl`, `ufw` and the like) without
   `sudo = true`, a download piped into a shell, `retries` on a `rerun = "unsafe"` task without
   `retry_unsafe`, two servers that are the same host and user, and an empty bundle.
 - **suggestion**: a task nothing uses, a task with no check (it runs every time), no verify, or no
@@ -311,7 +327,11 @@ gorun Gorunfile -doctor -tag prod    # only some servers: the usual filters appl
 
 `-doctor` connects to each selected server and checks: that it can log in (and, if not, what to
 try), who it logs in as, its distribution and whether the task library has tasks for it, whether `sudo -n` works (a failure when a task uses
-`sudo = true`), free space on `/`, the clock against this machine's, and systemd (or OpenRC on Alpine). Each problem
+`sudo = true`), free space on `/`, the clock against this machine's, and systemd (or OpenRC on Alpine). It also reads the release:
+a distribution the library has no tasks for, or a release older than the library supports (see
+`releaseMinimum` in `support.go`: Ubuntu 22.04, Debian 12, RHEL and its rebuilds 8, Fedora 40,
+Alpine 3.18, Arch is rolling), is a warning that says what is supported. Old releases are a
+warning rather than a failure, because some tasks may still work. Each problem
 comes with what to run to fix it. It exits 1 when a server fails, so it can gate a pipeline.
 
 In a terminal both open as a tree you can fold, like the `-list-*` lists; with `--plain`, or

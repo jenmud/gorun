@@ -21,7 +21,13 @@ the release notes when a version is cut.
   and Fedora, Alpine (apk and OpenRC) and Arch, under the same task names. `-library` lists it,
   `-add` saves an entry's tasks into a Gorunfile, and `-distro` picks the distribution; the web
   UI's Library page does the same, and the guided form asks for it.
-- Doctor names each server's distribution family, and gives Alpine's sudo and OpenRC their due.
+- Doctor names each server's distribution family, and gives Alpine's sudo and OpenRC their due. It
+  warns on a distribution the library has no tasks for, and on a release older than it supports.
+- Lint warns when a server tagged with one distribution family runs a task that uses another
+  family's tools.
+- The supported releases (Ubuntu 22.04+, Debian 12+, RHEL and its rebuilds 8+, CentOS Stream 9+,
+  Fedora 40+, Alpine 3.18+, Arch) are listed on the Library, Doctor and New Gorunfile pages, in
+  the Help page and in the docs.
 - The Help page has steps for the guided form, the Library, Doctor and Lint, and the terminal
   commands in its cheat sheet.
 - Library: `Config.Lint`, `Config.Doctor`, `Catalog`, `CatalogFor`, `DistroFamily`,

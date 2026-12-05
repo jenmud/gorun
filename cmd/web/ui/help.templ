@@ -68,6 +68,8 @@ templ HelpPage() {
 			@helpStep(6, "library", "Use the task library", "library.webp", "The Library page with tasks for Ubuntu and Debian") {
 				<p>The <a href="/catalog">Library</a> has ready-made tasks: a package, a package and its service, Docker, fail2ban, a firewall port, automatic updates, chrony, the time zone and a disk alert. Each has a check, so it is skipped when there is nothing to do, and a verify.</p>
 				<p>Pick the servers' distribution at the top: Ubuntu and Debian (apt), RHEL, Rocky, Alma and Fedora (dnf), Alpine (apk and OpenRC) or Arch (pacman). Only the entries written for it are listed. Fill in the values, such as the package, and <strong>Add to the Gorunfile</strong>. Then list the tasks on a server, or in a bundle, to run them.</p>
+				<p>The tasks are written and tested for these releases. Doctor warns about an older one, or a distribution the library has no tasks for:</p>
+				@releaseList()
 				<p>Values go into commands, so they may hold letters, digits and <code>. _ : / &#64; + = -</code> only. In a terminal: <code>gorun -library</code> and <code>gorun Gorunfile -add package:pkg=jq</code>.</p>
 			}
 			@helpStep(7, "editor", "Write it in the editor", "editor.webp", "Template completion listing a loop variable's keys, and the end of the block added") {
@@ -87,7 +89,7 @@ templ HelpPage() {
 				<p>On <a href="/bundles">Bundles</a>, pick its tasks from the list; the order you pick is the order they run.</p>
 			}
 			@helpStep(11, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "The Doctor page after checking two servers") {
-				<p>Before a first run, <a href="/doctor">Doctor</a> checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try.</p>
+				<p>Before a first run, <a href="/doctor">Doctor</a> checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>
 				<p><a href="/lint">Lint</a> checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it; and suggestions, such as a task nothing uses. Each name links to what to fix.</p>
 				<p>In a terminal, <code>gorun Gorunfile -doctor</code> and <code>gorun Gorunfile -lint</code> do the same, and exit 1 on a problem, for CI.</p>
 			}

@@ -21,6 +21,15 @@ the Gorunfile. `gorun Gorunfile -lint` checks the file for mistakes and risks, a
 disk space and a right clock. The web UI has the same: Gorunfiles, Library, Doctor and Lint. See
 [running gorun](running.md#linting-and-the-doctor).
 
+## Which distributions and releases does the task library support?
+
+Ubuntu 22.04 and newer, Debian 12 and newer, RHEL, Rocky, AlmaLinux and Oracle Linux 8 and newer,
+CentOS Stream 9 and newer, Fedora 40 and newer, Alpine 3.18 and newer, and Arch (rolling). `gorun
+-doctor` warns about a server on an older release, or on a distribution with no tasks in the
+library, and the Doctor, Library and Help pages list the same. The tasks still run on older
+releases in some cases, but a task can fail at its first step, such as `apt-get update` on an
+end-of-life Ubuntu. See [running gorun](running.md#starting-a-gorunfile-and-the-task-library).
+
 ## How do I install gorun?
 
 ```bash

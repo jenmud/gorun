@@ -152,22 +152,26 @@ func inspectServer(ctx context.Context, s Server, needsSudo bool) DoctorReport {
 // systemCheck reads the server's distribution and returns its family, or "" when the catalog
 // has no tasks for it.
 func systemCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) string {
-	out, code, err := run(ctx, `. /etc/os-release && echo "$PRETTY_NAME|$ID|$ID_LIKE"`)
+	out, code, err := run(ctx, `. /etc/os-release && echo "$PRETTY_NAME|$ID|$ID_LIKE|$VERSION_ID"`)
 	if err != nil || code != 0 {
 		add("system", DoctorWarn, "can't read /etc/os-release: "+probeFailure(out, code, err), "")
 		return ""
 	}
-	parts := strings.SplitN(strings.TrimSpace(out), "|", 3)
-	for len(parts) < 3 {
+	parts := strings.SplitN(strings.TrimSpace(out), "|", 4)
+	for len(parts) < 4 {
 		parts = append(parts, "")
 	}
-	pretty, id, like := parts[0], parts[1], parts[2]
-	if family, ok := DistroFamily(id, strings.Fields(like)...); ok {
+	pretty, id, like, version := parts[0], parts[1], parts[2], parts[3]
+	family, ok, reason := SupportedRelease(id, version, strings.Fields(like)...)
+	switch {
+	case ok:
 		add("system", DoctorOK, fmt.Sprintf("%s: the library's %s tasks fit it", pretty, FamilyLabel(family)), "")
-		return family
+	case family != "":
+		add("system", DoctorWarn, pretty+": "+reason, fmt.Sprintf("The library's %s tasks are written and tested for %s. Upgrade the server, or write its tasks yourself: on an old release a task can fail at its first step, such as apt-get update on an end-of-life Ubuntu.", FamilyLabel(family), supportedReleases(family)))
+	default:
+		add("system", DoctorWarn, pretty+": "+reason, "The library has tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch; write this server's tasks for its own package manager.")
 	}
-	add("system", DoctorWarn, pretty, "The built-in catalog has tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch; write package tasks for this server's package manager.")
-	return ""
+	return family
 }
 
 func sudoCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string), user string, needsSudo bool, family string) {

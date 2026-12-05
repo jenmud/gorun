@@ -43,7 +43,7 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-doctor` | check each selected server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock; exit 1 when one fails |
 | `-library` | list the built-in task catalog: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for; with `-distro`, only that distribution's |
 | `-add NAME[:param=value,...]` | save a catalog entry's tasks into the Gorunfile, such as `-add fail2ban:n=3`; repeatable |
-| `-distro <name>` | the distribution `-init`, `-add` and `-library` write tasks for: `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine` or `arch`; default: the family the Gorunfile's server tags name, else Ubuntu and Debian |
+| `-distro <name>` | the distribution `-init`, `-add` and `-library` write tasks for: `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine` or `arch`; default: the family the Gorunfile's server tags name, else Ubuntu and Debian (the releases the library supports are listed under [running gorun](running.md#starting-a-gorunfile-and-the-task-library)) |
 | `-dump` | print a starting Gorunfile |
 | `-dump-tasks DIR` | dump each task as a runnable shell file in DIR |
 | `-update-includes` | look up every git include's ref again, update `Gorunfile.lock`, print the commits and exit |

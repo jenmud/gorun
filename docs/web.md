@@ -420,7 +420,11 @@ written safely into a command, such as one with a space or a `;`, is refused. Th
 
 Tick the servers and **Check** them. Each is asked a few quick questions over SSH, with the keys
 in your Gorunfile: can it log in, who as, which distribution, does `sudo` work without a
-password, how full is the disk, how far off is the clock, is systemd (or OpenRC on Alpine) there. Nothing is changed.
+password, how full is the disk, how far off is the clock, is systemd (or OpenRC on Alpine) there, and
+whether the release is one the library supports. A server on an older release, or a distribution
+the library has no tasks for, gets a warning that names what is supported. The page lists the
+supported releases, as the Library and the guided form do; see
+[running gorun](running.md#starting-a-gorunfile-and-the-task-library) for the list. Nothing is changed.
 Each problem says what to try. The same as `gorun -doctor`.
 
 ### Lint

@@ -71,6 +71,7 @@ func (c *Config) Lint() []Finding {
 	}
 
 	c.lintServers(add)
+	c.lintFamilies(add)
 	c.lintSecrets(add)
 
 	for _, s := range c.Schedules {
@@ -246,4 +247,59 @@ func asksForYes(command string) string {
 		return m[2]
 	}
 	return ""
+}
+
+// toolFamilies are the package managers and firewall or init tools a command can name, by the
+// family they belong to. Tools shared by every family, such as systemctl, are left out.
+var toolFamilies = []struct {
+	re     *regexp.Regexp
+	family string
+}{
+	{regexp.MustCompile(`(^|[\s;&|(])(apt-get|apt|dpkg|ufw)\s`), FamilyDebian},
+	{regexp.MustCompile(`(^|[\s;&|(])(dnf|yum|rpm|firewall-cmd)\s`), FamilyRedHat},
+	{regexp.MustCompile(`(^|[\s;&|(])(apk|rc-service|rc-update)\s`), FamilyAlpine},
+	{regexp.MustCompile(`(^|[\s;&|(])pacman\s`), FamilyArch},
+}
+
+// lintFamilies warns when a server tagged with one distribution family runs a task that uses
+// another family's tools, such as apt-get on a server tagged redhat. The tags come from
+// gorun -init, or from the server's groups.
+func (c *Config) lintFamilies(add func(Severity, string, string, string, ...any)) {
+	pipes, err := c.ServersPipeline()
+	if err != nil {
+		return
+	}
+	for _, s := range c.Servers {
+		family, ok := familyTag(s.Tags)
+		if !ok {
+			continue
+		}
+		reported := map[string]bool{}
+		for _, t := range pipes[s.Name].Tasks {
+			text := strings.Join([]string{t.Cmd, t.Check, t.Verify}, "\n")
+			for _, tf := range toolFamilies {
+				if tf.family == family || reported[tf.family] || !tf.re.MatchString(text) {
+					continue
+				}
+				reported[tf.family] = true
+				add(SeverityWarning, "server", s.Name, "is tagged %s, but task %s uses %s's tools: that task fails here, so write it for %s or move the server", family, t.Name, FamilyLabel(tf.family), FamilyLabel(family))
+			}
+		}
+	}
+}
+
+// familyTag returns the one distribution family among tags. It is false when there is none, or
+// more than one, since then gorun can't tell which tools the server has.
+func familyTag(tags []string) (string, bool) {
+	var found string
+	for _, tag := range tags {
+		if !slices.Contains(Families, tag) {
+			continue
+		}
+		if found != "" && found != tag {
+			return "", false
+		}
+		found = tag
+	}
+	return found, found != ""
 }

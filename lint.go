@@ -1,0 +1,225 @@
+package gorun
+
+import (
+	"fmt"
+	"maps"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// Severity is how much a Finding matters.
+type Severity string
+
+const (
+	// SeverityError is a mistake that makes a run fail or a secret leak.
+	SeverityError Severity = "error"
+	// SeverityWarning is likely a mistake, or a risk.
+	SeverityWarning Severity = "warning"
+	// SeverityInfo is a suggestion.
+	SeverityInfo Severity = "info"
+)
+
+// Finding is one thing Lint found in a Gorunfile.
+type Finding struct {
+	Severity Severity
+	// Kind is the part of the Gorunfile: "task", "bundle", "server", "group", "schedule" or "file".
+	Kind string
+	// Name is the task, bundle, server, group or schedule it is about.
+	Name string
+	// Message says what is wrong and how to fix it.
+	Message string
+}
+
+// String is the finding as one line.
+func (f Finding) String() string {
+	return fmt.Sprintf("%s: %s %s: %s", f.Severity, f.Kind, f.Name, f.Message)
+}
+
+var (
+	secretKey   = regexp.MustCompile(`(?i)(pass(word|wd)?|secret|token|api[_-]?key|private[_-]?key)`)
+	needsRoot   = regexp.MustCompile(`(^|[\s;&|(])(apt-get|apt|dpkg|dnf|yum|systemctl|useradd|usermod|groupadd|ufw|sysctl|mount|umount|timedatectl|hostnamectl|modprobe|chown|install)\s`)
+	aptNoYes    = regexp.MustCompile(`(^|[\s;&|(])apt(-get)?\s+(install|upgrade|dist-upgrade|remove|purge)\b`)
+	curlToShell = regexp.MustCompile(`(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|da)?sh\b`)
+)
+
+// Lint finds mistakes and risks in the loaded Gorunfile that loading it doesn't: tasks nothing
+// uses, commands that need sudo, secrets written into the file, tasks that always run, missing
+// files and a private key anyone can read. Call it after ResolvePaths, so the paths it checks
+// are the ones a run uses. Findings come most serious first, then by where they are.
+func (c *Config) Lint() []Finding {
+	var out []Finding
+	add := func(sev Severity, kind, name, format string, args ...any) {
+		out = append(out, Finding{sev, kind, name, fmt.Sprintf(format, args...)})
+	}
+
+	used := c.usedTasks()
+	for _, name := range slices.Sorted(maps.Keys(c.Tasks)) {
+		t := c.Tasks[name]
+		if !used[name] {
+			add(SeverityInfo, "task", name, "no server, bundle, schedule or other task uses it, so it never runs unless you pick it with -task")
+		}
+		lintTask(name, t, add)
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(c.Bundles)) {
+		if len(c.Bundles[name].Tasks) == 0 {
+			add(SeverityWarning, "bundle", name, "has no tasks")
+		}
+	}
+
+	c.lintServers(add)
+	c.lintSecrets(add)
+
+	for _, s := range c.Schedules {
+		if s.Description == "" && s.Name != "" {
+			add(SeverityInfo, "schedule", s.Name, "has no description, so the Schedules page can't say what it is for")
+		}
+	}
+
+	rank := map[Severity]int{SeverityError: 0, SeverityWarning: 1, SeverityInfo: 2}
+	slices.SortStableFunc(out, func(a, b Finding) int { return rank[a.Severity] - rank[b.Severity] })
+	return out
+}
+
+// LintHasErrors reports whether any finding is an error.
+func LintHasErrors(findings []Finding) bool {
+	return slices.ContainsFunc(findings, func(f Finding) bool { return f.Severity == SeverityError })
+}
+
+// usedTasks are the tasks something runs: a server's pipeline, a schedule, and everything they
+// depend on or a bundle pulls in.
+func (c *Config) usedTasks() map[string]bool {
+	used := map[string]bool{}
+	mark := func(refs ...string) {
+		names, err := c.ExpandTaskRefs(refs...)
+		if err != nil {
+			return
+		}
+		for _, n := range names {
+			used[n] = true
+		}
+	}
+	if pipes, err := c.ServersPipeline(); err == nil {
+		for _, s := range pipes {
+			for _, t := range s.Tasks {
+				used[t.Name] = true
+			}
+		}
+	}
+	for _, s := range c.Schedules {
+		if s.Target != "" {
+			mark(s.Target)
+			used[s.Target] = true
+		}
+	}
+	for _, t := range c.Tasks {
+		for _, d := range t.DependsOn {
+			used[d] = true
+		}
+	}
+	return used
+}
+
+func lintTask(name string, t Task, add func(Severity, string, string, string, ...any)) {
+	command := t.Cmd
+	if command != "" && t.Check == "" && !t.CheckCopies {
+		add(SeverityInfo, "task", name, "has no check, so it runs every time; a check that exits 0 when there is nothing to do makes a run skip it")
+	}
+	if command != "" && t.Verify == "" {
+		add(SeverityInfo, "task", name, "has no verify, so nothing confirms the change took")
+	}
+	if t.Rerun == "" && command != "" && !t.Local {
+		add(SeverityInfo, "task", name, `doesn't say if it is safe to run again: set rerun = "safe" or "unsafe"`)
+	}
+	if t.Rerun == RerunUnsafe && t.Retries > 0 && !t.RetryUnsafe {
+		add(SeverityWarning, "task", name, `retries is set, but rerun = "unsafe" tasks never retry without retry_unsafe = true`)
+	}
+	if command != "" && !t.Sudo && !t.Local && needsRoot.MatchString(command) && !strings.Contains(command, "sudo") {
+		add(SeverityWarning, "task", name, "runs a command that needs root (apt-get, systemctl, ufw and the like) but sudo isn't set: it fails unless the SSH user is root")
+	}
+	if aptNoYes.MatchString(command) && !strings.Contains(command, "-y") && !strings.Contains(command, "--yes") && !strings.Contains(command, "--assume-yes") {
+		add(SeverityError, "task", name, "runs apt without -y, so it waits for an answer nobody gives and hangs until the timeout")
+	}
+	if curlToShell.MatchString(command) {
+		add(SeverityWarning, "task", name, "pipes a download into a shell: pin and check what you run, or download, verify and then run it")
+	}
+	if t.CmdFile != "" {
+		if _, err := os.Stat(t.CmdFile); err != nil {
+			add(SeverityError, "task", name, "cmd_file %s can't be read: %v", t.CmdFile, err)
+		}
+	}
+	for _, cp := range t.copies() {
+		if cp.Src != "" {
+			if _, err := os.Stat(cp.Src); err != nil {
+				add(SeverityError, "task", name, "copy source %s can't be read: %v", cp.Src, err)
+			}
+		}
+		if cp.Owner != "" && !t.Sudo {
+			add(SeverityWarning, "task", name, "copy sets owner %s but sudo isn't set: chown needs root", cp.Owner)
+		}
+	}
+}
+
+func (c *Config) lintServers(add func(Severity, string, string, string, ...any)) {
+	seen := map[string]string{}
+	pipes, _ := c.ServersPipeline()
+	for _, s := range c.Servers {
+		if s.IsLocal() {
+			continue
+		}
+		host := s.Hostname
+		if host == "" {
+			host = s.Name
+		}
+		key := fmt.Sprintf("%s:%d:%s", host, s.SSH.Port, s.SSH.User)
+		if other, dup := seen[key]; dup {
+			add(SeverityWarning, "server", s.Name, "is the same host and user as %s, so its tasks run there twice", other)
+		}
+		seen[key] = s.Name
+		if s.SSH.User == "" && s.SSH.ConfigFile == "" && s.SSH.Config == "" && c.SSH.ConfigFile == "" {
+			add(SeverityWarning, "server", s.Name, "has no username and no ssh config_file, so gorun logs in as the key's default or fails")
+		}
+		if s.SSH.Password != "" {
+			add(SeverityError, "server", s.Name, "has a password written in the Gorunfile: use an identityfile (an SSH key) instead")
+		}
+		if key := s.SSH.Identityfile; key != "" {
+			path := expandHome(key)
+			info, err := os.Stat(path)
+			switch {
+			case err != nil:
+				add(SeverityError, "server", s.Name, "identityfile %s can't be read: %v", key, err)
+			case info.Mode().Perm()&0o077 != 0:
+				add(SeverityError, "server", s.Name, "identityfile %s is readable by others (mode %04o): run chmod 600 %s", key, info.Mode().Perm(), key)
+			}
+		}
+		if p, ok := pipes[s.Name]; ok && len(p.Tasks) == 0 {
+			add(SeverityWarning, "server", s.Name, "has no tasks to run")
+		}
+	}
+}
+
+// lintSecrets finds values that look like secrets written into the file. Secrets belong in
+// gorun's environment: a $VAR in an envvar is filled from there.
+func (c *Config) lintSecrets(add func(Severity, string, string, string, ...any)) {
+	check := func(kind, name, owner string, env map[string]string) { // owner starts the message
+		for _, k := range slices.Sorted(maps.Keys(env)) {
+			v := env[k]
+			if !secretKey.MatchString(k) || v == "" || strings.HasPrefix(v, "$") || strings.Contains(v, "{{") {
+				continue
+			}
+			add(SeverityError, kind, name, "%s sets %s to a value in the file: secrets never go in a Gorunfile, set it to $%s and put the value in gorun's environment", owner, k, k)
+		}
+	}
+	check("file", "envvars", "the global envvars", c.EnvVars)
+	for _, n := range slices.Sorted(maps.Keys(c.Tasks)) {
+		check("task", n, "its envvars", c.Tasks[n].EnvVars)
+	}
+	for _, n := range slices.Sorted(maps.Keys(c.Groups)) {
+		check("group", n, "its envvars", c.Groups[n].EnvVars)
+	}
+	for _, s := range c.Servers {
+		check("server", s.Name, "its envvars", s.EnvVars)
+	}
+}

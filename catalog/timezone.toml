@@ -1,0 +1,18 @@
+id = "timezone"
+title = "Set the time zone"
+description = "Sets the time zone with timedatectl. The check skips it when it is already set."
+distros = ["ubuntu", "debian"]
+tasks = '''
+[tasks.timezone]
+description = "Set the time zone to <<tz>>"
+check = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+cmd = "timedatectl set-timezone <<tz>>"
+verify = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+sudo = true
+rerun = "safe"
+'''
+
+[[params]]
+name = "tz"
+help = "The time zone, such as UTC or Europe/Prague"
+default = "UTC"

@@ -38,6 +38,11 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-list-tags` | list tags and their servers (a collapsible tree in a terminal) |
 | `-list-groups` | list server groups and their servers (a collapsible tree in a terminal) |
 | `-list-bundles` | list bundles and what they expand to (a collapsible tree in a terminal) |
+| `-init [Gorunfile]` | write a new Gorunfile (default `Gorunfile`, never overwriting): in a terminal it asks for the servers, the login and starting tasks; `-title`, `-hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `-user`, `-key` and `-add` answer the questions |
+| `-lint` | check the Gorunfile for mistakes and risks that loading it doesn't catch, and exit 1 when there is an error (see [linting](running.md#linting-and-the-doctor)) |
+| `-doctor` | check each selected server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock; exit 1 when one fails |
+| `-library` | list the built-in task catalog: ready-made tasks for Ubuntu and Debian, with the values each asks for |
+| `-add NAME[:param=value,...]` | save a catalog entry's tasks into the Gorunfile, such as `-add fail2ban-jail:n=3`; repeatable |
 | `-dump` | print a starting Gorunfile |
 | `-dump-tasks DIR` | dump each task as a runnable shell file in DIR |
 | `-update-includes` | look up every git include's ref again, update `Gorunfile.lock`, print the commits and exit |

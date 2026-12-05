@@ -4,6 +4,23 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+### Init, lint, doctor and a task library
+- `gorun -init` writes a new Gorunfile: it asks for the servers, the SSH login and starting
+  tasks, or takes them as flags. The web UI's Gorunfiles page has the same as a guided form.
+- `gorun -lint` finds mistakes and risks that loading a Gorunfile doesn't: `apt-get` without
+  `-y`, secrets written into the file, an unreadable or world-readable key, commands that need
+  sudo, tasks nothing uses, and tasks with no check or verify. It exits 1 on an error. The web UI
+  has the Lint page.
+- `gorun -doctor` checks each selected server over SSH, changing nothing: the login, the user, the
+  distribution, passwordless sudo, free disk, the clock and systemd, with what to try for each
+  problem. It exits 1 when a server fails. The web UI has the Doctor page.
+- A built-in task library for Ubuntu and Debian (packages and services, Docker, fail2ban, ufw,
+  unattended upgrades, chrony, the time zone, a disk alert). `-library` lists it and `-add` saves
+  an entry's tasks into a Gorunfile; the web UI's Library page does the same.
+- Library: `Config.Lint`, `Config.Doctor`, `Catalog`, `Config.AddCatalog` and `InitSpec`.
+
 ## v0.49.0 (since v0.48.0)
 
 ### Run the built-in model on the CPU

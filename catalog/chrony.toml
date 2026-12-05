@@ -1,0 +1,14 @@
+id = "chrony"
+title = "Keep the clock in sync"
+description = "Installs chrony, starts it at boot, and verifies it is tracking a time source."
+distros = ["ubuntu", "debian"]
+tasks = '''
+[tasks.chrony]
+description = "Keep the clock in sync with chrony"
+check = "dpkg -s chrony >/dev/null 2>&1 && systemctl is-active --quiet chrony"
+cmd = "apt-get update && apt-get install -y chrony && systemctl enable --now chrony"
+verify = "chronyc tracking >/dev/null"
+envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+rerun = "safe"
+'''

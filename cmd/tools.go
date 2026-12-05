@@ -1,0 +1,323 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
+
+	"github.com/jenmud/gorun"
+)
+
+// parseAdd reads a -add value: a catalog id, then optionally :name=value,name=value.
+func parseAdd(spec string) (gorun.InitEntry, error) {
+	id, rest, _ := strings.Cut(spec, ":")
+	e := gorun.InitEntry{ID: id, Params: map[string]string{}}
+	if _, ok := gorun.CatalogEntryByID(id); !ok {
+		return e, fmt.Errorf("-add %s: the catalog has no such entry; -library lists them", id)
+	}
+	for _, kv := range strings.FieldsFunc(rest, func(r rune) bool { return r == ',' }) {
+		k, v, ok := strings.Cut(kv, "=")
+		if !ok || k == "" {
+			return e, fmt.Errorf("-add %s: %q isn't name=value", id, kv)
+		}
+		e.Params[k] = v
+	}
+	return e, nil
+}
+
+func parseAdds(specs []string) ([]gorun.InitEntry, error) {
+	out := make([]gorun.InitEntry, 0, len(specs))
+	for _, s := range specs {
+		e, err := parseAdd(s)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, nil
+}
+
+// runAdd saves catalog entries into the loaded Gorunfile.
+func runAdd(w io.Writer, cfg *gorun.Config, specs []string) error {
+	entries, err := parseAdds(specs)
+	if err != nil {
+		return err
+	}
+	names, err := cfg.AddCatalog(cfg.Path, entries...)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "added %s to %s\nthey run once a server or bundle lists them: put them in a server's tasks, or in a bundle\n", strings.Join(names, ", "), cfg.Path)
+	return nil
+}
+
+// printFindings writes the lint findings as lines.
+func printFindings(w io.Writer, findings []gorun.Finding) {
+	if len(findings) == 0 {
+		fmt.Fprintln(w, "no problems found")
+		return
+	}
+	counts := map[gorun.Severity]int{}
+	for _, f := range findings {
+		counts[f.Severity]++
+		fmt.Fprintf(w, "%-7s %s %s: %s\n", f.Severity, f.Kind, f.Name, f.Message)
+	}
+	fmt.Fprintf(w, "\n%d errors, %d warnings, %d suggestions\n", counts[gorun.SeverityError], counts[gorun.SeverityWarning], counts[gorun.SeverityInfo])
+}
+
+// lintTreeNodes groups the findings by severity.
+func lintTreeNodes(findings []gorun.Finding) []*treeNode {
+	var nodes []*treeNode
+	for _, sev := range []gorun.Severity{gorun.SeverityError, gorun.SeverityWarning, gorun.SeverityInfo} {
+		group := &treeNode{label: string(sev), expanded: true}
+		for _, f := range findings {
+			if f.Severity == sev {
+				group.children = append(group.children, &treeNode{label: f.Kind + " " + f.Name, detail: f.Message})
+			}
+		}
+		if len(group.children) > 0 {
+			group.detail = strconv.Itoa(len(group.children))
+			nodes = append(nodes, group)
+		}
+	}
+	return nodes
+}
+
+// printDoctor writes the doctor reports as lines.
+func printDoctor(w io.Writer, reports []gorun.DoctorReport) {
+	failed, warned := 0, 0
+	for _, r := range reports {
+		fmt.Fprintf(w, "%s (%s)\n", r.Server, r.Address)
+		for _, c := range r.Checks {
+			fmt.Fprintf(w, "  %-4s %-8s %s\n", c.Status, c.Name, c.Detail)
+			if c.Fix != "" {
+				fmt.Fprintf(w, "       fix: %s\n", c.Fix)
+			}
+		}
+		switch {
+		case r.Failed():
+			failed++
+		case r.Warned():
+			warned++
+		}
+	}
+	fmt.Fprintf(w, "\n%d servers: %d ready, %d with warnings, %d failing\n", len(reports), len(reports)-failed-warned, warned, failed)
+}
+
+// doctorTreeNodes is a tree of servers, each with its checks and what to do about them.
+func doctorTreeNodes(reports []gorun.DoctorReport) []*treeNode {
+	nodes := make([]*treeNode, 0, len(reports))
+	for _, r := range reports {
+		state := "ready"
+		switch {
+		case r.Failed():
+			state = "FAILING"
+		case r.Warned():
+			state = "warnings"
+		}
+		n := &treeNode{label: r.Server, detail: r.Address + " — " + state, expanded: true}
+		for _, c := range r.Checks {
+			child := &treeNode{label: strings.ToUpper(string(c.Status)) + " " + c.Name, detail: c.Detail, expanded: true}
+			if c.Fix != "" {
+				child.children = []*treeNode{{label: "fix", detail: c.Fix, detailSep: " "}}
+			}
+			n.children = append(n.children, child)
+		}
+		nodes = append(nodes, n)
+	}
+	return nodes
+}
+
+// doctorProgress reports each server on stderr as its check finishes.
+func doctorProgress(w io.Writer) func(gorun.DoctorReport) {
+	return func(r gorun.DoctorReport) {
+		state := "ok"
+		switch {
+		case r.Failed():
+			state = "FAILING"
+		case r.Warned():
+			state = "warnings"
+		}
+		fmt.Fprintf(w, "checked %s: %s\n", r.Server, state)
+	}
+}
+
+// runDoctor checks the selected servers and shows the result as a tree or as lines. It returns
+// whether every server is free of failures.
+func runDoctor(ctx context.Context, cfg *gorun.Config, o *options, interactive bool) (bool, error) {
+	if len(cfg.Servers) == 0 {
+		return false, errors.New("no servers to check")
+	}
+	reports := cfg.Doctor(ctx, cfg.Servers, doctorProgress(os.Stderr))
+	ok := true
+	for _, r := range reports {
+		ok = ok && !r.Failed()
+	}
+	if interactive && !o.plain {
+		return ok, runTreeTUI(cfg.Title, "doctor", doctorTreeNodes(reports))
+	}
+	fmt.Fprintln(os.Stderr)
+	printDoctor(os.Stdout, reports)
+	return ok, nil
+}
+
+// printCatalog lists the catalog's entries with what each asks for.
+func printCatalog(w io.Writer) {
+	for _, e := range gorun.Catalog() {
+		fmt.Fprintf(w, "%s — %s\n    %s\n", e.ID, e.Title, e.Description)
+		for _, p := range e.Params {
+			fmt.Fprintf(w, "    %s=%s  %s\n", p.Name, p.Default, p.Help)
+		}
+	}
+	fmt.Fprintln(w, "\nadd one with: gorun Gorunfile -add apt-package:pkg=jq,name=jq")
+}
+
+// catalogTreeNodes is a tree of the catalog's entries with their params and the tasks they add.
+func catalogTreeNodes() []*treeNode {
+	var nodes []*treeNode
+	for _, e := range gorun.Catalog() {
+		n := &treeNode{label: e.ID, detail: e.Title}
+		n.children = append(n.children, &treeNode{label: e.Description, detailSep: " "})
+		for _, p := range e.Params {
+			n.children = append(n.children, &treeNode{label: p.Name + "=" + p.Default, detail: p.Help})
+		}
+		if names, err := e.TaskNames(nil); err == nil {
+			n.children = append(n.children, &treeNode{label: "adds", detail: strings.Join(names, ", "), detailSep: " "})
+		}
+		nodes = append(nodes, n)
+	}
+	return nodes
+}
+
+// initFlags are what -init is given on the command line; the wizard asks for the rest.
+type initFlags struct {
+	title, servers, user, key string
+	adds                      []string
+}
+
+// runInit writes a new Gorunfile at path. In a terminal it asks for what the flags left out.
+func runInit(in io.Reader, out io.Writer, path string, f initFlags, interactive bool) error {
+	if _, err := os.Stat(path); err == nil {
+		return fmt.Errorf("%s exists already: -init never overwrites a file", path)
+	}
+	spec := gorun.InitSpec{Title: f.title, User: f.user, Key: f.key}
+	var err error
+	if f.servers != "" {
+		if spec.Servers, err = gorun.ParseInitServers(f.servers); err != nil {
+			return err
+		}
+	}
+	if spec.Entries, err = parseAdds(f.adds); err != nil {
+		return err
+	}
+	if interactive {
+		if err := initWizard(bufio.NewReader(in), out, &spec, len(f.adds) > 0); err != nil {
+			return err
+		}
+	}
+	text, err := spec.Gorunfile()
+	if err != nil {
+		return err
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	if _, err := file.WriteString(text); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "wrote %s\nnext: gorun -doctor %s   checks the servers can be reached and are ready\n      gorun -lint %s     checks the Gorunfile\n      gorun %s           picks servers and runs\n", path, path, path, path)
+	return nil
+}
+
+// ask prints a question with its default and reads one line.
+func ask(r *bufio.Reader, out io.Writer, question, def string) (string, error) {
+	if def != "" {
+		fmt.Fprintf(out, "%s [%s]: ", question, def)
+	} else {
+		fmt.Fprintf(out, "%s: ", question)
+	}
+	line, err := r.ReadString('\n')
+	if err != nil && (err != io.EOF || line == "") {
+		return "", fmt.Errorf("no answer to %q: %w", question, err)
+	}
+	if line = strings.TrimSpace(line); line != "" {
+		return line, nil
+	}
+	return def, nil
+}
+
+// initWizard asks for what spec lacks: a title, servers, how to log in, and catalog tasks.
+func initWizard(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec, haveTasks bool) error {
+	var err error
+	if spec.Title == "" {
+		if spec.Title, err = ask(r, out, "What is this Gorunfile for", "My servers"); err != nil {
+			return err
+		}
+	}
+	for len(spec.Servers) == 0 {
+		answer, err := ask(r, out, "Servers: host, host:port or name=host, separated by commas", "")
+		if err != nil {
+			return err
+		}
+		if spec.Servers, err = gorun.ParseInitServers(answer); err != nil {
+			fmt.Fprintln(out, "  "+err.Error())
+		}
+	}
+	if spec.User == "" {
+		if spec.User, err = ask(r, out, "SSH user (empty: use ~/.ssh/config)", ""); err != nil {
+			return err
+		}
+	}
+	if spec.Key == "" {
+		if spec.Key, err = ask(r, out, "SSH private key (empty: your agent and default keys)", ""); err != nil {
+			return err
+		}
+	}
+	if haveTasks {
+		return nil
+	}
+	distro, err := ask(r, out, "Which distribution do they run (ubuntu, debian or other)", "ubuntu")
+	if err != nil {
+		return err
+	}
+	if d := strings.ToLower(distro); d != "ubuntu" && d != "debian" {
+		fmt.Fprintln(out, "The catalog's tasks use apt, so none are added; write tasks for your package manager, or ask the assistant in gorun -serve.")
+		return nil
+	}
+	catalog := gorun.Catalog()
+	fmt.Fprintln(out, "\nTasks to start with:")
+	for i, e := range catalog {
+		fmt.Fprintf(out, "  %2d. %s — %s\n", i+1, e.ID, e.Title)
+	}
+	picks, err := ask(r, out, "Numbers, separated by spaces (empty: none)", "")
+	if err != nil {
+		return err
+	}
+	for _, field := range strings.Fields(picks) {
+		n, err := strconv.Atoi(field)
+		if err != nil || n < 1 || n > len(catalog) {
+			return fmt.Errorf("%q isn't one of the numbers above", field)
+		}
+		e := catalog[n-1]
+		entry := gorun.InitEntry{ID: e.ID, Params: map[string]string{}}
+		for _, p := range e.Params {
+			v, err := ask(r, out, fmt.Sprintf("  %s: %s", e.ID, p.Help), p.Default)
+			if err != nil {
+				return err
+			}
+			entry.Params[p.Name] = v
+		}
+		spec.Entries = append(spec.Entries, entry)
+	}
+	return nil
+}

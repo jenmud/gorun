@@ -243,7 +243,7 @@ func GorunfilesPage(d GorunfilesPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\">Create and open</button></form></aside></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\">Create and open</button></form><p class=\"mt-4 border-t border-zinc-800 pt-3 text-xs text-zinc-500\">Not sure where to start? <a href=\"/gorunfiles/init\" class=\"text-accent hover:underline\">Set one up with a few questions</a>: your servers, how to log in, and tasks to begin with.</p></aside></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -402,6 +402,29 @@ order picked, which is the order they run. **×** on a label removes it; the fil
 list narrows it, and enter picks the first match. The Config page's bundle and server group forms
 pick tasks the same way. Without JavaScript the field is a comma separated list.
 
+### Library
+
+The task library: ready-made tasks for Ubuntu and Debian servers (Docker, fail2ban, a ufw port,
+unattended upgrades, chrony, a package and its service, a disk alert), each with a check and a
+verify. Fill in an entry's values and **Add to the Gorunfile**: its tasks are saved into the file
+you pick straight away, then listed on a server or in a bundle to run. A value that couldn't be
+written safely into a command, such as one with a space or a `;`, is refused. The same as
+`gorun -library` and `-add`.
+
+### Doctor
+
+Tick the servers and **Check** them. Each is asked a few quick questions over SSH, with the keys
+in your Gorunfile: can it log in, who as, which distribution, does `sudo` work without a
+password, how full is the disk, how far off is the clock, is systemd there. Nothing is changed.
+Each problem says what to try. The same as `gorun -doctor`.
+
+### Lint
+
+What `gorun -lint` finds in the open Gorunfile, most serious first: errors (a hanging `apt-get`,
+a secret in the file, an unreadable key or file), warnings (a command that needs sudo without
+it) and suggestions (a task nothing uses, a task with no check or verify). A finding's name links
+to the task or bundle, to fix it.
+
 ### Schedules
 
 Each `[[schedule]]` with its target, timing, zone, status and next run.

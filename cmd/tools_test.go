@@ -1,0 +1,120 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/jenmud/gorun"
+)
+
+func TestParseAdd(t *testing.T) {
+	e, err := parseAdd("apt-package:pkg=jq,name=jq")
+	if err != nil || e.ID != "apt-package" || e.Params["pkg"] != "jq" || e.Params["name"] != "jq" {
+		t.Errorf("parseAdd = %+v, %v", e, err)
+	}
+	for _, bad := range []string{"nope", "apt-package:pkg", "apt-package:=x"} {
+		if _, err := parseAdd(bad); err == nil {
+			t.Errorf("%q was accepted", bad)
+		}
+	}
+}
+
+// The wizard asks for what the flags left out, and writes a Gorunfile that loads.
+func TestRunInitWizard(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Gorunfile")
+	answers := strings.Join([]string{
+		"Shop",                // title
+		"web1=10.0.0.5, web2", // servers
+		"deploy",              // user
+		"",                    // key
+		"ubuntu",              // distribution
+		"2 4",                 // catalog picks
+		"", "", "",            // defaults of the first pick's params
+		"", // and the second's
+		"",
+	}, "\n") + "\n"
+	var out bytes.Buffer
+	if err := runInit(strings.NewReader(answers), &out, path, initFlags{}, true); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	var cfg gorun.Config
+	if err := cfg.LoadFile(path); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Title != "Shop" || len(cfg.Servers) != 2 || len(cfg.Tasks) == 0 {
+		t.Errorf("title %q, %d servers, %d tasks", cfg.Title, len(cfg.Servers), len(cfg.Tasks))
+	}
+	if err := runInit(strings.NewReader(""), &out, path, initFlags{}, false); err == nil || !strings.Contains(err.Error(), "never overwrites") {
+		t.Errorf("an existing file: %v", err)
+	}
+}
+
+func TestRunInitFlagsOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Gorunfile")
+	f := initFlags{servers: "a=1.2.3.4", user: "root", adds: []string{"chrony"}}
+	if err := runInit(strings.NewReader(""), &bytes.Buffer{}, path, f, false); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	if !strings.Contains(string(data), "[tasks.chrony]") {
+		t.Errorf("no chrony task in\n%s", data)
+	}
+	if err := runInit(strings.NewReader(""), &bytes.Buffer{}, path+"2", initFlags{}, false); err == nil {
+		t.Error("no servers and no terminal was accepted")
+	}
+}
+
+func TestRunAddAndLintOutput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Gorunfile")
+	if err := os.WriteFile(path, []byte("[servers.hosts.a]\nhostname = \"a\"\n[servers.hosts.a.ssh]\nusername = \"u\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var cfg gorun.Config
+	if err := cfg.LoadFile(path); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := runAdd(&out, &cfg, []string{"ufw-port:port=8080"}); err != nil || !strings.Contains(out.String(), "allow-8080") {
+		t.Fatalf("runAdd = %v, %q", err, out.String())
+	}
+	var again gorun.Config
+	if err := again.LoadFile(path); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	printFindings(&out, again.Lint())
+	if !strings.Contains(out.String(), "allow-8080") || !strings.Contains(out.String(), "never runs") {
+		t.Errorf("lint output = %q", out.String())
+	}
+	if nodes := lintTreeNodes(again.Lint()); len(nodes) == 0 || len(nodes[0].children) == 0 {
+		t.Errorf("tree = %+v", nodes)
+	}
+}
+
+func TestDoctorAndCatalogViews(t *testing.T) {
+	reports := []gorun.DoctorReport{
+		{Server: "web1", Address: "10.0.0.5:22", Checks: []gorun.DoctorCheck{
+			{Name: "connect", Status: gorun.DoctorOK, Detail: "in 5ms"},
+			{Name: "sudo", Status: gorun.DoctorFail, Detail: "asks for a password", Fix: "give it passwordless sudo"},
+		}},
+	}
+	var out bytes.Buffer
+	printDoctor(&out, reports)
+	for _, want := range []string{"web1 (10.0.0.5:22)", "fail sudo", "fix: give it passwordless sudo", "1 failing"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("doctor output lacks %q:\n%s", want, out.String())
+		}
+	}
+	nodes := doctorTreeNodes(reports)
+	if len(nodes) != 1 || !strings.Contains(nodes[0].detail, "FAILING") || len(nodes[0].children[1].children) != 1 {
+		t.Errorf("doctor tree = %+v", nodes)
+	}
+	out.Reset()
+	printCatalog(&out)
+	if !strings.Contains(out.String(), "docker-install") || len(catalogTreeNodes()) != len(gorun.Catalog()) {
+		t.Errorf("catalog output = %q", out.String())
+	}
+}

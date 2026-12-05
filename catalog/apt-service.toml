@@ -1,0 +1,39 @@
+id = "apt-service"
+title = "Install a package and keep its service running"
+description = "Installs a package, then enables its systemd service at boot and keeps it running."
+distros = ["ubuntu", "debian"]
+tasks = '''
+[tasks.<<name>>-install]
+description = "Install <<pkg>>"
+check = "dpkg -s <<pkg>> >/dev/null 2>&1"
+cmd = "apt-get update && apt-get install -y <<pkg>>"
+verify = "dpkg -s <<pkg>> >/dev/null 2>&1"
+envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+retries = 2
+rerun = "safe"
+
+[tasks.<<name>>]
+description = "Keep <<svc>> running, and start it at boot"
+depends_on = ["<<name>>-install"]
+check = "systemctl is-active --quiet <<svc>> && systemctl is-enabled --quiet <<svc>>"
+cmd = "systemctl enable --now <<svc>>"
+verify = "systemctl is-active <<svc>>"
+sudo = true
+rerun = "safe"
+'''
+
+[[params]]
+name = "pkg"
+help = "The apt package to install"
+default = "nginx"
+
+[[params]]
+name = "svc"
+help = "The systemd service the package provides"
+default = "nginx"
+
+[[params]]
+name = "name"
+help = "What to call the tasks"
+default = "nginx"

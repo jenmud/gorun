@@ -164,11 +164,14 @@ function gorunSelect(formId, on) {
 							@navLink("/run", "Run", active == "run")
 							@navLink("/tasks", "Tasks", active == "tasks")
 							@navLink("/bundles", "Bundles", active == "bundles")
+							@navLink("/catalog", "Library", active == "catalog")
 							@navLink("/schedules", "Schedules", active == "schedules")
 						}
 						@navLink("/history", "History", active == "history")
 						if !noGorunfile(ctx) {
 							@navLink("/config", "Config", active == "config")
+							@navLink("/doctor", "Doctor", active == "doctor")
+							@navLink("/lint", "Lint", active == "lint")
 						}
 						@navLink("/assistant", "Assistant", active == "assistant")
 						if v := viewer(ctx); v.Admin && v.Users {

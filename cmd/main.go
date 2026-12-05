@@ -155,17 +155,19 @@ func (s *stringSlice) Set(v string) error { *s = append(*s, v); return nil }
 // options are the command line flags. printUsage documents each one.
 type options struct {
 	verbose, plain, run, dump, version, serve, live, history, updateIncludes, force, checkOnly bool
-	pullModel                                                                                  bool
+	pullModel, lint, doctor, library, initFile                                                 bool
 	listTasks, listServers, listTags, listGroups, listBundles                                  bool
 	tasks, bundles, servers, exclude, tags, groups                                             stringSlice
 	parallel                                                                                   int
 	parallelSet                                                                                bool // -parallel was given
 	dumpTasksDir, complete, filename                                                           string
+	title, hosts, user, key                                                                    string
+	adds                                                                                       stringSlice
 }
 
 // lists reports whether a flag that only prints and exits was given.
 func (o *options) lists() bool {
-	return o.listTasks || o.listServers || o.listTags || o.listGroups || o.listBundles || o.dumpTasksDir != ""
+	return o.listTasks || o.listServers || o.listTags || o.listGroups || o.listBundles || o.dumpTasksDir != "" || o.lint || o.doctor || o.library || len(o.adds) > 0
 }
 
 // parseFlags reads the command line. Flags may come before or after the Gorunfile.
@@ -183,18 +185,23 @@ func parseArgs(fs *flag.FlagSet, args []string) *options {
 		"update-includes": &o.updateIncludes, "force": &o.force, "check": &o.checkOnly, "pull-model": &o.pullModel,
 		"list-tasks": &o.listTasks, "list-servers": &o.listServers, "list-tags": &o.listTags,
 		"list-groups": &o.listGroups, "list-server-groups": &o.listGroups, "list-bundles": &o.listBundles,
+		"lint": &o.lint, "doctor": &o.doctor, "library": &o.library, "init": &o.initFile,
 	} {
 		fs.BoolVar(dst, name, false, "")
 	}
 	for name, dst := range map[string]*stringSlice{
 		"task": &o.tasks, "bundles": &o.bundles, "server": &o.servers,
-		"exclude-server": &o.exclude, "tag": &o.tags, "group": &o.groups,
+		"exclude-server": &o.exclude, "tag": &o.tags, "group": &o.groups, "add": &o.adds,
 	} {
 		fs.Var(dst, name, "")
 	}
 	fs.IntVar(&o.parallel, "parallel", 0, "")
 	fs.StringVar(&o.dumpTasksDir, "dump-tasks", "", "")
 	fs.StringVar(&o.complete, "complete", "", "")
+	fs.StringVar(&o.title, "title", "", "")
+	fs.StringVar(&o.hosts, "hosts", "", "")
+	fs.StringVar(&o.user, "user", "", "")
+	fs.StringVar(&o.key, "key", "", "")
 	_ = fs.Parse(args)
 
 	o.filename = fs.Arg(0)
@@ -262,6 +269,20 @@ func main() {
 	case o.history:
 		check(runHistoryTUI())
 		return
+	case o.initFile:
+		path := o.filename
+		if path == "" {
+			path = "Gorunfile"
+		}
+		check(runInit(os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.adds}, interactive))
+		return
+	case o.library:
+		if interactive && !o.plain {
+			check(runTreeTUI("Task library", "library", catalogTreeNodes()))
+		} else {
+			printCatalog(os.Stdout)
+		}
+		return
 	case o.serve && o.live && o.filename != "":
 		fatal(errors.New("-live shows only runs started elsewhere, so it takes no Gorunfile"))
 	case o.serve:
@@ -297,10 +318,35 @@ func main() {
 		}
 		return
 	}
+	if len(o.adds) > 0 {
+		check(runAdd(os.Stdout, cfg, o.adds))
+		return
+	}
 	// relative paths in the config are relative to the config file, not the working directory
 	cfg.ResolvePaths(filepath.Dir(o.filename))
 
 	selectedTasks, filtered := applySelection(cfg, o)
+
+	switch {
+	case o.lint:
+		findings := cfg.Lint()
+		if interactive && !o.plain && len(findings) > 0 {
+			check(runTreeTUI(cfg.Title, "lint", lintTreeNodes(findings)))
+		} else {
+			printFindings(os.Stdout, findings)
+		}
+		if gorun.LintHasErrors(findings) {
+			exit(1)
+		}
+		return
+	case o.doctor:
+		ok, err := runDoctor(ctx, cfg, o, interactive)
+		check(err)
+		if !ok {
+			exit(1)
+		}
+		return
+	}
 
 	if showList(cfg, o, interactive, selectedTasks, filtered) {
 		return
@@ -546,6 +592,14 @@ Options:
   -list-tags  list tags and the servers that have them and exit (a collapsible tree in a terminal)
   -list-groups  list server groups and the servers that have them and exit (a collapsible tree in a terminal)
   -list-bundles  list task bundles and what they expand to and exit (a collapsible tree in a terminal)
+  -init [Gorunfile]  write a new Gorunfile: asks for servers, login and starting tasks in a terminal;
+            -title, -hosts 'web1=10.0.0.5,10.0.0.6:2222', -user, -key and -add give the answers
+  -lint     check the Gorunfile for mistakes and risks (tasks nothing uses, missing sudo, secrets in the
+            file, always-running tasks, unreadable files) and exit 1 when there is an error
+  -doctor   check each selected server over SSH: it connects, who it logs in as, its distribution,
+            passwordless sudo, free disk and clock; changes nothing, exit 1 when one fails
+  -library  list the built-in task catalog (Docker, fail2ban, ufw, chrony, ...)
+  -add NAME[:param=value,...]  save a catalog entry's tasks into the Gorunfile (repeatable)
   -dump     print a starting Gorunfile that works as-is and documents every option
   -dump-tasks DIR  dump each task as a file in DIR and exit
   -update-includes  look up every git include's ref again, update the lock file and exit

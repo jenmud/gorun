@@ -1,0 +1,25 @@
+id = "apt-package"
+title = "Install a package"
+description = "Installs one package with apt. The check skips it when the package is already installed."
+distros = ["ubuntu", "debian"]
+tasks = '''
+[tasks.<<name>>]
+description = "Install <<pkg>>"
+check = "dpkg -s <<pkg>> >/dev/null 2>&1"
+cmd = "apt-get update && apt-get install -y <<pkg>>"
+verify = "dpkg -s <<pkg>> >/dev/null 2>&1"
+envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+retries = 2
+rerun = "safe"
+'''
+
+[[params]]
+name = "pkg"
+help = "The apt package to install"
+default = "htop"
+
+[[params]]
+name = "name"
+help = "What to call the task"
+default = "htop"

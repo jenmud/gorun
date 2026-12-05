@@ -349,7 +349,7 @@ _gorun_complete() {
     esac
 
     if [[ $cur == -* ]]; then
-        COMPREPLY=($(compgen -W "-v -plain -run -r -task -bundles -server -exclude-server -tag -group -parallel -list-tasks -list-servers -list-tags -list-groups -list-bundles -dump -dump-tasks -version -serve -web -history -h --task --bundles --server --exclude-server --tag --group --parallel --run --plain --list-tasks --list-servers --list-tags --list-groups --list-bundles --dump --dump-tasks --version --serve --web --history --help" -- "$cur"))
+        COMPREPLY=($(compgen -W "-v -plain -run -r -task -bundles -server -exclude-server -tag -group -parallel -list-tasks -list-servers -list-tags -list-groups -list-bundles -init -lint -doctor -library -add -dump -dump-tasks -version -serve -web -history -h --task --bundles --server --exclude-server --tag --group --parallel --run --plain --list-tasks --list-servers --list-tags --list-groups --list-bundles --init --lint --doctor --library --add --dump --dump-tasks --version --serve --web --history --help" -- "$cur"))
     else
         COMPREPLY=($(compgen -f -- "$cur"))
     fi

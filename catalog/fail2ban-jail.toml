@@ -1,0 +1,23 @@
+id = "fail2ban-jail"
+title = "Ban addresses after failed SSH logins"
+description = "Installs fail2ban with an sshd jail that bans an address for an hour after too many failed logins."
+distros = ["ubuntu", "debian"]
+tasks = '''
+[tasks.fail2ban]
+description = "Ban IPs after <<n>> failed SSH logins"
+check = "systemctl is-active --quiet fail2ban && fail2ban-client get sshd maxretry 2>/dev/null | grep -qx <<n>>"
+cmd = "apt-get update && apt-get install -y fail2ban && install -m 644 /tmp/sshd.local /etc/fail2ban/jail.d/sshd.local && systemctl enable fail2ban && systemctl restart fail2ban"
+verify = "fail2ban-client status sshd"
+envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+rerun = "safe"
+
+[[tasks.fail2ban.copy]]
+content = "[sshd]\nenabled = true\nmaxretry = <<n>>\nbantime = 1h\n"
+dst = "/tmp/sshd.local"
+'''
+
+[[params]]
+name = "n"
+help = "Failed logins before an address is banned"
+default = "5"

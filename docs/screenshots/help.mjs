@@ -113,7 +113,7 @@ await clip("editor", "/tasks?edit=upstreams", async () => {
 });
 
 await clip("vim", "/tasks?edit=disk", async () => {
-  await p.selectOption("textarea[name=cmd] + .gorun-editor select[data-pref=mode]", "vim"); await wait(700);
+  await p.selectOption("form[action='/tasks/edit'] [data-editor-bar] select", "vim"); await wait(700);
   const c = cm("cmd"); await c.click(); await wait(300);
   await p.keyboard.press("Escape"); await type("0", 200); await wait(300);
   await type("f;", 250); await wait(400);

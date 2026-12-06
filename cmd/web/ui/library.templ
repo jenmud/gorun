@@ -28,7 +28,7 @@ templ TasksPage(d TasksPageData) {
 	if !d.Loaded {
 		@notLoaded()
 	} else {
-		@taskAddForm(d.Files)
+		@taskAddForm(d.Files, cardNames(d.Tasks))
 		if len(d.Tasks) == 0 {
 			<p class="text-sm text-zinc-500">This Gorunfile defines no tasks.</p>
 		} else {
@@ -51,106 +51,183 @@ templ pageNotes(notice string, errMsg string) {
 	}
 }
 
-templ taskAddForm(files []FileOption) {
+templ taskAddForm(files []FileOption, tasks []string) {
 	<details class="group/add mb-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
 		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a task</summary>
-		<p class="mt-1 text-xs text-zinc-500">The task is saved to its file straight away.</p>
-		<form method="post" action="/tasks/add" class="mt-3 grid gap-2 sm:grid-cols-2">
-			<input name="name" required placeholder="name, e.g. restart-web" class={ inputClass() }/>
-			<input name="description" placeholder="description" class={ inputClass() }/>
-			<div class="sm:col-span-2">
-				<textarea name="cmd" required rows="3" aria-label="Command" data-editor="shell" data-template placeholder="command, e.g. systemctl restart web" class={ inputClass() + " font-mono" }></textarea>
+		<form method="post" action="/tasks/add" class="mt-4 space-y-4">
+			<div class="grid gap-4 sm:grid-cols-[1fr_2fr]">
+				@fieldLabel("Name", "") {
+					<input name="name" required placeholder="e.g. restart-web" class={ inputClass() + " font-mono" }/>
+				}
+				@fieldLabel("Description", "") {
+					<input name="description" placeholder="What the task does" class={ inputClass() }/>
+				}
 			</div>
-			@taskFilesField(EditFields{})
-			@taskCheckFields(EditFields{})
-			@taskVarsFields(EditFields{})
-			<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" class="accent-violet-600"/> run with sudo</label>
-			<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" class="accent-violet-600"/> run only on local servers</label>
-			<div class="sm:col-span-2">
-				@fileSelect(files)
-			</div>
-			<div class="sm:col-span-2">
-				<button class={ addButtonClass() }>Add task</button>
-			</div>
+			@taskFields(EditFields{}, true, tasks, "")
+			@fileSelect(files)
+			@formFooter("Add task", "")
 		</form>
 	</details>
 }
 
-// taskFilesField is the files a task copies to the server, one per line, in its add and edit
-// forms, then its dependencies, timeout and retries.
-templ taskFilesField(e EditFields) {
-	<div class="block text-xs text-zinc-400 sm:col-span-2">
-		Files to copy <span class="text-zinc-600">one per line: a local file or folder, then -&gt; and where it goes on the server. Start a line with template to render a Go template for each server. Add mode=0644, owner=name or group=name after the path to set them (owner and group need sudo on the task). Copied before the command, as the login user; local paths are relative to the Gorunfile.</span>
-		<textarea name="copies" rows="3" aria-label="Files to copy" data-editor="text" data-template placeholder={ "scripts/stack-ok.sh -> /home/ubuntu/stack-ok.sh mode=0755\ntemplate templates/app.conf.tmpl -> /etc/app/app.conf owner=app group=app" } class={ inputClass() + " font-mono" }>{ e.Copies }</textarea>
-		if e.InlineCopies > 0 {
-			<span class="text-zinc-500">{ inlineCopiesNote(e.InlineCopies) }</span>
+// taskFields are a task's settings in its add and edit forms, most used first: the command,
+// check and verify, then its options, with files and variables folded away until a task has them.
+templ taskFields(e EditFields, required bool, tasks []string, self string) {
+	@fieldLabel("Command", commandHint(e)) {
+		<textarea name="cmd" required?={ required } rows="4" aria-label="Command" data-editor="shell" data-template placeholder="e.g. systemctl restart web" class={ inputClass() + " font-mono" }>{ e.Cmd }</textarea>
+	}
+	<div class="grid gap-4 sm:grid-cols-2">
+		@fieldLabel("Check", "Runs first. Exit 0 means nothing to do: the task is skipped.") {
+			<textarea name="check" rows="1" aria-label="Check" data-editor="shell" data-template placeholder="e.g. dpkg -s nginx" class={ inputClass() + " font-mono" }>{ e.Check }</textarea>
+		}
+		@fieldLabel("Verify", "Runs after. A non-zero exit fails the task.") {
+			<textarea name="verify" rows="1" aria-label="Verify" data-editor="shell" data-template placeholder="e.g. systemctl is-active nginx" class={ inputClass() + " font-mono" }>{ e.Verify }</textarea>
 		}
 	</div>
-	<div class="grid gap-2 sm:col-span-2 sm:grid-cols-3">
-		<label class="block text-xs text-zinc-400">
-			Depends on <span class="text-zinc-600">tasks, comma separated</span>
-			<input name="depends_on" value={ e.DependsOn } placeholder="e.g. docker-install, app-dirs" class={ inputClass() }/>
-		</label>
-		<label class="block text-xs text-zinc-400">
-			Timeout <span class="text-zinc-600">default 30m</span>
-			<input name="timeout" value={ e.Timeout } placeholder="e.g. 5m" class={ inputClass() }/>
-		</label>
-		<label class="block text-xs text-zinc-400">
-			Retries <span class="text-zinc-600">extra tries after a failure</span>
-			<input name="retries" type="number" min="0" value={ e.Retries } placeholder="0" class={ inputClass() }/>
-		</label>
-	</div>
-}
-
-// taskCheckFields are a task's check and verify in its add and edit forms, and check_copies.
-templ taskCheckFields(e EditFields) {
-	<div class="block text-xs text-zinc-400 sm:col-span-2">
-		Check <span class="text-zinc-600">runs first: exit 0 means nothing to do, so the task is skipped as unchanged</span>
-		<textarea name="check" rows="1" aria-label="Check" data-editor="shell" data-template placeholder="e.g. dpkg -s nginx (leave empty: the task always runs)" class={ inputClass() + " font-mono" }>{ e.Check }</textarea>
-	</div>
-	<div class="block text-xs text-zinc-400 sm:col-span-2">
-		Verify <span class="text-zinc-600">runs after the command: a non-zero exit fails the task</span>
-		<textarea name="verify" rows="1" aria-label="Verify" data-editor="shell" data-template placeholder="e.g. systemctl is-active nginx" class={ inputClass() + " font-mono" }>{ e.Verify }</textarea>
-	</div>
-	<label class="flex items-center gap-2 text-xs text-zinc-300 sm:col-span-2"><input type="checkbox" name="check_copies" checked?={ e.CheckCopies } class="accent-violet-600"/> check copies: skip the task when the server already has every file it copies (MD5)</label>
-}
-
-// taskVarsFields is a task's vars and envvars, as TOML lines, in its add and edit forms.
-templ taskVarsFields(e EditFields) {
-	<div class="grid gap-2 sm:col-span-2 sm:grid-cols-2">
-		<div class="block min-w-0 text-xs text-zinc-400">
-			Vars <span class="text-zinc-600">TOML, one per line: the task's templates read them as { "{{ .vars.name }}" }. Not sent to the command.</span>
-			<textarea name="vars" rows="3" aria-label="Vars" data-editor="toml" data-formats data-template placeholder={ "port = 8080\ntag = \"2.4.1\"" } class={ inputClass() + " font-mono" }>{ e.Vars }</textarea>
+	if len(e.Parts) > 0 {
+		@foldSection("Per distribution", partsSummary(e.Parts), hasParts(e.Parts)) {
+			<p class="text-xs text-zinc-500">A server runs the part for its distribution, read from its /etc/os-release, instead of the command, check and verify above. A part left empty uses them. A part's other settings, such as its sudo or copies, are kept; edit them in Raw.</p>
+			for _, p := range e.Parts {
+				<details open?={ p.Has() } class="group/part rounded-lg border border-zinc-800">
+					<summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-sm text-zinc-200">
+						<span class="inline-block text-zinc-500 transition group-open/part:rotate-90">▸</span>
+						{ p.Label }
+						<span class="font-mono text-xs text-zinc-500">{ "[tasks." + partTask(self) + "." + p.Family + "]" }</span>
+						if !p.Has() && e.Cmd != "" {
+							<span class="text-xs text-zinc-600">uses the command above</span>
+						} else if !p.Has() {
+							<span class="text-xs text-amber-300">no command: fails on these servers</span>
+						}
+					</summary>
+					<div class="space-y-3 border-t border-zinc-800 p-3">
+						@fieldLabel("Command", "") {
+							<textarea name={ p.Family + "_cmd" } rows="2" aria-label={ p.Label + " command" } data-editor="shell" data-template class={ inputClass() + " font-mono" }>{ p.Cmd }</textarea>
+						}
+						<div class="grid gap-4 sm:grid-cols-2">
+							@fieldLabel("Check", "") {
+								<textarea name={ p.Family + "_check" } rows="1" aria-label={ p.Label + " check" } data-editor="shell" data-template class={ inputClass() + " font-mono" }>{ p.Check }</textarea>
+							}
+							@fieldLabel("Verify", "") {
+								<textarea name={ p.Family + "_verify" } rows="1" aria-label={ p.Label + " verify" } data-editor="shell" data-template class={ inputClass() + " font-mono" }>{ p.Verify }</textarea>
+							}
+						</div>
+					</div>
+				</details>
+			}
+		}
+	}
+	<div class="rounded-xl border border-zinc-800 p-3">
+		<div class="flex flex-wrap gap-x-6 gap-y-2">
+			<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="sudo" checked?={ e.Sudo } class="accent-violet-600"/> Run with sudo</label>
+			<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="local" checked?={ e.Local } class="accent-violet-600"/> Local servers only</label>
 		</div>
-		<div class="block min-w-0 text-xs text-zinc-400">
-			Env vars <span class="text-zinc-600">TOML strings, one per line: exported to the command. Write secrets as "$NAME", read from gorun's environment.</span>
-			<textarea name="envvars" rows="3" aria-label="Env vars" data-editor="toml" data-formats data-template placeholder={ "APP_ENV = \"production\"\nTOKEN = \"${REGISTRY_TOKEN}\"" } class={ inputClass() + " font-mono" }>{ e.EnvVars }</textarea>
+		<div class="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+			@fieldLabel("Depends on", "Tasks that run first") {
+				@chipSelect("depends_on", e.DependsOn, others(tasks, self), "Add a task…")
+			}
+			@fieldLabel("Timeout", "Default 30m") {
+				<input name="timeout" value={ e.Timeout } placeholder="30m" class={ inputClass() }/>
+			}
+			@fieldLabel("Retries", "Extra tries after a failure") {
+				<input name="retries" type="number" min="0" value={ e.Retries } placeholder="0" class={ inputClass() }/>
+			}
+		</div>
+	</div>
+	@foldSection("Files to copy", copiesSummary(e), e.Copies != "" || e.CheckCopies || e.InlineCopies > 0) {
+		@fieldLabel("", "One per line: local path -> server path. Add mode=0644, owner= or group= (they need sudo); start a line with template to render it per server. Copied before the command.") {
+			<textarea name="copies" rows="3" aria-label="Files to copy" data-editor="text" data-template placeholder="scripts/ok.sh -> /usr/local/bin/ok.sh mode=0755" class={ inputClass() + " font-mono" }>{ e.Copies }</textarea>
+		}
+		if e.InlineCopies > 0 {
+			<p class="text-xs text-zinc-500">{ inlineCopiesNote(e.InlineCopies) }</p>
+		}
+		<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="check_copies" checked?={ e.CheckCopies } class="accent-violet-600"/> Skip the task when the server already has every file (MD5)</label>
+	}
+	@foldSection("Variables", varsSummary(e), e.Vars != "" || e.EnvVars != "") {
+		<div class="grid gap-4 sm:grid-cols-2">
+			@fieldLabel("Vars", "For templates, as {{ .vars.name }}. Not sent to the command.") {
+				<textarea name="vars" rows="3" aria-label="Vars" data-editor="toml" data-formats data-template placeholder="port = 8080" class={ inputClass() + " font-mono" }>{ e.Vars }</textarea>
+			}
+			@fieldLabel("Env vars", "Exported to the command. Write secrets as \"$NAME\".") {
+				<textarea name="envvars" rows="3" aria-label="Env vars" data-editor="toml" data-formats data-template placeholder={ "APP_ENV = \"production\"" } class={ inputClass() + " font-mono" }>{ e.EnvVars }</textarea>
+			}
+		</div>
+	}
+}
+
+// chipSelect picks names from a list as chips: choosing one in the dropdown adds its chip and
+// takes it out of the list, and its × puts it back. The hidden field, comma separated, is what
+// the form posts, so the form works the same without the script.
+templ chipSelect(name, value string, options []string, prompt string) {
+	<div data-chip-select class="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 focus-within:border-accent">
+		<input name={ name } value={ value } data-chip-value class="min-w-0 flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none" placeholder="comma separated"/>
+		<select data-chip-add hidden aria-label={ prompt } class="min-w-0 flex-1 cursor-pointer bg-zinc-950 py-0.5 text-sm text-zinc-400 focus:outline-none disabled:cursor-default">
+			<option value="">{ prompt }</option>
+			for _, o := range options {
+				<option value={ o }>{ o }</option>
+			}
+		</select>
+	</div>
+}
+
+// fieldLabel is a field's name and a one-line hint above it.
+templ fieldLabel(label, hint string) {
+	<div class="min-w-0">
+		if label != "" {
+			<div class="text-sm font-medium text-zinc-200">{ label }</div>
+		}
+		if hint != "" {
+			<div class="mb-1 text-xs text-zinc-500">{ hint }</div>
+		}
+		{ children... }
+	</div>
+}
+
+// foldSection is a part of a form most items don't use, folded until open is true.
+templ foldSection(title, summary string, open bool) {
+	<details open?={ open } class="group/fold rounded-xl border border-zinc-800">
+		<summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-200">
+			<span class="inline-block text-zinc-500 transition group-open/fold:rotate-90">▸</span>
+			{ title }
+			if summary != "" {
+				<span class="text-xs font-normal text-zinc-500">{ summary }</span>
+			}
+		</summary>
+		<div class="space-y-3 border-t border-zinc-800 p-3">
+			{ children... }
+		</div>
+	</details>
+}
+
+// formFooter is a form's buttons, with the editor's settings for every editor in it.
+templ formFooter(save string, cancel string) {
+	<div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
+		<div data-editor-bar class="flex flex-wrap items-center gap-3 text-xs text-zinc-500"></div>
+		<div class="flex gap-2">
+			if cancel != "" {
+				<a href={ templ.SafeURL(cancel) } data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+			}
+			<button type="submit" class="rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">{ save }</button>
 		</div>
 	</div>
 }
 
 templ taskEditPanel(d TasksPageData) {
 	<section class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-		<h2 class="text-lg font-semibold text-zinc-100">Edit task <span class="font-mono">{ d.EditingName }</span></h2>
-		<p class="mt-1 text-xs text-zinc-500">The change is saved straight away, into the Gorunfile it came from. Settings not shown here are kept.</p>
-		<form method="post" action="/tasks/edit" class="mt-4 space-y-3">
+		<form method="post" action="/tasks/edit" class="space-y-4">
 			<input type="hidden" name="name" value={ d.EditingName }/>
-			@rawMode(d.Edit, "space-y-3") {
-				<div class="block text-xs text-zinc-400">
-					Command
-					<textarea name="cmd" rows="4" aria-label="Command" data-editor="shell" data-template placeholder="leave empty if the task uses cmd_file, a template or only copies files" class={ inputClass() + " font-mono" }>{ d.Edit.Cmd }</textarea>
+			<div class="flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<h2 class="text-lg font-semibold text-zinc-100">Edit <span class="font-mono">{ d.EditingName }</span></h2>
+					<p class="mt-0.5 text-xs text-zinc-500">Saved into the Gorunfile it came from. Settings not shown here are kept.</p>
 				</div>
-				@taskFilesField(d.Edit)
-				@taskCheckFields(d.Edit)
-				@taskVarsFields(d.Edit)
-				@editField("Description", "description", d.Edit.Description, "")
-				<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" checked?={ d.Edit.Sudo } class="accent-violet-600"/> run with sudo</label>
-				<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" checked?={ d.Edit.Local } class="accent-violet-600"/> run only on local servers</label>
-			}
-			<div class="flex gap-2">
-				<button type="submit" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save task</button>
-				<a href="/tasks" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
 			</div>
+			@rawMode(d.Edit, "space-y-4") {
+				@fieldLabel("Description", "") {
+					<input name="description" value={ d.Edit.Description } placeholder="What the task does" class={ inputClass() }/>
+				}
+				@taskFields(d.Edit, false, cardNames(d.Tasks), d.EditingName)
+			}
+			@formFooter("Save task", "/tasks")
 		</form>
 	</section>
 }

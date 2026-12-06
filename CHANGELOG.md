@@ -4,6 +4,23 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.52.0 (since v0.51.1)
+
+### A cleaner task form
+- Adding or editing a task, on the Tasks page and on Config, is one simpler form: the description
+  and command first, check and verify side by side, then the options (sudo, local servers only,
+  depends on, timeout, retries) together. **Files to copy** and **Variables** fold away, and open
+  when the task has some. Each field has a short hint instead of a paragraph.
+- Lint's warning about a download piped into a shell says why: each run executes whatever the URL
+  serves then, unchecked, and it says to download, check the sha256sum, then run it.
+- Editing a task shows its parts per distribution (`[tasks.<name>.debian]`, `.redhat`, `.alpine`,
+  `.arch`) in a **Per distribution** section, each with its command, check and verify, and saves
+  them; a family with no part and no command of the task's own is marked as failing there.
+- **Depends on** is picked from a dropdown of the other tasks: each pick becomes a chip and
+  leaves the list, and its × puts it back.
+- The editor's keys and line numbers are set once, in a bar beside **Save**, instead of above
+  every editor, and vim's mode line and cursor show only in the editor being typed in.
+
 ## v0.51.1 (since v0.51.0)
 
 ### Slowest tasks open their card

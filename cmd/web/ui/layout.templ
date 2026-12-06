@@ -85,8 +85,50 @@ function gorunTaskPicker(root) {
 	});
 	render();
 }
+// A chip select shows its comma separated field as chips, with a dropdown of the names not
+// picked yet; the field stays the one the form posts.
+function gorunChipSelect(root) {
+	var field = root.querySelector('[data-chip-value]');
+	var add = root.querySelector('[data-chip-add]');
+	var prompt = add.options[0].textContent;
+	var all = Array.prototype.slice.call(add.options, 1).map(function (o) { return o.value; });
+	var picked = field.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+	field.hidden = true;
+	add.hidden = false;
+	function render() {
+		field.value = picked.join(', ');
+		root.querySelectorAll('[data-chip]').forEach(function (c) { c.remove(); });
+		picked.forEach(function (name, i) {
+			var chip = document.createElement('span');
+			chip.dataset.chip = name;
+			chip.className = 'inline-flex items-center gap-1 rounded-md bg-accent/20 py-0.5 pl-2 pr-1 font-mono text-xs text-violet-100 ring-1 ring-accent/40';
+			chip.appendChild(document.createTextNode(name));
+			var x = document.createElement('button');
+			x.type = 'button';
+			x.className = 'rounded px-1 text-zinc-400 hover:bg-white/10 hover:text-white';
+			x.setAttribute('aria-label', 'Remove ' + name);
+			x.textContent = '×';
+			x.onclick = function () { picked.splice(i, 1); render(); add.focus(); };
+			chip.appendChild(x);
+			root.insertBefore(chip, add);
+		});
+		var left = all.filter(function (n) { return picked.indexOf(n) === -1; });
+		add.replaceChildren();
+		var first = new Option(left.length ? prompt : (all.length ? 'Every task is picked' : 'No other tasks'), '');
+		add.appendChild(first);
+		left.forEach(function (n) { add.appendChild(new Option(n, n)); });
+		add.disabled = left.length === 0;
+	}
+	add.onchange = function () {
+		if (add.value) { picked.push(add.value); }
+		render();
+		add.focus();
+	};
+	render();
+}
 document.addEventListener('DOMContentLoaded', function () {
 	document.querySelectorAll('[data-task-picker]').forEach(gorunTaskPicker);
+	document.querySelectorAll('[data-chip-select]').forEach(gorunChipSelect);
 });
 function gorunFilter(input, listId) {
 	// every word typed must appear in a row, so "deploy sudo" finds sudo tasks about deploys

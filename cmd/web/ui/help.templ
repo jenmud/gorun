@@ -74,7 +74,7 @@ templ HelpPage() {
 				<p>Values go into commands, so they may hold letters, digits and <code>. _ : / &#64; + = -</code> only. In a terminal: <code>gorun -library</code> and <code>gorun Gorunfile -add package:pkg=jq</code>.</p>
 			}
 			@helpStep(7, "editor", "Write it in the editor", "editor.webp", "Template completion listing a loop variable's keys, and the end of the block added") {
-				<p>Every command, check, verify, copy, vars and env vars field is a code editor, with colours and line numbers. Choose <strong>Normal</strong> or <strong>Vim</strong> keys above it; the browser remembers.</p>
+				<p>Every command, check, verify, copy, vars and env vars field is a code editor, with colours and line numbers. Choose <strong>Normal</strong> or <strong>Vim</strong> keys in the bar beside <strong>Save</strong>, for every editor in the form; the browser remembers.</p>
 				<p>Commands are <strong>templates</strong>, filled in for each server. Type <code>&#123;&#123;</code> to list what can go there; after a <code>.</code> it lists the keys under it. Inside a <code>range</code> or <code>with</code> it knows what <code>.</code> and your <code>$variables</code> are. Type the <code>&#125;&#125;</code> of an <code>if</code>, <code>range</code> or <code>with</code> and its <code>&#123;&#123; end &#125;&#125;</code> is added.</p>
 				<p><strong>Vars</strong> hold the task's data, read as <code>&#123;&#123; .vars.name &#125;&#125;</code>. Edit them as TOML, YAML or JSON; they are saved as TOML.</p>
 			}

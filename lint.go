@@ -184,7 +184,7 @@ func lintTask(name string, t Task, add func(Severity, string, string, string, st
 		add(SeverityError, "task", name, lineOf(command, pacmanAsks), "runs pacman -S without --noconfirm, so it waits for an answer nobody gives and hangs until the timeout")
 	}
 	if curlToShell.MatchString(command) {
-		add(SeverityWarning, "task", name, lineOf(command, curlToShell), "pipes a download into a shell: pin and check what you run, or download, verify and then run it")
+		add(SeverityWarning, "task", name, lineOf(command, curlToShell), "pipes a download into a shell, so each run executes whatever that URL serves then, unchecked: a changed or tampered script, or one cut off mid-download, runs too (as root with sudo). Download it to a file, check its sha256sum, then run it; pin a version if the site offers one")
 	}
 	if t.CmdFile != "" {
 		if _, err := os.Stat(t.CmdFile); err != nil {

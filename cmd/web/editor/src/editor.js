@@ -52,6 +52,9 @@ const theme = EditorView.theme({
   '.cm-activeLineGutter': { backgroundColor: 'rgba(124,58,237,0.14)', color: '#a1a1aa' },
   '.cm-placeholder': { color: '#52525b' },
   '.cm-panels': { backgroundColor: '#18181b', color: '#e4e4e7', borderRadius: '0 0 0.5rem 0.5rem' },
+  // vim's mode line only while typing in that editor, so a form of editors stays quiet
+  '&:not(.cm-focused) .cm-vim-panel': { display: 'none' },
+  '&:not(.cm-focused) .cm-fat-cursor': { display: 'none' },
   '.cm-tmpl': { backgroundColor: 'rgba(124,58,237,0.16)', borderRadius: '3px' },
   '.cm-tmpl-delim': { color: '#a78bfa', fontWeight: '600' },
   '.cm-tmpl-kw': { color: '#c084fc', fontWeight: '600' },
@@ -192,12 +195,15 @@ class Editor {
     this.sync();
   }
 
-  // build puts the toolbar, the editor and its status line where the textarea is.
+  // build puts the toolbar, the editor and its status line where the textarea is. A form with a
+  // [data-editor-bar] holds the keys and line numbers there, once, and each editor shows only
+  // its format.
   build() {
     const wrap = document.createElement('div');
     wrap.className = 'gorun-editor mt-1';
     const bar = document.createElement('div');
     bar.className = 'mb-1 flex flex-wrap items-center gap-3 text-[11px] text-zinc-500';
+    const shared = this.form && this.form.querySelector('[data-editor-bar]');
     const select = (pref, label, options) => {
       const l = document.createElement('span');
       l.className = 'flex items-center gap-1';
@@ -217,6 +223,19 @@ class Editor {
       bar.appendChild(l);
       return s;
     };
+    if (shared) {
+      if (this.hasFormats) {
+        bar.className = 'mb-1 flex justify-end text-[11px] text-zinc-500';
+        this.formatSelect = select('format', 'Format', [['toml', 'TOML'], ['yaml', 'YAML'], ['json', 'JSON']]);
+      }
+      sharedBar(shared);
+      this.host = document.createElement('div');
+      this.status = document.createElement('p');
+      this.status.className = 'mt-1 hidden text-[11px]';
+      wrap.append(...(this.hasFormats ? [bar] : []), this.host, this.status);
+      this.ta.after(wrap);
+      return;
+    }
     this.modeSelect = select('mode', 'Keys', [['normal', 'Normal'], ['vim', 'Vim']]);
     if (this.hasFormats) {
       this.formatSelect = select('format', 'Format', [['toml', 'TOML'], ['yaml', 'YAML'], ['json', 'JSON']]);
@@ -253,7 +272,9 @@ class Editor {
   }
 
   showHint() {
-    this.hint.textContent = prefs.mode === 'vim' ? ':w saves, :q cancels' : 'Ctrl+S saves';
+    if (this.hint) {
+      this.hint.textContent = saveHint();
+    }
   }
 
   placeholderText() {
@@ -336,8 +357,10 @@ class Editor {
   }
 
   applyPrefs() {
-    this.modeSelect.value = prefs.mode;
-    this.linesBox.checked = prefs.lines;
+    if (this.modeSelect) {
+      this.modeSelect.value = prefs.mode;
+      this.linesBox.checked = prefs.lines;
+    }
     this.view.dispatch({ effects: [
       this.mode.reconfigure(prefs.mode === 'vim' ? vim({ status: true }) : []),
       this.gutter.reconfigure(this.gutters()),
@@ -419,6 +442,57 @@ function setPref(pref, value, from) {
   for (const e of editors) {
     e.applyPrefs();
   }
+  for (const b of bars) {
+    b.update();
+  }
+}
+
+const saveHint = () => (prefs.mode === 'vim' ? ':w saves, :q cancels' : 'Ctrl+S saves');
+
+// bars are the forms' shared editor settings.
+const bars = [];
+
+// sharedBar fills a form's [data-editor-bar] with the settings of every editor in it, once.
+function sharedBar(el) {
+  if (el.dataset.ready) {
+    return;
+  }
+  el.dataset.ready = '1';
+  const mode = document.createElement('select');
+  mode.className = 'rounded border border-zinc-800 bg-zinc-900 px-1 py-0.5 text-xs text-zinc-300';
+  mode.setAttribute('aria-label', 'Editor keys');
+  for (const [value, text] of [['normal', 'Normal keys'], ['vim', 'Vim keys']]) {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = text;
+    mode.appendChild(o);
+  }
+  mode.addEventListener('change', () => setPref('mode', mode.value));
+  const lines = document.createElement('label');
+  lines.className = 'flex items-center gap-1';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.className = 'accent-violet-600';
+  box.addEventListener('change', () => setPref('lines', box.checked));
+  lines.append(box, 'Line numbers');
+  const hint = document.createElement('span');
+  hint.className = 'text-zinc-600';
+  const help = document.createElement('a');
+  help.href = '/help#editor-keys';
+  help.target = '_blank';
+  help.title = "The editor's keys and template completion";
+  help.className = 'rounded-full border border-zinc-700 px-1.5 text-zinc-400 hover:border-accent hover:text-white';
+  help.textContent = '?';
+  el.append(mode, lines, hint, help);
+  const bar = {
+    update() {
+      mode.value = prefs.mode;
+      box.checked = prefs.lines;
+      hint.textContent = saveHint();
+    },
+  };
+  bar.update();
+  bars.push(bar);
 }
 
 // a form with editors posts only once each holds what it should

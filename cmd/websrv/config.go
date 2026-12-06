@@ -335,6 +335,46 @@ func editFields(body map[string]any) ui.EditFields {
 		At:           atForPicker(str(body, "at"), zoneOr(str(body, "timezone"))),
 		Timezone:     zoneOr(str(body, "timezone")),
 		Missed:       str(body, "missed"),
+		Parts:        distroParts(body),
+	}
+}
+
+// distroParts reads a task's [tasks.x.<family>] tables, one part for every family.
+func distroParts(body map[string]any) []ui.DistroPart {
+	parts := make([]ui.DistroPart, 0, len(gorun.Families))
+	for _, f := range gorun.Families {
+		sub, _ := body[f].(map[string]any)
+		parts = append(parts, ui.DistroPart{
+			Family: f, Label: gorun.FamilyLabel(f),
+			Cmd: str(sub, "cmd"), Check: str(sub, "check"), Verify: str(sub, "verify"),
+		})
+	}
+	return parts
+}
+
+// applyParts writes the form's per-distribution command, check and verify into the task's family
+// tables, keeping their other settings; a table left empty is removed.
+func applyParts(body map[string]any, form url.Values) {
+	for _, f := range gorun.Families {
+		if !form.Has(f + "_cmd") {
+			continue
+		}
+		sub, _ := body[f].(map[string]any)
+		if sub == nil {
+			sub = map[string]any{}
+		}
+		for _, k := range []string{"cmd", "check", "verify"} {
+			if v := formText(form.Get(f + "_" + k)); v != "" {
+				sub[k] = v
+			} else {
+				delete(sub, k)
+			}
+		}
+		if len(sub) == 0 {
+			delete(body, f)
+		} else {
+			body[f] = sub
+		}
 	}
 }
 
@@ -406,6 +446,7 @@ func applyEdit(kind string, body map[string]any, form url.Values) error {
 		putFlag("sudo")
 		putFlag("local")
 		putFlag("check_copies")
+		applyParts(body, form)
 		if err := applyCopies(body, form); err != nil {
 			return err
 		}

@@ -541,3 +541,99 @@ func inlineCopiesNote(n int) string {
 	}
 	return fmt.Sprintf("Plus %d copies of inline text or marked raw, kept as they are (edit them in the file).", n)
 }
+
+// copiesSummary says how many files a task copies, for its folded section.
+func copiesSummary(e EditFields) string {
+	n := e.InlineCopies
+	for _, l := range strings.Split(e.Copies, "\n") {
+		if strings.TrimSpace(l) != "" {
+			n++
+		}
+	}
+	switch n {
+	case 0:
+		return "none"
+	case 1:
+		return "1 file"
+	}
+	return fmt.Sprintf("%d files", n)
+}
+
+// varsSummary counts a task's vars and env vars, for its folded section.
+func varsSummary(e EditFields) string {
+	count := func(toml string) int {
+		n := 0
+		for _, l := range strings.Split(toml, "\n") {
+			if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") && strings.Contains(l, "=") {
+				n++
+			}
+		}
+		return n
+	}
+	v, env := count(e.Vars), count(e.EnvVars)
+	if v+env == 0 {
+		return "none"
+	}
+	return fmt.Sprintf("%d vars, %d env vars", v, env)
+}
+
+// cardNames are the names of the tasks on the Tasks page, sorted.
+func cardNames(cards []TaskCard) []string {
+	names := make([]string, 0, len(cards))
+	for _, c := range cards {
+		names = append(names, c.Name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+// taskTargets are the tasks among a page's targets, leaving out @bundles.
+func taskTargets(targets []string) []string {
+	var names []string
+	for _, t := range targets {
+		if !strings.HasPrefix(t, "@") {
+			names = append(names, t)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+// others is names without self, since a task can't depend on itself.
+func others(names []string, self string) []string {
+	return slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == self })
+}
+
+// commandHint says where a task's own command runs: everywhere, or only where it has no part.
+func commandHint(e EditFields) string {
+	if hasParts(e.Parts) {
+		return "Runs on servers whose distribution has no part of its own below."
+	}
+	return "Runs on each server, in its shell."
+}
+
+func hasParts(parts []DistroPart) bool {
+	return slices.ContainsFunc(parts, DistroPart.Has)
+}
+
+// partsSummary names the families a task has its own part for.
+func partsSummary(parts []DistroPart) string {
+	var names []string
+	for _, p := range parts {
+		if p.Has() {
+			names = append(names, p.Label)
+		}
+	}
+	if len(names) == 0 {
+		return "none: every server runs the command above"
+	}
+	return strings.Join(names, " · ")
+}
+
+// partTask is the task's name in a part's table header, or a stand-in in an add form.
+func partTask(name string) string {
+	if name == "" {
+		return "name"
+	}
+	return name
+}

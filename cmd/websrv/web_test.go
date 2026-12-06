@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -252,6 +253,75 @@ func TestSlowestTasksMarkOtherGorunfiles(t *testing.T) {
 	}
 	if !strings.Contains(body, `href="/tasks#task-hello"`) {
 		t.Error("hello should link to its card")
+	}
+}
+
+func TestDependsOnPicksFromTheOtherTasks(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "Gorunfile")
+	src := "[tasks.build]\ncmd = \"true\"\n[tasks.test]\ncmd = \"true\"\n[tasks.ship]\ncmd = \"true\"\ndepends_on = [\"build\"]\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := newTestApp(t)
+	if err := a.loadConfig(path); err != nil {
+		t.Fatal(err)
+	}
+	body := get(t, a, "/tasks?edit=ship").Body.String()
+	form := body[strings.Index(body, `action="/tasks/edit"`):]
+	form = form[:strings.Index(form, "</form>")]
+	for _, want := range []string{"data-chip-select", `name="depends_on" value="build"`, `<option value="build">`, `<option value="test">`} {
+		if !strings.Contains(form, want) {
+			t.Errorf("the edit form has no %s", want)
+		}
+	}
+	if strings.Contains(form, `<option value="ship">`) {
+		t.Error("ship is offered as its own dependency")
+	}
+
+	// the field posts as before: comma separated
+	post(t, a, "/tasks/edit", url.Values{"name": {"ship"}, "cmd": {"true"}, "depends_on": {"build, test"}})
+	if got := a.cfg.Tasks["ship"].DependsOn; !slices.Equal(got, []string{"build", "test"}) {
+		t.Errorf("depends_on = %v, want [build test]", got)
+	}
+}
+
+func TestEditTaskDistributionParts(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "Gorunfile")
+	src := "[tasks.jj]\nsudo = true\n[tasks.jj.arch]\ncmd = \"pacman -S --noconfirm jujutsu\"\n[tasks.jj.debian]\ncmd = \"apt-get install -y jj\"\ntimeout = \"10m\"\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := newTestApp(t)
+	if err := a.loadConfig(path); err != nil {
+		t.Fatal(err)
+	}
+	body := get(t, a, "/tasks?edit=jj").Body.String()
+	for _, want := range []string{"Per distribution", "[tasks.jj.arch]", "pacman -S --noconfirm jujutsu", `name="redhat_cmd"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the edit form has no %s", want)
+		}
+	}
+
+	form := url.Values{"name": {"jj"}, "sudo": {"on"},
+		"arch_cmd": {"pacman -S --noconfirm jujutsu"}, "arch_check": {""}, "arch_verify": {"jj version"},
+		"debian_cmd": {""}, "debian_check": {""}, "debian_verify": {""},
+		"redhat_cmd": {"dnf install -y jj"}, "redhat_check": {""}, "redhat_verify": {""},
+		"alpine_cmd": {""}, "alpine_check": {""}, "alpine_verify": {""}}
+	post(t, a, "/tasks/edit", form)
+	jj := a.cfg.Tasks["jj"]
+	if jj.Arch == nil || jj.Arch.Verify != "jj version" {
+		t.Errorf("arch part = %+v, want its verify changed", jj.Arch)
+	}
+	if jj.RedHat == nil || jj.RedHat.Cmd != "dnf install -y jj" {
+		t.Errorf("redhat part = %+v, want the new command", jj.RedHat)
+	}
+	if jj.Debian == nil || jj.Debian.Cmd != "" || jj.Debian.Timeout != 10*time.Minute {
+		t.Errorf("debian part = %+v, want its command cleared and its timeout kept", jj.Debian)
+	}
+	if jj.Alpine != nil {
+		t.Errorf("alpine part = %+v, want none", jj.Alpine)
 	}
 }
 

@@ -57,7 +57,7 @@ templ ConfigPage(d ConfigPageData) {
 			}
 			if d.Loaded {
 				@addServerForm(d.Files)
-				@addTaskForm(d.Files)
+				@addTaskForm(d.Files, taskTargets(d.Targets))
 				if d.Model != "" {
 					@generateTasksForm(d.Files, d.Model)
 				}
@@ -368,21 +368,22 @@ templ addServerForm(files []FileOption) {
 	</details>
 }
 
-templ addTaskForm(files []FileOption) {
+templ addTaskForm(files []FileOption, tasks []string) {
 	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
 		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a task</summary>
-		<form method="post" action="/config/add" class="mt-3 space-y-2">
+		<form method="post" action="/config/add" class="mt-4 space-y-4">
 			<input type="hidden" name="kind" value="task"/>
-			<input name="name" required placeholder="name, e.g. restart-nginx" class={ inputClass() }/>
-			<textarea name="cmd" required rows="3" aria-label="Command" data-editor="shell" data-template placeholder="command to run" class={ inputClass() + " font-mono" }></textarea>
-			@taskFilesField(EditFields{})
-			@taskCheckFields(EditFields{})
-			@taskVarsFields(EditFields{})
-			<input name="description" placeholder="description shown in the picker" class={ inputClass() }/>
-			<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" class="accent-violet-600"/> run with sudo</label>
-			<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" class="accent-violet-600"/> run only on local servers</label>
+			<div class="grid gap-4 sm:grid-cols-[1fr_2fr]">
+				@fieldLabel("Name", "") {
+					<input name="name" required placeholder="e.g. restart-nginx" class={ inputClass() + " font-mono" }/>
+				}
+				@fieldLabel("Description", "") {
+					<input name="description" placeholder="What the task does" class={ inputClass() }/>
+				}
+			</div>
+			@taskFields(EditFields{}, true, tasks, "")
 			@fileSelect(files)
-			<button class={ addButtonClass() }>Add task</button>
+			@formFooter("Add task", "")
 		</form>
 	</details>
 }
@@ -511,16 +512,10 @@ templ editModal(d ConfigPageData) {
 							@editField("SSH user", "ssh_user", d.Edit.SSHUser, "")
 							@editField("Identity file", "identityfile", d.Edit.IdentityFile, "e.g. ~/.ssh/id_ed25519")
 						case "task":
-							<div class="block text-xs text-zinc-400">
-								Command
-								<textarea name="cmd" rows="4" aria-label="Command" data-editor="shell" data-template placeholder="leave empty if the task uses cmd_file, a template or only copies files" class={ inputClass() + " font-mono" }>{ d.Edit.Cmd }</textarea>
-							</div>
-							@taskFilesField(d.Edit)
-							@taskCheckFields(d.Edit)
-							@taskVarsFields(d.Edit)
-							@editField("Description", "description", d.Edit.Description, "")
-							<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="sudo" checked?={ d.Edit.Sudo } class="accent-violet-600"/> run with sudo</label>
-							<label class="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" name="local" checked?={ d.Edit.Local } class="accent-violet-600"/> run only on local servers</label>
+							@fieldLabel("Description", "") {
+								<input name="description" value={ d.Edit.Description } placeholder="What the task does" class={ inputClass() }/>
+							}
+							@taskFields(d.Edit, false, taskTargets(d.Targets), d.EditingName)
 						case "group":
 							@editField("Tags", "tags", d.Edit.Tags, "comma separated")
 							@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, false)
@@ -544,10 +539,7 @@ templ editModal(d ConfigPageData) {
 							@editField("Description", "description", d.Edit.Description, "")
 					}
 				}
-				<div class="flex gap-2 pt-2">
-					<button type="submit" class="flex-1 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Update</button>
-					<a href="/config" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
-				</div>
+				@formFooter("Update", "/config")
 			</form>
 		</div>
 	</div>

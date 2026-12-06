@@ -362,6 +362,7 @@ type EditFields struct {
 	Copies, DependsOn, Timeout, Retries           string // copies one per line, "src -> dst"
 	InlineCopies                                  int    // inline-text copies, kept as they are
 	Sudo, Local, CheckCopies                      bool
+	Parts                                         []DistroPart // a task's per-distribution parts, every family
 	Target, Cron, At, Timezone, Missed            string
 }
 
@@ -696,3 +697,13 @@ func keyPlaceholder(d ProviderData) string {
 	}
 	return "empty if the API needs none, such as a local Ollama"
 }
+
+// DistroPart is a task's part for one distribution family: what a server of that family runs
+// instead of the task's own command, check and verify.
+type DistroPart struct {
+	Family, Label      string
+	Cmd, Check, Verify string
+}
+
+// Has reports whether the part sets anything the form shows.
+func (p DistroPart) Has() bool { return p.Cmd != "" || p.Check != "" || p.Verify != "" }

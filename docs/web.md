@@ -327,10 +327,17 @@ where it goes on the server), its **check** and its **verify** under its command
 it, with what each does; a task without them says so. The `check` and
 `verify` badges mark the tasks that have them.
 
-- **Add a task**: name, command, files to copy, depends on, timeout, retries, check, verify,
-  check copies, vars, env vars, description, sudo, local, and the file to save into. It is
-  written to the file straight away.
-- **Edit** on a task: change any of those. Clear a field to remove it. Settings the form doesn't
+- **Add a task**: a name and description, the command, then its check and verify side by side,
+  its options (sudo, local servers only, depends on, timeout, retries), and the file to save
+  into. **Files to copy** (with check copies) and **Variables** (vars and env vars) are folded
+  sections, open when the task has some. **Depends on** is a dropdown of the other tasks: pick
+  one and it becomes a chip (and leaves the list); its × takes it off. It is written to the file
+  straight away.
+- **Edit** on a task: change any of those. Clear a field to remove it. **Per distribution** has
+  a part for each family (Ubuntu and Debian, RHEL and its rebuilds, Alpine, Arch) with its own
+  command, check and verify: the task's `[tasks.<name>.<family>]` tables. A server runs the part
+  for its distribution, and one with an empty part runs the task's own command. A part's other
+  settings, such as its `sudo`, `timeout` or copies, are kept; edit those in Raw. Settings the form doesn't
   show, such as `cmd_file` or `raw`, are kept.
 - **Vars** and **Env vars** are TOML, one `name = value` per line. Vars are what the task's
   [templates](gorunfile.md#task-variables) read as `{{ .vars.name }}`, and can be numbers,
@@ -351,12 +358,14 @@ vars fields.
 #### The editor
 
 The command, check, verify, files to copy, vars and env vars fields are code editors, with
-colours for shell, TOML and Go templates, and line numbers. The bar above each one has:
+colours for shell, TOML and Go templates, and line numbers. A task form's editor settings are
+in one bar beside its Save button, for every editor in it; elsewhere each editor has its own bar
+above it:
 
 - **Keys**: **Normal**, or **Vim** for vim's keys and modes. In vim, `:w` (or `:wq`, `:x`)
   saves the form and `:q` cancels it: it leaves an edit for the page's list, and in an Add form
   it puts the fields back and closes the form. **Ctrl+S** saves in either.
-- **Format**, on vars, env vars and raw TOML: edit them as **TOML**, **YAML** or **JSON**. The
+- **Format**, above vars, env vars and raw TOML: edit them as **TOML**, **YAML** or **JSON**. The
   text is converted when you switch, and saved as TOML whichever you use. Comments are kept
   until you edit the text in YAML or JSON, which have no place for them; switching back to TOML
   without editing brings them back. Text that doesn't parse is marked under the editor, and the

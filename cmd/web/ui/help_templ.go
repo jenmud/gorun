@@ -168,13 +168,13 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p>A <strong>Gorunfile</strong> lists your servers and the tasks to run on them. Started as <code>gorun -serve</code>, gorun keeps Gorunfiles in its history database, every save a new version; the first start makes an empty one called <code>default</code>.</p><p>The <a href=\"/gorunfiles\">Gorunfiles</a> page lists them: <strong>Create and open</strong> a new one, open another, or delete one nothing includes. Started as <code>gorun -serve Gorunfile</code>, it serves that file instead, and edits are written to it.</p><p>Have one already? <strong>Import</strong> it on the Config page: the file, a zip, or a checked-out folder, such as a repository. Pick the folder, then its Gorunfile, and its tasks, includes, scripts and files all come in. Git's files and <code>.env</code> files are never sent.</p><p>Every save is a version. <strong>Versions</strong> on the Gorunfiles page, or the \"saved versions\" link on Config, lists them with what each changed, compares any with the current one, and <strong>Make current</strong> switches back to an older one, saved as a new version so nothing is lost.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p>A <strong>Gorunfile</strong> lists your servers and the tasks to run on them. Started as <code>gorun -serve</code>, gorun keeps Gorunfiles in its history database, every save a new version; the first start makes an empty one called <code>default</code>.</p><p>The <a href=\"/gorunfiles\">Gorunfiles</a> page lists them: <strong>Create and open</strong> a new one, open another, or delete one nothing includes. Started as <code>gorun -serve Gorunfile</code>, it serves that file instead, and edits are written to it.</p><p>Have one already? <strong>Import</strong> it in Gorunfile → Servers and settings: the file, a zip, or a checked-out folder, such as a repository. Pick the folder, then its Gorunfile, and its tasks, includes, scripts and files all come in. Git's files and <code>.env</code> files are never sent.</p><p>Every save is a version. <strong>Versions</strong> on the All Gorunfiles tab, or the \"saved versions\" link on Servers and settings, lists them with what each changed, compares any with the current one, and <strong>Make current</strong> switches back to an older one, saved as a new version so nothing is lost.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = helpStep(1, "gorunfiles", "Open a Gorunfile", "gorunfiles.webp", "The Gorunfiles page, with a Gorunfile kept in the database").Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = helpStep(1, "gorunfiles", "Open a Gorunfile", "gorunfiles.webp", "The All Gorunfiles tab, with a Gorunfile kept in the database").Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -190,7 +190,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p>New to gorun? On <a href=\"/gorunfiles\">Gorunfiles</a>, <strong>Set one up with a few questions</strong>. Give it a name, your servers (<code>web1=10.0.0.5, web2=10.0.0.6:2222</code>), the SSH user and key, and tick tasks from the library to start with. Leave <strong>Distribution</strong> on <strong>Every distribution</strong> and each task gets a part for each one, so the servers can be any mix; gorun reads each server's <code>/etc/os-release</code> and runs its part.</p><p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on the Doctor page, to check the servers are ready. In a terminal, <code>gorun -init</code> asks the same questions.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p>New to gorun? On <a href=\"/gorunfiles\">Gorunfiles</a>, <strong>Set one up with a few questions</strong>. Give it a name, your servers (<code>web1=10.0.0.5, web2=10.0.0.6:2222</code>), the SSH user and key, and tick tasks from the library to start with. Leave <strong>Distribution</strong> on <strong>Every distribution</strong> and each task gets a part for each one, so the servers can be any mix; gorun reads each server's <code>/etc/os-release</code> and runs its part.</p><p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on Check → the servers, to check the servers are ready. In a terminal, <code>gorun -init</code> asks the same questions.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -240,7 +240,7 @@ func HelpPage() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = helpStep(4, "servers", "Add servers", "config.webp", "The Config page listing servers, groups and tasks").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = helpStep(4, "servers", "Add servers", "config.webp", "Servers and settings, listing servers, groups and tasks").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -292,7 +292,7 @@ func HelpPage() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = helpStep(6, "library", "Use the task library", "library.webp", "The Library page with tasks for Ubuntu and Debian").Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = helpStep(6, "library", "Use the task library", "library.webp", "The Library tab with tasks for Ubuntu and Debian").Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -402,7 +402,7 @@ func HelpPage() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = helpStep(11, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "The Doctor page after checking two servers").Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = helpStep(11, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → the servers, after checking two servers").Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

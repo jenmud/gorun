@@ -133,7 +133,7 @@ SCENES = [
     ]),
     ("doctor", None, [
         (9, out("gorun Gorunfile -doctor -server web-1", "doctor", exit_code=False, font=26, keep=lambda t: "du -xh" not in t)),
-        (5, shot("web-doctor", "Doctor: the same, from the browser", DEMO_BADGE)),
+        (5, shot("web-doctor", "Check → the servers: the same, from the browser", DEMO_BADGE)),
     ]),
     ("why", None, [
         (5, out("gorun why/Gorunfile -r --plain", "why-run", first=-5, font=28)),

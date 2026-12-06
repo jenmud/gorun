@@ -16,9 +16,9 @@ across restarts, every save is a version, and every gorun on a shared database s
 keep several, each with a name:
 
 - **The first start** saves a starter Gorunfile called `default`, with only a title. Add servers,
-  tasks, bundles and schedules on the Config page, or have the [assistant](#assistant) write and
+  tasks, bundles and schedules in Gorunfile → Servers and settings, or have the [assistant](#assistant) write and
   change tasks.
-- **The Gorunfiles page** lists them. **Open** one, and the Run, Tasks, Bundles, Schedules,
+- **Gorunfile → All Gorunfiles** lists them. **Open** one, and the Run, Tasks, Bundles, Schedules,
   Config and Assistant pages show it; the menu names the open one. **Create and open** adds a new
   one, and **Delete** removes one that isn't open and no other includes. Gorun starts on the one
   saved most recently.
@@ -37,11 +37,11 @@ keep several, each with a name:
   other files, its scripts and config files, are kept with it, and its tasks run in a folder that
   holds them (see [Config](#config)); without them, relative paths such as a copy's `src` are
   relative to the folder gorun was started in, so use absolute paths.
-- **Import and export**: the Config page imports a Gorunfile into the open one, a checked-out folder
+- **Import and export**: Gorunfile → Servers and settings imports a Gorunfile into the open one, a checked-out folder
   of one (pick the folder, then its Gorunfile), or a zip, and exports it as a zip with each task
   and bundle in a file of its own; see [Config](#config). Each Gorunfile's saved versions, with
   what changed between two of them, are on the **Gorunfiles** page under **Versions**.
-- **The Config page** names the open one, with **Switch or create**, **Export as zip** and
+- **Gorunfile → Servers and settings** names the open one, with **Switch or create**, **Export as zip** and
   **Import**. It has no file browser: to use a Gorunfile file as it is, start
   `gorun -serve <Gorunfile>`; to bring one into the database, import it.
 
@@ -82,7 +82,8 @@ If the address is taken, it prints `gorun: listen <addr>: <err>` and exits with 
 | `GORUN_SKIP_NATS` | unset | never start or use NATS |
 
 The web service starts its own NATS server on `127.0.0.1:4222` when nothing answers there, so live
-updates and history work with no setup. The header shows how NATS is reached, next to **live**:
+updates and history work with no setup. The **live** dot in the header shows it is connected;
+hover it for how NATS is reached:
 
 - `embedded`: this web service started the server. It stops when `gorun -serve` exits.
 - `external`: an existing server, named by `GORUN_NATS_CLIENT_URL` or already running on the
@@ -90,7 +91,7 @@ updates and history work with no setup. The header shows how NATS is reached, ne
 - `off`: no connection, with the reason (for example `GORUN_SKIP_NATS` is set). Runs and live
   updates are off.
 
-The **Config** page has a NATS panel with the same facts: the mode, the address, the config file
+**Gorunfile → Servers and settings** has a NATS panel with the same facts: the mode, the address, the config file
 the embedded server was started with (or the defaults), and how many clients are connected to it.
 
 ```bash
@@ -360,7 +361,7 @@ it, with what each does; a task without them says so. The `check` and
   Copies of inline text (`content = ...`) can't be written this way, so the form says how many
   there are and keeps them.
 
-The Config page's **Add a task** form and **Edit** dialog have the same check, verify, vars and env
+Servers and settings' **Add a task** form and **Edit** dialog have the same check, verify, vars and env
 vars fields.
 
 #### The editor
@@ -406,7 +407,7 @@ them anywhere. The Help page lists every key under **Every Gorunfile option**.
 
 #### Raw mode
 
-Every edit form, for tasks, bundles, schedules, and on the Config page servers and groups too, has
+Every edit form, for tasks, bundles, schedules, and in Servers and settings, servers and groups too, has
 **Form** and **Raw** above it. **Raw** shows the item as it is written in the Gorunfile, under its
 own header (`[tasks.deploy]`, `[[schedule]]`), with every setting, including the ones the form
 has no field for. Saving replaces the item with that TOML. It must be the one item, by the same
@@ -429,7 +430,7 @@ and the bundles that use it, with the same word matching and count as the Tasks 
 
 Tasks are picked from a list of the Gorunfile's tasks and `@bundles`, and shown as labels in the
 order picked, which is the order they run. **×** on a label removes it; the filter box above the
-list narrows it, and enter picks the first match. The Config page's bundle and server group forms
+list narrows it, and enter picks the first match. Servers and settings' bundle and server group forms
 pick tasks the same way. Without JavaScript the field is a comma separated list.
 
 ### Library
@@ -480,7 +481,7 @@ Each `[[schedule]]` with its target, timing, zone, status and next run.
   time. The picker starts on the browser's current time and is saved in UTC. Typing a cron pattern
   clears the picker, and picking a time clears the cron field.
 - **Edit** changes the schedule in its file straight away. A schedule with unsaved changes on the
-  Config page must be saved or discarded there first.
+  Servers and settings must be saved or discarded there first.
 - The page refreshes every 30 seconds, and a running schedule shows *running*.
 
 ### History
@@ -521,7 +522,7 @@ or any of its local or stored includes, picked from **File** (git includes are l
 replaces their checkout). Template completion there reads the vars of the task the cursor is in.
 **Save** checks the Gorunfile still loads with the new text first: a file is put back as it was
 when it doesn't, a stored Gorunfile is saved as a new version only when it does, and the page
-comes back with your text and the error. Save or discard the Config page's unsaved changes first,
+comes back with your text and the error. Save or discard the unsaved changes in Servers and settings first,
 so neither overwrites the other.
 
 **Export as zip**, next to the list of files, downloads the saved Gorunfile, such as the one kept
@@ -690,7 +691,7 @@ offered.
 
 When a reply holds tasks that load, the chat offers **Save these tasks**, which saves them into
 the Gorunfile straight away, as an edit on the Tasks page does; there is nothing more to save on
-the Config page. A task with unsaved changes on the Config page is left alone until you save or
+Gorunfile → Servers and settings. A task with unsaved changes in Gorunfile → Servers and settings is left alone until you save or
 discard them. Tasks that don't load are reported, so you can ask it to fix them.
 
 It writes schedules too: ask "run backup every night at 2am, Sydney time", or "and run it every
@@ -785,4 +786,4 @@ which runs only on this machine.
   **History** as failed with the reason, such as *local servers only run tasks marked local = true*.
 - A task that isn't in a server's list runs only with `--task` or a schedule's target, and only on
   the servers it suits.
-- Runs and live updates need NATS. The header says when it isn't connected.
+- Runs and live updates need NATS. The header says when it isn't connected, and why.

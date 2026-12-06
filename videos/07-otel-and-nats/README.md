@@ -10,7 +10,7 @@ as videos [1](../01-what-is-gorun/), [2](../02-gorunfile-and-tui/), [3](../03-re
 | `narration.py` | the spoken script, one entry per scene |
 | `build.py` | scenes and slides; the shared rendering, voice and assembly code is in `../common.py` |
 | `record.sh` | runs the instrumented gorun against a local Grafana (`grafana/otel-lgtm`) and NATS, as a made-up user and host, and captures everything |
-| `grafana.mjs`, `runweb.mjs`, `natsweb.mjs` | Playwright scripts run by `record.sh`: Grafana's traces, metrics and logs; runs started from the web UI; gorun's NATS header |
+| `grafana.mjs`, `runweb.mjs`, `natsweb.mjs` | Playwright scripts run by `record.sh`: Grafana's traces, metrics and logs; runs started from the web UI; the NATS panel under Gorunfile → Servers and settings |
 | `natssub/` | a small Go program that prints every event on `gorun.events` |
 | `record/` | the stand-in web fleet (local servers that only sleep; web-3's smoke test fails) |
 

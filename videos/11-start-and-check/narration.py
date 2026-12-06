@@ -46,15 +46,15 @@ NARRATION = {
         "a task that uses another distribution's tools, and tasks that nothing runs.\n"
         "Each finding says why it matters, and shows the line it's about. Here, piping a download straight into a shell "
         "runs whatever that U R L serves, every time. So download it, check its checksum, then run it.\n"
-        "Lint exits with one on an error, so it fits a C I pipeline. And the Lint page shows the same."
+        "Lint exits with one on an error, so it fits a C I pipeline. And in the browser, Check shows the same."
     ),
     "doctor": (
-        "Lint checks the file. Doctor checks the servers, and changes nothing. Gorun dash doctor connects to each one, "
+        "Lint checks the file. Doctor checks the servers, and changes nothing. Gorun dash doctor starts with the file's lint errors and warnings, then connects to each server, "
         "and checks who it logs in as, which distribution and release it runs, and whether every task has a part for it. "
         "Then passwordless sudo, free disk space, the clock, and systemd, or open R C on Alpine.\n"
         "Every problem comes with what to run to fix it. Here, sudo asks for a password, and the disk is nearly full.\n"
         "It warns about a release older than the library supports, and about a distro setting that doesn't match what the server really runs, "
-        "because then the wrong part would run. The Doctor page does the same from the browser."
+        "because then the wrong part would run. Check, in the browser, does the same."
     ),
     "why": (
         "And when a run fails? Here, two servers can't install nginx, and the run ends by saying how to see why. "

@@ -194,19 +194,19 @@ func scheduleZone(sc gorun.Schedule) string {
 }
 
 // pendingConflict explains why an item can't be edited here, or returns "" when it can. An
-// item with unsaved changes on the Config page waits until those are saved or discarded, so
+// item with unsaved changes in Gorunfile → Servers and settings waits until those are saved or discarded, so
 // the two edits can't disagree.
 func pendingConflict(pending []gorun.Change, kind, name string) string {
 	for _, p := range pending {
 		if p.Kind == kind && p.Name == name {
-			return "Save or discard the unsaved changes to " + name + " on the Config page first."
+			return "Save or discard the unsaved changes to " + name + " in Gorunfile → Servers and settings first."
 		}
 	}
 	return ""
 }
 
 // reloadConfig reads the saved Gorunfile again and restarts the scheduler. Unsaved changes on
-// the Config page are kept, unlike loading a file there.
+// Gorunfile → Servers and settings are kept, unlike loading a file there.
 func (a *app) reloadConfig() error {
 	a.mu.Lock()
 	path := a.cfgPath

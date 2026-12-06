@@ -128,7 +128,7 @@ In `gorun -serve`'s database, the main way: start `gorun -serve` without a Gorun
 them in its history database (SQLite, Postgres or MySQL), every save a version, shared by every
 gorun on the same database. Keep one as a file when you run it from a terminal, a script or CI
 (`gorun Gorunfile -r`), or want it in git next to its scripts; `gorun -serve Gorunfile` serves a
-file too. Import a file on the Config page to move it into the database, or a zip, such as a
+file too. Import a file in Gorunfile → Servers and settings to move it into the database, or a zip, such as a
 repository downloaded from GitHub, with the scripts and files its tasks use; export a zip to take
 one out. See [the web UI](web.md).
 

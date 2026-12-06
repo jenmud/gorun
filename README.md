@@ -49,7 +49,7 @@ hostname = "web-1.example.com"
     username = "ubuntu"
 ```
 
-Keep it in `gorun -serve`'s database: paste it on the Config page, or have the assistant write it,
+Keep it in `gorun -serve`'s database: paste it in Gorunfile → Servers and settings, or have the assistant write it,
 then tick the servers on Run and watch every one on Live, at once. Or keep it as a file in git, and
 `gorun Gorunfile` lets you pick the servers in a terminal and shows each server's progress live.
 Run it again and `nginx` shows as *unchanged* on every server that

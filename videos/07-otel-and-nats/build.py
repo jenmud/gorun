@@ -136,7 +136,7 @@ SCENES = [
     ]),
     ("natsembedded", None, [
         (6, shell([("cmd", "gorun -serve Gorunfile")] + startup("serve-embedded"))),
-        (4, shot("embedded-header", "gorun -serve: the header says how it reaches NATS", badge=False, height=300)),
+        (4, shot("embedded-header", "gorun -serve: Gorunfile → Servers and settings says how it reaches NATS", badge=False, height=300)),
         (5, shot("embedded-live", "a run started from a terminal shows up on the Live page (stand-in servers)", badge=False)),
         (6, shell([("cmd", "cat nats.conf")] + [("out", ln) for ln in NATSCONF.strip().split("\n")]
                   + [("cmd", "GORUN_NATS_SERVER_CONFIG=nats.conf gorun -serve Gorunfile")])),

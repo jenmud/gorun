@@ -27,8 +27,8 @@ var storedNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 
 // starterGorunfile is a new stored Gorunfile's first version.
 func starterGorunfile(name string) string {
-	return fmt.Sprintf(`# This Gorunfile is kept in gorun's history database. Add servers, tasks and bundles on the
-# Config page, or have the assistant write tasks. To use the tasks and bundles of another
+	return fmt.Sprintf(`# This Gorunfile is kept in gorun's history database. Add servers, tasks and bundles in
+# Gorunfile → Servers and settings, or have the assistant write tasks. To use the tasks and bundles of another
 # Gorunfile kept here, include it: include = ["stored::<its name>"]
 title = %q
 `, name)

@@ -199,7 +199,7 @@ func GorunfilesPage(d GorunfilesPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</ul></section><aside class=\"self-start rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4\"><h2 class=\"text-sm font-semibold text-zinc-100\">New Gorunfile</h2><p class=\"mt-1 text-xs text-zinc-500\">It starts empty and opens, ready for servers and tasks on the Config page, or an import.</p><form method=\"post\" action=\"/gorunfiles/new\" class=\"mt-3 space-y-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</ul></section><aside class=\"self-start rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4\"><h2 class=\"text-sm font-semibold text-zinc-100\">New Gorunfile</h2><p class=\"mt-1 text-xs text-zinc-500\">It starts empty and opens, ready for servers and tasks in Gorunfile → Servers and settings, or an import.</p><form method=\"post\" action=\"/gorunfiles/new\" class=\"mt-3 space-y-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

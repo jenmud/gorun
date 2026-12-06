@@ -9,7 +9,7 @@ the schedule sits next to the tasks it runs.
 Parsing, validation, next-run times and the scheduler are built. The library's
 `gorun.NewScheduler` has start, stop, pause, resume, skip and status. `gorun -serve` starts one
 for the loaded Gorunfile, with pause, resume and skip on the Schedules page. Skipped and missed
-runs appear in History. Schedules can be added, edited and removed on the Config page.
+runs appear in History. Schedules can be added, edited and removed in Gorunfile → Servers and settings.
 
 ## Syntax
 
@@ -104,11 +104,11 @@ due while the process was down are not caught up.
 The **Schedules** page lists each schedule with its status and next run, and has pause, resume
 and skip buttons for the loaded file. Edit opens a form for the schedule's target, timing, zone,
 missed setting and description; saving writes the change to the file it came from straight away,
-without touching changes queued on the Config page. A schedule with unsaved Config changes must
+without touching changes queued in Gorunfile → Servers and settings. A schedule with unsaved changes in Servers and settings must
 be saved or discarded there first. Next runs show in the browser's zone, with a picker to change
 it; the choice lasts for the browser session. The page refreshes every 30 seconds.
 
-Any reload of the file, from the Config page or the schedules page, keeps the pauses and skips
+Any reload of the file, from Servers and settings or the schedules page, keeps the pauses and skips
 on schedules that still exist.
 
 **Who a scheduled run runs as.** It has no web user, as nobody started it: History shows its
@@ -167,9 +167,9 @@ Loading fails with an error when:
 - `missed` is not `skip` or `run`;
 - `target` is missing, or names a task or bundle that does not exist.
 
-## Config page
+## Servers and settings
 
-The Config page adds, edits and removes schedules like the other kinds. The add dialog asks for
+Gorunfile → Servers and settings adds, edits and removes schedules like the other kinds. The add dialog asks for
 the name, target, cron or once-at time, time zone, missed setting and description. Its time zone
 dropdown starts on the browser's zone. A schedule with both cron and once-at, or a target that
 doesn't exist, is refused before it is queued. Saving writes the `[[schedule]]` table into its

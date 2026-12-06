@@ -386,7 +386,7 @@ func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f in
 		}
 		return nil
 	}
-	fmt.Fprintf(out, "wrote %s\nnext: gorun -doctor %s   checks the servers can be reached and are ready\n      gorun -lint %s     checks the Gorunfile\n      gorun %s           picks servers and runs\n", path, path, path, path)
+	fmt.Fprintf(out, "wrote %s\nnext: gorun -doctor %s   checks the Gorunfile and that the servers are ready\n      gorun %s           picks servers and runs\n", path, path, path)
 	return nil
 }
 

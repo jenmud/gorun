@@ -49,9 +49,8 @@ keys /; text web; snap picker-filter
 keys Enter M-s Down Down; snap picker-selected
 keys Tab Down Space; snap picker-tasks
 keys Tab Right; snap picker-details
-keys Left 2; snap tab-tasks
-keys 3 Space; snap tab-bundles
-keys 4; snap tab-groups
+keys Left 2 Down Down Down Down Down Down; snap tab-tasks
+keys g g Space; snap tab-bundles
 
 # a run, watched live: compact, a server's tasks, the verbose view and a task's details
 r=$here/record
@@ -67,7 +66,7 @@ tmuxrun "$r" "$hist" 104 34 Gorunfile; keys M-a; sleep 27; snap live-failed
 for t in "--tag staging" "--tag db"; do (cd "$r" && g "$hist" Gorunfile -r --plain $t) >/dev/null 2>&1 </dev/null || true; done
 
 # history: the list, a run, its failed task
-tmuxrun "$r" "$hist" 104 30 Gorunfile; keys 5; snap history
+tmuxrun "$r" "$hist" 104 30 Gorunfile; keys 3; snap history
 keys Up Up; keys Enter; snap history-run
 goto web-3; keys Enter; snap history-server
 goto smoke; keys Enter; snap history-task

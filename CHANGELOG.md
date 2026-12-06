@@ -4,6 +4,16 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.59.0 (since v0.58.0)
+
+### The new menu, everywhere
+- Messages, the starter Gorunfile and the docs name the new places: Gorunfile → Servers and
+  settings (was the Config page), All Gorunfiles, Library, and Check for lint and doctor.
+- `gorun -init` without a terminal suggests `-doctor` alone, since it checks the Gorunfile too.
+- The Help page's screenshots and clips, the README screenshots and videos 1, 2, 4, 5, 7, 8, 10
+  and 11 show the new menu and the three picker tabs. Video 7 shows how gorun reaches NATS in the
+  NATS panel under Servers and settings, since the header now shows only a dot.
+
 ## v0.58.0 (since v0.57.0)
 
 ### Fewer places to look

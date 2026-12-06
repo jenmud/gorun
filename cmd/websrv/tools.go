@@ -230,7 +230,7 @@ func (a *app) catalogAdd(w http.ResponseWriter, r *http.Request) {
 	if family == "" {
 		written = "every distribution: gorun runs each server's own part"
 	}
-	redirectWith(w, r, "/catalog?distro="+url.QueryEscape(familyValue(family)), fmt.Sprintf("Added %s to %s, written for %s. They run once a server or bundle lists them: add them to a server's tasks on the Config page, or to a bundle.", strings.Join(names, ", "), rel(cfg.Path, file), written), false)
+	redirectWith(w, r, "/catalog?distro="+url.QueryEscape(familyValue(family)), fmt.Sprintf("Added %s to %s, written for %s. They run once a server or bundle lists them: add them to a server's tasks in Gorunfile → Servers and settings, or to a bundle.", strings.Join(names, ", "), rel(cfg.Path, file), written), false)
 }
 
 // initPage is the guided form for a new Gorunfile.

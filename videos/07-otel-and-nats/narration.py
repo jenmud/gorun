@@ -50,7 +50,7 @@ NARRATION = {
     "natsembedded": (
         "Where does the NATS server come from? When you start gorun dash serve, and nothing is listening on port four two two two, "
         "gorun starts a NATS server of its own, inside the same process. You don't install anything.\n"
-        "The header shows how it's connected. Here it says embedded. "
+        "Under Gorunfile, Servers and settings has a NATS panel that shows how it's connected. Here it says embedded. "
         "And a run you start from a terminal on the same machine finds that server too, so it shows up on the dashboard, live, just like a run from the web page.\n"
         "To let other machines publish to it, give the embedded server a config file, and set G O R U N N A T S server config. "
         "Here it listens on every interface. There's no login, so keep it on a trusted network. "
@@ -59,7 +59,7 @@ NARRATION = {
     "natsexternal": (
         "The other way is to join a NATS server that's already running. Maybe you run one for your whole team.\n"
         "Start it any way you like. Here it's the official Docker image. Then set G O R U N NATS client U R L to its address, "
-        "and gorun uses it, and doesn't start its own. The header now says external.\n"
+        "and gorun uses it, and doesn't start its own. The NATS panel now says external.\n"
         "Point every machine's gorun at the same address, and one dashboard shows runs from all of them. "
         "A few other settings are there too: the client name, reconnect behaviour, and a timeout. "
         "And G O R U N skip NATS turns it all off, for when you don't want it."

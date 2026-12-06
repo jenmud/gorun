@@ -26,7 +26,7 @@ The finished file is in [`tutorial/`](tutorial/Gorunfile), with its scripts and 
 
 The tutorial keeps the Gorunfile as a file and runs it from a terminal, the quickest way to see each
 step. Everything in it works the same in `gorun -serve`, which keeps Gorunfiles in its database:
-paste a step's file on the Config page, or import it there, and run it from the Run page (see
+paste a step's file in Gorunfile → Servers and settings, or import it there, and run it from the Run page (see
 [the web UI](web.md)).
 
 You only need gorun [installed](../README.md#install). Steps 1 and 2 run on your own machine;
@@ -112,6 +112,7 @@ tasks = ["hello", "write-file"]
 Check what will run, without running anything:
 
 ```bash
+gorun Gorunfile --list            # everything: servers, tasks, bundles, groups and tags
 gorun Gorunfile --list-tasks      # the tasks, as a dependency tree
 gorun Gorunfile --list-servers    # each server and the tasks it will run, in order
 ```

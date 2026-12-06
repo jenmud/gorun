@@ -92,7 +92,7 @@ var helpEnv = []HelpRow{
 	{`gorun -serve -live`, "only Live, History and Assistant, for runs started elsewhere"},
 	{`gorun -init`, "write a new Gorunfile from a few questions, checking each server, as Gorunfiles → Set one up does"},
 	{`gorun Gorunfile -why`, "why the newest failed run failed, and the likely fix"},
-	{`gorun -library -distro rocky`, "the task library, for one distribution, as the Library page"},
+	{`gorun -library -distro rocky`, "the task library, for one distribution, as the Library tab"},
 	{`gorun Gorunfile -add package:pkg=jq`, "save a library entry's tasks into the Gorunfile"},
 	{`gorun Gorunfile -doctor`, "check the Gorunfile, then that the servers are ready, as Check"},
 	{`gorun Gorunfile -lint`, "check the Gorunfile for mistakes, as Check → The Gorunfile"},

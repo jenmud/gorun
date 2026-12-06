@@ -37,21 +37,21 @@ templ HelpPage() {
 		</nav>
 		<div class="min-w-0 space-y-6">
 			<h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400">Tutorial</h2>
-			@helpStep(1, "gorunfiles", "Open a Gorunfile", "gorunfiles.webp", "The Gorunfiles page, with a Gorunfile kept in the database") {
+			@helpStep(1, "gorunfiles", "Open a Gorunfile", "gorunfiles.webp", "The All Gorunfiles tab, with a Gorunfile kept in the database") {
 				<p>A <strong>Gorunfile</strong> lists your servers and the tasks to run on them. Started as <code>gorun -serve</code>, gorun keeps Gorunfiles in its history database, every save a new version; the first start makes an empty one called <code>default</code>.</p>
 				<p>The <a href="/gorunfiles">Gorunfiles</a> page lists them: <strong>Create and open</strong> a new one, open another, or delete one nothing includes. Started as <code>gorun -serve Gorunfile</code>, it serves that file instead, and edits are written to it.</p>
-				<p>Have one already? <strong>Import</strong> it on the Config page: the file, a zip, or a checked-out folder, such as a repository. Pick the folder, then its Gorunfile, and its tasks, includes, scripts and files all come in. Git's files and <code>.env</code> files are never sent.</p>
-				<p>Every save is a version. <strong>Versions</strong> on the Gorunfiles page, or the "saved versions" link on Config, lists them with what each changed, compares any with the current one, and <strong>Make current</strong> switches back to an older one, saved as a new version so nothing is lost.</p>
+				<p>Have one already? <strong>Import</strong> it in Gorunfile → Servers and settings: the file, a zip, or a checked-out folder, such as a repository. Pick the folder, then its Gorunfile, and its tasks, includes, scripts and files all come in. Git's files and <code>.env</code> files are never sent.</p>
+				<p>Every save is a version. <strong>Versions</strong> on the All Gorunfiles tab, or the "saved versions" link on Servers and settings, lists them with what each changed, compares any with the current one, and <strong>Make current</strong> switches back to an older one, saved as a new version so nothing is lost.</p>
 			}
 			@helpStep(2, "init", "Or set one up with a few questions", "init.webp", "The guided New Gorunfile form: servers, distribution, login and starting tasks") {
 				<p>New to gorun? On <a href="/gorunfiles">Gorunfiles</a>, <strong>Set one up with a few questions</strong>. Give it a name, your servers (<code>web1=10.0.0.5, web2=10.0.0.6:2222</code>), the SSH user and key, and tick tasks from the library to start with. Leave <strong>Distribution</strong> on <strong>Every distribution</strong> and each task gets a part for each one, so the servers can be any mix; gorun reads each server's <code>/etc/os-release</code> and runs its part.</p>
-				<p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on the Doctor page, to check the servers are ready. In a terminal, <code>gorun -init</code> asks the same questions.</p>
+				<p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on Check → the servers, to check the servers are ready. In a terminal, <code>gorun -init</code> asks the same questions.</p>
 			}
 			@helpStep(3, "users", "Add yourself as a user", "users.webp", "The Users page with two users") {
 				<p>Running tasks needs a signed-in user, recorded on every run. Until there is one, the header shows <strong>Set up login</strong>. Open <a href="/users">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p>
 				<p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>
 			}
-			@helpStep(4, "servers", "Add servers", "config.webp", "The Config page listing servers, groups and tasks") {
+			@helpStep(4, "servers", "Add servers", "config.webp", "Servers and settings, listing servers, groups and tasks") {
 				<p>Under <strong>Gorunfile</strong>, on <a href="/config">Servers and settings</a>, <strong>Add</strong> a server: its name, address and SSH user. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
 				<p>Changes on Config wait until <strong>Save</strong>, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
@@ -67,7 +67,7 @@ templ HelpPage() {
 				<p>The editor's <strong>Normal</strong> or <strong>Vim</strong> keys and line numbers are set once, beside <strong>Save</strong>.</p>
 				<p>Editing a task or bundle shows its <strong>history</strong> below the form: each saved version that changed it, with the diff of that item alone. <strong>Restore this version</strong> puts it back, saved as a new version.</p>
 			}
-			@helpStep(6, "library", "Use the task library", "library.webp", "The Library page with tasks for Ubuntu and Debian") {
+			@helpStep(6, "library", "Use the task library", "library.webp", "The Library tab with tasks for Ubuntu and Debian") {
 				<p>The <a href="/catalog">Library</a> has ready-made tasks: a package, a package and its service, Docker, fail2ban, a firewall port, automatic updates, chrony, the time zone, a disk alert and a server's facts. Each has a check, so it is skipped when there is nothing to do (facts reports every run), and a verify.</p>
 				<p>With <strong>Every distribution</strong> picked at the top, an entry is added as one task with a part for Ubuntu and Debian (apt), RHEL, Rocky, Alma and Fedora (dnf), Alpine (apk and OpenRC) and Arch (pacman), as far as it has one, and each server runs its own part. Pick one distribution to add only its commands. Fill in the values, such as the package, and <strong>Add to the Gorunfile</strong>. Then list the tasks on a server, or in a bundle, to run them.</p>
 				<p>Your own tasks can do the same: in the editor, give a task a <code>[tasks.nginx.debian]</code> table with its <code>cmd</code>, a <code>[tasks.nginx.redhat]</code> table with another, and so on. Templates see <code>&#123;&#123;.OS.ID&#125;&#125;</code>, <code>&#123;&#123;.OS.Version&#125;&#125;</code> and <code>&#123;&#123;.OS.Family&#125;&#125;</code>. A run shows which distribution each task ran on and which part ran.</p>
@@ -93,7 +93,7 @@ templ HelpPage() {
 				<p>A <strong>bundle</strong> is a named list of tasks, run in order, such as <code>webapp</code> = nginx, site, smoke. Give it to servers as <code>&#64;webapp</code>, run it from Run, or point a schedule at it.</p>
 				<p>On <a href="/bundles">Bundles</a>, pick its tasks from the list; the order you pick is the order they run.</p>
 			}
-			@helpStep(11, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "The Doctor page after checking two servers") {
+			@helpStep(11, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → the servers, after checking two servers") {
 				<p>Both checks are under <strong>Check</strong> in the menu. Before a first run, <a href="/doctor">Doctor</a> checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>
 				<p><a href="/lint">Lint</a> checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it; and suggestions, such as a task nothing uses. Each says why, shows the line of the command it is about, and its name links to what to fix.</p>
 				<p>In a terminal, <code>gorun Gorunfile -doctor</code> and <code>gorun Gorunfile -lint</code> do the same, and exit 1 on a problem, for CI.</p>

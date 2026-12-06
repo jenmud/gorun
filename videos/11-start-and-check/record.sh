@@ -28,6 +28,8 @@ as_dev() {
     exec -a gorun "$@"' _ "$@"
 }
 G=$work/bin/gorun
+# its own NATS address, so a gorun -serve already running here doesn't get the demo's runs
+export GORUN_NATS_CLIENT_URL=nats://127.0.0.1:$((20000 + RANDOM % 20000))
 # cap <name> <args...>: the output goes to <name>.txt and the exit code to <name>.rc
 cap() { local n=$1; shift; set +e; "$@" > "$out/$n.txt" 2>&1 < /dev/null; echo $? > "$out/$n.rc"; set -e; }
 

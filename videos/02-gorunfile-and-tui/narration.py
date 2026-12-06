@@ -74,7 +74,7 @@ NARRATION = {
     ),
     "picker": (
         "Now, the terminal interface. Run gorun with the Gorunfile again, and the picker opens.\n"
-        "Along the top are the tabs: Servers, Tasks, Bundles, Groups and History. "
+        "Along the top are three tabs: Servers, Tasks and History. "
         "You can jump to any of them with the number in front of its name.\n"
         "On the Servers tab, the servers are on the left, and the tasks of the server under the cursor are on the right. "
         "And the help line at the bottom always shows the keys you need."
@@ -93,10 +93,9 @@ NARRATION = {
         "And press the right arrow, or l, on a server to see its details: its address, user, port, key, groups and tags."
     ),
     "tabs": (
-        "The other tabs let you look around. Tasks shows the dependency tree, with each task's description, command and settings.\n"
-        "On Bundles, you can check a bundle with space. Then go back to Servers and pick the hosts, "
-        "and that bundle runs instead of each server's own list.\n"
-        "And Groups shows every group, and the servers in it."
+        "The Tasks tab shows the bundles first, then every task as a dependency tree, with each task's description, command and settings.\n"
+        "Check a bundle with space. Then go back to Servers and pick the hosts, "
+        "and that bundle runs instead of each server's own list."
     ),
     "run": (
         "When you're happy, press enter. Every server runs at the same time, each with its own progress bar, "

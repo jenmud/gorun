@@ -77,7 +77,7 @@ func (a *app) runPage(w http.ResponseWriter, r *http.Request) {
 		d.Tasks = taskOptions(cfg)
 		d.Bundles = bundleOptions(cfg, r.URL.Query().Get("bundle"))
 	case msg == "":
-		d.Flash, d.FlashBad = "No Gorunfile loaded. Load one on the Config page to pick servers and tasks.", true
+		d.Flash, d.FlashBad = "No Gorunfile loaded. Load one in Gorunfile → Servers and settings to pick servers and tasks.", true
 	}
 	if d.Flash == "" && !d.NATSOK {
 		d.Flash, d.FlashBad = "NATS is not running, so runs can't start from here.", true
@@ -134,7 +134,7 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 	path := a.cfgPath
 	a.mu.Unlock()
 	if path == "" {
-		redirectWith(w, r, "/run", "Load a Gorunfile on the Config page first.", true)
+		redirectWith(w, r, "/run", "Load a Gorunfile in Gorunfile → Servers and settings first.", true)
 		return
 	}
 	cfg, servers, err := planRun(a.newConfig(), path, r.Form["server"], r.Form["task"], r.Form["bundle"])

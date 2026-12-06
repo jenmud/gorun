@@ -159,12 +159,13 @@ def code(text, start, end, title, lang="toml", window_lines=17, font=33):
 
 # "live" as in a live concert, not "to live"; the verb ("examples live in") keeps its sound
 LIVE = re.compile(r"\b([Ll])ive\b(?! in\b)")
+GORUN = re.compile(r"\b([Gg])orun(file)?")
 
 
 def spoken(text):
-    # respell for the voice: "gorun" -> "go run"; keep SSH/TOML letter-by-letter
+    # respell for the voice: "gorun" is said "go-run"; keep SSH/TOML letter-by-letter
     text = LIVE.sub(lambda m: m.group(1) + "yve", text)
-    text = text.replace("Gorunfile", "Go run file").replace("gorun", "go run")
+    text = GORUN.sub(lambda m: m.group(1) + "o-run" + (" file" if m.group(2) else ""), text)
     text = text.replace("TOML", "tomel").replace("SSH", "S S H").replace("SUDO_USER", "sudo user")
     return text.replace("TUI", "T U I").replace("CI", "C I").replace("MD5", "M D 5")
 
@@ -234,7 +235,7 @@ def build(scenes, narration, chapter_titles, name):
     chapters = []
     for n, (sid, _, shots) in enumerate(scenes):
         # a scene that says "live" is voiced again since its respelling; the others keep their voice
-        key = narration[sid] + TEMPO_KEY + ("|lyve" if LIVE.search(narration[sid]) else "")
+        key = narration[sid] + TEMPO_KEY + ("|lyve" if LIVE.search(narration[sid]) else "") + ("|go-run" if GORUN.search(narration[sid]) else "")
         wav = OUT / f"voice-{ENGINE}-deep" / f"{sid}-{hashlib.sha1(key.encode()).hexdigest()[:8]}.wav"
         text = narration[sid]
         if not wav.exists():

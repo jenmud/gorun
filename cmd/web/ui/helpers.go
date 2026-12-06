@@ -637,3 +637,25 @@ func partTask(name string) string {
 	}
 	return name
 }
+
+// joinNames lists names for a data attribute, comma separated.
+func joinNames(names []string) string { return strings.Join(names, ",") }
+
+// optionID is a Gorunfile table's anchor on the Help page.
+func optionID(path string) string {
+	if path == "" {
+		return "top"
+	}
+	return strings.NewReplacer(".*", "", ".", "-").Replace(path)
+}
+
+// optionType says what a key takes, for the Help page.
+func optionType(k TableKey) string {
+	if len(k.Values) > 0 {
+		return strings.Join(k.Values, " | ")
+	}
+	return map[string]string{
+		"template": "text, a template", "tasks": "tasks and @bundles", "duration": `duration, e.g. "5m"`,
+		"list": "list", "table": "table", "bool": "true | false", "int": "number", "string": "text",
+	}[k.Type]
+}

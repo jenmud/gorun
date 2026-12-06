@@ -56,13 +56,15 @@ templ HelpPage() {
 				<p>Changes on Config wait until <strong>Save</strong>, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
 			@helpStep(5, "tasks", "Add a task", "add-task.webp", "Adding a task with a command, check and verify, then saving it") {
-				<p>On <a href="/tasks">Tasks</a>, open <strong>Add a task</strong>. Give it a name and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p>
+				<p>On <a href="/tasks">Tasks</a>, open <strong>Add a task</strong>. Give it a name, a description and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p>
 				<ul class="list-disc space-y-1 pl-5">
 					<li><strong>Check</strong> runs first: when it exits 0 there is nothing to do, and the task is marked unchanged.</li>
 					<li><strong>Verify</strong> runs after the command and fails the task when the change didn't take.</li>
-					<li><strong>Depends on</strong> runs other tasks first, <strong>Sudo</strong> runs it as root, <strong>Local</strong> runs it on this machine only.</li>
-					<li><strong>Files to copy</strong> are sent before the command, one per line: <code>conf/app.conf -> /etc/app.conf</code>.</li>
+					<li><strong>Depends on</strong> runs other tasks first: pick them from its dropdown, and each becomes a chip; its × takes it off. <strong>Sudo</strong> runs it as root, <strong>Local servers only</strong> runs it on this machine only.</li>
+					<li><strong>Files to copy</strong> and <strong>Variables</strong> are folded until a task has some. Files are sent before the command, one per line: <code>conf/app.conf -> /etc/app.conf</code>.</li>
 				</ul>
+				<p>Editing a task that has parts per distribution shows them under <strong>Per distribution</strong>: each family's own command, check and verify. A family with no part, when the task has no command of its own, is marked as failing there.</p>
+				<p>The editor's <strong>Normal</strong> or <strong>Vim</strong> keys and line numbers are set once, beside <strong>Save</strong>.</p>
 				<p>Editing a task or bundle shows its <strong>history</strong> below the form: each saved version that changed it, with the diff of that item alone. <strong>Restore this version</strong> puts it back, saved as a new version.</p>
 			}
 			@helpStep(6, "library", "Use the task library", "library.webp", "The Library page with tasks for Ubuntu and Debian") {
@@ -76,6 +78,8 @@ templ HelpPage() {
 			@helpStep(7, "editor", "Write it in the editor", "editor.webp", "Template completion listing a loop variable's keys, and the end of the block added") {
 				<p>Every command, check, verify, copy, vars and env vars field is a code editor, with colours and line numbers. Choose <strong>Normal</strong> or <strong>Vim</strong> keys in the bar beside <strong>Save</strong>, for every editor in the form; the browser remembers.</p>
 				<p>Commands are <strong>templates</strong>, filled in for each server. Type <code>&#123;&#123;</code> to list what can go there; after a <code>.</code> it lists the keys under it. Inside a <code>range</code> or <code>with</code> it knows what <code>.</code> and your <code>$variables</code> are. Type the <code>&#125;&#125;</code> of an <code>if</code>, <code>range</code> or <code>with</code> and its <code>&#123;&#123; end &#125;&#125;</code> is added.</p>
+				<p>Picking <code>if</code>, <code>range</code> or <code>with</code> from that list writes the whole block, end and all: type the value, then Tab into the block. <code>(index .vars.list 0).</code> lists the keys of what the parentheses give, and <code>.OS.</code> the server's distribution.</p>
+				<p>In Raw and in the Gorunfile's editor, start a line and it lists the keys the table you are in takes, with what each does (see <a href="#options">every Gorunfile option</a>). After <code>=</code> it offers the values: <code>true</code> or <code>false</code>, a log level, <code>safe</code> or <code>unsafe</code>, and the tasks and bundles for <code>depends_on</code>, <code>tasks</code> and <code>target</code>. After <code>[</code> at the start of a line, it lists the tables, with the task you are in's parts per distribution. <strong>Ctrl+Space</strong> asks for them anywhere.</p>
 				<p><strong>Vars</strong> hold the task's data, read as <code>&#123;&#123; .vars.name &#125;&#125;</code>. Edit them as TOML, YAML or JSON; they are saved as TOML.</p>
 			}
 			@helpStep(8, "vim", "Vim keys", "vim.webp", "Editing a command in vim mode and saving with :w") {
@@ -91,7 +95,7 @@ templ HelpPage() {
 			}
 			@helpStep(11, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "The Doctor page after checking two servers") {
 				<p>Before a first run, <a href="/doctor">Doctor</a> checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>
-				<p><a href="/lint">Lint</a> checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it; and suggestions, such as a task nothing uses. Each name links to what to fix.</p>
+				<p><a href="/lint">Lint</a> checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it; and suggestions, such as a task nothing uses. Each says why, shows the line of the command it is about, and its name links to what to fix.</p>
 				<p>In a terminal, <code>gorun Gorunfile -doctor</code> and <code>gorun Gorunfile -lint</code> do the same, and exit 1 on a problem, for CI.</p>
 			}
 			@helpStep(12, "run", "Run it", "run.webp", "Ticking servers and a bundle on Run, then watching them on Live") {
@@ -106,6 +110,7 @@ templ HelpPage() {
 				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. Open a server for its tasks, and a task for its output. A failed task turns red and opens.</p>
 				<p>While a run is going, its progress bar moves and its running tasks pulse, and every page's header shows the runs going with their tasks done. Click it to come back here.</p>
 				<p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page.</p>
+				<p><strong>Slowest tasks</strong> ranks tasks by their average time in recent runs: click one to open it on Tasks. A task from another Gorunfile in the history is marked <strong>not in this Gorunfile</strong>.</p>
 			}
 			@helpStep(14, "history", "Look back in History", "history.webp", "A run in History, opened to a task's command and output") {
 				<p><a href="/history">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p>
@@ -115,7 +120,7 @@ templ HelpPage() {
 				<p><strong>Pause</strong>, <strong>Resume</strong> and <strong>Skip next run</strong> act on one schedule. Times are shown in your browser's zone.</p>
 			}
 			@helpStep(16, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
-				<p>The <a href="/assistant">Assistant</a> (experimental) is a small model that runs on this machine. It explains failed runs, summarises them, answers questions about your Gorunfile, and writes tasks and schedules: <strong>Save</strong> puts one in the Gorunfile. Read everything it writes before you run it.</p>
+				<p>The <a href="/assistant">Assistant</a> (experimental) is a small model that runs on this machine, set up as a Linux systems administrator. It explains failed runs, summarises them, answers questions about your Gorunfile, and writes tasks and schedules: <strong>Save</strong> puts one in the Gorunfile. It answers from what it is sent and says when that doesn't show something, and asks first when a request leaves out what it needs, such as the servers or distribution. Read everything it writes before you run it.</p>
 				<p>Your env vars and template variables are never sent to it.</p>
 				<p>An admin picks who answers in the <strong>Provider</strong> panel on that page: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>
 				<p>Without picking one, <code>GORUN_LLM_URL</code>, <code>GORUN_LLM_MODEL</code> and <code>GORUN_LLM_API_KEY</code> decide, as when gorun starts with <code>GORUN_LLM_URL=https://api.anthropic.com</code>.</p>
@@ -130,6 +135,13 @@ templ HelpPage() {
 				@helpSheet("serve", "Starting it, and secrets", "", helpEnv, true)
 				@helpSheet("editor-keys", "Editor keys", "In Normal keys. Mac: Cmd for Ctrl.", helpEditorKeys, false)
 				@helpSheet("vim-keys", "Vim keys", "With Keys: Vim. Every vim key works; these are the ones used most.", helpVimKeys, false)
+			</div>
+			<h2 id="options" class="scroll-mt-4 pt-4 text-sm font-semibold uppercase tracking-wider text-zinc-400">Every Gorunfile option</h2>
+			<p class="text-sm text-zinc-400">Each table a Gorunfile can have, and every key it takes. In Raw and in the Gorunfile's editor, type a key's first letters for these, with what each does; after <code>=</code> the editor offers the values a key takes, and after <code>[</code> the tables. <code>gorun -dump</code> prints a Gorunfile with all of them in place.</p>
+			<div class="grid gap-4 xl:grid-cols-2">
+				for _, t := range GorunfileKeys {
+					@optionTable(t)
+				}
 			</div>
 		</div>
 	</div>
@@ -232,4 +244,25 @@ templ helpScript() {
 		});
 	})();
 	</script>
+}
+
+// optionTable is one kind of Gorunfile table and its keys, for the Help page's list of options.
+templ optionTable(t KeyTable) {
+	<section id={ "options-" + optionID(t.Path) } data-help class="scroll-mt-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+		<h3 class="text-sm font-semibold text-zinc-100">{ t.Title }</h3>
+		<p class="mt-0.5 font-mono text-xs text-sky-300">{ t.Header }</p>
+		<table class="mt-3 w-full text-xs">
+			<tbody class="divide-y divide-zinc-800">
+				for _, k := range t.Keys {
+					<tr data-help-row>
+						<td class="w-40 py-1.5 pr-3 align-top">
+							<code class="font-mono text-emerald-300">{ k.Name }</code>
+							<div class="text-[11px] text-zinc-500">{ optionType(k) }</div>
+						</td>
+						<td class="py-1.5 align-top text-zinc-400">{ k.Help }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</section>
 }

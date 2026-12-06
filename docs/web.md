@@ -382,7 +382,19 @@ now: `.vars.db.` lists the keys of the `[db]` table. Inside `{{ range .vars.back
 one backend, so `.` lists its keys; `{{ range $i, $b := .vars.backends }}` makes `$b` one, and
 `{{ with .vars.db }}` and `{{ $d := .vars.db }}` work the same way. Typing the `}}` that closes
 an `if`, `range`, `with`, `define` or `block` adds its `{{ end }}` after the cursor, unless one
-already closes it.
+already closes it. Picking `if`, `range` or `with` from the list writes the whole block, end and
+all (`range $i, $v :=` and `if else` too): type the value, then Tab into the block.
+`(index .vars.backends 0).` lists the keys of what the parentheses give, and `.OS.` the server's
+distribution.
+
+In Raw, and in the Gorunfile's own editor, the editor also knows the Gorunfile's keys. At the
+start of a line it lists the keys of the table the cursor is in, the ones not set yet, with what
+each does; a picked key is written with room for its value. After `=` it offers the values the
+key takes: `true` or `false`, a log level, `safe` or `unsafe`, `skip` or `run`, a distribution,
+and the tasks and `@bundles` for `depends_on`, `tasks`, `add_tasks`, `skip_tasks` and `target`.
+After `[` at the start of a line it lists the tables, with the current task's parts per
+distribution, `vars` and `envvars`, and after `[[` a schedule or a copy. **Ctrl+Space** asks for
+them anywhere. The Help page lists every key under **Every Gorunfile option**.
 
 #### Raw mode
 
@@ -434,7 +446,8 @@ Tick the servers and **Check** them. Each is asked a few quick questions over SS
 in your Gorunfile: can it log in, who as, which distribution, does `sudo` work without a
 password, how full is the disk, how far off is the clock, is systemd (or OpenRC on Alpine) there, and
 whether the release is one the library supports. It also fails a server for which a task with
-parts per distribution has no part, since a run would stop there. A server on an older release, or a distribution
+parts per distribution has no part, since a run would stop there, and warns when a server's
+`distro` names another family than the one it runs. A server on an older release, or a distribution
 the library has no tasks for, gets a warning that names what is supported. The page lists the
 supported releases, as the Library and the guided form do; see
 [running gorun](running.md#starting-a-gorunfile-and-the-task-library) for the list. Nothing is changed.

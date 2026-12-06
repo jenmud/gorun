@@ -221,7 +221,7 @@ templ taskEditPanel(d TasksPageData) {
 					<p class="mt-0.5 text-xs text-zinc-500">Saved into the Gorunfile it came from. Settings not shown here are kept.</p>
 				</div>
 			</div>
-			@rawMode(d.Edit, "space-y-4") {
+			@rawMode(d.Edit, cardNames(d.Tasks), "space-y-4") {
 				@fieldLabel("Description", "") {
 					<input name="description" value={ d.Edit.Description } placeholder="What the task does" class={ inputClass() }/>
 				}
@@ -453,7 +453,7 @@ templ bundleEditPanel(d BundlesPageData) {
 		<p class="mt-1 text-xs text-zinc-500">The change is saved straight away, into the Gorunfile it came from. Settings not shown here are kept.</p>
 		<form method="post" action="/bundles/edit" class="mt-4 space-y-3">
 			<input type="hidden" name="name" value={ d.EditingName }/>
-			@rawMode(d.Edit, "space-y-3") {
+			@rawMode(d.Edit, d.Targets, "space-y-3") {
 				@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
 				@editField("Description", "description", d.Edit.Description, "")
 			}
@@ -537,7 +537,7 @@ templ cardStep(label, command, about, none string) {
 
 // rawMode lets an edit form switch between its fields and the whole item as TOML, which the form
 // posts instead when edit_mode is raw. The editor keeps the choice.
-templ rawMode(e EditFields, fieldsClass string) {
+templ rawMode(e EditFields, targets []string, fieldsClass string) {
 	<div data-raw-switch class="flex items-center gap-1 text-xs">
 		<input type="hidden" name="edit_mode" value="form"/>
 		<button type="button" data-mode="form" class="rounded-md border border-zinc-700 px-2 py-0.5 text-zinc-300">Form</button>
@@ -550,6 +550,6 @@ templ rawMode(e EditFields, fieldsClass string) {
 	</div>
 	<div data-raw-fields hidden class="text-xs text-zinc-400">
 		The item as TOML, under its own header. Every setting is here, including ones the form doesn't show.
-		<textarea name="raw" rows="14" aria-label="Raw TOML" data-editor="toml" data-formats data-template data-gorunfile class={ inputClass() + " font-mono" }>{ e.Raw }</textarea>
+		<textarea name="raw" rows="14" aria-label="Raw TOML" data-editor="toml" data-formats data-template data-gorunfile data-targets={ joinNames(targets) } class={ inputClass() + " font-mono" }>{ e.Raw }</textarea>
 	</div>
 }

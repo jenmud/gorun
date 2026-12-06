@@ -13,11 +13,12 @@ import { toml } from '@codemirror/legacy-modes/mode/toml';
 import { yaml } from '@codemirror/legacy-modes/mode/yaml';
 import { shell } from '@codemirror/legacy-modes/mode/shell';
 import { json } from '@codemirror/lang-json';
-import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion } from '@codemirror/autocomplete';
+import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion, snippet } from '@codemirror/autocomplete';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { vim, Vim, getCM } from '@replit/codemirror-vim';
-import { complete, needsEnd, rootData, highlights, varsAt } from './template.js';
+import { complete, needsEnd, rootData, highlights, varsAt, openAction } from './template.js';
+import { keyComplete } from './keys.js';
 import { parseAs, stringifyAs, convert, errorText, formats } from './formats.js';
 
 // prefs are the viewer's choices, the same in every editor and kept in this browser.
@@ -94,6 +95,30 @@ const closeBlocks = EditorView.inputHandler.of((view, from, to, text) => {
 
 const closing = new Set(['end', 'else', 'break', 'continue']);
 
+// blocks are the actions that open a block, written whole with their {{ end }}: the cursor goes
+// where the value goes, then Tab moves into the block.
+const blocks = {
+  if: 'if ${} }}${}{{ end }}',
+  range: 'range ${} }}${}{{ end }}',
+  with: 'with ${} }}${}{{ end }}',
+};
+const extraBlocks = [
+  { label: 'range $i, $v :=', type: 'keyword', info: 'Repeats the block for each item, with its index or key in $i and the item in $v', body: 'range $i, $v := ${} }}${}{{ end }}' },
+  { label: 'if else', type: 'keyword', info: 'One block when the value is set, another when it is not', body: 'if ${} }}${}{{ else }}${}{{ end }}' },
+];
+
+// blockApply writes a block whole, unless the text after the cursor already closes the action.
+function blockApply(pad, body, word) {
+  return (view, completion, from, to) => {
+    const after = view.state.doc.sliceString(to, to + 4);
+    if (/^\s*-?\}\}/.test(after)) {
+      view.dispatch({ changes: { from, to, insert: pad + word + ' ' }, selection: { anchor: from + pad.length + word.length + 1 } });
+      return;
+    }
+    snippet(pad + body)(view, completion, from, to);
+  };
+}
+
 // templateCompletion offers what a template can say at the cursor.
 function templateCompletion(ed) {
   return (ctx) => {
@@ -107,12 +132,17 @@ function templateCompletion(ed) {
       return null;
     }
     const pad = /\{\{-?$/.test(start) ? ' ' : '';
+    const first = r.options.some((o) => o.type === 'keyword');
     return {
       from: ctx.pos - r.back,
       validFor: /^[\w$]*$/,
-      options: r.options.map((o) => {
+      options: [...r.options, ...(first ? extraBlocks : [])].map((o) => {
         let apply = o.label;
-        if (o.type === 'keyword') {
+        if (o.body) {
+          apply = blockApply(pad, o.body, o.label.split(' ')[0]);
+        } else if (o.type === 'keyword' && blocks[o.label]) {
+          apply = blockApply(pad, blocks[o.label], o.label);
+        } else if (o.type === 'keyword') {
           apply = pad + o.label + (closing.has(o.label) ? ' }}' : ' ');
         } else if (o.type === 'function') {
           apply = pad + o.label + ' ';
@@ -120,6 +150,77 @@ function templateCompletion(ed) {
           apply = pad + o.label;
         }
         return { ...o, apply };
+      }),
+    };
+  };
+}
+
+// gorunfileKeys is the Gorunfile's tables and keys, which the page carries, for keyCompletion.
+let gorunfileKeys = null;
+function schema() {
+  if (gorunfileKeys === null) {
+    const el = document.getElementById('gorunfile-keys');
+    try { gorunfileKeys = el ? JSON.parse(el.textContent) : []; } catch (e) { gorunfileKeys = []; }
+  }
+  return gorunfileKeys;
+}
+
+// keyApply writes a key with room for its value, the cursor in it, and offers the values it
+// may take.
+function keyApply(key) {
+  const body = {
+    string: '${} = "${}"', template: '${} = "${}"', duration: '${} = "${}"', list: '${} = [${}]', tasks: '${} = [${}]',
+  }[key.type] || '${} = ${}';
+  return (view, completion, from, to) => {
+    snippet(body.replace('${}', key.name))(view, completion, from, to);
+    if (key.type === 'bool' || key.values || key.type === 'tasks') {
+      setTimeout(() => startCompletion(view), 0);
+    }
+  };
+}
+
+// keyCompletion offers a Gorunfile's table headers, the keys of the table the cursor is in, and
+// the values a key takes, outside templates.
+function keyCompletion(ed) {
+  return (ctx) => {
+    if (ed.format !== 'toml') {
+      return null;
+    }
+    const text = ctx.state.doc.toString();
+    const before = text.slice(0, ctx.pos);
+    if (openAction(before) >= 0) {
+      return null;
+    }
+    const extra = (ed.ta.dataset.targets || '').split(',').filter(Boolean);
+    const r = keyComplete(text, ctx.pos, schema(), ed.parsed, extra);
+    if (!r || r.options.length === 0) {
+      return null;
+    }
+    const line = before.slice(before.lastIndexOf('\n') + 1);
+    const header = /^\s*\[/.test(line);
+    if (!ctx.explicit && r.back === 0 && !header && !/=\s*\[?$|,\s*$/.test(line)) {
+      return null;
+    }
+    const closer = /^\s*\[\[/.test(line) ? ']]' : ']';
+    const closed = /^\s*\]/.test(ctx.state.doc.sliceString(ctx.pos, ctx.pos + 3));
+    return {
+      from: ctx.pos - r.back,
+      validFor: /^["\w@.:-]*$/,
+      options: r.options.map((o) => {
+        if (o.key) {
+          return { label: o.label, type: o.type, detail: o.detail, info: o.info, apply: keyApply(o.key) };
+        }
+        if (header && !o.label.endsWith('.')) {
+          return { ...o, apply: o.label + (closed ? '' : closer) };
+        }
+        if (o.label.startsWith('"')) {
+          // a quoted value takes the place of the quote after the cursor, if there is one
+          return { ...o, apply: (view, c, from, to) => {
+            const end = view.state.doc.sliceString(to, to + 1) === '"' ? to + 1 : to;
+            view.dispatch({ changes: { from, to: end, insert: o.label }, selection: { anchor: from + o.label.length } });
+          } };
+        }
+        return o;
       }),
     };
   };
@@ -175,7 +276,7 @@ class Editor {
           closeBrackets(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
           // in templates { isn't paired, so typing }} is what closes an action, and adds {{ end }}
           'template' in ta.dataset ? [
-            templates, closeBlocks, autocompletion({ override: [templateCompletion(this)], icons: true }),
+            templates, closeBlocks, autocompletion({ override: [templateCompletion(this), ...(this.gorunfile ? [keyCompletion(this)] : [])], icons: true }),
             EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['(', '[', "'", '"'] } }]),
           ] : [],
           keymap.of([

@@ -46,6 +46,13 @@ test('with and $x := follow the value', () => {
   assert.ok(labels(complete('{{ range .vars.backends }}{{ $.vars.', root)).includes('db'));
 });
 
+test('parentheses and .OS', () => {
+  assert.deepEqual(labels(complete('{{ (index .vars.backends 0).', root)).sort(), ['host', 'port', 'weight']);
+  assert.equal(complete('{{ (index .vars.backends 0).ho', root).back, 2);
+  assert.ok(labels(complete('{{ .OS.', root)).includes('Family'));
+  assert.ok(labels(complete('{{ .Server.OS.', root)).includes('ID'));
+});
+
 test('scopes nest', () => {
   const s = scopes('{{ range .vars.backends }}{{ if .host }}', root);
   assert.deepEqual(s.map((x) => x.kind), ['root', 'range', 'if']);

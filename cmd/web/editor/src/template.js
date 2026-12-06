@@ -48,6 +48,7 @@ function serverData() {
     Name: '', Hostname: '', Address: '', IsLocal: false, LogLevel: '', MaxTaskParallel: 0, Source: '',
     SSH: { User: '', Port: 22, Identityfile: '', ConfigFile: '', Config: '' },
     TaskNames: [''], Groups: [''], Tags: [''], EnvVars: {}, Raw: false, AddTasks: [''], SkipTasks: [''],
+    Distro: '', OS: { ID: '', Version: '', Like: [''], Name: '', Family: '' },
   };
 }
 
@@ -271,6 +272,12 @@ export function complete(before, root) {
   }
   const stack = scopes(before.slice(0, open), root);
   const inner = before.slice(open + 2).replace(/^-/, '');
+  // (index .vars.list 0).field: the keys of what the parentheses give
+  const paren = /\(([^()]*)\)((?:\.\w+)*)\.(\w*)$/.exec(inner);
+  if (paren) {
+    const base = evalExpr(paren[1], stack);
+    return { back: paren[3].length, options: fields(walk(base, paren[2].slice(1).split('.')), '') };
+  }
   const token = /[$\w.]*$/.exec(inner)[0];
   if (token.includes('.')) {
     const cut = token.lastIndexOf('.');

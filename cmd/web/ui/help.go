@@ -17,7 +17,7 @@ var helpSteps = []HelpPart{
 var helpSheets = []HelpPart{
 	{"templates", "Templates"}, {"task-keys", "Task settings"}, {"server-keys", "Servers, groups and bundles"},
 	{"copies", "Files to copy"}, {"cron", "Cron"}, {"serve", "Starting it, and secrets"},
-	{"editor-keys", "Editor keys"}, {"vim-keys", "Vim keys"},
+	{"editor-keys", "Editor keys"}, {"vim-keys", "Vim keys"}, {"options", "Every Gorunfile option"},
 }
 
 var helpTemplates = []HelpRow{

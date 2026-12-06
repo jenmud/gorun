@@ -2,6 +2,7 @@ package websrv
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -322,6 +323,36 @@ func TestEditTaskDistributionParts(t *testing.T) {
 	}
 	if jj.Alpine != nil {
 		t.Errorf("alpine part = %+v, want none", jj.Alpine)
+	}
+}
+
+// Every page carries the Gorunfile's keys for the editor's completion, as JSON it can read, and
+// the Help page lists them.
+func TestPagesCarryTheGorunfileKeys(t *testing.T) {
+	a, _ := newTestApp(t)
+	body := get(t, a, "/tasks").Body.String()
+	const open = `<script type="application/json" id="gorunfile-keys">`
+	i := strings.Index(body, open)
+	if i < 0 {
+		t.Fatal("no gorunfile-keys script")
+	}
+	raw := body[i+len(open):]
+	raw = raw[:strings.Index(raw, "</script>")]
+	var tables []struct {
+		Path string                  `json:"path"`
+		Keys []struct{ Name string } `json:"keys"`
+	}
+	if err := json.Unmarshal([]byte(raw), &tables); err != nil {
+		t.Fatalf("keys don't parse: %v\n%.200s", err, raw)
+	}
+	if len(tables) < 10 {
+		t.Errorf("%d tables", len(tables))
+	}
+	help := get(t, a, "/help").Body.String()
+	for _, want := range []string{`id="options"`, "Every Gorunfile option", "depends_on", "[[schedule]]"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("Help has no %s", want)
+		}
 	}
 }
 

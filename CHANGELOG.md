@@ -4,6 +4,24 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.54.0 (since v0.53.0)
+
+### The editor knows the Gorunfile
+- In Raw and in the Gorunfile's editor, completion lists the keys of the table the cursor is in,
+  with what each does, the values a key takes after `=` (booleans, log levels, rerun, missed,
+  distributions, and the tasks and bundles for `depends_on`, `tasks` and `target`), and the
+  tables after `[`, with the task's own parts per distribution.
+- Template completion writes a whole `if`, `range` or `with` block when one is picked, end and
+  all; it completes after `(index .vars.list 0).`, and knows `.OS`.
+- The Help page has **Every Gorunfile option**: every table and key, with what each takes and
+  does. A test keeps it in step with gorun's types.
+
+### Doctor checks distro
+- `-doctor` and the Doctor page warn when a server's `distro` names another distribution family
+  than its `/etc/os-release`: a run goes by `distro`, so it would run the wrong part there.
+- The Help page covers the new task form, Depends on chips, parts per distribution, Lint's
+  reasons and lines, Slowest tasks and the assistant's v8 behaviour.
+
 ## v0.53.0 (since v0.52.0)
 
 ### A facts task in the library

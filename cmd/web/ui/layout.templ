@@ -12,6 +12,7 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 			<title>{ title } · gorun</title>
 			<link rel="stylesheet" href={ static.CSSHref() }/>
 			<script type="module" src={ static.DatastarSrc() }></script>
+			@templ.Raw(gorunfileKeysScript())
 			<script type="module" src={ static.EditorSrc() }></script>
 			<script>
 // A task picker shows its comma separated field as labels, with the tasks and bundles to pick

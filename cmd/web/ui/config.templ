@@ -503,7 +503,7 @@ templ editModal(d ConfigPageData) {
 			<form method="post" action="/config/edit" class="mt-4 space-y-3">
 				<input type="hidden" name="kind" value={ d.EditingKind }/>
 				<input type="hidden" name="name" value={ d.EditingName }/>
-				@rawMode(d.Edit, "space-y-3") {
+				@rawMode(d.Edit, d.Targets, "space-y-3") {
 					switch d.EditingKind {
 						case "host":
 							@editField("Hostname", "hostname", d.Edit.Hostname, "defaults to the name")

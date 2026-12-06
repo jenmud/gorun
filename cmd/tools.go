@@ -187,23 +187,55 @@ func doctorProgress(w io.Writer) func(gorun.DoctorReport) {
 	}
 }
 
-// runDoctor checks the selected servers and shows the result as a tree or as lines. It returns
-// whether every server is free of failures.
+// runDoctor lints the Gorunfile, checks the selected servers, and shows both as a tree or as
+// lines, the Gorunfile first. It returns whether the Gorunfile has no errors and no server fails.
 func runDoctor(ctx context.Context, cfg *gorun.Config, o *options, interactive bool) (bool, error) {
 	if len(cfg.Servers) == 0 {
 		return false, errors.New("no servers to check")
 	}
+	findings := problems(cfg.Lint())
 	reports := cfg.Doctor(ctx, cfg.Servers, doctorProgress(os.Stderr))
-	ok := true
+	ok := !gorun.LintHasErrors(findings)
 	for _, r := range reports {
 		ok = ok && !r.Failed()
 	}
 	if interactive && !o.plain {
-		return ok, runTreeTUI(cfg.Title, "doctor", doctorTreeNodes(reports))
+		file := &treeNode{label: "Gorunfile", detail: lintSummary(findings), expanded: len(findings) > 0, children: lintTreeNodes(findings)}
+		return ok, runTreeTUI(cfg.Title, "doctor", append([]*treeNode{file}, doctorTreeNodes(reports)...))
 	}
 	fmt.Fprintln(os.Stderr)
+	fmt.Fprintf(os.Stdout, "Gorunfile: %s\n", lintSummary(findings))
+	for _, f := range findings {
+		fmt.Fprintf(os.Stdout, "  %-7s %s %s: %s\n", f.Severity, f.Kind, f.Name, f.Message)
+	}
+	fmt.Fprintln(os.Stdout)
 	printDoctor(os.Stdout, reports)
 	return ok, nil
+}
+
+// problems is the errors and warnings among findings, leaving out suggestions.
+func problems(findings []gorun.Finding) []gorun.Finding {
+	var out []gorun.Finding
+	for _, f := range findings {
+		if f.Severity != gorun.SeverityInfo {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// lintSummary says how many errors and warnings the Gorunfile has.
+func lintSummary(findings []gorun.Finding) string {
+	if len(findings) == 0 {
+		return "no errors or warnings (gorun -lint lists suggestions too)"
+	}
+	errs := 0
+	for _, f := range findings {
+		if f.Severity == gorun.SeverityError {
+			errs++
+		}
+	}
+	return fmt.Sprintf("%s, %s", plural(errs, "error"), plural(len(findings)-errs, "warning"))
 }
 
 // catalogList is the whole catalog, or with -distro the entries that have tasks for it.

@@ -85,8 +85,6 @@ type serverSelectionModel struct {
 	groupNames []string
 	tags       []string
 
-	groups *treeModel
-
 	selected   map[string]bool
 	expanded   map[string]bool // server name -> details shown
 	envOpen    map[string]bool // server name -> env vars table shown
@@ -117,12 +115,12 @@ type serverSelectionModel struct {
 	history    historyModel
 	historyErr error // why the history database couldn't be opened
 
-	// the Tasks and Bundles tabs, shown when set up with withLists
-	tasks   *treeModel
-	bundles *treeModel
+	// the Tasks tab, shown when set up with withLists: the bundles, which can be checked,
+	// then the tasks
+	tasks *treeModel
 
-	// the Bundles tab's checked bundles, and what they replace the servers' own
-	// pipelines with while any are checked
+	// the checked bundles, and what they replace the servers' own pipelines with while any
+	// are checked
 	cfg             *gorun.Config
 	baseServers     []gorun.Server
 	selectedBundles map[string]bool
@@ -137,34 +135,30 @@ type serverSelectionModel struct {
 const (
 	tabServers = iota
 	tabTasks
-	tabBundles
-	tabGroups
 	tabHistory
 )
 
-var tabNames = map[int]string{tabServers: "Servers", tabTasks: "Tasks", tabBundles: "Bundles", tabGroups: "Groups", tabHistory: "History"}
+var tabNames = map[int]string{tabServers: "Servers", tabTasks: "Tasks", tabHistory: "History"}
 
 var errTaskCommandEditorClosed = errors.New("task command editor closed")
 
-// withLists adds Tasks and Bundles tabs browsing cfg's tasks and bundles, like
-// --list-tasks and --list-bundles do.
+// withLists adds the Tasks tab: cfg's bundles, which space checks to run instead of the
+// servers' own tasks, then its tasks, like -list-bundles and -list-tasks show them.
 func (m serverSelectionModel) withLists(cfg *gorun.Config) serverSelectionModel {
 	m.cfg = cfg
 	m.baseServers = slices.Clone(m.servers)
 	if m.selectedBundles == nil {
 		m.selectedBundles = map[string]bool{}
 	}
-	if nodes := taskTreeNodes(cfg, nil); len(nodes) > 0 {
-		expandAll(nodes)
-		t := newTreeModel(m.title, "tasks", nodes)
-		t.embedded = true
-		m.tasks = &t
+	bundles, tasks := bundleTreeNodes(cfg), taskTreeNodes(cfg, nil)
+	nodes := append(bundles, tasks...)
+	if len(nodes) == 0 {
+		return m
 	}
-	if nodes := bundleTreeNodes(cfg); len(nodes) > 0 {
-		expandAll(nodes)
-		t := newTreeModel(m.title, "bundles", nodes)
-		t.embedded = true
-		t.hint = "space checks a bundle · alt+s checks all · alt+d unchecks all · go back to Servers and select hosts · the tasks pane lists only the checked bundles' tasks"
+	expandAll(nodes)
+	t := newTreeModel(m.title, "tasks", nodes)
+	t.embedded = true
+	if len(bundles) > 0 {
 		t.checkbox = func(n *treeNode) (bool, bool) {
 			name, ok := strings.CutPrefix(n.label, gorun.BundlePrefix)
 			if !ok {
@@ -172,13 +166,8 @@ func (m serverSelectionModel) withLists(cfg *gorun.Config) serverSelectionModel 
 			}
 			return m.selectedBundles[name], true
 		}
-		m.bundles = &t
 	}
-	if nodes := groupTreeNodes(cfg, cfg.Servers, false); len(nodes) > 0 {
-		t := newTreeModel(m.title, "groups", nodes)
-		t.embedded = true
-		m.groups = &t
-	}
+	m.tasks = &t
 	m.resizeTabs()
 	return m
 }
@@ -189,12 +178,6 @@ func (m serverSelectionModel) tabs() []int {
 	if m.tasks != nil {
 		tabs = append(tabs, tabTasks)
 	}
-	if m.bundles != nil {
-		tabs = append(tabs, tabBundles)
-	}
-	if m.groups != nil {
-		tabs = append(tabs, tabGroups)
-	}
 	if m.hasHistory {
 		tabs = append(tabs, tabHistory)
 	}
@@ -204,11 +187,9 @@ func (m serverSelectionModel) tabs() []int {
 // resizeTabs gives the embedded views the picker's size.
 func (m *serverSelectionModel) resizeTabs() {
 	m.history.width, m.history.height = m.width, m.height
-	for _, t := range []*treeModel{m.tasks, m.bundles, m.groups} {
-		if t != nil {
-			next, _ := t.Update(tea.WindowSizeMsg{Width: m.width, Height: m.height})
-			*t = next.(treeModel)
-		}
+	if m.tasks != nil {
+		next, _ := m.tasks.Update(tea.WindowSizeMsg{Width: m.width, Height: m.height})
+		*m.tasks = next.(treeModel)
 	}
 }
 
@@ -240,20 +221,15 @@ func (m serverSelectionModel) showTab(tab int) (tea.Model, tea.Cmd) {
 	return m, m.history.Init()
 }
 
-// treeTab returns the tree shown on the current tab, if it is a Tasks or Bundles tab.
+// treeTab returns the Tasks tab's tree when it is shown.
 func (m serverSelectionModel) treeTab() *treeModel {
-	switch m.tab {
-	case tabTasks:
+	if m.tab == tabTasks {
 		return m.tasks
-	case tabBundles:
-		return m.bundles
-	case tabGroups:
-		return m.groups
 	}
 	return nil
 }
 
-// updateTree handles input while the Tasks or Bundles tab is shown.
+// updateTree handles input while the Tasks tab is shown.
 func (m serverSelectionModel) updateTree(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.helpOpen {
 		return m.helpKey(msg)
@@ -273,11 +249,11 @@ func (m serverSelectionModel) updateTree(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 		}
-		if m.tab == tabBundles && (msg.String() == "alt+s" || msg.String() == "alt+d") {
+		if m.tab == tabTasks && (msg.String() == "alt+s" || msg.String() == "alt+d") {
 			m.checkAllBundles(msg.String() == "alt+s")
 			return m, nil
 		}
-		if m.tab == tabBundles && msg.String() == "space" {
+		if m.tab == tabTasks && msg.String() == "space" {
 			t := m.treeTab()
 			if t.cursor >= 0 && t.cursor < len(t.rows) && t.rows[t.cursor].depth == 0 {
 				if name, ok := strings.CutPrefix(t.rows[t.cursor].node.label, gorun.BundlePrefix); ok {
@@ -318,17 +294,9 @@ func (m serverSelectionModel) updateTree(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "ctrl+s":
 			return m.showTab(tabServers)
-		case "ctrl+t":
+		case "ctrl+t", "ctrl+b": // the bundles are on the Tasks tab
 			if slices.Contains(m.tabs(), tabTasks) {
 				return m.showTab(tabTasks)
-			}
-		case "ctrl+b":
-			if slices.Contains(m.tabs(), tabBundles) {
-				return m.showTab(tabBundles)
-			}
-		case "ctrl+g":
-			if slices.Contains(m.tabs(), tabGroups) {
-				return m.showTab(tabGroups)
 			}
 		case "ctrl+h":
 			if slices.Contains(m.tabs(), tabHistory) {
@@ -361,13 +329,7 @@ func (m serverSelectionModel) passToTree(msg tea.Msg) (tea.Model, tea.Cmd) {
 	t := *m.treeTab()
 	next, _ := t.Update(msg)
 	t = next.(treeModel)
-	if m.tab == tabTasks {
-		m.tasks = &t
-	} else if m.tab == tabBundles {
-		m.bundles = &t
-	} else if m.tab == tabGroups {
-		m.groups = &t
-	}
+	m.tasks = &t
 	return m, nil
 }
 
@@ -425,7 +387,7 @@ func (m serverSelectionModel) bundleSummary() string {
 	return strings.Join(names, ", ")
 }
 
-// treeContent renders the Tasks or Bundles tab, under the picker's title line.
+// treeContent renders the Tasks tab, under the picker's title line.
 func (m serverSelectionModel) treeContent() string {
 	lines := strings.Split(m.treeTab().View().Content, "\n")
 	lines[0] = m.titleLine()
@@ -457,17 +419,9 @@ func (m serverSelectionModel) updateHistory(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.switchTab()
 		case "ctrl+s":
 			return m.showTab(tabServers)
-		case "ctrl+t":
+		case "ctrl+t", "ctrl+b": // the bundles are on the Tasks tab
 			if slices.Contains(m.tabs(), tabTasks) {
 				return m.showTab(tabTasks)
-			}
-		case "ctrl+b":
-			if slices.Contains(m.tabs(), tabBundles) {
-				return m.showTab(tabBundles)
-			}
-		case "ctrl+g":
-			if slices.Contains(m.tabs(), tabGroups) {
-				return m.showTab(tabGroups)
 			}
 		case "ctrl+h":
 			if slices.Contains(m.tabs(), tabHistory) {
@@ -1208,17 +1162,9 @@ func (m serverSelectionModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch key {
 		case "ctrl+s":
 			return m.showTab(tabServers)
-		case "ctrl+t":
+		case "ctrl+t", "ctrl+b": // the bundles are on the Tasks tab
 			if slices.Contains(m.tabs(), tabTasks) {
 				return m.showTab(tabTasks)
-			}
-		case "ctrl+b":
-			if slices.Contains(m.tabs(), tabBundles) {
-				return m.showTab(tabBundles)
-			}
-		case "ctrl+g":
-			if slices.Contains(m.tabs(), tabGroups) {
-				return m.showTab(tabGroups)
 			}
 		case "ctrl+h":
 			if slices.Contains(m.tabs(), tabHistory) {
@@ -1357,7 +1303,7 @@ func (m serverSelectionModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// checkAllBundles checks every bundle the Bundles tab shows, or unchecks them if they are all
+// checkAllBundles checks every bundle the Tasks tab shows, or unchecks them if they are all
 // checked already; with all false it unchecks every bundle.
 func (m *serverSelectionModel) checkAllBundles(all bool) {
 	if !all {
@@ -1366,7 +1312,7 @@ func (m *serverSelectionModel) checkAllBundles(all bool) {
 		return
 	}
 	var names []string
-	for _, row := range m.bundles.rows {
+	for _, row := range m.tasks.rows {
 		if name, ok := strings.CutPrefix(row.node.label, gorun.BundlePrefix); ok && row.depth == 0 {
 			names = append(names, name)
 		}

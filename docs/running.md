@@ -62,15 +62,15 @@ Press **ctrl+e** on a file-backed task to open its `cmd_file` in `$EDITOR`
 
 ![the Tasks tab with task details and execution settings beside the dependency tree](screenshot-tasks.png)
 
-Press **/** on the Tasks, Bundles or Groups tab to filter the tree. Type to narrow it: a task or bundle
+Press **/** on the Tasks tab to filter the tree. Type to narrow it: a task or bundle
 shows when its name, description, command, copies, check or verify matches, along with the
 entries it sits under. **enter** keeps the filter and returns to moving around, and **esc**
 clears it (a second **esc** goes back to the servers). While you type, letters are text, so
 **q** and the other keys don't act on the tree.
 
-The other tabs, **Bundles** and **Groups**, let you browse what's in the Gorunfile.
-On **Bundles**, press **space** to check one or more bundles, then go back to **Servers** and
-select the hosts to run them against. The tasks pane lists only the checked bundles' tasks (and
+The **Tasks** tab lists the bundles first (each marked `@`, with the tasks it runs under it),
+then every task. Press **space** on a bundle to check it, then go back to **Servers** and
+select the hosts to run it against. The tasks pane lists only the checked bundles' tasks (and
 their dependencies), and that is what runs instead of each server's own pipeline. Each server
 still runs only the tasks of its kind: [`local = true`](gorunfile.md#local-only-tasks) tasks on
 local servers, the rest over SSH. Press **space** on the bundle again to uncheck it. **History**
@@ -86,18 +86,18 @@ Every screen moves the same way, with [vim keys or the arrow keys](#moving-aroun
 |---|---|
 | / | filter; while you type, backspace deletes a letter, ctrl+w a word and ctrl+u the lot |
 | j / k, ↑ / ↓, mouse wheel | move |
-| space, click | select the row under the cursor (in the tasks pane, tick or untick a task; on Bundles, check a bundle) |
+| space, click | select the row under the cursor (in the tasks pane, tick or untick a task; on Tasks, check a bundle) |
 | tab, L / H, ctrl+w l / h | switch between the servers and tasks panes |
 | l / h, → / ← | show / hide a server's details; open / close its env vars |
 | alt+v | tasks pane: the server under the cursor / every server |
 | alt+e / alt+E | show the details of this server / every server |
 | alt+c / alt+C | hide the details of this server / every server |
-| alt+s | select all: every server shown (again to deselect them); in the tasks pane, all of this server's tasks; on Bundles, every bundle shown |
-| alt+d | deselect all: every server; in the tasks pane, all of this server's tasks; on Bundles, every bundle |
+| alt+s | select all: every server shown (again to deselect them); in the tasks pane, all of this server's tasks; on Tasks, every bundle shown |
+| alt+d | deselect all: every server; in the tasks pane, all of this server's tasks; on Tasks, every bundle |
 | enter | run the selection |
 | alt+a | select every server and run |
 | shift+tab, gt / gT | next / previous tab |
-| 1 – 5, ctrl+s / t / b / g / h | jump to Servers / Tasks / Bundles / Groups / History |
+| 1 – 3, ctrl+s / t / h | jump to Servers / Tasks (with the bundles) / History |
 | ?, ctrl+k | show all shortcuts |
 | esc, q | clear the filter, then quit |
 | ctrl+c | quit without running anything |
@@ -116,7 +116,7 @@ vim keys and the plain keys that do the same, so use whichever you know:
 | ctrl+w h / l, H / L | tab | move to the left / right pane |
 | ctrl+w w | tab | move to the next pane |
 | gt / gT | shift+tab | next / previous tab |
-| 1 – 5 | ctrl+s / t / b / g / h | go to the 1st to 5th tab |
+| 1 – 3 | ctrl+s / t / h | go to the 1st to 3rd tab |
 | / | / | filter what the screen lists: type, **enter** keeps it, **esc** clears it |
 | ? | ctrl+k | show or hide the help |
 
@@ -287,6 +287,7 @@ Set one up with a few questions** is `-init` (see [the web UI](web.md#library)).
 ## Checking a Gorunfile before you run it
 
 ```bash
+gorun Gorunfile --list            # all of it: servers, tasks, bundles, groups and tags
 gorun Gorunfile --list-servers    # each server, its groups and tags, and the tasks it will run
 gorun Gorunfile --list-tasks      # every task, as a dependency tree
 gorun Gorunfile --list-bundles    # every bundle, and what it expands to

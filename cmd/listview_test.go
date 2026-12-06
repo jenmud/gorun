@@ -346,52 +346,55 @@ func TestCtrlEEditsFileBackedTaskAndQuits(t *testing.T) {
 	}
 }
 
-// TestPickerListTabs checks the Tasks and Bundles tabs of the server picker:
-// shift+tab cycles through every tab, the trees expand in place and esc goes
-// back to the servers.
+// TestPickerListTabs checks the Tasks tab of the server picker, which lists the bundles
+// first and then the tasks: shift+tab cycles through every tab, the tree keeps its state,
+// a tab label is clickable and esc goes back to the servers.
 func TestPickerListTabs(t *testing.T) {
 	cfg := loadList(t)
 	m := newServerSelectionModel("t", pipelineServers()).withLists(&cfg).withHistory(nil, errors.New("none"))
-	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 20})
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = next.(serverSelectionModel)
 
-	if plain := ansi.Strip(m.titleLine()); !strings.Contains(plain, "1 Servers │ 2 Tasks │ 3 Bundles │ 4 Groups │ 5 History") {
+	if plain := ansi.Strip(m.titleLine()); !strings.Contains(plain, "1 Servers │ 2 Tasks │ 3 History") {
 		t.Fatalf("title line %q is missing the tabs", plain)
 	}
 
 	order := []int{}
-	for range 5 {
+	for range 3 {
 		m = press(m, "shift+tab")
 		order = append(order, m.tab)
 	}
-	if diff := cmp.Diff([]int{tabTasks, tabBundles, tabGroups, tabHistory, tabServers}, order); diff != "" {
+	if diff := cmp.Diff([]int{tabTasks, tabHistory, tabServers}, order); diff != "" {
 		t.Fatalf("shift+tab order (-want +got):\n%s", diff)
 	}
 
-	m = press(m, "shift+tab", "shift+tab") // Bundles, which starts fully expanded
+	m = press(m, "shift+tab") // Tasks: the bundles, fully expanded, then the tasks
 	view := ansi.Strip(m.View().Content)
-	for _, want := range []string{"▾ @full", "  └──   → packages, timezone, verify", "esc/q back to servers"} {
+	for _, want := range []string{"▾ @full", "  └──   → packages, timezone, verify", "packages — Install packages", "esc/q servers", "Bundle · @base", "A bundle: the tasks under it"} {
 		if !strings.Contains(view, want) {
-			t.Errorf("bundles tab is missing %q:\n%s", want, view)
+			t.Errorf("the tasks tab is missing %q:\n%s", want, view)
 		}
 	}
-	if lines := strings.Count(view, "\n") + 1; lines != 20 {
-		t.Errorf("bundles tab is %d lines, want the screen height 20", lines)
+	if strings.Index(view, "@full") > strings.LastIndex(view, "packages — Install packages") {
+		t.Errorf("the bundles should come before the tasks:\n%s", view)
+	}
+	if lines := strings.Count(view, "\n") + 1; lines != 30 {
+		t.Errorf("the tasks tab is %d lines, want the screen height 30", lines)
 	}
 
 	// clicking a tab label switches to it
 	plain := ansi.Strip(m.titleLine())
-	x := lipgloss.Width(plain[:strings.Index(plain, "Tasks")])
+	x := lipgloss.Width(plain[:strings.Index(plain, "History")])
 	next, _ = m.Update(tea.MouseClickMsg{X: x, Y: 0, Button: tea.MouseLeft})
 	m = next.(serverSelectionModel)
-	if m.tab != tabTasks || !strings.Contains(ansi.Strip(m.View().Content), "packages — Install packages") {
-		t.Fatalf("clicking Tasks showed tab %d:\n%s", m.tab, ansi.Strip(m.View().Content))
+	if m.tab != tabHistory {
+		t.Fatalf("clicking History showed tab %d", m.tab)
 	}
 
-	// the Bundles tab kept its state, and esc goes back without quitting
-	m = press(m, "shift+tab")
-	if !strings.Contains(ansi.Strip(m.View().Content), "▾ @full") {
-		t.Error("the bundles tree was collapsed by switching tabs")
+	// the Tasks tab kept its state, ctrl+b still reaches the bundles, and esc goes back
+	m = press(m, "ctrl+b")
+	if m.tab != tabTasks || !strings.Contains(ansi.Strip(m.View().Content), "▾ @full") {
+		t.Error("ctrl+b should show the Tasks tab with the bundles still expanded")
 	}
 	m = press(m, "esc")
 	if m.tab != tabServers || m.quitting {
@@ -399,7 +402,7 @@ func TestPickerListTabs(t *testing.T) {
 	}
 }
 
-// TestPickerBundleSelection checks that checking a bundle on the Bundles tab
+// TestPickerBundleSelection checks that checking a bundle on the Tasks tab
 // replaces every server's pipeline with the bundle's tasks until it is unchecked.
 func TestPickerBundleSelection(t *testing.T) {
 	cfg := loadList(t)
@@ -420,12 +423,12 @@ func TestPickerBundleSelection(t *testing.T) {
 		return out
 	}
 
-	m = press(m, "shift+tab", "shift+tab") // Bundles; the cursor starts on @base
-	if m.tab != tabBundles {
-		t.Fatalf("tab = %d, want Bundles", m.tab)
+	m = press(m, "shift+tab") // Tasks; the cursor starts on @base
+	if m.tab != tabTasks {
+		t.Fatalf("tab = %d, want Tasks", m.tab)
 	}
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "go back to Servers and select hosts") {
-		t.Errorf("the bundles tab should say where to pick servers, got:\n%s", view)
+	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "Bundle · @base") {
+		t.Errorf("the tasks tab should say what checking a bundle does, got:\n%s", view)
 	}
 	m = press(m, "space")
 	if !m.selectedBundles["base"] {
@@ -547,7 +550,7 @@ func TestTasksTreeSaysWhenThereIsNoCheckOrVerify(t *testing.T) {
 func TestPickerBundlesAltSelect(t *testing.T) {
 	cfg := loadList(t)
 	m := newServerSelectionModel("t", pipelineServers()).withLists(&cfg).withHistory(nil, errors.New("none"))
-	m = press(m, "shift+tab", "shift+tab", "alt+s")
+	m = press(m, "shift+tab", "alt+s")
 	n := 0
 	for _, on := range m.selectedBundles {
 		if on {

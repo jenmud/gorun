@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -217,6 +218,53 @@ func addButtonClass() string {
 }
 
 // navClass styles a navigation tab, highlighting the current page.
+// navTab is one of the tabs under a menu item that groups pages.
+type navTab struct{ Key, Href, Label string }
+
+// gorunfileTabs are the parts of the open Gorunfile, under the Gorunfile menu item.
+var gorunfileTabs = []navTab{
+	{"config", "/config", "Servers and settings"},
+	{"tasks", "/tasks", "Tasks"},
+	{"bundles", "/bundles", "Bundles"},
+	{"schedules", "/schedules", "Schedules"},
+	{"catalog", "/catalog", "Library"},
+	{"gorunfiles", "/gorunfiles", "All Gorunfiles"},
+}
+
+// checkTabs are the two checks, under the Check menu item.
+var checkTabs = []navTab{
+	{"lint", "/lint", "The Gorunfile (lint)"},
+	{"doctor", "/doctor", "The servers (doctor)"},
+}
+
+// inSection reports whether the page active is one of tabs.
+func inSection(tabs []navTab, active string) bool {
+	return slices.ContainsFunc(tabs, func(t navTab) bool { return t.Key == active })
+}
+
+// sectionTabs is the row of tabs to show under the header on page active, if any. All
+// Gorunfiles is there only when gorun keeps its Gorunfiles in the database.
+func sectionTabs(ctx context.Context, active string) []navTab {
+	switch {
+	case inSection(checkTabs, active):
+		return checkTabs
+	case inSection(gorunfileTabs, active):
+		if _, ok := storedName(ctx); ok {
+			return gorunfileTabs
+		}
+		return gorunfileTabs[:len(gorunfileTabs)-1]
+	}
+	return nil
+}
+
+// sectionTabClass styles a tab under the header, underlined when it is the page shown.
+func sectionTabClass(on bool) string {
+	if on {
+		return "-mb-px border-b-2 border-accent px-3 pb-2 font-medium text-zinc-100"
+	}
+	return "-mb-px border-b-2 border-transparent px-3 pb-2 text-zinc-400 hover:text-zinc-100"
+}
+
 func navClass(on bool) string {
 	if on {
 		return "rounded-md bg-zinc-800 px-3 py-1.5 font-medium text-zinc-100"

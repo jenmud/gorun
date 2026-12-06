@@ -144,7 +144,7 @@ var keysHelp = [][3]string{
 	{"ctrl+w h/l, H / L", "tab", "move to the left / right pane"},
 	{"ctrl+w w", "tab", "move to the next pane"},
 	{"gt / gT", "shift+tab", "next / previous tab"},
-	{"1 – 5", "ctrl+s/t/b/g/h", "go to the 1st – 5th tab (Servers, Tasks, Bundles, Groups, History)"},
+	{"1 – 3", "ctrl+s/t/h", "go to the 1st – 3rd tab (Servers, Tasks with the bundles, History)"},
 	{"/", "/", "filter: type, enter keeps it, esc clears it"},
 	{"?", "ctrl+k", "show / hide this help"},
 }

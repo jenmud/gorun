@@ -216,38 +216,25 @@ function gorunSelect(formId, on) {
 						@navLink("/", "Live", active == "live")
 						if !noGorunfile(ctx) {
 							@navLink("/run", "Run", active == "run")
-							@navLink("/tasks", "Tasks", active == "tasks")
-							@navLink("/bundles", "Bundles", active == "bundles")
-							@navLink("/catalog", "Library", active == "catalog")
-							@navLink("/schedules", "Schedules", active == "schedules")
 						}
 						@navLink("/history", "History", active == "history")
 						if !noGorunfile(ctx) {
-							@navLink("/config", "Config", active == "config")
-							@navLink("/doctor", "Doctor", active == "doctor")
-							@navLink("/lint", "Lint", active == "lint")
+							@navLink("/config", "Gorunfile", inSection(gorunfileTabs, active))
+							@navLink("/lint", "Check", inSection(checkTabs, active))
 						}
 						@navLink("/assistant", "Assistant", active == "assistant")
-						if v := viewer(ctx); v.Admin && v.Users {
-							@navLink("/users", "Users", active == "users")
-						}
-						if name, ok := storedName(ctx); ok {
-							@navLink("/gorunfiles", "Gorunfiles", active == "gorunfiles")
-							if name != "" {
-								<a href="/gorunfiles" title="The open Gorunfile, kept in the history database" class="self-center rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-300 hover:bg-zinc-700">{ name }</a>
-							}
-						}
 						@navLink("/help", "Help", active == "help")
+						if name, ok := storedName(ctx); ok && name != "" {
+							<a href="/gorunfiles" title="The open Gorunfile, kept in the history database: open the list to switch" class="self-center rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-300 hover:bg-zinc-700">{ name }</a>
+						}
 					</nav>
 					if nats.Mode != "off" {
-						<span class="ml-auto flex items-center gap-2 text-xs text-emerald-400" title={ "NATS is " + natsModeLabel(nats.Mode) }>
+						<span class="ml-auto flex items-center gap-2 text-xs text-emerald-400" title={ "Live updates on: NATS is " + natsModeLabel(nats.Mode) + " at " + nats.URL }>
 							<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
 							live
-							<span class="rounded bg-zinc-800 px-1.5 py-0.5 text-zinc-300">{ nats.Mode }</span>
-							<span class="font-mono text-zinc-400">{ nats.URL }</span>
 						</span>
 					} else {
-						<span class="ml-auto text-xs text-amber-400">NATS is off ({ nats.Reason }): runs and live updates are off</span>
+						<span class="ml-auto text-xs text-amber-400" title={ "NATS is off: " + nats.Reason }>runs and live updates are off ({ nats.Reason })</span>
 					}
 					@runIndicator()
 					if v := viewer(ctx); v.LoginOn && v.User != "" {
@@ -262,14 +249,30 @@ function gorunSelect(formId, on) {
 					} else {
 						<a href="/login" title="No login is set up yet: nobody can run tasks" class="rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-300 hover:bg-zinc-800">Set up login</a>
 					}
+					if v := viewer(ctx); v.Admin && v.Users {
+						<a href="/users" class={ "text-xs underline underline-offset-2 hover:text-white " + map[bool]string{true: "text-zinc-100", false: "text-zinc-400"}[active == "users"] }>Users</a>
+					}
 					<a href="https://github.com/jenmud/gorun" target="_blank" rel="noopener noreferrer" class="text-xs text-zinc-400 underline underline-offset-2 hover:text-white">GitHub</a>
 				</div>
 			</header>
+			@sectionNav(active)
 			<main class="mx-auto max-w-7xl px-6 py-6">
 				@body
 			</main>
 		</body>
 	</html>
+}
+
+// sectionNav is the row of tabs under the header for the pages a menu item groups: the
+// Gorunfile's parts, or the two checks.
+templ sectionNav(active string) {
+	if tabs := sectionTabs(ctx, active); len(tabs) > 0 {
+		<nav class="mx-auto flex max-w-7xl flex-wrap gap-1 border-b border-zinc-800 px-6 pt-3 text-sm">
+			for _, t := range tabs {
+				<a href={ templ.SafeURL(t.Href) } class={ sectionTabClass(t.Key == active) }>{ t.Label }</a>
+			}
+		</nav>
+	}
 }
 
 templ navLink(href string, label string, on bool) {

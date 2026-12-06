@@ -43,7 +43,7 @@ func TestLiveFlagGoesWithServe(t *testing.T) {
 
 func TestUsageDocumentsServeAndWebAlias(t *testing.T) {
 	var b strings.Builder
-	writeUsage(&b)
+	writeUsage(&b, true)
 	out := b.String()
 	if !strings.Contains(out, "-serve [Gorunfile]  start the web service (scheduler, NATS, web UI); -web is an alias") {
 		t.Errorf("usage should document -serve with -web as an alias, got:\n%s", out)
@@ -105,4 +105,26 @@ func TestCompletionListsServe(t *testing.T) {
 			t.Errorf("completion word list is missing %s", want)
 		}
 	}
+}
+
+// -h shows the everyday flags and points to -help-all; -help-all names every flag gorun defines.
+func TestUsageShortAndAll(t *testing.T) {
+	var short, all strings.Builder
+	writeUsage(&short, false)
+	writeUsage(&all, true)
+	for _, want := range []string{"-init", "-serve", "-r ", "-check", "-server", "-task", "-list", "-doctor", "-why", "-history", "-help-all"} {
+		if !strings.Contains(short.String(), want) {
+			t.Errorf("the short help lacks %s", want)
+		}
+	}
+	fs := flag.NewFlagSet("gorun", flag.ContinueOnError)
+	parseArgs(fs, nil)
+	fs.VisitAll(func(f *flag.Flag) {
+		if f.Name == "web" || f.Name == "list-server-groups" || f.Name == "complete" {
+			return // aliases, and the shell completion hook
+		}
+		if !strings.Contains(all.String(), "-"+f.Name) {
+			t.Errorf("-help-all doesn't mention -%s", f.Name)
+		}
+	})
 }

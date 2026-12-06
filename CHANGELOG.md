@@ -4,6 +4,21 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.58.0 (since v0.57.0)
+
+### Fewer places to look
+- The web UI's menu is down to Live, Run, History, Gorunfile, Check, Assistant and Help.
+  **Gorunfile** has tabs for its servers and settings, tasks, bundles, schedules, the library and
+  (stored ones) every Gorunfile; **Check** has the Gorunfile (lint) and the servers (doctor).
+  Users moved to the right, and the NATS status is a small dot.
+- The picker has three tabs, Servers, Tasks and History: the bundles are at the top of Tasks,
+  checked with space as before, and the Groups tab is gone (`gorun -list` and `-list-groups`
+  show groups). The keys are 1 – 3 and ctrl+s / t / h; ctrl+b also opens Tasks.
+- `gorun -h` shows the flags you need most; `-help-all` shows them all.
+- `gorun Gorunfile -list` shows servers, tasks, bundles, groups and tags in one tree.
+- `gorun Gorunfile -doctor` shows the Gorunfile's lint errors and warnings first, and fails on
+  a lint error as well as on a server.
+
 ## v0.57.0 (since v0.56.0)
 
 ### A first run that checks as it goes

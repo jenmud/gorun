@@ -643,8 +643,11 @@ func (m treeModel) taskView() string {
 		visibleDetails = append(visibleDetails, "")
 	}
 	name := "Task details"
-	if task := m.current(); task != nil {
-		name = "Task · " + task.label
+	if n := m.current(); n != nil {
+		name = "Task · " + n.label
+		if strings.HasPrefix(n.label, gorun.BundlePrefix) {
+			name = "Bundle · " + n.label
+		}
 	}
 	rightBox := paneBox(name, visibleDetails, rightWidth, bodyHeight, m.detailFocus)
 
@@ -668,6 +671,13 @@ func (m treeModel) taskView() string {
 // taskDetailLines renders the selected task's details, width cells wide.
 func (m treeModel) taskDetailLines(width int) []string {
 	n := m.current()
+	if n != nil && m.checkbox != nil && strings.HasPrefix(n.label, gorun.BundlePrefix) {
+		text := "A bundle: the tasks under it, in order. Space checks it, and the servers you pick then run its tasks instead of their own. alt+s checks every bundle, alt+d unchecks them."
+		if n.detail != "" {
+			text = n.detail + ". " + text
+		}
+		return wrapText(text, width)
+	}
 	if n == nil || n.task == nil {
 		return []string{mutedStyle.Render("Select a task to see its command and variables.")}
 	}

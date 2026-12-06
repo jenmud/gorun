@@ -33,6 +33,7 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-parallel <n>` | at most n servers at a time; `0` means all (overrides `max_parallel`) |
 | `-force` | run every task even when its [check](gorunfile.md#checks-run-only-when-needed) says there is nothing to do |
 | `-check` | a dry run: only run the [checks](gorunfile.md#checks-run-only-when-needed), and report which tasks would run |
+| `-list` | list everything: servers, tasks, bundles, groups and tags, one section each (a collapsible tree in a terminal) |
 | `-list-servers` | list servers with their groups, tags and task lists (a collapsible tree in a terminal) |
 | `-list-tasks` | list tasks as a dependency tree (collapsible in a terminal) |
 | `-list-tags` | list tags and their servers (a collapsible tree in a terminal) |
@@ -40,7 +41,7 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-list-bundles` | list bundles and what they expand to (a collapsible tree in a terminal) |
 | `-init [Gorunfile]` | write a new Gorunfile (default `Gorunfile`, never overwriting): in a terminal it asks for the servers and the login, logs in to each server to check it (showing the fix for any that fail), asks for starting tasks, and offers a dry run of what it wrote; tasks are written for every distribution so each server runs its own part; `-title`, `-hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `-distro`, `-user`, `-key` and `-add` answer the questions |
 | `-lint` | check the Gorunfile for mistakes and risks that loading it doesn't catch, and exit 1 when there is an error (see [linting](running.md#linting-and-the-doctor)) |
-| `-doctor` | check each selected server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock; exit 1 when one fails |
+| `-doctor` | check the Gorunfile (its lint errors and warnings first), then each selected server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock; exit 1 when the Gorunfile has an error or a server fails |
 | `-library` | list the built-in task catalog: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for; with `-distro`, only that distribution's |
 | `-add NAME[:param=value,...]` | save a catalog entry's tasks into the Gorunfile, such as `-add fail2ban:n=3`; repeatable |
 | `-distro <name>` | write `-init` and `-add` tasks for one distribution only, and list only its `-library` entries: `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine`, `arch`, or `any` for all; default: the family the Gorunfile's server tags name (as older `-init` files have), else every distribution, each task with a part per family (the releases the library supports are listed under [running gorun](running.md#starting-a-gorunfile-and-the-task-library)) |
@@ -48,6 +49,7 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-dump-tasks DIR` | dump each task as a runnable shell file in DIR |
 | `-update-includes` | look up every git include's ref again, update `Gorunfile.lock`, print the commits and exit |
 | `-history` | browse past runs |
+| `-h`, `-help-all` | `-h` shows the flags you need most; `-help-all` shows every flag and environment variable |
 | `-why` | explain the newest failed run (of the Gorunfile, when one is given): what failed on which servers, the end of what it printed, a likely fix, what it held up, and the command that runs it again (see [why a run failed](running.md#why-a-run-failed)) |
 | `-serve [Gorunfile]` | start the web service (scheduler, NATS, web UI) on a Gorunfile; without one it keeps the Gorunfile in the history database; `-web` is an alias |
 | `-live` | with `-serve`: only the Live, History and Assistant pages, for runs started elsewhere; no Gorunfile, given or kept in the database |

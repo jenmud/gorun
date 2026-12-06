@@ -18,8 +18,8 @@ which starting tasks you want (the
 built-in task library: Docker, fail2ban, a firewall port, chrony and more, for Ubuntu and Debian,
 RHEL, Rocky, Alma and Fedora, Alpine and Arch) and writes
 the Gorunfile. `gorun Gorunfile -lint` checks the file for mistakes and risks, and
-`gorun Gorunfile -doctor` checks that each server can be reached, has passwordless sudo, and has
-disk space and a right clock. The web UI has the same: Gorunfiles, Library, Doctor and Lint. See
+`gorun Gorunfile -doctor` shows the lint errors and warnings, then checks that each server can be reached, has passwordless sudo, and has
+disk space and a right clock. The web UI has the same: the Library under **Gorunfile**, and Lint and Doctor under **Check**. See
 [running gorun](running.md#linting-and-the-doctor).
 
 ## A run failed. How do I find out why?

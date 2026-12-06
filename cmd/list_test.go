@@ -113,3 +113,23 @@ func TestPrintBundles(t *testing.T) {
 		t.Errorf("got %q, want %q", b.String(), "no bundles\n")
 	}
 }
+
+// -list prints every section that has something in it, in order.
+func TestListAllPlain(t *testing.T) {
+	cfg := loadList(t)
+	servers, err := cfg.ServersPipeline()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	listAll(&b, &cfg, &options{}, false, servers, nil, false)
+	out := b.String()
+	last := -1
+	for _, section := range []string{"== Servers ==", "== Tasks ==", "== Groups ==", "== Tags =="} {
+		i := strings.Index(out, section)
+		if i <= last {
+			t.Errorf("%s missing or out of order in\n%s", section, out)
+		}
+		last = i
+	}
+}

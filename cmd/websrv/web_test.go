@@ -453,9 +453,18 @@ tasks = ["build"]
 	if run := get(t, a, "/run?bundle=release").Body.String(); !strings.Contains(run, `value="release" checked`) {
 		t.Error("run page does not tick the bundle it was sent")
 	}
-	for _, p := range []string{"/", "/run", "/tasks", "/bundles", "/history", "/config"} {
-		if body := get(t, a, p).Body.String(); !strings.Contains(body, `href="/bundles"`) || !strings.Contains(body, `href="/tasks"`) {
-			t.Errorf("%s does not link the Tasks and Bundles tabs", p)
+	// every page's menu has Gorunfile and Check; the pages they group show their tabs
+	for _, p := range []string{"/", "/run", "/tasks", "/bundles", "/history", "/config", "/lint"} {
+		body := get(t, a, p).Body.String()
+		if !strings.Contains(body, `href="/config"`) || !strings.Contains(body, `href="/lint"`) {
+			t.Errorf("%s does not link Gorunfile and Check", p)
+		}
+		grouped := p == "/tasks" || p == "/bundles" || p == "/config"
+		if has := strings.Contains(body, `href="/schedules"`) && strings.Contains(body, `href="/catalog"`); has != grouped {
+			t.Errorf("%s shows the Gorunfile's tabs: %v, want %v", p, has, grouped)
+		}
+		if has := strings.Contains(body, `href="/doctor"`); has != (p == "/lint") {
+			t.Errorf("%s shows the Check tabs: %v, want %v", p, has, p == "/lint")
 		}
 	}
 }

@@ -271,6 +271,14 @@ docker push youruser/gorun:0.34.0
 
 ## The pages
 
+The menu holds **Live**, **Run**, **History**, **Gorunfile**, **Check**, **Assistant** and **Help**.
+**Gorunfile** has tabs for its parts: Servers and settings ([Config](#config)), [Tasks](#tasks),
+[Bundles](#bundles), [Schedules](#schedules), the [Library](#library) and, for stored Gorunfiles,
+All Gorunfiles. **Check** has two: the Gorunfile ([Lint](#lint)) and the servers
+([Doctor](#doctor)). The open stored Gorunfile's name sits after Help and opens the Gorunfiles
+page; a dot shows whether live updates are on (hover it for the NATS address), and admins find
+**Users** on the right.
+
 Every task and bundle name in the UI is a link to its card. The link opens the card and scrolls to
 it, so you can click through from a schedule to its target, from a bundle to its tasks, or from a
 task to the bundles that include it.

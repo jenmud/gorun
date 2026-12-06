@@ -24,6 +24,9 @@ import (
 	"github.com/jenmud/gorun/internal/nats"
 )
 
+// ErrTasksFailed is what Run returns when it ran and at least one task failed.
+var ErrTasksFailed = errors.New("one or more tasks failed")
+
 var (
 	tracer = otel.Tracer("gorun")
 	meter  = otel.Meter("gorun")
@@ -130,7 +133,7 @@ func (c *Config) Run(ctx context.Context, server ...Server) error {
 		attribute.Int("gorun.tasks.skipped", int(r.skipped.Load())), attribute.Int("gorun.tasks.unchanged", int(r.unchanged.Load())))
 	if failed > 0 {
 		span.SetStatus(codes.Error, "one or more tasks failed")
-		return errors.New("one or more tasks failed")
+		return ErrTasksFailed
 	}
 	return nil
 }

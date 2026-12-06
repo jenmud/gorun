@@ -155,7 +155,7 @@ func (s *stringSlice) Set(v string) error { *s = append(*s, v); return nil }
 // options are the command line flags. printUsage documents each one.
 type options struct {
 	verbose, plain, run, dump, version, serve, live, history, updateIncludes, force, checkOnly bool
-	pullModel, lint, doctor, library, initFile                                                 bool
+	pullModel, lint, doctor, library, initFile, why                                            bool
 	listTasks, listServers, listTags, listGroups, listBundles                                  bool
 	tasks, bundles, servers, exclude, tags, groups                                             stringSlice
 	parallel                                                                                   int
@@ -185,7 +185,7 @@ func parseArgs(fs *flag.FlagSet, args []string) *options {
 		"update-includes": &o.updateIncludes, "force": &o.force, "check": &o.checkOnly, "pull-model": &o.pullModel,
 		"list-tasks": &o.listTasks, "list-servers": &o.listServers, "list-tags": &o.listTags,
 		"list-groups": &o.listGroups, "list-server-groups": &o.listGroups, "list-bundles": &o.listBundles,
-		"lint": &o.lint, "doctor": &o.doctor, "library": &o.library, "init": &o.initFile,
+		"lint": &o.lint, "doctor": &o.doctor, "library": &o.library, "init": &o.initFile, "why": &o.why,
 	} {
 		fs.BoolVar(dst, name, false, "")
 	}
@@ -270,12 +270,15 @@ func main() {
 	case o.history:
 		check(runHistoryTUI())
 		return
+	case o.why:
+		check(whyCommand(ctx, o.filename))
+		return
 	case o.initFile:
 		path := o.filename
 		if path == "" {
 			path = "Gorunfile"
 		}
-		check(runInit(os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.distro, o.adds}, interactive))
+		check(runInit(ctx, os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.distro, o.adds}, interactive))
 		return
 	case o.library:
 		entries, err := catalogList(o.distro)
@@ -403,6 +406,9 @@ func main() {
 	if useTUI {
 		cfg.Origin.Trigger = "tui"
 		if err := runTUI(ctx, cancel, cfg, o.verbose); err != nil {
+			if errors.Is(err, gorun.ErrTasksFailed) {
+				fmt.Fprintf(os.Stderr, "gorun: %v; see why with: gorun %s -why\n", err, o.filename)
+			}
 			exit(1)
 		}
 		return
@@ -436,6 +442,9 @@ func main() {
 		slog.Error("error executing tasks", slog.String("reason", err.Error()))
 		if logPath != "" {
 			err = fmt.Errorf("%w (logs: %s)", err, logPath)
+		}
+		if errors.Is(err, gorun.ErrTasksFailed) {
+			err = fmt.Errorf("%w\nsee why with: gorun %s -why", err, o.filename)
 		}
 		fatal(err)
 	}
@@ -615,6 +624,8 @@ Options:
   -live  with -serve: only the Live, History and Assistant pages, for runs started elsewhere;
          no Gorunfile, given or kept in the database
   -history  view historical runs
+  -why      explain the newest failed run (of the Gorunfile, when one is given): what failed where,
+            the end of what it printed, a likely fix, what it held up, and how to run it again
 
 Environment variables (can be overridden via the process environment or a .env file
 in the current working directory; .env values never override variables already set

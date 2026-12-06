@@ -1,0 +1,24 @@
+# Video 11's failed run: two stand-in servers whose apt-get meets the dpkg lock.
+title = "Shop"
+
+[tasks.nginx-install]
+description = "Install nginx"
+local = true
+cmd = "apt-get install -y nginx"
+
+[tasks.nginx-service]
+description = "Start nginx and start it on boot"
+local = true
+cmd = "echo systemctl enable --now nginx"
+depends_on = ["nginx-install"]
+
+[tasks.facts]
+description = "Report what the server is"
+local = true
+cmd = "echo Ubuntu 24.04.1 LTS"
+
+[servers]
+tasks = ["facts", "nginx-install", "nginx-service"]
+
+[servers.hosts.web-1]
+[servers.hosts.web-2]

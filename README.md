@@ -162,13 +162,16 @@ See [the web UI](docs/web.md).
 The same Gorunfile works as a file, for the terminal picker, scripts, CI and git:
 
 ```bash
-gorun -dump > Gorunfile      # write a starting Gorunfile; it runs as-is on this machine
+gorun -init                  # asks for your servers, checks it can log in, offers starting tasks
 gorun Gorunfile              # pick what to run: space selects, enter runs
 gorun Gorunfile --run        # or run everything, without the picker
 gorun Gorunfile --run --check  # dry run: which tasks would run, changing nothing
+gorun Gorunfile -why         # after a failed run: what failed, and the likely fix
 ```
 
-The starting file runs on your own machine, and documents every option in comments. Its tasks are
+`-init` logs in to each server as you add it and shows the fix for any it can't reach, so the
+Gorunfile it writes works on the first run. To start from a file that documents every option
+instead, `gorun -dump > Gorunfile`. That file runs on your own machine, and documents every option in comments. Its tasks are
 marked `local = true`: a server without SSH settings runs only those, and every other task runs
 only over SSH. To run on a real server, add one with an `ssh` table, and remove `local = true`
 from the tasks it should run:

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -257,8 +259,35 @@ type initFlags struct {
 	adds                              []string
 }
 
-// runInit writes a new Gorunfile at path. In a terminal it asks for what the flags left out.
-func runInit(in io.Reader, out io.Writer, path string, f initFlags, interactive bool) error {
+// initCheck checks the wizard's servers over SSH, calling onReport as each is done. Tests
+// replace it, so they need no servers.
+var initCheck = func(ctx context.Context, spec gorun.InitSpec, onReport func(gorun.DoctorReport)) ([]gorun.DoctorReport, error) {
+	spec.Entries = nil
+	text, err := spec.Gorunfile()
+	if err != nil {
+		return nil, err
+	}
+	var cfg gorun.Config
+	if err := cfg.Load(strings.NewReader(text)); err != nil {
+		return nil, err
+	}
+	return cfg.Doctor(ctx, cfg.Servers, onReport), nil
+}
+
+// initDryRun runs the new Gorunfile with -check, which changes nothing. Tests replace it.
+var initDryRun = func(path string) error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(self, path, "-r", "-check")
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return cmd.Run()
+}
+
+// runInit writes a new Gorunfile at path. In a terminal it asks for what the flags left out,
+// checks the servers can be reached, and offers a dry run of what it wrote.
+func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f initFlags, interactive bool) error {
 	if _, err := os.Stat(path); err == nil {
 		return fmt.Errorf("%s exists already: -init never overwrites a file", path)
 	}
@@ -272,13 +301,18 @@ func runInit(in io.Reader, out io.Writer, path string, f initFlags, interactive 
 	if spec.Entries, err = parseAdds(f.adds); err != nil {
 		return err
 	}
+	var r *bufio.Reader
 	if interactive {
-		if err := initWizard(bufio.NewReader(in), out, &spec, len(f.adds) > 0); err != nil {
+		r = bufio.NewReader(in)
+		if err := initWizard(ctx, r, out, &spec, len(f.adds) > 0); err != nil {
 			return err
 		}
 	}
 	text, err := spec.Gorunfile()
 	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
@@ -291,6 +325,34 @@ func runInit(in io.Reader, out io.Writer, path string, f initFlags, interactive 
 	}
 	if err := file.Close(); err != nil {
 		return err
+	}
+	if interactive {
+		fmt.Fprintf(out, "\nwrote %s\n", path)
+		if len(spec.Entries) > 0 {
+			answer, err := ask(r, out, "Do a dry run now? It runs only the tasks' checks, to show what would change, and changes nothing [Y/n]", "y")
+			if err != nil {
+				return err
+			}
+			if strings.HasPrefix(strings.ToLower(answer), "y") {
+				if err := initDryRun(path); err != nil {
+					fmt.Fprintf(out, "the dry run failed: %v\n", err)
+				}
+			}
+		}
+		next := [][2]string{
+			{"gorun " + path, "pick servers and tasks, and run them"},
+			{"gorun -serve " + path, "the same in your browser, at http://localhost:8080"},
+			{"gorun " + path + " -why", "after a failed run: what failed, and the likely fix"},
+		}
+		fmt.Fprintln(out)
+		for i, n := range next {
+			label := ""
+			if i == 0 {
+				label = "next:"
+			}
+			fmt.Fprintf(out, "%-6s%-*s  %s\n", label, len(next[1][0]), n[0], n[1])
+		}
+		return nil
 	}
 	fmt.Fprintf(out, "wrote %s\nnext: gorun -doctor %s   checks the servers can be reached and are ready\n      gorun -lint %s     checks the Gorunfile\n      gorun %s           picks servers and runs\n", path, path, path, path)
 	return nil
@@ -313,14 +375,31 @@ func ask(r *bufio.Reader, out io.Writer, question, def string) (string, error) {
 	return def, nil
 }
 
-// initWizard asks for what spec lacks: a title, servers, how to log in, and catalog tasks.
-func initWizard(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec, haveTasks bool) error {
+// initWizard asks for what spec lacks: a title, servers, how to log in, and catalog tasks. It
+// checks the servers can be reached before offering tasks, and when they all run one
+// distribution family, offers only that family's tasks.
+func initWizard(ctx context.Context, r *bufio.Reader, out io.Writer, spec *gorun.InitSpec, haveTasks bool) error {
 	var err error
 	if spec.Title == "" {
 		if spec.Title, err = ask(r, out, "What is this Gorunfile for", "My servers"); err != nil {
 			return err
 		}
 	}
+	if err := askLogin(r, out, spec); err != nil {
+		return err
+	}
+	if err := checkInitServers(ctx, r, out, spec); err != nil {
+		return err
+	}
+	if haveTasks {
+		return nil
+	}
+	return askTasks(r, out, spec)
+}
+
+// askLogin asks for the servers and how to log in to them, as far as spec lacks them.
+func askLogin(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec) error {
+	var err error
 	for len(spec.Servers) == 0 {
 		answer, err := ask(r, out, "Servers: host, host:port or name=host, separated by commas", "")
 		if err != nil {
@@ -340,9 +419,78 @@ func initWizard(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec, haveTasks 
 			return err
 		}
 	}
-	if haveTasks {
-		return nil
+	return nil
+}
+
+// checkInitServers logs in to each server, shows what it found, and lets the person fix what
+// failed before going on. When the servers it reached all run one family, spec.Distro becomes it.
+func checkInitServers(ctx context.Context, r *bufio.Reader, out io.Writer, spec *gorun.InitSpec) error {
+	for {
+		fmt.Fprintf(out, "\nChecking %d server(s) over SSH, changing nothing...\n", len(spec.Servers))
+		reports, err := initCheck(ctx, *spec, func(rep gorun.DoctorReport) { printInitReport(out, rep) })
+		if err != nil {
+			return err
+		}
+		failed, families := 0, map[string]bool{}
+		for _, rep := range reports {
+			if rep.Failed() {
+				failed++
+			}
+			families[rep.Family] = true
+		}
+		if failed == 0 {
+			if len(families) == 1 && spec.Distro == "" {
+				for family := range families {
+					if family != "" {
+						spec.Distro = family
+						fmt.Fprintf(out, "They all run %s, so the tasks are written for it.\n", gorun.FamilyLabel(family))
+					}
+				}
+			}
+			return nil
+		}
+		answer, err := ask(r, out, fmt.Sprintf("%d of %d failed. [c]heck again once fixed, [e]dit the servers and login, or [g]o on anyway", failed, len(reports)), "c")
+		if err != nil {
+			return err
+		}
+		switch strings.ToLower(answer)[0] {
+		case 'g':
+			return nil
+		case 'e':
+			spec.Servers, spec.User, spec.Key = nil, "", ""
+			if err := askLogin(r, out, spec); err != nil {
+				return err
+			}
+		}
 	}
+}
+
+// printInitReport is one server's line in the wizard: what it runs, or what failed and the fix.
+func printInitReport(out io.Writer, rep gorun.DoctorReport) {
+	system := ""
+	for _, c := range rep.Checks {
+		if c.Name == "system" {
+			system, _, _ = strings.Cut(c.Detail, ":")
+		}
+	}
+	if rep.Failed() {
+		fmt.Fprintf(out, "  ✗ %s (%s)\n", rep.Server, rep.Address)
+	} else {
+		fmt.Fprintf(out, "  ✓ %s (%s) %s\n", rep.Server, rep.Address, system)
+	}
+	for _, c := range rep.Checks {
+		if c.Status != gorun.DoctorFail {
+			continue
+		}
+		fmt.Fprintf(out, "      %s: %s\n", c.Name, c.Detail)
+		if c.Fix != "" {
+			fmt.Fprintf(out, "      fix: %s\n", c.Fix)
+		}
+	}
+}
+
+// askTasks offers the catalog's tasks for spec's family, and asks for each pick's values.
+func askTasks(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec) error {
 	family, err := gorun.InitFamily(spec.Distro)
 	if err != nil {
 		return err

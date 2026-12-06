@@ -13,13 +13,20 @@ documents every key.
 
 ## How do I start a Gorunfile, and check it and my servers?
 
-`gorun -init` asks for your servers, how to log in and which starting tasks you want (the
+`gorun -init` asks for your servers and how to log in, checks it can log in to each one, asks
+which starting tasks you want (the
 built-in task library: Docker, fail2ban, a firewall port, chrony and more, for Ubuntu and Debian,
 RHEL, Rocky, Alma and Fedora, Alpine and Arch) and writes
 the Gorunfile. `gorun Gorunfile -lint` checks the file for mistakes and risks, and
 `gorun Gorunfile -doctor` checks that each server can be reached, has passwordless sudo, and has
 disk space and a right clock. The web UI has the same: Gorunfiles, Library, Doctor and Lint. See
 [running gorun](running.md#linting-and-the-doctor).
+
+## A run failed. How do I find out why?
+
+`gorun Gorunfile -why` shows the newest failed run: what failed on which servers, the end of what
+it printed, a likely fix for the common errors, what it held up, and the command that runs it
+again. See [why a run failed](running.md#why-a-run-failed).
 
 ## Which distributions and releases does the task library support?
 

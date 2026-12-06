@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,8 +23,39 @@ func TestParseAdd(t *testing.T) {
 	}
 }
 
+// stubInit replaces the wizard's SSH check with check, and its dry run with one that counts.
+func stubInit(t *testing.T, check func(call int, spec gorun.InitSpec) []gorun.DoctorReport) *int {
+	t.Helper()
+	oldCheck, oldDry := initCheck, initDryRun
+	t.Cleanup(func() { initCheck, initDryRun = oldCheck, oldDry })
+	calls, dry := 0, 0
+	initCheck = func(_ context.Context, spec gorun.InitSpec, onReport func(gorun.DoctorReport)) ([]gorun.DoctorReport, error) {
+		calls++
+		reports := check(calls, spec)
+		for _, r := range reports {
+			onReport(r)
+		}
+		return reports, nil
+	}
+	initDryRun = func(string) error { dry++; return nil }
+	return &dry
+}
+
+// reachable is a doctor report for a server that answered and runs family.
+func reachable(name, family string) gorun.DoctorReport {
+	return gorun.DoctorReport{Server: name, Address: name + ":22", Family: family, Checks: []gorun.DoctorCheck{
+		{Name: "connect", Status: gorun.DoctorOK}, {Name: "system", Status: gorun.DoctorOK, Detail: "Ubuntu 24.04 LTS: fits"}}}
+}
+
 // The wizard asks for what the flags left out, and writes a Gorunfile that loads.
 func TestRunInitWizard(t *testing.T) {
+	dry := stubInit(t, func(_ int, spec gorun.InitSpec) []gorun.DoctorReport {
+		var out []gorun.DoctorReport
+		for _, s := range spec.Servers {
+			out = append(out, reachable(s.Name, ""))
+		}
+		return out
+	})
 	path := filepath.Join(t.TempDir(), "Gorunfile")
 	answers := strings.Join([]string{
 		"Shop",                // title
@@ -35,7 +67,7 @@ func TestRunInitWizard(t *testing.T) {
 		"",
 	}, "\n") + "\n"
 	var out bytes.Buffer
-	if err := runInit(strings.NewReader(answers), &out, path, initFlags{}, true); err != nil {
+	if err := runInit(context.Background(), strings.NewReader(answers), &out, path, initFlags{}, true); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
 	var cfg gorun.Config
@@ -56,22 +88,52 @@ func TestRunInitWizard(t *testing.T) {
 	if family, ok := cfg.DistroFamily(); ok {
 		t.Errorf("the servers shouldn't be tagged with a family, got %q", family)
 	}
-	if err := runInit(strings.NewReader(""), &out, path, initFlags{}, false); err == nil || !strings.Contains(err.Error(), "never overwrites") {
+	if *dry != 1 {
+		t.Errorf("the dry run ran %d times, want once", *dry)
+	}
+	if err := runInit(context.Background(), strings.NewReader(""), &out, path, initFlags{}, false); err == nil || !strings.Contains(err.Error(), "never overwrites") {
 		t.Errorf("an existing file: %v", err)
+	}
+}
+
+// A server that can't be reached is shown with its fix, and checked again once fixed; servers
+// that all run one family get only that family's tasks.
+func TestRunInitChecksServers(t *testing.T) {
+	stubInit(t, func(call int, spec gorun.InitSpec) []gorun.DoctorReport {
+		if call == 1 {
+			return []gorun.DoctorReport{reachable("web1", "debian"), {Server: "web2", Address: "web2:22", Checks: []gorun.DoctorCheck{
+				{Name: "connect", Status: gorun.DoctorFail, Detail: "connection refused", Fix: "is sshd running?"}}}}
+		}
+		return []gorun.DoctorReport{reachable("web1", "debian"), reachable("web2", "debian")}
+	})
+	path := filepath.Join(t.TempDir(), "prod", "Gorunfile") // its folder is made
+	answers := strings.Join([]string{"Shop", "web1, web2", "deploy", "", "c", "", "n"}, "\n") + "\n"
+	var out bytes.Buffer
+	if err := runInit(context.Background(), strings.NewReader(answers), &out, path, initFlags{}, true); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	for _, want := range []string{"✗ web2", "fix: is sshd running?", "1 of 2 failed", "✓ web1 (web1:22) Ubuntu 24.04 LTS", "They all run Ubuntu, Debian", "for Ubuntu, Debian:", "gorun -serve"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in\n%s", want, out.String())
+		}
+	}
+	data, _ := os.ReadFile(path)
+	if !strings.Contains(string(data), `"debian"`) {
+		t.Errorf("the servers aren't tagged debian:\n%s", data)
 	}
 }
 
 func TestRunInitFlagsOnly(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "Gorunfile")
 	f := initFlags{servers: "a=1.2.3.4", user: "root", distro: "arch", adds: []string{"chrony"}}
-	if err := runInit(strings.NewReader(""), &bytes.Buffer{}, path, f, false); err != nil {
+	if err := runInit(context.Background(), strings.NewReader(""), &bytes.Buffer{}, path, f, false); err != nil {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(path)
 	if !strings.Contains(string(data), "[tasks.chrony]") || !strings.Contains(string(data), "pacman") {
 		t.Errorf("no chrony task in\n%s", data)
 	}
-	if err := runInit(strings.NewReader(""), &bytes.Buffer{}, path+"2", initFlags{}, false); err == nil {
+	if err := runInit(context.Background(), strings.NewReader(""), &bytes.Buffer{}, path+"2", initFlags{}, false); err == nil {
 		t.Error("no servers and no terminal was accepted")
 	}
 }

@@ -666,6 +666,7 @@ gorun Gorunfile --run --server web-eu-1            # one server
 gorun Gorunfile --run --tag us                     # every server tagged us
 gorun Gorunfile --run --task @health               # only the health checks
 gorun Gorunfile --run --task compose-up --tag eu   # redeploy the stack in the EU
+gorun Gorunfile -why                               # why the last run failed, and the fix
 gorun -history                                     # look back at past runs
 ```
 

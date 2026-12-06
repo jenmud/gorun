@@ -38,7 +38,7 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-list-tags` | list tags and their servers (a collapsible tree in a terminal) |
 | `-list-groups` | list server groups and their servers (a collapsible tree in a terminal) |
 | `-list-bundles` | list bundles and what they expand to (a collapsible tree in a terminal) |
-| `-init [Gorunfile]` | write a new Gorunfile (default `Gorunfile`, never overwriting): in a terminal it asks for the servers, the login and starting tasks, written for every distribution so each server runs its own part; `-title`, `-hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `-distro`, `-user`, `-key` and `-add` answer the questions |
+| `-init [Gorunfile]` | write a new Gorunfile (default `Gorunfile`, never overwriting): in a terminal it asks for the servers and the login, logs in to each server to check it (showing the fix for any that fail), asks for starting tasks, and offers a dry run of what it wrote; tasks are written for every distribution so each server runs its own part; `-title`, `-hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `-distro`, `-user`, `-key` and `-add` answer the questions |
 | `-lint` | check the Gorunfile for mistakes and risks that loading it doesn't catch, and exit 1 when there is an error (see [linting](running.md#linting-and-the-doctor)) |
 | `-doctor` | check each selected server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock; exit 1 when one fails |
 | `-library` | list the built-in task catalog: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for; with `-distro`, only that distribution's |
@@ -48,6 +48,7 @@ Flags take one or two dashes and can go before or after the Gorunfile, except `-
 | `-dump-tasks DIR` | dump each task as a runnable shell file in DIR |
 | `-update-includes` | look up every git include's ref again, update `Gorunfile.lock`, print the commits and exit |
 | `-history` | browse past runs |
+| `-why` | explain the newest failed run (of the Gorunfile, when one is given): what failed on which servers, the end of what it printed, a likely fix, what it held up, and the command that runs it again (see [why a run failed](running.md#why-a-run-failed)) |
 | `-serve [Gorunfile]` | start the web service (scheduler, NATS, web UI) on a Gorunfile; without one it keeps the Gorunfile in the history database; `-web` is an alias |
 | `-live` | with `-serve`: only the Live, History and Assistant pages, for runs started elsewhere; no Gorunfile, given or kept in the database |
 | `-pull-model` | download the web UI assistant's llama.cpp and model now, into `GORUN_LLM_DIR`, instead of on its first question; prints where each is |

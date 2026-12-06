@@ -4,6 +4,25 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.57.0 (since v0.56.0)
+
+### A first run that checks as it goes
+- `gorun -init` logs in to each server once it has the servers and the login, and shows what each
+  runs, or what failed and how to fix it. Check again once fixed, change the servers, or go on.
+  When every server runs one distribution family, it offers and writes only that family's tasks.
+- After writing the Gorunfile it offers a dry run (`-check`), and says how to run it, open it in
+  the browser, and find out why a run failed.
+
+### Why a run failed
+- `gorun Gorunfile -why` explains the newest failed run: each failed task with the servers it
+  failed on, its command, the last lines it printed, a likely fix for common errors (a missing
+  program or `sudo`, the package manager's lock, a full disk, DNS, an SSH login), what it held up,
+  and the command that runs it again on those servers. A failed run ends by pointing to it.
+- The library returns `gorun.ErrTasksFailed` when a run's tasks failed, for `errors.Is`.
+
+### Fixes
+- `gorun -init some/folder/Gorunfile` makes the folder, instead of failing after every question.
+
 ## v0.56.0 (since v0.55.0)
 
 ### One history database

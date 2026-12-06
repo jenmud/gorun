@@ -4,15 +4,19 @@ NARRATION = {
     "intro": (
         "Welcome back! In this video, we'll start a Gorunfile without writing it by hand, "
         "run one task on servers with different Linux distributions, and check everything before the first real run.\n"
-        "We'll use four new tools: gorun dash init, the task library, lint and doctor.\n"
+        "We'll use five tools: gorun dash init, the task library, lint, doctor, and dash why, for when a run fails.\n"
         "Same synthetic voice as before. The servers are stand-ins on one machine that only echo what they'd run, "
         "but every command and every page is the real thing."
     ),
     "init": (
-        "Let's start from nothing. Gorun dash init writes a new Gorunfile. In a terminal, it asks for your servers, "
-        "the login, and some starting tasks. Here we answer with flags instead: three servers, the deploy user, "
+        "Let's start from nothing. Gorun dash init writes a new Gorunfile. In a terminal, it asks for your servers and the login, "
+        "then logs in to each one to check it, before it offers any tasks. These addresses can't be reached from here, "
+        "so it says so, and what to try. Fix it and check again, change the servers, or go on. "
+        "When every server runs the same distribution, it offers only that distribution's tasks. "
+        "And once it has written the file, it offers a dry run, and tells you what to run next: in the terminal, in the browser, and why a run failed.\n"
+        "You can answer with flags instead: three servers, the deploy user, "
         "and three tasks from the library: nginx as a service, fail two ban, and facts.\n"
-        "It never overwrites a file, it checks that what it wrote loads, and it tells you what to run next.\n"
+        "It never overwrites a file, and it checks that what it wrote loads.\n"
         "Look at what it wrote. A setup bundle with the tasks, a server group with the login, and the servers. "
         "And each task has a part for each distribution: one for Ubuntu and Debian, one for Red Hat and its rebuilds, "
         "one for Alpine, and one for Arch. It doesn't ask which distribution you run, because it doesn't need to.\n"
@@ -52,9 +56,17 @@ NARRATION = {
         "It warns about a release older than the library supports, and about a distro setting that doesn't match what the server really runs, "
         "because then the wrong part would run. The Doctor page does the same from the browser."
     ),
+    "why": (
+        "And when a run fails? Here, two servers can't install nginx, and the run ends by saying how to see why. "
+        "Gorun dash why reads the run from the history. It lists each failed task, with the servers where it failed the same way, "
+        "the command, the last lines it printed, and a likely fix. Here, it's the package manager's lock: "
+        "on a new server, the automatic updates are often still running.\n"
+        "Then what was skipped because of it, and the command that runs it again, on just those servers. "
+        "When it doesn't recognise the error, it shows what the task printed, and doesn't guess."
+    ),
     "outro": (
         "So that's how to start and check. Gorun dash init writes a Gorunfile, the library gives you tested tasks for every distribution, "
-        "and each server runs its own part. Lint checks the file, and doctor checks the servers.\n"
+        "and each server runs its own part. Lint checks the file, doctor checks the servers, and dash why explains a failed run.\n"
         "Thanks so much for watching, and I'll see you next time!"
     ),
 }

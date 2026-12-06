@@ -10,6 +10,7 @@
 - [Starting a Gorunfile and the task library](#starting-a-gorunfile-and-the-task-library)
 - [Checking a Gorunfile before you run it](#checking-a-gorunfile-before-you-run-it)
 - [Linting and the doctor](#linting-and-the-doctor)
+- [Why a run failed](#why-a-run-failed)
 - [History](#history)
 
 ## The basics
@@ -224,9 +225,13 @@ gorun Gorunfile -add chrony -distro rocky     # only Rocky's commands, for a Gor
 ```
 
 `-init` writes a Gorunfile with a server group, your servers, a `@setup` bundle of the tasks you
-pick, and those tasks; it never overwrites a file and checks that what it wrote loads. Without a
-terminal, give the servers with `-hosts`. It doesn't ask which distribution the servers run: each
-task is written with a [part for each distribution](gorunfile.md#servers-with-different-distributions)
+pick, and those tasks; it never overwrites a file and checks that what it wrote loads. In a
+terminal, once it has the servers and the login, it logs in to each one, as `-doctor` does, and
+shows what it runs, or what failed and how to fix it; check again once fixed, change the servers,
+or go on. After writing the file it offers a dry run (`-check`), which shows what the tasks would
+change and changes nothing. Without a terminal, give the servers with `-hosts`; nothing is
+checked. It doesn't ask which distribution the servers run: when they all run one family, it
+writes only that family's commands; otherwise each task is written with a [part for each distribution](gorunfile.md#servers-with-different-distributions)
 the entry has, and gorun reads each server's `/etc/os-release` and runs its part, so the servers
 can be any mix. With `-distro`, it writes only that distribution's commands and tags the group
 with its family, such as `redhat`, so a later `-add` does the same.
@@ -347,6 +352,35 @@ comes with what to run to fix it. It exits 1 when a server fails, so it can gate
 
 In a terminal both open as a tree you can fold, like the `-list-*` lists; with `--plain`, or
 piped, they print in full. The web UI has the same as the **Lint** and **Doctor** pages.
+
+## Why a run failed
+
+```bash
+gorun Gorunfile -why                 # the newest failed run of this Gorunfile
+gorun -why                           # the newest failed run of any Gorunfile
+```
+
+After a failed run, gorun says `see why with: gorun Gorunfile -why`. It reads the run from the
+history and prints each failed task with the servers it failed on (servers that failed the same
+way are listed together), the command, the last lines it printed, a likely fix when the error is
+a common one (a missing program, a missing `sudo`, the package manager's lock, a full disk, DNS,
+an SSH login), the tasks it held up, and the command that runs it again on just those servers:
+
+```
+"Shop", Mon 7 Dec 09:12 on laptop: 1 of 8 tasks failed, 1 skipped
+
+web-1, web-2: nginx-install failed with exit code 100
+  command: apt-get install -y nginx
+  it printed:
+    E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 812 (unattended-upgr)
+  likely fix: Another package manager is running, often the automatic updates on a new server. Run again in a minute, or give the task retries = 3 and retry_delay = "30s".
+  skipped there because of it: nginx-service
+  run it again: gorun Gorunfile -r -server web-1 -server web-2 -task nginx-install
+```
+
+A task whose command worked but whose [verify](gorunfile.md#checks-run-only-when-needed) failed is
+reported as such. With nothing it recognises, it shows what the task printed and no guess. The
+web UI's History page and the assistant show the same run in more detail.
 
 ## History
 

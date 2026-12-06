@@ -11,7 +11,7 @@ src=$here/../..
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d); web=$work/web; mkdir -p "$web" "$work/bin"
 trap 'pkill -x gorun 2>/dev/null || true; rm -rf "$work"' EXIT
-(cd "$src" && go build -ldflags "-X main.version=${VERSION:-v0.53.0}" -o "$work/bin/gorun" ./cmd)
+(cd "$src" && go build -ldflags "-X main.version=${VERSION:-v0.57.0}" -o "$work/bin/gorun" ./cmd)
 cp "$here/demo/Gorunfile" "$web/"; mkdir -p "$web/prod"
 # an Ubuntu os-release, so facts and doctor describe a demo machine, not this one
 printf 'PRETTY_NAME="Ubuntu 24.04.1 LTS"\nNAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="24.04"\n' > "$work/os-release"
@@ -53,6 +53,39 @@ cap list as_dev "$G" Gorunfile --list-tasks --plain
 cap run as_dev "$G" Gorunfile -r --plain -v
 # the stand-ins all really run Ubuntu, so doctor checks the one that says so
 cap doctor as_dev "$G" Gorunfile -doctor -server web-1
+
+# the wizard in a terminal, in a network namespace with no route out: each server's check fails
+# with its fix, and the person goes on. script gives it a terminal; the answers are put back after
+# their prompts, since a terminal shows typed input where the program can't order it.
+printf 'Shop\nweb1=10.0.0.5, app1=10.0.0.6\ndeploy\n\ng\n\n' > "$work/answers"
+set +e
+WEB=$web unshare --map-root-user --uts --mount --net bash -c '
+  hostname laptop
+  mount -t tmpfs tmpfs /home && mkdir -p /home/dev/deploys && mount --bind "$WEB" /home/dev/deploys
+  cd /home/dev/deploys && export HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH=/home/dev/deploys/h.db GORUN_LOG_FILE=/home/dev/deploys/gorun.log
+  script -qec "$0 -init wizard/Gorunfile" /dev/null' "$G" < "$work/answers" > "$work/wizard.raw" 2>&1
+echo $? > "$out/wizard.rc"
+set -e
+python3 - "$work/wizard.raw" "$out/wizard.txt" <<'PY'
+import re, sys
+text = open(sys.argv[1]).read().replace("\r", "")
+text = text[text.index("What is this"):]
+answers = ["Shop", "web1=10.0.0.5, app1=10.0.0.6", "deploy", "", "g", ""]
+pos = 0
+for a in answers:
+    m = re.compile(r"(\]|separated by commas|config\)|keys\)|none\)): ").search(text, pos)
+    text = text[:m.end()] + a + "\n" + text[m.end():]
+    pos = m.end() + len(a) + 1
+open(sys.argv[2], "w").write(text)
+PY
+
+# a failed run and -why: apt-get here is a stand-in that meets the dpkg lock, as on a new server
+mkdir -p "$work/fakebin" "$web/why"
+printf '#!/bin/sh\necho "E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 812 (unattended-upgr)" >&2\nexit 100\n' > "$work/fakebin/apt-get"
+chmod +x "$work/fakebin/apt-get"
+cp "$here/demo/why.toml" "$web/why/Gorunfile"
+PATH=$work/fakebin:$PATH cap why-run as_dev "$G" why/Gorunfile -r --plain
+cap why as_dev "$G" why/Gorunfile -why
 
 # the guided New Gorunfile form, as the Help page recorded it
 ffmpeg -loglevel error -y -i "$src/cmd/web/static/help/init.webp" "$out/web-init.png"

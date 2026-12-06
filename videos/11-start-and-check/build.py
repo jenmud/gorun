@@ -79,7 +79,7 @@ def shot(name, caption="", badge="", width=""):
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">gorun -init · -library · -lint · -doctor</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">gorun -init · -library · -lint · -doctor · -why</div>'
         "<h1>Start and <span class=acc>check</span></h1>"
         '<div class="sub">A new Gorunfile, the task library, one task for every distribution, and checks before you run.</div>'
         '<div class="sub" style="margin-top:70px;font-size:30px">Tutorial 11 of the series</div></div>'
@@ -103,6 +103,8 @@ INIT_CMD = "gorun -init prod/Gorunfile -hosts 'web1=10.0.0.5,app1=10.0.0.6,cache
 SCENES = [
     ("intro", None, [(1, title_slide())]),
     ("init", None, [
+        (12, out("gorun -init wizard/Gorunfile", "wizard", exit_code=False, font=24,
+                 keep=lambda t: not t[:5].strip().rstrip(".").isdigit())),
         (6, out(INIT_CMD, "init")),
         (5, code(INIT, i0, i1, "prod/Gorunfile", window_lines=22, font=28)),
         (8, code(INIT, n0, n1, "prod/Gorunfile", window_lines=22, font=28)),
@@ -133,11 +135,16 @@ SCENES = [
         (9, out("gorun Gorunfile -doctor -server web-1", "doctor", exit_code=False, font=26, keep=lambda t: "du -xh" not in t)),
         (5, shot("web-doctor", "Doctor: the same, from the browser", DEMO_BADGE)),
     ]),
+    ("why", None, [
+        (5, out("gorun why/Gorunfile -r --plain", "why-run", first=-5, font=28)),
+        (12, out("gorun why/Gorunfile -why", "why", exit_code=False, font=26)),
+    ]),
     ("outro", None, [(1, slide("Recap", [
         ("", "gorun -init", "a new Gorunfile, with tasks from the library"),
         ("", "-library and -add", "tested tasks for every distribution"),
         ("", "A part per distribution", "each server runs its own"),
         ("", "-lint and -doctor", "check the file and the servers first"),
+        ("", "-why", "what failed, and the likely fix"),
     ]))]),
 ]
 
@@ -148,6 +155,7 @@ CHAPTERS = {
     "parts": "One task, every distribution",
     "lint": "Lint",
     "doctor": "Doctor",
+    "why": "When a run fails",
     "outro": "Wrap up",
 }
 

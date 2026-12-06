@@ -1672,7 +1672,7 @@ func runTUI(ctx context.Context, cancel context.CancelFunc, cfg *gorun.Config, v
 	case !m.done:
 		return errors.New("deployment cancelled")
 	case m.failed():
-		return errors.New("one or more tasks failed")
+		return gorun.ErrTasksFailed
 	}
 
 	return nil

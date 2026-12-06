@@ -35,3 +35,18 @@ func TestHistoryPathHonoursGORUN_DB_PATHBeforeItExists(t *testing.T) {
 		t.Errorf("its folder was not created: %v", err)
 	}
 }
+
+// A gorun.db in the working folder is ignored, so the CLI and the web UI never split history.
+func TestHistoryPathIgnoresGorunDBInWorkingFolder(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("GORUN_DB_PATH", "")
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.WriteFile("gorun.db", nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := getHistoryDBPath(), filepath.Join(home, ".gorun", "gorun.db"); got != want {
+		t.Errorf("getHistoryDBPath() = %q, want %q", got, want)
+	}
+}

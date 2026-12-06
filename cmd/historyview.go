@@ -1322,14 +1322,10 @@ func shortID(id string) string {
 	return id
 }
 
-// getHistoryDBPath is the history database the CLI uses: GORUN_DB_PATH, else gorun.db in the
-// working directory if there is one, else ~/.gorun/gorun.db. Its folder is created if needed.
+// getHistoryDBPath is the history database the CLI uses: GORUN_DB_PATH, else ~/.gorun/gorun.db,
+// the same as the web UI, so a gorun.db in the working folder never splits history. Its folder is
+// created if needed.
 func getHistoryDBPath() string {
-	if os.Getenv("GORUN_DB_PATH") == "" {
-		if _, err := os.Stat("gorun.db"); err == nil {
-			return "gorun.db"
-		}
-	}
 	path := history.DefaultPath()
 	if !store.IsURL(path) {
 		_ = os.MkdirAll(filepath.Dir(path), 0o755)

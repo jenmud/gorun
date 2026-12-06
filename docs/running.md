@@ -375,12 +375,11 @@ to see exactly what ran:
 | ?, ctrl+k | show all shortcuts |
 
 **Where it's stored:** a SQLite file: `GORUN_DB_PATH` when it is set (created if it doesn't exist
-yet), otherwise `./gorun.db` if there is one, otherwise `~/.gorun/gorun.db`.
+yet), otherwise `~/.gorun/gorun.db`. A `gorun.db` in the folder you run from is not used.
 
 **Postgres or MySQL instead:** set `GORUN_DB_PATH` to a `postgres://` or `mysql://` URL, and a team
 shares one history. See [where gorun keeps its history](storage.md) for setting one up.
 
-The [web UI](web.md#history) shows the same history at `http://localhost:8080/history`. It uses
-`GORUN_DB_PATH` or `~/.gorun/gorun.db`, without the `./gorun.db` fallback, so set `GORUN_DB_PATH` if
-you keep a `gorun.db` in your project folder. Programs built on the gorun library can save their runs
+The [web UI](web.md#history) shows the same history at `http://localhost:8080/history`, from the
+same database. Programs built on the gorun library can save their runs
 to the same database with the [history package](history.md), so they show up here too.

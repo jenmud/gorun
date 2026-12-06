@@ -4,6 +4,13 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.56.0 (since v0.55.0)
+
+### One history database
+- The CLI no longer uses a `gorun.db` in the folder it runs from. Like the web UI, it uses
+  `GORUN_DB_PATH` when set, otherwise `~/.gorun/gorun.db`, so runs, Gorunfiles and schedules never
+  split across two databases. To keep using a project's `gorun.db`, set `GORUN_DB_PATH=gorun.db`.
+
 ## v0.55.0 (since v0.54.0)
 
 ### History: delete chosen runs, trim to any number

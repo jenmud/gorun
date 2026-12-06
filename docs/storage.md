@@ -24,9 +24,9 @@ environment or in a `.env` file next to where gorun runs.
 
 ## SQLite
 
-Nothing to do. gorun creates the file and its folder on first use. The CLI uses `./gorun.db` when
-there is one in the working directory, then `~/.gorun/gorun.db`; the web UI always uses
-`GORUN_DB_PATH` or `~/.gorun/gorun.db`. One SQLite file is best kept on one machine: put it on a
+Nothing to do. gorun creates the file and its folder on first use. The CLI, the web UI and the
+library all use `GORUN_DB_PATH` when it is set, otherwise `~/.gorun/gorun.db`, wherever you run
+them from. To keep a project's history apart, set `GORUN_DB_PATH` for it. One SQLite file is best kept on one machine: put it on a
 network share and several gorun processes writing to it at once will wait on each other's locks.
 
 ## Postgres

@@ -4,6 +4,13 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.51.1 (since v0.51.0)
+
+### Slowest tasks open their card
+- Clicking a task in the Live page's **Slowest tasks** opens the Tasks page with that task
+  expanded, highlighted and focused. A task from a run of another Gorunfile, which the open one
+  doesn't have, is marked **not in this Gorunfile** instead of linking to a card that isn't there.
+
 ## v0.51.0 (since v0.50.0)
 
 ### Lint shows the line it is about

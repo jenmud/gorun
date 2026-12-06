@@ -99,6 +99,8 @@ type SlowTask struct {
 	Server  string
 	Average time.Duration
 	Runs    int
+	// Elsewhere is a task the open Gorunfile doesn't have: it ran from another one.
+	Elsewhere bool
 }
 
 // StatsView is what the stats panel shows, computed from the run history.

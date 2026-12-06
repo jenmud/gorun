@@ -184,7 +184,12 @@ templ statsPanel(s StatsView) {
 				<ul class="space-y-2">
 					for _, t := range s.Slowest {
 						<li class="flex items-center gap-3 text-sm">
-							if noGorunfile(ctx) {
+							if t.Elsewhere {
+								<span class="min-w-0 flex-1 truncate font-mono text-zinc-400" title="This task isn't in the open Gorunfile: it ran from another one">
+									{ t.Name }
+									<span class="ml-1 shrink-0 rounded bg-zinc-800 px-1.5 font-sans text-[11px] text-amber-300">not in this Gorunfile</span>
+								</span>
+							} else if noGorunfile(ctx) {
 								<span class="min-w-0 flex-1 truncate font-mono text-zinc-200">{ t.Name }</span>
 							} else {
 								<a href={ taskHref(t.Name) } class="min-w-0 flex-1 truncate font-mono text-zinc-200 hover:text-accent underline decoration-zinc-600 underline-offset-2 hover:decoration-accent">{ t.Name }</a>

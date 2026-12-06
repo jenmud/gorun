@@ -89,8 +89,12 @@ func (a *app) stats(ctx context.Context) ui.StatsView {
 	return v
 }
 
-// slowest ranks the tasks of the ten most recent finished runs by their average duration.
+// slowest ranks the tasks of the ten most recent finished runs by their average duration. The
+// history also holds runs of other Gorunfiles, so tasks the open one doesn't have are marked.
 func (a *app) slowest(ctx context.Context, finished []store.RunSummary) []ui.SlowTask {
+	a.mu.Lock()
+	cfg := a.cfg
+	a.mu.Unlock()
 	type key struct{ server, name string }
 	type agg struct {
 		total time.Duration
@@ -122,7 +126,12 @@ func (a *app) slowest(ctx context.Context, finished []store.RunSummary) []ui.Slo
 
 	out := make([]ui.SlowTask, 0, len(sums))
 	for k, g := range sums {
-		out = append(out, ui.SlowTask{Name: k.name, Server: k.server, Average: g.total / time.Duration(g.runs), Runs: g.runs})
+		elsewhere := false
+		if cfg != nil {
+			_, here := cfg.Tasks[k.name]
+			elsewhere = !here
+		}
+		out = append(out, ui.SlowTask{Name: k.name, Server: k.server, Average: g.total / time.Duration(g.runs), Runs: g.runs, Elsewhere: elsewhere})
 	}
 	slices.SortFunc(out, func(x, y ui.SlowTask) int {
 		if c := cmp.Compare(y.Average, x.Average); c != 0 {

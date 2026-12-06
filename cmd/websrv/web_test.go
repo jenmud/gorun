@@ -232,6 +232,29 @@ func TestHistoryListsTasksSlowestFirst(t *testing.T) {
 	}
 }
 
+func TestSlowestTasksMarkOtherGorunfiles(t *testing.T) {
+	a, _ := newTestApp(t)
+	ctx := context.Background()
+	st := a.store
+	_ = st.CreateRun(ctx, "run-o", "t", "box", 1, time.Now())
+	_ = st.AddServer(ctx, "run-o", "local-1", "")
+	_ = st.UpsertTask(ctx, "run-o", "local-1", "hello", 2, "", "", "", 0, time.Second)
+	_ = st.UpsertTask(ctx, "run-o", "local-1", "elsewhere", 2, "", "", "", 0, 9*time.Second)
+	_ = st.FinishRun(ctx, "run-o", true, 2, 0, 0, 10*time.Second, time.Now())
+
+	slow := a.stats(ctx).Slowest
+	if len(slow) != 2 || slow[0].Name != "elsewhere" || !slow[0].Elsewhere || slow[1].Elsewhere {
+		t.Errorf("slowest = %+v, want elsewhere marked as from another Gorunfile and hello not", slow)
+	}
+	body := get(t, a, "/").Body.String()
+	if !strings.Contains(body, "not in this Gorunfile") || strings.Contains(body, `href="/tasks#task-elsewhere"`) {
+		t.Error("the run page should mark elsewhere and not link it to a card that doesn't exist")
+	}
+	if !strings.Contains(body, `href="/tasks#task-hello"`) {
+		t.Error("hello should link to its card")
+	}
+}
+
 func TestRecentRunBarsNameTheRunAndLinkToIt(t *testing.T) {
 	a, _ := newTestApp(t)
 	ctx := context.Background()

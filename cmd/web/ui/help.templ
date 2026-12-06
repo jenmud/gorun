@@ -114,6 +114,7 @@ templ HelpPage() {
 			}
 			@helpStep(14, "history", "Look back in History", "history.webp", "A run in History, opened to a task's command and output") {
 				<p><a href="/history">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p>
+				<p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Trim history</strong> keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted.</p>
 			}
 			@helpStep(15, "schedules", "Schedule it", "schedules.webp", "The Schedules page with a nightly schedule") {
 				<p>On <a href="/schedules">Schedules</a>, <strong>Add a schedule</strong>: a task or <code>&#64;bundle</code>, a time zone, and a cron pattern or one date and time. See the <a href="#cron">cron cheat sheet</a>.</p>

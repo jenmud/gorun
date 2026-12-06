@@ -4,6 +4,17 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.55.0 (since v0.54.0)
+
+### History: delete chosen runs, trim to any number
+- The History page has a tick box on each run and **Delete selected**, which asks first. Trim
+  takes how many of the newest runs to keep (default 10) and says how many it will delete. A run
+  still going is never deleted.
+
+### Fixes
+- Vim's `:w`, `:wq` and `:q` work again in every editor, Edit as text included: v0.54 hid vim's
+  command line when the text lost focus, and typing `:` moves the focus into it.
+
 ## v0.54.0 (since v0.53.0)
 
 ### The editor knows the Gorunfile

@@ -659,3 +659,11 @@ func optionType(k TableKey) string {
 		"list": "list", "table": "table", "bool": "true | false", "int": "number", "string": "text",
 	}[k.Type]
 }
+
+// pickTitle says what ticking a run on the History page does, or why it can't be ticked.
+func pickTitle(r RunRow) string {
+	if r.State == "running" {
+		return "Still going: it can be deleted once it finishes"
+	}
+	return "Select this run to delete it"
+}

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -340,16 +341,90 @@ func (a *app) deleteRun(w http.ResponseWriter, r *http.Request) {
 	redirectWith(w, r, "/history", "Run deleted.", false)
 }
 
-// truncateRuns keeps only the newest saved runs.
+// deleteRuns deletes the runs ticked on the History page. A run still going is left alone.
+func (a *app) deleteRuns(w http.ResponseWriter, r *http.Request) {
+	if a.store == nil {
+		redirectWith(w, r, "/history", "History is off, so there is nothing to delete.", true)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		redirectWith(w, r, "/history", "Could not read the form.", true)
+		return
+	}
+	picked := r.PostForm["run"]
+	if len(picked) == 0 {
+		redirectWith(w, r, "/history", "Tick the runs to delete first.", true)
+		return
+	}
+	runs, err := a.runList(r.Context())
+	if err != nil {
+		redirectWith(w, r, "/history", "Could not load history: "+err.Error(), true)
+		return
+	}
+	finished := map[string]bool{}
+	for _, run := range runs {
+		finished[run.ID] = run.Finished
+	}
+	deleted, running := 0, 0
+	for _, id := range picked {
+		if !finished[id] {
+			running++
+			continue
+		}
+		if err := a.store.DeleteRun(r.Context(), id); err != nil {
+			redirectWith(w, r, "/history", "Could not delete a run: "+err.Error(), true)
+			return
+		}
+		deleted++
+	}
+	a.pushStats(r.Context())
+	msg := "Deleted " + plural(deleted, "run") + "."
+	if running > 0 {
+		msg += " Kept " + plural(running, "run") + " still going."
+	}
+	redirectWith(w, r, "/history", msg, false)
+}
+
+// truncateRuns keeps only the newest saved runs: as many as the form asks, else keepRuns. A run
+// still going is never deleted.
 func (a *app) truncateRuns(w http.ResponseWriter, r *http.Request) {
 	if a.store == nil {
 		redirectWith(w, r, "/history", "History is off, so there is nothing to trim.", true)
 		return
 	}
-	if err := a.store.TruncateRuns(r.Context(), keepRuns); err != nil {
-		redirectWith(w, r, "/history", "Could not trim history: "+err.Error(), true)
+	keep := keepRuns
+	if v := strings.TrimSpace(r.FormValue("keep")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			redirectWith(w, r, "/history", "How many runs to keep must be a whole number, 0 or more.", true)
+			return
+		}
+		keep = n
+	}
+	runs, err := a.runList(r.Context())
+	if err != nil {
+		redirectWith(w, r, "/history", "Could not load history: "+err.Error(), true)
 		return
 	}
+	deleted := 0
+	for _, run := range runs[min(keep, len(runs)):] {
+		if !run.Finished {
+			continue
+		}
+		if err := a.store.DeleteRun(r.Context(), run.ID); err != nil {
+			redirectWith(w, r, "/history", "Could not trim history: "+err.Error(), true)
+			return
+		}
+		deleted++
+	}
 	a.pushStats(r.Context())
-	redirectWith(w, r, "/history", fmt.Sprintf("Kept the newest %d runs.", keepRuns), false)
+	redirectWith(w, r, "/history", fmt.Sprintf("Kept the newest %s, and deleted %s.", plural(keep, "run"), plural(deleted, "run")), false)
+}
+
+// plural is a count with its noun: "1 run", "3 runs".
+func plural(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return strconv.Itoa(n) + " " + noun + "s"
 }

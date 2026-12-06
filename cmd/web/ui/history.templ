@@ -14,10 +14,14 @@ templ HistoryPage(d HistoryPageData) {
 			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">History @helpLink("history")</h1>
 			<p class="mt-1 text-sm text-zinc-400">Every run is saved here with the commands it ran and what they printed. Open a run to see each server's tasks, how long they took, and their output. Failed tasks are marked in red with their exit code.</p>
 		</div>
-		<form method="post" action="/runs/truncate" class="flex items-center gap-3 text-xs text-zinc-400">
-			<span>Keep only the newest 10 runs</span>
-			<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-zinc-200 transition hover:bg-zinc-700">Trim history</button>
-		</form>
+		if len(d.Runs) > 0 {
+			<form method="post" action="/runs/truncate" data-total={ itoa(len(d.Runs)) } onsubmit="return gorunConfirmTrim(this)" class="flex items-center gap-2 text-xs text-zinc-400">
+				<label for="history-keep">Keep the newest</label>
+				<input id="history-keep" name="keep" type="number" min="0" value="10" required class="w-20 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100 focus:border-accent focus:outline-none"/>
+				<span>runs</span>
+				<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-zinc-200 transition hover:bg-zinc-700">Trim history</button>
+			</form>
+		}
 	</div>
 	if len(d.Runs) == 0 {
 		<div class="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm">
@@ -25,10 +29,16 @@ templ HistoryPage(d HistoryPageData) {
 			<p class="mt-1 text-zinc-500">Start one from <a href="/" class="text-accent hover:underline">Run</a>. It will appear here as soon as it starts.</p>
 		</div>
 	} else {
+		<form id="history-runs" method="post" action="/runs/delete" onsubmit="return gorunConfirmDelete(this)">
+		<div class="mb-2 flex items-center gap-3 text-xs text-zinc-400">
+			<button type="submit" disabled data-delete-picked class="rounded-lg border border-red-900/60 px-3 py-1.5 text-red-300 transition hover:bg-red-950/40 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent">Delete selected</button>
+			<span data-picked-count>Tick runs to delete them.</span>
+		</div>
 		<div class="overflow-hidden rounded-2xl border border-zinc-800">
 			<table class="w-full text-left text-sm">
 				<thead class="bg-zinc-900/60 text-xs uppercase tracking-wider text-zinc-500">
 					<tr>
+						<th class="w-8 py-2 pl-4"><input type="checkbox" aria-label="Select every finished run" data-pick-all onchange="gorunPickAll(this)" class="accent-violet-600"/></th>
 						<th class="px-4 py-2 font-medium">Status</th>
 						<th class="px-4 py-2 font-medium">Run</th>
 						<th class="px-4 py-2 font-medium">Started</th>
@@ -45,11 +55,45 @@ templ HistoryPage(d HistoryPageData) {
 				</tbody>
 			</table>
 		</div>
+		</form>
+		@historyScript()
 	}
+}
+
+// historyScript counts the ticked runs, and asks before deleting or trimming.
+templ historyScript() {
+	<script>
+function gorunPicked(form) { return form.querySelectorAll('input[name=run]:checked').length; }
+function gorunPickCount() {
+	var form = document.getElementById('history-runs');
+	var n = gorunPicked(form);
+	form.querySelector('[data-delete-picked]').disabled = n === 0;
+	form.querySelector('[data-picked-count]').textContent = n === 0 ? 'Tick runs to delete them.' : (n === 1 ? '1 run selected' : n + ' runs selected');
+}
+function gorunPickAll(box) {
+	box.form.querySelectorAll('input[name=run]:not(:disabled)').forEach(function (b) { b.checked = box.checked; });
+	gorunPickCount();
+}
+function gorunConfirmDelete(form) {
+	var n = gorunPicked(form);
+	return n > 0 && confirm('Delete ' + (n === 1 ? 'this run' : 'these ' + n + ' runs') + ' from the history? This cannot be undone.');
+}
+function gorunConfirmTrim(form) {
+	var keep = parseInt(form.keep.value, 10), total = parseInt(form.dataset.total, 10);
+	if (!(keep >= 0)) { return false; }
+	var n = Math.max(total - keep, 0);
+	if (n === 0) { alert('There are ' + total + ' runs, so keeping the newest ' + keep + ' deletes none.'); return false; }
+	return confirm('Delete the ' + (n === 1 ? 'oldest run' : n + ' oldest runs') + ', keeping the newest ' + keep + '? This cannot be undone.');
+}
+document.addEventListener('change', function (ev) { if (ev.target.name === 'run') { gorunPickCount(); } });
+	</script>
 }
 
 templ historyRow(r RunRow) {
 	<tr class="transition hover:bg-zinc-900/60">
+		<td class="py-3 pl-4 align-top">
+			<input type="checkbox" name="run" value={ r.ID } disabled?={ r.State == "running" } title={ pickTitle(r) } aria-label={ "Select " + r.Title } class="accent-violet-600 disabled:opacity-30"/>
+		</td>
 		<td class="px-4 py-3"><span class={ runBadgeClass(r.State) }>{ runBadgeLabel(r.State) }</span></td>
 		<td class="px-4 py-3">
 			<a href={ runPath(r.ID) } class="font-medium text-zinc-100 hover:text-accent">{ r.Title }</a>
@@ -105,7 +149,7 @@ templ HistoryDetailPage(d RunDetailData) {
 		</div>
 		<div class="flex gap-2">
 			<a href={ templ.SafeURL("/assistant?run=" + d.Summary.ID) } class="rounded-lg border border-violet-900/60 px-3 py-1.5 text-xs text-violet-300 transition hover:bg-violet-950/40">Ask the assistant</a>
-			<form method="post" action={ deletePath(d.Summary.ID) }>
+			<form method="post" action={ deletePath(d.Summary.ID) } onsubmit="return confirm('Delete this run from the history? This cannot be undone.')">
 				<button class="rounded-lg border border-red-900/60 px-3 py-1.5 text-xs text-red-300 transition hover:bg-red-950/40">Delete this run</button>
 			</form>
 		</div>

@@ -356,6 +356,46 @@ func TestPagesCarryTheGorunfileKeys(t *testing.T) {
 	}
 }
 
+// History deletes the runs ticked, and trims to the number asked for, never a run still going.
+func TestHistoryDeletesPickedRunsAndTrims(t *testing.T) {
+	a, _ := newTestApp(t)
+	ctx := context.Background()
+	st := a.store
+	start := time.Now().Add(-time.Hour)
+	for i, id := range []string{"r1", "r2", "r3", "r4", "r5"} {
+		_ = st.CreateRun(ctx, id, "run "+id, "box", 1, start.Add(time.Duration(i)*time.Minute))
+		if id != "r5" { // r5, the newest, is still going
+			_ = st.FinishRun(ctx, id, true, 1, 0, 0, time.Second, start.Add(time.Duration(i)*time.Minute+time.Second))
+		}
+	}
+	ids := func() []string {
+		runs, _ := a.runList(ctx)
+		var out []string
+		for _, r := range runs {
+			out = append(out, r.ID)
+		}
+		return out
+	}
+	page := get(t, a, "/history").Body.String()
+	for _, want := range []string{`name="run" value="r1"`, `name="keep"`, "Delete selected"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("History has no %s", want)
+		}
+	}
+
+	post(t, a, "/runs/delete", url.Values{"run": {"r2", "r5"}})
+	if got := ids(); !slices.Equal(got, []string{"r5", "r4", "r3", "r1"}) {
+		t.Errorf("after deleting r2 and r5 (still going): %v", got)
+	}
+	post(t, a, "/runs/truncate", url.Values{"keep": {"0"}})
+	if got := ids(); !slices.Equal(got, []string{"r5"}) {
+		t.Errorf("after keeping 0: %v, want only r5, which is still going", got)
+	}
+	if rec := post(t, a, "/runs/truncate", url.Values{"keep": {"-1"}}); !strings.Contains(rec.Header().Get("Location"), "whole+number") {
+		t.Errorf("keep -1 was accepted: %s", rec.Header().Get("Location"))
+	}
+}
+
 func TestRecentRunBarsNameTheRunAndLinkToIt(t *testing.T) {
 	a, _ := newTestApp(t)
 	ctx := context.Background()

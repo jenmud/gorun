@@ -496,7 +496,10 @@ Skipped, missed and failed scheduled runs are listed too, with the reason in the
 whose target can't run on a server (for example, a task that isn't `local = true` on a local
 server) appears as a failed run.
 
-**Trim history** keeps the 10 newest runs. Nothing is trimmed automatically.
+Tick runs and press **Delete selected** to delete them, or **Delete this run** on a run's own
+page. **Trim history** keeps as many of the newest runs as you ask (10 to start with) and
+deletes the rest; both ask first, and a run still going is never deleted. Nothing is trimmed
+automatically.
 
 ### Config
 

@@ -53,9 +53,10 @@ const theme = EditorView.theme({
   '.cm-activeLineGutter': { backgroundColor: 'rgba(124,58,237,0.14)', color: '#a1a1aa' },
   '.cm-placeholder': { color: '#52525b' },
   '.cm-panels': { backgroundColor: '#18181b', color: '#e4e4e7', borderRadius: '0 0 0.5rem 0.5rem' },
-  // vim's mode line only while typing in that editor, so a form of editors stays quiet
-  '&:not(.cm-focused) .cm-vim-panel': { display: 'none' },
-  '&:not(.cm-focused) .cm-fat-cursor': { display: 'none' },
+  // vim's mode line only while typing in that editor, so a form of editors stays quiet; its
+  // : prompt takes the focus from the text, so focus anywhere inside keeps it
+  '&:not(.cm-focused):not(:focus-within) .cm-vim-panel': { display: 'none' },
+  '&:not(.cm-focused):not(:focus-within) .cm-fat-cursor': { display: 'none' },
   '.cm-tmpl': { backgroundColor: 'rgba(124,58,237,0.16)', borderRadius: '3px' },
   '.cm-tmpl-delim': { color: '#a78bfa', fontWeight: '600' },
   '.cm-tmpl-kw': { color: '#c084fc', fontWeight: '600' },

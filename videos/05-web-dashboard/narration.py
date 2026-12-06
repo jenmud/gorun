@@ -45,7 +45,9 @@ NARRATION = {
         "Every run is saved. The History page lists them newest first, with the result, how long each took, "
         "and who started it. Open one, and you get every server's tasks, slowest first.\n"
         "Open the failed task, and there's the exit code, the error output, and the exact command that ran. "
-        "That's the command you can copy, and run by hand on the server."
+        "That's the command you can copy, and run by hand on the server.\n"
+        "To tidy up, tick the runs you don't need, and press Delete selected. "
+        "Or trim the history to the newest runs, as many as you want to keep. Both ask first, and never touch a run that's still going."
     ),
     "terminal": (
         "And runs from other places show up here too. Start a run from a terminal on the same machine, "
@@ -61,7 +63,9 @@ NARRATION = {
         "A task with a part for each distribution shows every part, so the apt and the dnf commands sit side by side. "
         "Video eleven covers those, with the task library, lint and doctor.\n"
         "Or switch to Raw, and edit the task's own TOML. "
-        "The fields are code editors, with colours, vim keys if you want them, and completion for templates. "
+        "The fields are code editors, with colours, and vim keys if you want them. "
+        "In Raw, start a line and it lists the keys that table takes, with what each one does. After the equals sign, it offers the values, "
+        "like the other tasks for depends on. And in a template, picking range or if writes the whole block, end and all. "
         "Stuck? The question mark next to each page's title opens Help, a tutorial with clips of each step, and cheat sheets for templates, cron and the editor's keys. "
         "With a stored Gorunfile, every save becomes a new version in the database. "
         "With a file, it's written into the file, and comments elsewhere are kept."

@@ -104,6 +104,7 @@ SCENES = [
     ]),
     ("history", None, [
         (4, shot("history", "History: every run, newest first")),
+        (5, shot("history-pick", "Tick runs to delete them, or trim to the newest")),
         (5, shot("run-page", "A run: every server's tasks")),
         (7, shot("run-fail", "The failed task: exit code, error and command")),
     ]),
@@ -117,6 +118,7 @@ SCENES = [
         (7, shot("tasks-open", "A task: command, check, verify and who runs it")),
         (7, shot("tasks-edit", "One simple form, or Raw, in code editors")),
         (5, shot("tasks-depends", "Depends on: pick tasks, each becomes a chip")),
+        (5, shot("tasks-raw-keys", "Raw: completion for every Gorunfile key")),
         (6, shot("tasks-distro", "A part for each distribution")),
         (5, shot("help", "Help: a tutorial with clips, and cheat sheets")),
     ]),

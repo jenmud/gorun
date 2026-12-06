@@ -70,6 +70,12 @@ await p.waitForTimeout(16000);
 await top(); await shot("live-done");
 await click("details.group\\/srv:has-text('web-3') > summary"); await p.locator("details.group\\/srv:has-text('web-3')").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -140)); await shot("live-fail");
 await go("/history", 1500); await shot("history");
+// tick the two older runs: Delete selected (nothing is deleted here)
+const ticks = p.locator("input[name=run]:not(:disabled)");
+const nTicks = await ticks.count();
+for (let i = Math.max(nTicks - 2, 0); i < nTicks; i++) await ticks.nth(i).check();
+await p.waitForTimeout(300); await shot("history-pick");
+await go("/history", 1500);
 await p.click("a[href^='/history/']"); await p.waitForTimeout(1500); await shot("run-page");
 await p.getByText("exit 7").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 220)); await p.waitForTimeout(400); await shot("run-fail");
 await go("/tasks"); await shot("tasks"); await click("summary:has-text('nginx')"); await shot("tasks-open");
@@ -81,6 +87,15 @@ await shot("tasks-depends");
 await go("/tasks?edit=agent", 1500);
 await p.locator("summary:has-text('Per distribution')").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(400);
 await shot("tasks-distro");
+// Raw: typing at the start of a line lists the table's keys
+await go("/tasks?edit=site", 1500);
+await p.click("form[action='/tasks/edit'] [data-raw-switch] button[data-mode=raw]"); await p.waitForTimeout(500);
+const raw = p.locator("form[action='/tasks/edit'] textarea[name=raw] + .gorun-editor .cm-content");
+await raw.click(); await p.keyboard.press("Control+End"); await p.keyboard.press("Enter");
+await p.keyboard.type("re", { delay: 120 }); await p.waitForTimeout(800);
+await raw.scrollIntoViewIfNeeded(); await shot("tasks-raw-keys");
+await p.keyboard.press("Escape");
+await p.click("form[action='/tasks/edit'] [data-raw-switch] button[data-mode=form]"); // the next pages open in the form
 await go("/gorunfiles/versions?name=web", 1500); await shot("versions");
 await go("/help", 1500); await shot("help");
 await go("/bundles"); await shot("bundles");

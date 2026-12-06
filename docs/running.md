@@ -335,7 +335,8 @@ gorun Gorunfile -doctor -tag prod    # only some servers: the usual filters appl
   `rerun` setting.
 
 `-doctor` connects to each selected server and checks: that it can log in (and, if not, what to
-try), who it logs in as, its distribution and whether the task library has tasks for it, whether
+try), who it logs in as, its distribution and whether the task library has tasks for it, that a
+server's `distro` names the family it really runs (a warning, since a run would use the wrong part), whether
 every task with parts per distribution has one for it (a failure, since the run would stop there), whether `sudo -n` works (a failure when a task uses
 `sudo = true`), free space on `/`, the clock against this machine's, and systemd (or OpenRC on Alpine). It also reads the release:
 a distribution the library has no tasks for, or a release older than the library supports (see

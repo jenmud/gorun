@@ -123,7 +123,8 @@ NARRATION = {
         "I think you'll enjoy it.\n"
         "You'll find the install command and the full tutorial linked below. "
         "In the next video, we'll write a Gorunfile from scratch, one small step at a time, and take the terminal interface for a spin. "
-        "And video five shows the web dashboard, where your Gorunfiles live in its database.\n"
+        "Video five shows the web dashboard, where your Gorunfiles live in its database. "
+        "And if you'd rather not start from an empty file, video eleven shows gorun dash init, the built-in task library for every distribution, and lint and doctor, which check everything before your first run.\n"
         "Thanks so much for watching, and I'll see you there!"
     ),
 }

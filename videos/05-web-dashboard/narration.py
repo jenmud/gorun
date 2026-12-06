@@ -4,7 +4,7 @@ NARRATION = {
     "intro": (
         "Welcome back! So far, we've used gorun from the terminal. Today, we're going to meet its web dashboard.\n"
         "It lets you run tasks from a browser, watch runs live, browse the history of every run, and edit your tasks and schedules. "
-        "And it's new: it can now keep your Gorunfiles in its own database, with every version saved.\n"
+        "It can keep your Gorunfiles in its own database, with every version saved.\n"
         "Same synthetic voice as before. The servers in this demo are stand-ins on one machine that only sleep, "
         "but the dashboard is the real thing."
     ),
@@ -26,7 +26,9 @@ NARRATION = {
         "Web uses base's tasks with an include line, stored, colon colon, base. "
         "Edit a shared task once, and every Gorunfile that includes it gets the change. "
         "And every Gorunfile's schedules run, whichever one is open.\n"
-        "Every save is a new version, and Export as zip downloads it, one file per task, ready to load anywhere. "
+        "Every save is a new version. The Versions page shows what each one changed, and switches back to any of them. "
+        "Import also takes a whole repository, so its scripts and files come with the tasks. "
+        "And Export as zip downloads a Gorunfile, one file per task, ready to load anywhere. "
         "And if you only want to watch, gorun dash serve dash live shows just the Live, History and Assistant pages."
     ),
     "run": (
@@ -36,7 +38,8 @@ NARRATION = {
         "The page jumps to Live. Each run, and each server in it, starts collapsed, with a progress bar. "
         "Open a server to see its tasks, with the one that's running right now.\n"
         "When it finishes, the failed server is marked in red. Here, the smoke test on web three failed. "
-        "Stop cancels a run that's still going."
+        "Stop cancels a run that's still going.\n"
+        "Back on Live, slowest tasks ranks them by their average time, and a click opens one on the Tasks page."
     ),
     "history": (
         "Every run is saved. The History page lists them newest first, with the result, how long each took, "
@@ -52,7 +55,12 @@ NARRATION = {
     "tasks": (
         "Tasks lists every task, slowest first, with badges for the ones that have a check and a verify. "
         "Open one for its command, its check and its verify, what it depends on, which bundles include it, and which servers run it.\n"
-        "Add or edit a task with a form, or switch it to Raw and edit the task's own TOML. "
+        "Adding or editing a task is one simple form: the command first, then the check and the verify side by side, "
+        "and its options together. Depends on is a dropdown. Each task you pick becomes a chip, and its x takes it off. "
+        "Files and variables stay folded, until a task has some.\n"
+        "A task with a part for each distribution shows every part, so the apt and the dnf commands sit side by side. "
+        "Video eleven covers those, with the task library, lint and doctor.\n"
+        "Or switch to Raw, and edit the task's own TOML. "
         "The fields are code editors, with colours, vim keys if you want them, and completion for templates. "
         "Stuck? The question mark next to each page's title opens Help, a tutorial with clips of each step, and cheat sheets for templates, cron and the editor's keys. "
         "With a stored Gorunfile, every save becomes a new version in the database. "
@@ -64,7 +72,8 @@ NARRATION = {
         "Because the dashboard is what runs the scheduler, it needs to stay up for schedules to fire."
     ),
     "assistant": (
-        "And there's a brand new Assistant tab: a small language model, trained on gorun, that runs on your own machine. "
+        "And there's the Assistant tab: a small language model, trained on gorun, that runs on your own machine. "
+        "Or an admin can pick Claude, or any OpenAI compatible API, such as Ollama, in its Provider panel. "
         "It explains failed runs, writes small tasks for you, each with a check and a verify, and sets up schedules.\n"
         "It's experimental, though, and needs a lot more training. It can still make things up, so read everything it writes. "
         "Video ten covers it in detail."

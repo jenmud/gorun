@@ -146,7 +146,12 @@ func inspectServer(ctx context.Context, s Server, tasks []Task) DoctorReport {
 
 	r.Family = systemCheck(ctx, run, add)
 	if f, ok := DistroFamily(s.Distro); ok {
-		r.Family = f // what a run goes by
+		// a run goes by distro, so a server that runs another family would get the wrong part
+		if r.Family != "" && r.Family != f {
+			add("distro", DoctorWarn, fmt.Sprintf("distro = %q in the Gorunfile, but the server runs %s: a run uses its %s part", s.Distro, FamilyLabel(r.Family), FamilyLabel(f)),
+				"Set distro to what the server runs, or remove it so gorun reads /etc/os-release.")
+		}
+		r.Family = f
 	}
 	variantCheck(tasks, r.Family, add)
 	sudoCheck(ctx, run, add, user, needsSudo, r.Family)

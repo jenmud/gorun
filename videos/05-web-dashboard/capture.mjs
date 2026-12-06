@@ -57,6 +57,7 @@ await run(["db-1", "web-4"], "input[name=task][value=disk]", 4000);
 await run(["db-1"], "input[name=task][value=update]", 9000);
 await p.click("button:has-text('Clear finished')").catch(() => {}); await p.waitForTimeout(800);
 await go("/"); await shot("live-empty");
+await p.locator("text=Slowest tasks").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await shot("live-slowest");
 await go("/run");
 for (const s of ["web-1", "web-2", "web-3", "web-4"]) await p.check(`input[name=server][value=${s}]`);
 await p.check("input[name=bundle][value=webapp]");
@@ -73,6 +74,14 @@ await p.click("a[href^='/history/']"); await p.waitForTimeout(1500); await shot(
 await p.getByText("exit 7").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 220)); await p.waitForTimeout(400); await shot("run-fail");
 await go("/tasks"); await shot("tasks"); await click("summary:has-text('nginx')"); await shot("tasks-open");
 await go("/tasks?edit=site", 1500); await shot("tasks-edit");
+// depends on: pick from the dropdown, and each pick becomes a chip
+await p.locator("form[action='/tasks/edit'] [data-chip-select]").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 120));
+await p.selectOption("form[action='/tasks/edit'] select[data-chip-add]", "update"); await p.waitForTimeout(500);
+await shot("tasks-depends");
+await go("/tasks?edit=agent", 1500);
+await p.locator("summary:has-text('Per distribution')").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(400);
+await shot("tasks-distro");
+await go("/gorunfiles/versions?name=web", 1500); await shot("versions");
 await go("/help", 1500); await shot("help");
 await go("/bundles"); await shot("bundles");
 await go("/schedules"); await shot("schedules");

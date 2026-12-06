@@ -101,7 +101,7 @@ func printFindings(w io.Writer, findings []gorun.Finding) {
 			fmt.Fprintf(w, "        > %s\n", f.Line)
 		}
 	}
-	fmt.Fprintf(w, "\n%d errors, %d warnings, %d suggestions\n", counts[gorun.SeverityError], counts[gorun.SeverityWarning], counts[gorun.SeverityInfo])
+	fmt.Fprintf(w, "\n%s, %s, %s\n", plural(counts[gorun.SeverityError], "error"), plural(counts[gorun.SeverityWarning], "warning"), plural(counts[gorun.SeverityInfo], "suggestion"))
 }
 
 // lintTreeNodes groups the findings by severity.
@@ -144,7 +144,7 @@ func printDoctor(w io.Writer, reports []gorun.DoctorReport) {
 			warned++
 		}
 	}
-	fmt.Fprintf(w, "\n%d servers: %d ready, %d with warnings, %d failing\n", len(reports), len(reports)-failed-warned, warned, failed)
+	fmt.Fprintf(w, "\n%s: %d ready, %d with warnings, %d failing\n", plural(len(reports), "server"), len(reports)-failed-warned, warned, failed)
 }
 
 // doctorTreeNodes is a tree of servers, each with its checks and what to do about them.

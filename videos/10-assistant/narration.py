@@ -3,7 +3,8 @@
 NARRATION = {
     "intro": (
         "Welcome back! Today, we're going to meet gorun's built-in assistant. "
-        "It's a small language model, trained on gorun itself, that runs inside the web dashboard, on your own machine.\n"
+        "It's a small language model, trained on gorun itself, that runs inside the web dashboard, on your own machine. "
+        "It's set up as a Linux systems administrator: it answers from what it's shown, and asks when something's missing.\n"
         "It can explain why a run failed, summarise your runs, answer questions about your Gorunfile, write small tasks for you, and set up schedules.\n"
         "Before we start, the important part: it's experimental. It's an early version, it needs a lot more training, "
         "and it can still get things wrong. So read everything it writes.\n"
@@ -14,7 +15,8 @@ NARRATION = {
         "The first question downloads what it needs: llama dot c p p, which runs the model, and the model itself, "
         "gorun's own fine-tune of Qwen three, four B, about two and a half gigabytes, under the Apache license. "
         "It's kept in gorun's cache folder, so that only happens once. It uses your graphics card when there's room, "
-        "and the Model panel shows where it's running, and how fast.\n"
+        "and the Model panel shows where it's running, and how fast. Here, the graphics card was busy, so it says, in amber, that it's on the C P U, which is slower. "
+        "And in a virtual machine, whose emulated graphics card is often slower still, an admin can turn on Run on the C P U only.\n"
         "And it's private. The model runs on this machine, so your Gorunfile and your run history never leave it. "
         "Your environment variables and template variables are never sent to the model at all."
     ),
@@ -25,29 +27,35 @@ NARRATION = {
         "port eighty is already in use on web three. Then it suggests how to fix it."
     ),
     "summary": (
-        "It can summarise, too. Ask it to sum up the recent runs, and you get what ran, what failed, and where, "
-        "instead of clicking through every run.\n"
+        "It can summarise, too. Ask it to sum up the recent runs, and you get each one, newest first, "
+        "with how many tasks failed, were skipped and passed, instead of clicking through every run. Then ask about the one that failed.\n"
         "And it knows your Gorunfile. Ask which tasks run on which servers, and it lists each server's tasks, in the order they run."
     ),
     "write": (
         "Now let's have it write some tasks. This is what we trained it hardest on.\n"
         "Ask for redis, installed and kept running, and it writes small tasks, one step each: install it, then enable and start it. "
         "Every task gets a check, so it's skipped when the step is already done, and a verify, so it fails if the step didn't work.\n"
-        "For something bigger, like postgres with a nightly backup, it splits the job into small tasks: "
-        "install, keep it running, make the backup folder, then the backup. "
+        "For something bigger, like postgres with a nightly backup at one a.m., it splits the job into an install task and a backup task, and adds the schedule. "
         "gorun checks that every task loads, and sends a reply back to the model if a task is missing its check or verify.\n"
         "Press Save, and they're in your Gorunfile straight away, ready on the Tasks page.\n"
-        "But read them first. Look at the backup's check: it skips the backup whenever a backup file already exists. "
-        "So after the first night, it would never run again. That's exactly the kind of mistake a small model still makes."
+        "But read them first. The backup copies postgres's data files, instead of running p g dump. "
+        "And its check skips the backup whenever the backup folder exists, so after the first night, it would never run again. "
+        "That's exactly the kind of mistake a small model still makes."
     ),
     "schedules": (
         "It sets up schedules too, and it can change the ones you have. Ask it to move nightly disk to half past four, Sydney time, "
         "and it rewrites that schedule under the same name, with only the time and zone changed.\n"
         "gorun checks every schedule the way it checks the Gorunfile: the target has to exist, and the timing and time zone have to be real. "
         "Save, and it's on the Schedules page, where you can still pause it, skip a run, or edit it.\n"
-        "And look at the postgres answer's schedule. We asked for the backup every night at one a.m., and its reply even says one a.m. "
-        "But the schedule it wrote, db backup hourly, runs every hour. gorun can't catch that: it's a real timing, just not the one you asked for. "
-        "Another reminder that it's experimental."
+        "And the postgres backup's schedule is right too: zero one, star star star, one a.m. every night. "
+        "The model now works out each cron field from what you asked, minute, hour, day, month and weekday, before it writes the pattern, "
+        "and it got every schedule in our tests right."
+    ),
+    "sysadmin": (
+        "It knows what it's for. Ask it for a banana bread recipe, and it politely declines: "
+        "it's here for gorun, your tasks and runs, and Linux servers.\n"
+        "And when a request is too vague to act on, like set up my servers, it doesn't guess. "
+        "It asks which servers, which distribution and release, and what they should run, before it writes a single task."
     ),
     "generate": (
         "The Config page has the same thing as a form. Open Generate tasks, describe what you need, "
@@ -55,16 +63,19 @@ NARRATION = {
         "The tasks it writes are checked, and land in your unsaved changes, for you to review before you save."
     ),
     "experimental": (
-        "So, how good is it? On our tests, it writes working tasks more than eight times out of ten, "
-        "far better than the model it started from, and it gets schedules right about five times out of six. "
-        "But it's weak on general questions about gorun. gorun now hands it the matching sections of its docs, "
+        "So, how good is it? This is version eight of the model. On almost a thousand held-out tests, it gets eighty seven percent right. "
+        "It writes working tasks about nine times in ten, gets every schedule right, and explains failed runs and summarises them almost every time. "
+        "But it's still weak on general questions about gorun. gorun hands it the matching sections of its docs, "
         "and it still makes up options and settings that don't exist. "
         "Check those against the docs, on go dash run dot dev.\n"
         "It needs much more training, and it'll get better with every version. "
         "It never runs anything or changes your servers by itself."
     ),
     "models": (
-        "You can also use other models. The new Models panel, under the Model panel, lists every model on this machine. "
+        "You can also have someone else answer. In the Provider panel, an admin picks the built-in model, Claude with an Anthropic A P I key, "
+        "or OpenAI or any OpenAI compatible A P I, such as Ollama. It switches at once, and lasts across restarts. "
+        "With a hosted A P I, your Gorunfile and run output are sent there, and the page says the chat isn't private.\n"
+        "Or use another local model. The Models panel lists every model on this machine. "
         "Open switches to one and loads it, Close frees its memory, and Delete removes one you don't need. "
         "Once you've added users, only an admin can do this. And since everyone shares the model, it won't switch while someone is still chatting, unless you say so.\n"
         "Search finds models on Hugging Face, any GGUF model llama.cpp can run, with their licences. "

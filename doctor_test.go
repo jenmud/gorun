@@ -43,3 +43,34 @@ func TestDoctorUnreachableServer(t *testing.T) {
 		t.Errorf("fix = %q", r.Checks[0].Fix)
 	}
 }
+
+// A distro that names another family than the server runs is warned about: a run would use the
+// wrong part.
+func TestDoctorWarnsWhenDistroDisagrees(t *testing.T) {
+	var probe Config
+	if err := probe.Load(strings.NewReader("[servers.hosts.here]\n")); err != nil {
+		t.Fatal(err)
+	}
+	mine := probe.Doctor(context.Background(), probe.Servers, nil)[0].Family
+	if mine == "" {
+		t.Skip("this machine's distribution isn't one the library knows")
+	}
+	other := FamilyAlpine
+	if mine == FamilyAlpine {
+		other = FamilyDebian
+	}
+	var cfg Config
+	if err := cfg.Load(strings.NewReader("[servers.hosts.here]\ndistro = \"" + other + "\"\n")); err != nil {
+		t.Fatal(err)
+	}
+	r := cfg.Doctor(context.Background(), cfg.Servers, nil)[0]
+	if r.Family != other {
+		t.Errorf("family = %q, want %q: a run goes by distro", r.Family, other)
+	}
+	for _, c := range r.Checks {
+		if c.Name == "distro" && c.Status == DoctorWarn && strings.Contains(c.Detail, "distro = \""+other+"\"") {
+			return
+		}
+	}
+	t.Errorf("no distro warning in %+v", r.Checks)
+}

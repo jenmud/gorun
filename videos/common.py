@@ -182,7 +182,8 @@ def speak(text, wav):
         if ENGINE == "chatterbox":
             from chatterbox.tts import ChatterboxTTS
 
-            _tts = ChatterboxTTS.from_pretrained(device="cuda")
+            # TTS_DEVICE=cpu when the GPU is busy: slower, same voice
+            _tts = ChatterboxTTS.from_pretrained(device=os.environ.get("TTS_DEVICE", "cuda"))
         else:
             from kokoro_onnx import Kokoro
 

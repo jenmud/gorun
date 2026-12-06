@@ -1,0 +1,48 @@
+# Video 11's mixed fleet: local stand-ins that only echo what they would run (no real hosts).
+# Each server names its distribution with distro, so gorun picks its part without /etc/os-release.
+title = "Mixed fleet"
+
+[server_groups.fleet]
+tasks = ["agent", "facts"]
+
+[servers.hosts.web-1]
+groups = ["fleet"]
+distro = "ubuntu"
+
+[servers.hosts.app-1]
+groups = ["fleet"]
+distro = "rocky"
+
+[servers.hosts.cache-1]
+groups = ["fleet"]
+distro = "alpine"
+
+# One task, a part per distribution: each server runs its own.
+[tasks.agent]
+description = "Install the monitoring agent"
+local = true
+verify = "true"
+rerun = "safe"
+
+[tasks.agent.debian]
+cmd = "echo 'apt-get install -y prometheus-node-exporter'; sleep 1"
+
+[tasks.agent.redhat]
+cmd = "echo 'dnf install -y golang-github-prometheus-node-exporter'; sleep 1"
+
+[tasks.agent.alpine]
+cmd = "echo 'apk add prometheus-node-exporter'; sleep 1"
+
+# not run by any server: here for lint, which warns about it
+[tasks.uv]
+description = "Install uv"
+cmd = "curl -LsSf https://astral.sh/uv/install.sh | sh"
+local = true
+
+[tasks.facts]
+description = "Report the server's distribution, kernel, CPUs, memory, disk, uptime and addresses"
+local = true
+check = "false"
+cmd = "echo 'host:    {{ .Name }}'; echo 'distro:  {{ .OS.ID }} ({{ .OS.Family }} family)'"
+verify = "true"
+rerun = "safe"

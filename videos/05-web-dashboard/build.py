@@ -77,9 +77,11 @@ SCENES = [
     ("gorunfiles", None, [
         (6, shot("config-imported", "Config: Import a Gorunfile or a zip")),
         (9, shot("gorunfiles", "Gorunfiles: several, kept in the database")),
+        (5, shot("versions", "Versions: every save, with its diff")),
         (6, slide("Kept in the database", [
             ("", "Share tasks", 'include = ["stored::base"]'),
-            ("", "Every save is a version", "Export as zip: one file per task"),
+            ("", "Every save is a version", "see its diff, switch back, or export as zip"),
+            ("", "Import a repository", "its scripts and files come too"),
             ("", "Only watching?", "gorun -serve -live: Live, History and Assistant"),
         ])),
     ]),
@@ -98,6 +100,7 @@ SCENES = [
         (4, shot("live-run", "Live: each run starts collapsed")),
         (5, shot("live-srv", "Open a server to see its tasks")),
         (6, shot("live-fail", "A failed task turns its server red")),
+        (4, shot("live-slowest", "Slowest tasks: click one to open it")),
     ]),
     ("history", None, [
         (4, shot("history", "History: every run, newest first")),
@@ -112,14 +115,17 @@ SCENES = [
     ("tasks", None, [
         (4, shot("tasks", "Tasks: filter, add and edit")),
         (7, shot("tasks-open", "A task: command, check, verify and who runs it")),
-        (7, shot("tasks-edit", "Form or Raw, in code editors with completion")),
+        (7, shot("tasks-edit", "One simple form, or Raw, in code editors")),
+        (5, shot("tasks-depends", "Depends on: pick tasks, each becomes a chip")),
+        (6, shot("tasks-distro", "A part for each distribution")),
         (5, shot("help", "Help: a tutorial with clips, and cheat sheets")),
     ]),
     ("schedules", None, [(1, shot("schedules", "Schedules: pause, resume, skip and edit"))]),
     ("assistant", None, [
-        (6, shot("assistant", "New: the Assistant tab")),
+        (6, shot("assistant", "The Assistant tab")),
         (5, slide("Experimental", [
             ("", "A small model, trained on gorun", "runs on your own machine"),
+            ("", "Or Claude, OpenAI or Ollama", "picked in its Provider panel"),
             ("warn", "Needs much more training", "it can make things up: read everything it writes"),
         ])),
     ]),

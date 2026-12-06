@@ -33,6 +33,23 @@ timeout = "30s"
 depends_on = ["site"]
 local = true
 
+# one task for every distribution: each server runs its own part (shown in the edit form)
+[tasks.agent]
+description = "Install the monitoring agent"
+sudo = true
+
+[tasks.agent.debian]
+cmd = "apt-get install -y prometheus-node-exporter"
+check = "dpkg -s prometheus-node-exporter"
+
+[tasks.agent.redhat]
+cmd = "dnf install -y golang-github-prometheus-node-exporter"
+check = "rpm -q golang-github-prometheus-node-exporter"
+
+[tasks.agent.arch]
+cmd = "pacman -S --needed --noconfirm prometheus-node-exporter"
+check = "pacman -Q prometheus-node-exporter"
+
 [bundles.webapp]
 description = "Install nginx, the site, and test it"
 tasks = ["nginx", "site", "smoke"]

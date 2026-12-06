@@ -66,6 +66,14 @@ await go("/assistant"); await shot("assistant");
 await ask("summary", "Summarise the recent runs");
 await ask("servers", "Which tasks run on which servers?");
 await top(); await shot("assistant-stats");
+// the Provider panel: built in, Claude, or an OpenAI-compatible API (shown with Claude picked, nothing saved)
+await p.evaluate(() => { document.getElementById("assistant-provider").open = true; });
+await p.selectOption("#assistant-provider select[data-provider-kind]", "claude"); await p.waitForTimeout(400);
+await p.locator("#assistant-provider").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 160)); await shot("provider");
+await go("/assistant");
+// set up as a Linux sysadmin: it declines what isn't about servers, and asks before guessing
+await ask("offtopic", "What's a good recipe for banana bread?", false);
+await ask("vague", "Set up my servers", false);
 await ask("write", "Write a task that installs redis and keeps it running", false);
 await ask("complex", "Set up postgres on db-1 with a backup of the app database to /srv/backups, and run the backup every night at 1am", false);
 await save("complex-saved");

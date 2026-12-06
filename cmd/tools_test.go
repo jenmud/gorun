@@ -30,7 +30,7 @@ func TestRunInitWizard(t *testing.T) {
 		"web1=10.0.0.5, web2", // servers
 		"deploy",              // user
 		"",                    // key
-		"1 8",                 // catalog picks: auto-updates and service
+		"1 9",                 // catalog picks: auto-updates and service
 		"", "", "",            // defaults of service's params
 		"",
 	}, "\n") + "\n"

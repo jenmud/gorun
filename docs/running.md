@@ -246,6 +246,7 @@ it when there is nothing to do and a verify that confirms the change:
 | `chrony` | keep the clock in sync | ✓ | ✓ | ✓ | ✓ |
 | `timezone` | set the time zone | timedatectl | timedatectl | /etc/localtime | timedatectl |
 | `disk-alert` | fail when a filesystem is nearly full | ✓ | ✓ | ✓ | ✓ |
+| `facts` | report the distribution, kernel, CPUs, memory, disk, uptime and addresses | ✓ | ✓ | ✓ | ✓ |
 
 **Supported releases.** The tasks are written and tested for these releases, and `-doctor` warns
 about any server running an older one or a distribution the library has no tasks for:

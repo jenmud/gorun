@@ -415,7 +415,7 @@ pick tasks the same way. Without JavaScript the field is a comma separated list.
 ### Library
 
 The task library: ready-made tasks (Docker, fail2ban, a firewall port, automatic updates, chrony,
-the time zone, a package and its service, a disk alert), each with a check and a verify, written
+the time zone, a package and its service, a disk alert, a server's facts), each with a check and a verify, written
 for each distribution: Ubuntu and Debian, RHEL, Rocky, Alma and Fedora, Alpine, and Arch. **Tasks
 for** at the top starts on **Every distribution**: an entry is added as one task with a
 [part for each distribution](gorunfile.md#servers-with-different-distributions), and each server

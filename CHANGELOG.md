@@ -4,6 +4,13 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.53.0 (since v0.52.0)
+
+### A facts task in the library
+- `facts` reports each server's name, distribution and release, kernel, CPU architecture and
+  count, memory, root disk, uptime and addresses. It changes nothing, works on every distribution
+  (BusyBox included) and reports every run. `gorun Gorunfile -add facts`, or the Library page.
+
 ## v0.52.0 (since v0.51.1)
 
 ### A cleaner task form

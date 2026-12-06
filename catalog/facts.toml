@@ -1,0 +1,33 @@
+id = "facts"
+title = "Report what a server is"
+description = "Prints each server's facts: its name, distribution and release, kernel, CPU architecture and count, memory, root disk, uptime and addresses. It changes nothing and uses only what every distribution has, BusyBox included, so its output is the same shape everywhere. It reports every run, so its check never passes."
+
+[variants]
+any = """
+[tasks.<<name>>]
+description = "Report the server's distribution, kernel, CPUs, memory, disk, uptime and addresses"
+check = "false"
+cmd = '''
+[ -r /etc/os-release ] && . /etc/os-release
+echo "host:    $(uname -n)"
+echo "os:      ${PRETTY_NAME:-unknown} (${ID:-unknown} ${VERSION_ID:-})"
+echo "kernel:  $(uname -r)"
+echo "arch:    $(uname -m)"
+echo "cpus:    $(grep -c '^processor' /proc/cpuinfo)"
+awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "memory:  %d MiB, %d MiB available\\n", t / 1024, a / 1024 }' /proc/meminfo
+df -Pk / | awk 'NR == 2 { printf "disk /:  %.1f GiB, %s used\\n", $2 / 1048576, $5 }'
+awk '{ printf "uptime:  %d days %d hours\\n", $1 / 86400, ($1 % 86400) / 3600 }' /proc/uptime
+if command -v ip >/dev/null 2>&1; then
+  echo "addrs:   $(ip addr show scope global | awk '$1 == "inet" || $1 == "inet6" { printf "%s%s", sep, $2; sep = " " }')"
+else
+  echo "addrs:   unknown (no ip command)"
+fi
+'''
+verify = "test -r /proc/meminfo"
+rerun = "safe"
+"""
+
+[[params]]
+name = "name"
+help = "What to call the task"
+default = "facts"

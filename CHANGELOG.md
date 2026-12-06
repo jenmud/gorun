@@ -4,6 +4,13 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.51.0 (since v0.50.0)
+
+### Lint shows the line it is about
+- A lint finding about a command (needs sudo, no `-y`, a download piped into a shell, another
+  distribution's tools) shows the line that set it off: under the finding on the Lint page, and
+  after `>` in `gorun -lint`. Library: `Finding.Line`.
+
 ## v0.50.0 (since v0.49.0)
 
 ### One task for servers on different distributions

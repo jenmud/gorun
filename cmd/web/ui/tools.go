@@ -3,6 +3,7 @@ package ui
 // FindingView is one lint finding.
 type FindingView struct {
 	Severity, Kind, Name, Message string
+	Line                          string // the command line it is about, if any
 	Href                          string // where to fix it, when there is a page for it
 }
 

@@ -30,6 +30,8 @@ type Finding struct {
 	Name string
 	// Message says what is wrong and how to fix it.
 	Message string
+	// Line is the command line it is about, when it is about one.
+	Line string
 }
 
 // String is the finding as one line.
@@ -51,22 +53,22 @@ var (
 // are the ones a run uses. Findings come most serious first, then by where they are.
 func (c *Config) Lint() []Finding {
 	var out []Finding
-	add := func(sev Severity, kind, name, format string, args ...any) {
-		out = append(out, Finding{sev, kind, name, fmt.Sprintf(format, args...)})
+	add := func(sev Severity, kind, name, line, format string, args ...any) {
+		out = append(out, Finding{sev, kind, name, fmt.Sprintf(format, args...), line})
 	}
 
 	used := c.usedTasks()
 	for _, name := range slices.Sorted(maps.Keys(c.Tasks)) {
 		t := c.Tasks[name]
 		if !used[name] {
-			add(SeverityInfo, "task", name, "no server, bundle, schedule or other task uses it, so it never runs unless you pick it with -task")
+			add(SeverityInfo, "task", name, "", "no server, bundle, schedule or other task uses it, so it never runs unless you pick it with -task")
 		}
 		lintTaskVariants(name, t, add)
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(c.Bundles)) {
 		if len(c.Bundles[name].Tasks) == 0 {
-			add(SeverityWarning, "bundle", name, "has no tasks")
+			add(SeverityWarning, "bundle", name, "", "has no tasks")
 		}
 	}
 
@@ -76,7 +78,7 @@ func (c *Config) Lint() []Finding {
 
 	for _, s := range c.Schedules {
 		if s.Description == "" && s.Name != "" {
-			add(SeverityInfo, "schedule", s.Name, "has no description, so the Schedules page can't say what it is for")
+			add(SeverityInfo, "schedule", s.Name, "", "has no description, so the Schedules page can't say what it is for")
 		}
 	}
 
@@ -87,20 +89,20 @@ func (c *Config) Lint() []Finding {
 
 // lintTaskVariants lints a task as each server runs it: once for each family it has its own
 // settings for, and as it is for the others. A finding they share is reported once.
-func lintTaskVariants(name string, t Task, add func(Severity, string, string, string, ...any)) {
+func lintTaskVariants(name string, t Task, add func(Severity, string, string, string, string, ...any)) {
 	if !t.HasVariants() {
 		lintTask(name, t, add)
 		return
 	}
 	seen := map[string]bool{}
-	once := func(prefix string) func(Severity, string, string, string, ...any) {
-		return func(sev Severity, kind, name, format string, args ...any) {
+	once := func(prefix string) func(Severity, string, string, string, string, ...any) {
+		return func(sev Severity, kind, name, line, format string, args ...any) {
 			msg := fmt.Sprintf(format, args...)
-			if seen[msg] {
+			if seen[msg+line] {
 				return
 			}
-			seen[msg] = true
-			add(sev, kind, name, "%s%s", prefix, msg)
+			seen[msg+line] = true
+			add(sev, kind, name, line, "%s%s", prefix, msg)
 		}
 	}
 	for _, f := range t.VariantFamilies() {
@@ -109,7 +111,7 @@ func lintTaskVariants(name string, t Task, add func(Severity, string, string, st
 		text := strings.Join([]string{v.Cmd, v.Check, v.Verify}, "\n")
 		for _, tf := range toolFamilies {
 			if tf.family != f && tf.re.MatchString(text) {
-				add(SeverityWarning, "task", name, "its %s part uses %s's tools, which %s doesn't have", f, FamilyLabel(tf.family), FamilyLabel(f))
+				add(SeverityWarning, "task", name, lineOf(text, tf.re), "its %s part uses %s's tools, which %s doesn't have", f, FamilyLabel(tf.family), FamilyLabel(f))
 				break
 			}
 		}
@@ -158,50 +160,50 @@ func (c *Config) usedTasks() map[string]bool {
 	return used
 }
 
-func lintTask(name string, t Task, add func(Severity, string, string, string, ...any)) {
+func lintTask(name string, t Task, add func(Severity, string, string, string, string, ...any)) {
 	command := t.Cmd
 	if command != "" && t.Check == "" && !t.CheckCopies {
-		add(SeverityInfo, "task", name, "has no check, so it runs every time; a check that exits 0 when there is nothing to do makes a run skip it")
+		add(SeverityInfo, "task", name, "", "has no check, so it runs every time; a check that exits 0 when there is nothing to do makes a run skip it")
 	}
 	if command != "" && t.Verify == "" {
-		add(SeverityInfo, "task", name, "has no verify, so nothing confirms the change took")
+		add(SeverityInfo, "task", name, "", "has no verify, so nothing confirms the change took")
 	}
 	if t.Rerun == "" && command != "" && !t.Local {
-		add(SeverityInfo, "task", name, `doesn't say if it is safe to run again: set rerun = "safe" or "unsafe"`)
+		add(SeverityInfo, "task", name, "", `doesn't say if it is safe to run again: set rerun = "safe" or "unsafe"`)
 	}
 	if t.Rerun == RerunUnsafe && t.Retries > 0 && !t.RetryUnsafe {
-		add(SeverityWarning, "task", name, `retries is set, but rerun = "unsafe" tasks never retry without retry_unsafe = true`)
+		add(SeverityWarning, "task", name, "", `retries is set, but rerun = "unsafe" tasks never retry without retry_unsafe = true`)
 	}
 	if command != "" && !t.Sudo && !t.Local && needsRoot.MatchString(command) && !strings.Contains(command, "sudo") {
-		add(SeverityWarning, "task", name, "runs a command that needs root (apt-get, systemctl, ufw and the like) but sudo isn't set: it fails unless the SSH user is root")
+		add(SeverityWarning, "task", name, lineOf(command, needsRoot), "runs a command that needs root (apt-get, systemctl, ufw and the like) but sudo isn't set: it fails unless the SSH user is root")
 	}
 	if tool := asksForYes(command); tool != "" {
-		add(SeverityError, "task", name, "runs %s without -y, so it waits for an answer nobody gives and hangs until the timeout", tool)
+		add(SeverityError, "task", name, lineOf(command, aptNoYes), "runs %s without -y, so it waits for an answer nobody gives and hangs until the timeout", tool)
 	}
 	if pacmanAsks.MatchString(command) && !asksNothing(command, "--noconfirm") {
-		add(SeverityError, "task", name, "runs pacman -S without --noconfirm, so it waits for an answer nobody gives and hangs until the timeout")
+		add(SeverityError, "task", name, lineOf(command, pacmanAsks), "runs pacman -S without --noconfirm, so it waits for an answer nobody gives and hangs until the timeout")
 	}
 	if curlToShell.MatchString(command) {
-		add(SeverityWarning, "task", name, "pipes a download into a shell: pin and check what you run, or download, verify and then run it")
+		add(SeverityWarning, "task", name, lineOf(command, curlToShell), "pipes a download into a shell: pin and check what you run, or download, verify and then run it")
 	}
 	if t.CmdFile != "" {
 		if _, err := os.Stat(t.CmdFile); err != nil {
-			add(SeverityError, "task", name, "cmd_file %s can't be read: %v", t.CmdFile, err)
+			add(SeverityError, "task", name, "", "cmd_file %s can't be read: %v", t.CmdFile, err)
 		}
 	}
 	for _, cp := range t.copies() {
 		if cp.Src != "" {
 			if _, err := os.Stat(cp.Src); err != nil {
-				add(SeverityError, "task", name, "copy source %s can't be read: %v", cp.Src, err)
+				add(SeverityError, "task", name, "", "copy source %s can't be read: %v", cp.Src, err)
 			}
 		}
 		if cp.Owner != "" && !t.Sudo {
-			add(SeverityWarning, "task", name, "copy sets owner %s but sudo isn't set: chown needs root", cp.Owner)
+			add(SeverityWarning, "task", name, "", "copy sets owner %s but sudo isn't set: chown needs root", cp.Owner)
 		}
 	}
 }
 
-func (c *Config) lintServers(add func(Severity, string, string, string, ...any)) {
+func (c *Config) lintServers(add func(Severity, string, string, string, string, ...any)) {
 	seen := map[string]string{}
 	pipes, _ := c.ServersPipeline()
 	for _, s := range c.Servers {
@@ -214,41 +216,41 @@ func (c *Config) lintServers(add func(Severity, string, string, string, ...any))
 		}
 		key := fmt.Sprintf("%s:%d:%s", host, s.SSH.Port, s.SSH.User)
 		if other, dup := seen[key]; dup {
-			add(SeverityWarning, "server", s.Name, "is the same host and user as %s, so its tasks run there twice", other)
+			add(SeverityWarning, "server", s.Name, "", "is the same host and user as %s, so its tasks run there twice", other)
 		}
 		seen[key] = s.Name
 		if s.SSH.User == "" && s.SSH.ConfigFile == "" && s.SSH.Config == "" && c.SSH.ConfigFile == "" {
-			add(SeverityWarning, "server", s.Name, "has no username and no ssh config_file, so gorun logs in as the key's default or fails")
+			add(SeverityWarning, "server", s.Name, "", "has no username and no ssh config_file, so gorun logs in as the key's default or fails")
 		}
 		if s.SSH.Password != "" {
-			add(SeverityError, "server", s.Name, "has a password written in the Gorunfile: use an identityfile (an SSH key) instead")
+			add(SeverityError, "server", s.Name, "", "has a password written in the Gorunfile: use an identityfile (an SSH key) instead")
 		}
 		if key := s.SSH.Identityfile; key != "" {
 			path := expandHome(key)
 			info, err := os.Stat(path)
 			switch {
 			case err != nil:
-				add(SeverityError, "server", s.Name, "identityfile %s can't be read: %v", key, err)
+				add(SeverityError, "server", s.Name, "", "identityfile %s can't be read: %v", key, err)
 			case info.Mode().Perm()&0o077 != 0:
-				add(SeverityError, "server", s.Name, "identityfile %s is readable by others (mode %04o): run chmod 600 %s", key, info.Mode().Perm(), key)
+				add(SeverityError, "server", s.Name, "", "identityfile %s is readable by others (mode %04o): run chmod 600 %s", key, info.Mode().Perm(), key)
 			}
 		}
 		if p, ok := pipes[s.Name]; ok && len(p.Tasks) == 0 {
-			add(SeverityWarning, "server", s.Name, "has no tasks to run")
+			add(SeverityWarning, "server", s.Name, "", "has no tasks to run")
 		}
 	}
 }
 
 // lintSecrets finds values that look like secrets written into the file. Secrets belong in
 // gorun's environment: a $VAR in an envvar is filled from there.
-func (c *Config) lintSecrets(add func(Severity, string, string, string, ...any)) {
+func (c *Config) lintSecrets(add func(Severity, string, string, string, string, ...any)) {
 	check := func(kind, name, owner string, env map[string]string) { // owner starts the message
 		for _, k := range slices.Sorted(maps.Keys(env)) {
 			v := env[k]
 			if !secretKey.MatchString(k) || v == "" || strings.HasPrefix(v, "$") || strings.Contains(v, "{{") {
 				continue
 			}
-			add(SeverityError, kind, name, "%s sets %s to a value in the file: secrets never go in a Gorunfile, set it to $%s and put the value in gorun's environment", owner, k, k)
+			add(SeverityError, kind, name, "", "%s sets %s to a value in the file: secrets never go in a Gorunfile, set it to $%s and put the value in gorun's environment", owner, k, k)
 		}
 	}
 	check("file", "envvars", "the global envvars", c.EnvVars)
@@ -283,6 +285,16 @@ func asksForYes(command string) string {
 	return ""
 }
 
+// lineOf is the first line of command that re matches, trimmed, so a finding can show it.
+func lineOf(command string, re *regexp.Regexp) string {
+	for l := range strings.Lines(command) {
+		if re.MatchString(l) {
+			return strings.TrimSpace(l)
+		}
+	}
+	return ""
+}
+
 // toolFamilies are the package managers and firewall or init tools a command can name, by the
 // family they belong to. Tools shared by every family, such as systemctl, are left out.
 var toolFamilies = []struct {
@@ -298,7 +310,7 @@ var toolFamilies = []struct {
 // lintFamilies warns when a server tagged with one distribution family runs a task that uses
 // another family's tools, such as apt-get on a server tagged redhat. The tags come from
 // gorun -init, or from the server's groups.
-func (c *Config) lintFamilies(add func(Severity, string, string, string, ...any)) {
+func (c *Config) lintFamilies(add func(Severity, string, string, string, string, ...any)) {
 	pipes, err := c.ServersPipeline()
 	if err != nil {
 		return
@@ -316,7 +328,7 @@ func (c *Config) lintFamilies(add func(Severity, string, string, string, ...any)
 			if t.HasVariants() {
 				var err error
 				if t, err = t.ForOS(OS{ID: family, Family: family}); err != nil {
-					add(SeverityWarning, "server", s.Name, "runs %s, but task %s has no command for it: add [tasks.%s.%s] or a cmd for every distribution", FamilyLabel(family), t.Name, t.Name, family)
+					add(SeverityWarning, "server", s.Name, "", "runs %s, but task %s has no command for it: add [tasks.%s.%s] or a cmd for every distribution", FamilyLabel(family), t.Name, t.Name, family)
 					continue
 				}
 			}
@@ -326,7 +338,7 @@ func (c *Config) lintFamilies(add func(Severity, string, string, string, ...any)
 					continue
 				}
 				reported[tf.family] = true
-				add(SeverityWarning, "server", s.Name, "runs %s, but task %s uses %s's tools: that task fails here, so give it a [tasks.%s.%s] part or move the server", FamilyLabel(family), t.Name, FamilyLabel(tf.family), t.Name, family)
+				add(SeverityWarning, "server", s.Name, lineOf(text, tf.re), "runs %s, but task %s uses %s's tools: that task fails here, so give it a [tasks.%s.%s] part or move the server", FamilyLabel(family), t.Name, FamilyLabel(tf.family), t.Name, family)
 			}
 		}
 	}

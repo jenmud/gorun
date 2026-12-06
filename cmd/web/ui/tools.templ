@@ -27,7 +27,12 @@ templ LintPage(d LintPageData) {
 					} else {
 						<span class="font-mono text-sm text-zinc-200">{ f.Kind } { f.Name }</span>
 					}
-					<span class="min-w-0 flex-1 text-sm text-zinc-400">{ f.Message }</span>
+					<span class="min-w-0 flex-1 text-sm text-zinc-400">
+						{ f.Message }
+						if f.Line != "" {
+							<code class="mt-1 block whitespace-pre-wrap break-all rounded bg-zinc-950 px-2 py-0.5 font-mono text-xs text-zinc-200">{ f.Line }</code>
+						}
+					</span>
 				</li>
 			}
 		</ul>

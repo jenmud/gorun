@@ -94,6 +94,26 @@ cmd = "true"
 	}
 }
 
+func TestLintNamesTheLine(t *testing.T) {
+	findings := lintText(t, `
+[tasks.uv]
+cmd = """
+mkdir -p /opt/uv
+curl -fsSL https://astral.sh/uv/install.sh | sh
+echo done
+"""
+`)
+	for _, f := range findings {
+		if strings.Contains(f.Message, "pipes a download") {
+			if want := "curl -fsSL https://astral.sh/uv/install.sh | sh"; f.Line != want {
+				t.Errorf("line is %q, want %q", f.Line, want)
+			}
+			return
+		}
+	}
+	t.Fatalf("no pipe finding in %v", findings)
+}
+
 func TestLintServersAndFiles(t *testing.T) {
 	dir := t.TempDir()
 	key := filepath.Join(dir, "id")

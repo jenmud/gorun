@@ -97,6 +97,9 @@ func printFindings(w io.Writer, findings []gorun.Finding) {
 	for _, f := range findings {
 		counts[f.Severity]++
 		fmt.Fprintf(w, "%-7s %s %s: %s\n", f.Severity, f.Kind, f.Name, f.Message)
+		if f.Line != "" {
+			fmt.Fprintf(w, "        > %s\n", f.Line)
+		}
 	}
 	fmt.Fprintf(w, "\n%d errors, %d warnings, %d suggestions\n", counts[gorun.SeverityError], counts[gorun.SeverityWarning], counts[gorun.SeverityInfo])
 }
@@ -108,7 +111,11 @@ func lintTreeNodes(findings []gorun.Finding) []*treeNode {
 		group := &treeNode{label: string(sev), expanded: true}
 		for _, f := range findings {
 			if f.Severity == sev {
-				group.children = append(group.children, &treeNode{label: f.Kind + " " + f.Name, detail: f.Message})
+				detail := f.Message
+				if f.Line != "" {
+					detail += ": " + f.Line
+				}
+				group.children = append(group.children, &treeNode{label: f.Kind + " " + f.Name, detail: detail})
 			}
 		}
 		if len(group.children) > 0 {

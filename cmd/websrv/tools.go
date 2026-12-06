@@ -24,7 +24,7 @@ func (a *app) lintPage(w http.ResponseWriter, r *http.Request) {
 		d.Loaded, d.Path = true, cfg.Path
 		for _, f := range cfg.Lint() {
 			d.Findings = append(d.Findings, ui.FindingView{
-				Severity: string(f.Severity), Kind: f.Kind, Name: f.Name, Message: f.Message, Href: findingHref(f),
+				Severity: string(f.Severity), Kind: f.Kind, Name: f.Name, Message: f.Message, Line: f.Line, Href: findingHref(f),
 			})
 			switch f.Severity {
 			case gorun.SeverityError:

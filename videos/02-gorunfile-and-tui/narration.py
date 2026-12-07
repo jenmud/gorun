@@ -26,10 +26,10 @@ NARRATION = {
         "And finally, one server, called local. It has no SSH settings, so gorun runs it right here, on your own machine."
     ),
     "step1run": (
-        "Let's run it. Type gorun, then the name of the file. The picker opens, and nothing runs until you choose it. "
+        "Let's run it. Type gorun. It finds the Gorunfile in this folder, and the picker opens, and nothing runs until you choose it. "
         "Press space to select the server, and then enter to run.\n"
         "There it is. Done.\n"
-        "If you don't want the picker, add dash dash run, and gorun runs straight away. "
+        "If you don't want the picker, type gorun run, and it runs straight away. "
         "And with dash v, you can see the output too: hello from my laptop."
     ),
     "step2": (
@@ -37,8 +37,8 @@ NARRATION = {
         "When a task needs another one first, say so with depends on.\n"
         "Here, write file depends on make dir, so make dir always runs first, even though the server only lists hello and write file. "
         "A description shows up in the picker, the live view and the lists, so it's worth adding.\n"
-        "Check your work without running anything. Dash dash list tasks shows the dependency tree, "
-        "and dash dash list servers shows what each server will run, in order."
+        "Check your work without running anything. Gorun list tasks shows the dependency tree, "
+        "and gorun list servers shows what each server will run, in order."
     ),
     "step3": (
         "Step three: real servers. A server runs over SSH as soon as it has SSH settings. "
@@ -73,7 +73,7 @@ NARRATION = {
         "If a server isn't doing what you expect, this is where you'll see it."
     ),
     "picker": (
-        "Now, the terminal interface. Run gorun with the Gorunfile again, and the picker opens.\n"
+        "Now, the terminal interface. Run gorun again, and the picker opens.\n"
         "Along the top are three tabs: Servers, Tasks and History. "
         "You can jump to any of them with the number in front of its name.\n"
         "On the Servers tab, the servers are on the left, and the tasks of the server under the cursor are on the right. "
@@ -111,16 +111,16 @@ NARRATION = {
         "And because gorun exits with a non-zero status, your scripts and CI know that something went wrong."
     ),
     "history": (
-        "Every run is saved. Open the History tab, or run gorun dash history, and you'll see your past runs, "
+        "Every run is saved. Open the History tab, or run gorun history, and you'll see your past runs, "
         "whether they passed, how long they took, and who ran them.\n"
         "Press enter to open one, expand a server to see its tasks, and enter on a task to see exactly what ran, "
         "and its exit code. When something fails in the middle of the night, this is where you find out why."
     ),
     "scripts": (
-        "Sometimes you don't want a picker at all, like in scripts and CI. Dash dash run skips the picker, "
-        "and runs everything selected. You can aim it with filters: a server, with a glob like web star, a tag, a group, or a task or bundle. "
+        "Sometimes you don't want a picker at all, like in scripts and CI. Gorun run skips the picker, "
+        "and runs everything selected. You can aim it with filters: a server, with a glob like web star, a tag, or a group. And name a task or a bundle to run just that. "
         "Add dash dash plain for simple text output.\n"
-        "One word of warning. Dash dash task runs that task on every selected server, even ones that don't normally run it. "
+        "One word of warning. A task you name runs on every selected server, even ones that don't normally run it. "
         "So aim it with a server, a tag or a group."
     ),
     "cheat": (

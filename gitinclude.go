@@ -124,7 +124,7 @@ type lockFile struct {
 }
 
 const lockHeader = `# This file records the commit each git include in the Gorunfile resolved to, so every run
-# uses the same commands. Commit it with the Gorunfile. Run gorun with -update-includes to move
+# uses the same commands. Commit it with the Gorunfile. Run gorun update-includes to move
 # tags and branches to their latest commits.
 
 `
@@ -229,7 +229,7 @@ func (g *gitIncludes) within(file string) string {
 	return ""
 }
 
-// writeLock saves the commits used, when they differ from the lock file. Without -update-includes
+// writeLock saves the commits used, when they differ from the lock file. Without gorun update-includes
 // entries this load didn't use are kept, so commenting an include out doesn't lose its pin.
 func (g *gitIncludes) writeLock() error {
 	if g == nil || !g.changed {
@@ -369,7 +369,7 @@ func fetchCommit(dir string, spec gitSpec, commit string) error {
 		return err
 	}
 	if got = strings.TrimSpace(got); got != commit {
-		return fmt.Errorf("%s at %s is now %s, not the locked %s; run gorun with -update-includes to use the new commit", spec.repo, spec.ref, short(got), short(commit))
+		return fmt.Errorf("%s at %s is now %s, not the locked %s; run gorun update-includes to use the new commit", spec.repo, spec.ref, short(got), short(commit))
 	}
 	return nil
 }

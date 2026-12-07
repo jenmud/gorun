@@ -50,7 +50,7 @@ def out(cmd, name, exit_code=True, keep=None, env="", lead=""):
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">gorun Gorunfile -r --plain</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">gorun run --plain</div>'
         "<h1>gorun in <span class=acc>CI</span> and automation</h1>"
         '<div class="sub">Pipelines, scripts and cron.</div>'
         '<div class="sub" style="margin-top:70px;font-size:30px">Tutorial 8 of the series</div></div>'
@@ -98,24 +98,24 @@ CI = "Simulated CI variables"
 SCENES = [
     ("intro", None, [(1, title_slide())]),
     ("nopicker", None, [
-        (5, out("gorun Gorunfile", "nopicker")),
-        (7, out("gorun Gorunfile -r --plain", "run-ok")),
+        (5, out("gorun", "nopicker")),
+        (7, out("gorun run --plain", "run-ok")),
     ]),
     ("failing", None, [
-        (8, out("gorun Gorunfile -r --plain", "run-fail", env="SMOKE_FAIL=1",
+        (8, out("gorun run --plain", "run-fail", env="SMOKE_FAIL=1",
                 keep=lambda t: " -> " not in t and "config ok" not in t and "migrate ok" not in t, lead="…")),
         (5, table_slide("Exit codes", [("0", "every task passed"), ("1", "a task failed, or gorun could not run"),
                                        ("130", "ctrl+c pressed twice: quit at once")])),
     ]),
     ("aim", None, [
-        (4, table_slide("Aim a run", [("--server, --exclude-server", "names or globs"), ("--tag, --group", "servers by label"),
-                                      ("--task, --bundles", "one task, a glob or a bundle"), ("--parallel N", "at most N servers at a time")])),
-        (5, out("gorun Gorunfile --list-servers --tag prod --plain", "list-prod", exit_code=False)),
-        (5, out("gorun Gorunfile -r --plain --tag staging", "run-staging")),
+        (4, table_slide("Aim a run", [("-s, -x", "servers by name or glob"), ("-t, -g", "servers by tag or group"),
+                                      ("gorun run NAME", "one task, a glob or a bundle"), ("--parallel N", "at most N servers at a time")])),
+        (5, out("gorun list servers -t prod --plain", "list-prod", exit_code=False)),
+        (5, out("gorun run --plain -t staging", "run-staging")),
     ]),
     ("check", None, [
-        (6, out("gorun Gorunfile -r --plain --check", "check-before", keep=lambda t: "would run (" not in t or "migrate" in t or "check only" in t)),
-        (6, out("gorun Gorunfile -r --plain --check", "check-after", keep=lambda t: "would run (" not in t or "migrate" in t or "check only" in t)),
+        (6, out("gorun check --plain", "check-before", keep=lambda t: "would run (" not in t or "migrate" in t or "check only" in t)),
+        (6, out("gorun check --plain", "check-after", keep=lambda t: "would run (" not in t or "migrate" in t or "check only" in t)),
     ]),
     ("secrets", None, [
         (5, code(GORUNFILE, d0, d1, "Gorunfile", window_lines=24, font=30)),
@@ -132,8 +132,8 @@ SCENES = [
         (6, yaml(i_dpl, len(w) - 1, "deploy.yml  (an example)")),
     ]),
     ("cron", None, [
-        (6, code("# nightly, from cron\n0 2 * * *  cd /srv/deploys && gorun Gorunfile -r --plain --tag staging\n\n"
-                 "# or keep the service up, and use [[schedule]] in the Gorunfile\ngorun -serve Gorunfile",
+        (6, code("# nightly, from cron\n0 2 * * *  cd /srv/deploys && gorun run --plain -t staging\n\n"
+                 "# or keep the service up, and use [[schedule]] in the Gorunfile\ngorun web",
                  0, 5, "crontab  (an example)", lang="sh", window_lines=8, font=30)),
     ]),
     ("outro", None, [(1, slide("Recap", [

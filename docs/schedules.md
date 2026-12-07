@@ -1,13 +1,13 @@
 # Schedules
 
 A schedule runs a target on every server, on a cron pattern or once at a set time. Targets
-are a task or an `@bundle`, as `-task` takes them. Schedules are part of the Gorunfile, so
+are a task or an `@bundle`, as `gorun run` takes them. Schedules are part of the Gorunfile, so
 the schedule sits next to the tasks it runs.
 
 ## Status
 
 Parsing, validation, next-run times and the scheduler are built. The library's
-`gorun.NewScheduler` has start, stop, pause, resume, skip and status. `gorun -serve` starts one
+`gorun.NewScheduler` has start, stop, pause, resume, skip and status. `gorun web` starts one
 for the loaded Gorunfile, with pause, resume and skip on the Schedules page. Skipped and missed
 runs appear in History. Schedules can be added, edited and removed in Gorunfile → Servers and settings.
 
@@ -30,7 +30,7 @@ timezone = "Europe/London"
 ```
 
 - **Target:** `target` names one task or one bundle (`"@name"`). It runs on every server,
-  as `gorun -task <target>` does.
+  as `gorun run <target>` does.
 - **When:** exactly one of `cron` or `at`.
   - `cron` takes five fields, `minute hour day month weekday`, read in `timezone`. It uses the
     standard cron parser, so `*/15 * * * *` and `0 2 * * 1-5` both work.
@@ -78,8 +78,8 @@ for _, st := range s.Status() {
 - **Gorunfile, not a separate file.** Includes merge schedules the same way they merge tasks.
 - **Cron plus one-off `at`.** Cron comes from `github.com/robfig/cron/v3`, the standard
   parser for this syntax.
-- **Scheduler in `-serve` only.** It checks each minute and fires due runs through the same
-  path as the web UI's run button. A plain CLI run (`gorun -r`) never fires schedules; it still
+- **Scheduler in `gorun web` only.** It checks each minute and fires due runs through the same
+  path as the web UI's run button. A plain CLI run (`gorun run`) never fires schedules; it still
   validates them when the file loads.
 - **Skip overlaps.** A run still going when the next one is due is skipped and logged.
 - **Library users run the scheduler too.** `NewScheduler` is in the root package, and nothing
@@ -113,10 +113,10 @@ on schedules that still exist.
 
 **Who a scheduled run runs as.** It has no web user, as nobody started it: History shows its
 trigger, `schedule`, with the schedule's name (the **⏱ scheduled** badge), and its user is the
-account `gorun -serve` runs as. On each server its tasks run as the SSH user the Gorunfile gives
+account `gorun web` runs as. On each server its tasks run as the SSH user the Gorunfile gives
 that server, and as root with `sudo = true`, exactly as a run started by hand.
 
-**Every scheduled run uses the Gorunfile as it is when it fires.** `gorun -serve` loads it again
+**Every scheduled run uses the Gorunfile as it is when it fires.** `gorun web` loads it again
 first, with its includes, so a run picks up a file edited on disk or pulled from git, and a new
 version saved by another gorun on the same database, without a restart. If it no longer loads,
 or no longer has the schedule, that run fails with the reason in History instead of running an
@@ -141,7 +141,7 @@ a local server in the Gorunfile:
 ```
 
 The Schedules page warns about a schedule like this before it fires, and the error names the task
-and the fix. When you add or edit a local task, or a schedule for one, in `gorun -serve` and the
+and the fix. When you add or edit a local task, or a schedule for one, in `gorun web` and the
 Gorunfile has no local server, the web UI adds one for you and says so:
 
 ```toml
@@ -150,7 +150,7 @@ tasks = []   # its own empty list: the [servers] default tasks never run on this
 ```
 
 It's called `localhost`, or `local` if a server already has that name. Only schedules and
-`--task` reach it.
+`gorun run TASK` reach it.
 
 Skipped and missed occurrences are written to **History** as runs whose title says what
 happened. Runs that start are recorded by their own events, so they are not duplicated.

@@ -65,7 +65,7 @@ func LoginPage(d LoginPageData) templ.Component {
 			}
 		}
 		if d.Setup {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"mt-4 text-sm text-zinc-300\">No login is set up yet, so there is nobody to sign in as, and nobody can run tasks.</p><ul class=\"mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-300\"><li>Add the first user on the <a href=\"/users\" class=\"text-violet-300 underline underline-offset-2\">Users</a> page. The first one is an admin. Then sign in here.</li><li>Or start <span class=\"font-mono\">gorun -serve</span> with <span class=\"font-mono\">GORUN_ADMIN_PASSWORD</span> set, which signs in as <span class=\"font-mono\">admin</span>.</li></ul>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"mt-4 text-sm text-zinc-300\">No login is set up yet, so there is nobody to sign in as, and nobody can run tasks.</p><ul class=\"mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-300\"><li>Add the first user on the <a href=\"/users\" class=\"text-violet-300 underline underline-offset-2\">Users</a> page. The first one is an admin. Then sign in here.</li><li>Or start <span class=\"font-mono\">gorun web</span> with <span class=\"font-mono\">GORUN_ADMIN_PASSWORD</span> set, which signs in as <span class=\"font-mono\">admin</span>.</li></ul>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

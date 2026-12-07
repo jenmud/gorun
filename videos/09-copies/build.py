@@ -49,7 +49,7 @@ def site_run():
             break
         picked.append(ln)
     picked += [ln for ln in lines if ln.startswith("summary:")]
-    return shell([("cmd", "gorun Gorunfile -r --plain -v --task site"), ("out", "…")] + [("out", ln) for ln in picked])
+    return shell([("cmd", "gorun run site --plain -v"), ("out", "…")] + [("out", ln) for ln in picked])
 
 
 def block(start):
@@ -93,7 +93,7 @@ SCENES = [
     ("intro", None, [(1, title_slide())]),
     ("basics", None, [
         (7, toml("[tasks.config]")),
-        (7, out("gorun Gorunfile -r --plain -v --task config", "config")),
+        (7, out("gorun run config --plain -v", "config")),
     ]),
     ("rules", None, [(1, slide("Rules for copies", [
         ("", "Copies run as the login user", "no sudo: copy to /tmp, then move it into place"),
@@ -109,12 +109,12 @@ SCENES = [
         (4, toml("[tasks.release]")),
         (5, tmux("tui-3", title="gorun", minw=1700, font=21, lh=1.3)),
         (5, tmux("tui-6", title="gorun", minw=1700, font=21, lh=1.3)),
-        (7, out("gorun Gorunfile -r --plain --task release | grep '^web-1'", "release", keep=lambda t: t.startswith("web-1"))),
+        (7, out("gorun run release --plain | grep '^web-1'", "release", keep=lambda t: t.startswith("web-1"))),
     ]),
     ("checks", None, [
-        (5, out("gorun Gorunfile -r --plain", "rerun")),
-        (6, out("gorun Gorunfile -r --plain -v --check | grep -E 'would run|changed'", "check-after-edit", keep=lambda t: "would run" in t or "changed" in t)),
-        (5, out("gorun Gorunfile -r --plain | grep -E 'site|release|summary'", "run-after-edit", keep=lambda t: ("site ok" in t) or ("release" in t and "->" not in t) or t.startswith("summary"))),
+        (5, out("gorun run --plain", "rerun")),
+        (6, out("gorun check --plain -v | grep -E 'would run|changed'", "check-after-edit", keep=lambda t: "would run" in t or "changed" in t)),
+        (5, out("gorun run --plain | grep -E 'site|release|summary'", "run-after-edit", keep=lambda t: ("site ok" in t) or ("release" in t and "->" not in t) or t.startswith("summary"))),
     ]),
     ("library", None, [(1, gofile(PROGRESS_GO, "your program"))]),
     ("outro", None, [(1, slide("Recap", [

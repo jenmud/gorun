@@ -112,10 +112,10 @@ SCENES = [
     ("split2", None, [
         (3, whole(GROUP, "groups/web.toml")),
         (3, whole(HOSTS, "hosts/web.toml")),
-        (5, run_output("gorun Gorunfile --list-servers --plain", "split-servers")),
+        (5, run_output("gorun list servers --plain", "split-servers")),
     ]),
     ("splitrules", None, [
-        (5, run_output("gorun Gorunfile --run --plain", "dup-error")),
+        (5, run_output("gorun run --plain", "dup-error")),
         (6, table_slide("Include rules", [
             ("one name, one place", "a name defined twice is an error that names both files"),
             ("root-only settings", "title, logging and SSH defaults live in the root file"),
@@ -129,14 +129,14 @@ SCENES = [
         (8, whole(GITINC, "Gorunfile")),
     ]),
     ("gitrun", None, [
-        (5, run_output("gorun Gorunfile --run --plain", "git-run1")),
+        (5, run_output("gorun run --plain", "git-run1")),
         (3, shell([("cmd", "cat Gorunfile.lock")] + [("out", ln) for ln in text_file("git-lock")], "Gorunfile.lock  (commit it)")),
-        (3, run_output("gorun Gorunfile --list-bundles --plain", "git-list-before")),
-        (4, two("gorun Gorunfile --update-includes", "git-update", "gorun Gorunfile --list-bundles --plain", "git-list-after")),
-        (4, run_output("gorun Gorunfile --run --plain", "git-run2")),
+        (3, run_output("gorun list bundles --plain", "git-list-before")),
+        (4, two("gorun update-includes", "git-update", "gorun list bundles --plain", "git-list-after")),
+        (4, run_output("gorun run --plain", "git-run2")),
     ]),
     ("gitsafe", None, [
-        (6, run_output("gorun Gorunfile --run --plain", "git-bad")),
+        (6, run_output("gorun run --plain", "git-bad")),
         (8, slide("A library can only add tasks", [
             ("", "Tasks and bundles only", "no servers, groups or schedules"),
             ("", "Pinned by the lock file", "until you run --update-includes"),
@@ -155,12 +155,12 @@ SCENES = [
     ]),
     ("schedrun", None, [
         (8, slide("Schedules need the service", [
-            ("", "gorun -serve Gorunfile", "starts the scheduler and the web dashboard"),
-            ("", "Not running, nothing fires", "a plain gorun -r never fires schedules"),
+            ("", "gorun web", "starts the scheduler and the web dashboard"),
+            ("", "Not running, nothing fires", "a plain gorun run never fires schedules"),
             ("", "Keep it up", "on a small server, or as a system service"),
         ])),
-        (8, screenshot("web-schedules", "gorun -serve: the Schedules page")),
-        (6, run_output("gorun Gorunfile --run --plain", "sched-bad")),
+        (8, screenshot("web-schedules", "gorun web: the Schedules page")),
+        (6, run_output("gorun run --plain", "sched-bad")),
     ]),
     ("outro", None, [(1, slide("Recap", [
         ("", "include", "split a big Gorunfile across files"),

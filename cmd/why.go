@@ -21,7 +21,7 @@ type failure struct {
 	servers             []string
 }
 
-// whyCommand is -why: it explains the newest failed run of gorunfile, or of any Gorunfile when
+// whyCommand is gorun why: it explains the newest failed run of gorunfile, or of any Gorunfile when
 // none is given or it doesn't load.
 func whyCommand(ctx context.Context, gorunfile string) error {
 	path := getHistoryDBPath()
@@ -145,7 +145,7 @@ func runWhy(ctx context.Context, w io.Writer, st *store.Store, title, gorunfile 
 			fmt.Fprintf(w, "  skipped there because of it: %s\n", strings.Join(held, ", "))
 		}
 		if gorunfile != "" && f.task != "" {
-			fmt.Fprintf(w, "  run it again: gorun %s -r%s -task %s\n", gorunfile, serverFlags(f.servers), f.task)
+			fmt.Fprintf(w, "  run it again: gorun run %s%s%s\n", f.task, rerunServers(f.servers), fileFlag(gorunfile))
 		}
 	}
 	return nil
@@ -167,10 +167,11 @@ func oneLine(s string) string {
 	return s
 }
 
-func serverFlags(servers []string) string {
+// rerunServers is the -s options that choose servers again.
+func rerunServers(servers []string) string {
 	var b strings.Builder
 	for _, s := range servers {
-		b.WriteString(" -server " + s)
+		b.WriteString(" -s " + s)
 	}
 	return b.String()
 }

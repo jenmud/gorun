@@ -11,7 +11,7 @@ import (
 	"github.com/jenmud/gorun"
 )
 
-// printTags writes every tag with the servers that have it, for --list-tags. Only the
+// printTags writes every tag with the servers that have it, for gorun list tags. Only the
 // given servers count, so the server filters apply. Unless filtered, tags set on a group
 // that no server joins are listed too.
 func printTags(w io.Writer, cfg *gorun.Config, servers []gorun.Server, filtered bool) {
@@ -73,7 +73,7 @@ func groupMembers(cfg *gorun.Config, servers []gorun.Server, filtered bool) map[
 	return members
 }
 
-// printGroups writes every server group with its servers, for --list-groups. Only the
+// printGroups writes every server group with its servers, for gorun list groups. Only the
 // given servers count, so the server filters apply. Unless filtered, groups that no
 // server joins are listed too.
 func printGroups(w io.Writer, cfg *gorun.Config, servers []gorun.Server, filtered bool) {
@@ -93,7 +93,7 @@ func printGroups(w io.Writer, cfg *gorun.Config, servers []gorun.Server, filtere
 	}
 }
 
-// printBundles writes every bundle as a tree, for --list-bundles: its tasks in order, with
+// printBundles writes every bundle as a tree, for gorun list bundles: its tasks in order, with
 // included bundles expanded underneath, then the task names it expands to when it
 // includes other bundles.
 func printBundles(w io.Writer, cfg *gorun.Config) {
@@ -180,7 +180,7 @@ func taskDependents(cfg *gorun.Config, shown map[string]bool) ([]string, map[str
 	return roots, children
 }
 
-// taskLabel describes a task for --list-tasks.
+// taskLabel describes a task for gorun list tasks.
 func taskLabel(cfg *gorun.Config, name string) string {
 	task := cfg.Tasks[name]
 	s := name
@@ -196,7 +196,7 @@ func taskLabel(cfg *gorun.Config, name string) string {
 	return s
 }
 
-// printTasks writes the tasks as a reverse dependency tree, for --list-tasks: a task's
+// printTasks writes the tasks as a reverse dependency tree, for gorun list tasks: a task's
 // children are the tasks that depend on it, so dependencies appear above their
 // dependents. A task reached a second time is marked rather than repeated.
 func printTasks(w io.Writer, cfg *gorun.Config, shown map[string]bool) {
@@ -240,7 +240,7 @@ func printTasks(w io.Writer, cfg *gorun.Config, shown map[string]bool) {
 	}
 }
 
-// serverTaskLabel describes a task in a server's pipeline, for --list-servers.
+// serverTaskLabel describes a task in a server's pipeline, for gorun list servers.
 func serverTaskLabel(t gorun.Task) string {
 	label := t.Name
 	if t.Retries > 0 {
@@ -252,7 +252,7 @@ func serverTaskLabel(t gorun.Task) string {
 	return label
 }
 
-// printServers writes every server with its groups, tags and task pipeline, for --list-servers.
+// printServers writes every server with its groups, tags and task pipeline, for gorun list servers.
 func printServers(w io.Writer, servers map[string]gorun.Server) {
 	for _, name := range slices.Sorted(maps.Keys(servers)) {
 		server := servers[name]

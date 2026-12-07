@@ -1,6 +1,6 @@
 # Video 10: The built-in assistant
 
-A 3-minute tutorial: the Assistant tab in `gorun -serve` (what it downloads on first use, and that it is
+A 3-minute tutorial: the Assistant tab in `gorun web` (what it downloads on first use, and that it is
 private), asking why a run failed from a run's History page, summaries and questions about the Gorunfile,
 having it write tasks and schedules (model v8, whose real mistakes the video points out), declining
 what isn't about servers and asking before a vague request, the Config page's Generate tasks form, the
@@ -12,7 +12,7 @@ videos [1](../01-what-is-gorun/) to [9](../09-copies/) and [11](../11-start-and-
 |---|---|
 | `narration.py` | the spoken script, one entry per scene |
 | `build.py` | scenes and slides; the shared rendering, voice and assembly code is in `../common.py` |
-| `record.sh` | starts `gorun -serve` on the `record/` fleet under a made-up host and user name |
+| `record.sh` | starts `gorun web` on the `record/` fleet under a made-up host and user name |
 | `capture.mjs` | drives the web UI with Playwright and screenshots each step (run by `record.sh`) |
 | `record/` | the web fleet on local "servers" that only sleep; nginx fails on web-3, so its site and smoke test are skipped |
 

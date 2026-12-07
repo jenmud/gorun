@@ -52,7 +52,7 @@ NARRATION = {
     "install": (
         "Installing is a one-liner. This script drops the binary into your local bin folder. "
         "You can also grab a build from the releases page, or build it yourself with go build.\n"
-        "Once it's in, run gorun dash dump, and it writes out a starting Gorunfile, with every option explained in comments. "
+        "Once it's in, run gorun init dash dash example, and it writes out a starting Gorunfile, with every option explained in comments. "
         "It even runs as is, on your own machine, which makes it a lovely way to poke around."
     ),
     "concepts": (
@@ -91,15 +91,15 @@ NARRATION = {
         "Adding a sixth server later is just three more lines."
     ),
     "list": (
-        "Before we run anything, let's check our work. Dash dash list servers shows every server, and the exact tasks it will run, in order. The dependencies are already sorted out for us."
+        "Before we run anything, let's check our work. Gorun list servers shows every server, and the exact tasks it will run, in order. The dependencies are already sorted out for us."
     ),
     "dryrun": (
-        "Now, before we touch a single server, let's do a dry run. Dash check runs only the checks. "
+        "Now, before we touch a single server, let's do a dry run. Gorun check runs only the checks. "
         "Nothing is copied, nothing is installed. gorun just tells us which tasks would run.\n"
         "These servers are brand new, so all twenty five tasks would run. That's exactly what we expect."
     ),
     "picker": (
-        "Now for the fun part. Run gorun on the Gorunfile, and the picker opens. Nothing runs until I say so.\n"
+        "Now for the fun part. Run gorun in the folder with the Gorunfile, and the picker opens. Nothing runs until I say so.\n"
         "I can select servers, groups or tags, and even leave out individual tasks. "
         "I'll select all five, and hit enter."
     ),
@@ -124,7 +124,7 @@ NARRATION = {
         "You'll find the install command and the full tutorial linked below. "
         "In the next video, we'll write a Gorunfile from scratch, one small step at a time, and take the terminal interface for a spin. "
         "Video five shows the web dashboard, where your Gorunfiles live in its database. "
-        "And if you'd rather not start from an empty file, video eleven shows gorun dash init, the built-in task library for every distribution, and lint and doctor, which check everything before your first run.\n"
+        "And if you'd rather not start from an empty file, video eleven shows gorun init, the built-in task library for every distribution, and lint and doctor, which check everything before your first run.\n"
         "Thanks so much for watching, and I'll see you there!"
     ),
 }

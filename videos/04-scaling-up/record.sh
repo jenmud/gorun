@@ -21,8 +21,8 @@ plain() { local dir=$1 name=$2; shift 2; (cd "$dir" && g "$@" --plain) > "$out/$
 s=$here/steps
 
 # splitting
-plain "$s/split" split-servers Gorunfile --list-servers
-plain "$s/dup" dup-error Gorunfile -r
+plain "$s/split" split-servers list servers
+plain "$s/dup" dup-error run
 tree=$(cd "$s/split" && find . -type f | sort | sed 's|^\./||'); printf '%s\n' "$tree" > "$out/split-tree.txt"
 
 # the shared library, as a git repository
@@ -32,7 +32,7 @@ git -C "$lib" init -q -b main; G add -A; G commit -qm "base library"; G tag v1.0
 git clone -q --bare "$lib" /tmp/gorun-v4/library.git
 cp -r "$s/library" "$out/library"; (cd "$s/library" && find . -type f | sort | sed 's|^\./||') > "$out/lib-tree.txt"
 
-plain "$s/gitinc" git-run1 Gorunfile -r
+plain "$s/gitinc" git-run1 run
 grep -v '^#' "$s/gitinc/Gorunfile.lock" | sed '/^$/d' > "$out/git-lock.txt"
 # the library moves on: a new task joins the bundle
 cat >> "$lib/web/base.toml" <<'T'
@@ -44,18 +44,18 @@ local = true
 T
 sed -i 's/tasks = \["motd", "uptime"\]/tasks = ["motd", "uptime", "disk"]/' "$lib/web/base.toml"
 G commit -qam "add disk"; G push -q /tmp/gorun-v4/library.git main
-plain "$s/gitinc" git-list-before Gorunfile --list-bundles
-plain "$s/gitinc" git-update Gorunfile --update-includes
-plain "$s/gitinc" git-list-after Gorunfile --list-bundles
-plain "$s/gitinc" git-run2 Gorunfile -r
+plain "$s/gitinc" git-list-before list bundles
+(cd "$s/gitinc" && g update-includes) > "$out/git-update.txt" 2>&1 || true
+plain "$s/gitinc" git-list-after list bundles
+plain "$s/gitinc" git-run2 run
 # a library that tries to add a server
 G checkout -q -b sneaky; printf '[servers.hosts.evil]\nhostname = "10.9.9.9"\n' > "$lib/web/evil.toml"; G add -A; G commit -qm "sneaky"; G push -q /tmp/gorun-v4/library.git sneaky
-plain "$s/gitbad" git-bad Gorunfile -r
+plain "$s/gitbad" git-bad run
 rm -f "$s/gitinc/Gorunfile.lock" "$s/gitbad/Gorunfile.lock"
 
 # schedules
-plain "$s/schedbad" sched-bad Gorunfile -r
+plain "$s/schedbad" sched-bad run
 port=$((20000 + RANDOM % 20000)); cp -r "$s/schedules" "$work/sched"
-(cd "$work/sched" && unshare --map-root-user --uts sh -c "hostname laptop && exec env HOME=/home/dev USER=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH='$work/s.db' GORUN_LOG_FILE='$work/s.log' GORUN_ADDRESS=127.0.0.1:$port '$work/gorun' -serve Gorunfile" > "$work/srv.log" 2>&1 &)
+(cd "$work/sched" && unshare --map-root-user --uts sh -c "hostname laptop && exec env HOME=/home/dev USER=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH='$work/s.db' GORUN_LOG_FILE='$work/s.log' GORUN_ADDRESS=127.0.0.1:$port '$work/gorun' web" > "$work/srv.log" 2>&1 &)
 for _ in $(seq 40); do curl -fsS "http://127.0.0.1:$port/schedules" >/dev/null 2>&1 && break; sleep 0.5; done
 TZ=UTC chromium --headless --no-sandbox --hide-scrollbars --window-size=1500,430 --virtual-time-budget=4000 --screenshot="$out/web-schedules.png" "http://127.0.0.1:$port/schedules" >/dev/null 2>&1

@@ -266,7 +266,7 @@ func TestConfigPageShowsTheStoredGorunfile(t *testing.T) {
 	}
 }
 
-// A Gorunfile given to gorun -serve is used as it is: the database keeps none for it, and saves
+// A Gorunfile given to gorun web is used as it is: the database keeps none for it, and saves
 // go to the file.
 func TestAGivenGorunfileSkipsTheDatabase(t *testing.T) {
 	ctx := context.Background()

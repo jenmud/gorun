@@ -9,7 +9,7 @@ NARRATION = {
         "but the dashboard is the real thing."
     ),
     "start": (
-        "To start it, run gorun dash serve. That's the whole setup, and it's the main way to use gorun. "
+        "To start it, run gorun web. That's the whole setup, and it's the main way to use gorun. "
         "It keeps your Gorunfiles in its history database, starting with an empty one called default, and every save is a version. "
         "Already have a Gorunfile in git? Give it the name, and it runs and edits that file instead. "
         "Open localhost, port eight thousand and eighty.\n"
@@ -29,7 +29,7 @@ NARRATION = {
         "Every save is a new version. The Versions page shows what each one changed, and switches back to any of them. "
         "Import also takes a whole repository, so its scripts and files come with the tasks. "
         "And Export as zip downloads a Gorunfile, one file per task, ready to load anywhere. "
-        "And if you only want to watch, gorun dash serve dash live shows just the Live, History and Assistant pages."
+        "And if you only want to watch, gorun web dash dash live shows just the Live, History and Assistant pages."
     ),
     "run": (
         "Let's run something. The Live page opens with stats, and a bar for each recent run. "
@@ -91,7 +91,7 @@ NARRATION = {
         "There's also G O R U N admin password, which signs in as admin, and for an auth proxy in front, G O R U N admins and G O R U N proxy users."
     ),
     "outro": (
-        "So that's the dashboard. Start it with gorun dash serve, keep your Gorunfiles in its database, "
+        "So that's the dashboard. Start it with gorun web, keep your Gorunfiles in its database, "
         "run and watch from the browser, and look back through the history.\n"
         "Remember to add a user, or keep it on a network you trust.\n"
         "Thanks so much for watching, and I'll see you next time!"

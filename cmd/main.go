@@ -1,10 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	_ "embed"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"log"
@@ -66,7 +66,7 @@ func develVersion(settings []debug.BuildSetting) string {
 	return v
 }
 
-// emptyGorunfile is the starting Gorunfile printed by -dump.
+// emptyGorunfile is the starting Gorunfile printed by gorun init --example.
 //
 //go:embed Gorunfile.empty
 var emptyGorunfile string
@@ -87,14 +87,15 @@ func init() {
 	// so the environment below takes effect.
 	configureOTELDefaults()
 
-	// Keep -dump/-help/-version output clean for the OTELC-instrumented build
-	// even when the binary is invoked directly (no wrapper script).
+	// Keep help, version, completion and the example Gorunfile clean for the OTELC-instrumented
+	// build even when the binary is invoked directly (no wrapper script).
+	quiet := len(os.Args) > 1 && slices.Contains([]string{"help", "version", "completion", "__complete", "dump-tasks"}, os.Args[1])
 	for _, a := range os.Args {
-		switch a {
-		case "-dump", "--dump", "-dump-tasks", "--dump-tasks", "-help", "--help", "-h", "-version", "--version":
-			_ = os.Setenv("OTEL_LOG_LEVEL", "error")
-			_ = os.Setenv("OTEL_SDK_DISABLED", "true")
-		}
+		quiet = quiet || slices.Contains([]string{"-example", "--example", "-help", "--help", "-h", "-version", "--version"}, a)
+	}
+	if quiet {
+		_ = os.Setenv("OTEL_LOG_LEVEL", "error")
+		_ = os.Setenv("OTEL_SDK_DISABLED", "true")
 	}
 }
 
@@ -153,68 +154,33 @@ func (s *stringSlice) String() string { return strings.Join(*s, ",") }
 // Set adds one more value.
 func (s *stringSlice) Set(v string) error { *s = append(*s, v); return nil }
 
-// options are the command line flags. printUsage documents each one.
+// options are the command line: the command, its arguments and its options.
 type options struct {
-	verbose, plain, run, dump, version, serve, live, history, updateIncludes, force, checkOnly bool
-	pullModel, lint, doctor, library, initFile, why, list, helpAll                             bool
-	listTasks, listServers, listTags, listGroups, listBundles                                  bool
-	tasks, bundles, servers, exclude, tags, groups                                             stringSlice
-	parallel                                                                                   int
-	parallelSet                                                                                bool // -parallel was given
-	dumpTasksDir, complete, filename                                                           string
-	title, hosts, user, key, distro                                                            string
-	adds                                                                                       stringSlice
+	command                                                     string   // "" is the picker
+	names                                                       []string // the command's arguments
+	verbose, plain, run, serve, live, history, updateIncludes   bool
+	force, checkOnly, lint, doctor, library, initFile, why, all bool
+	example, noSSH, list                                        bool
+	listTasks, listServers, listTags, listGroups, listBundles   bool
+	tasks, bundles, servers, exclude, tags, groups, adds        stringSlice
+	parallel                                                    int
+	parallelSet                                                 bool // --parallel was given
+	fileGiven                                                   bool // -f was given, rather than found
+	dumpTasksDir, filename                                      string
+	title, hosts, user, key, distro                             string
 }
 
-// lists reports whether a flag that only prints and exits was given.
+// lists reports whether the command only prints and exits, so runs needn't publish to NATS.
 func (o *options) lists() bool {
 	return o.list || o.listTasks || o.listServers || o.listTags || o.listGroups || o.listBundles || o.dumpTasksDir != "" || o.lint || o.doctor || o.library || len(o.adds) > 0
 }
 
-// parseFlags reads the command line. Flags may come before or after the Gorunfile.
-func parseFlags() *options {
-	flag.CommandLine.Usage = printUsage
-	return parseArgs(flag.CommandLine, os.Args[1:])
-}
-
-// parseArgs defines gorun's flags on fs and parses args with it.
-func parseArgs(fs *flag.FlagSet, args []string) *options {
-	o := &options{}
-	for name, dst := range map[string]*bool{
-		"v": &o.verbose, "plain": &o.plain, "run": &o.run, "r": &o.run, "dump": &o.dump, "version": &o.version,
-		"serve": &o.serve, "web": &o.serve, "live": &o.live, "history": &o.history,
-		"update-includes": &o.updateIncludes, "force": &o.force, "check": &o.checkOnly, "pull-model": &o.pullModel,
-		"list-tasks": &o.listTasks, "list-servers": &o.listServers, "list-tags": &o.listTags,
-		"list-groups": &o.listGroups, "list-server-groups": &o.listGroups, "list-bundles": &o.listBundles,
-		"lint": &o.lint, "doctor": &o.doctor, "library": &o.library, "init": &o.initFile, "why": &o.why,
-		"list": &o.list, "help-all": &o.helpAll,
-	} {
-		fs.BoolVar(dst, name, false, "")
+// fileArg is " -f PATH" when the Gorunfile was named with -f, for commands gorun suggests.
+func (o *options) fileArg() string {
+	if !o.fileGiven {
+		return ""
 	}
-	for name, dst := range map[string]*stringSlice{
-		"task": &o.tasks, "bundles": &o.bundles, "server": &o.servers,
-		"exclude-server": &o.exclude, "tag": &o.tags, "group": &o.groups, "add": &o.adds,
-	} {
-		fs.Var(dst, name, "")
-	}
-	fs.IntVar(&o.parallel, "parallel", 0, "")
-	fs.StringVar(&o.dumpTasksDir, "dump-tasks", "", "")
-	fs.StringVar(&o.complete, "complete", "", "")
-	fs.StringVar(&o.title, "title", "", "")
-	fs.StringVar(&o.hosts, "hosts", "", "")
-	fs.StringVar(&o.user, "user", "", "")
-	fs.StringVar(&o.key, "key", "", "")
-	fs.StringVar(&o.distro, "distro", "", "")
-	_ = fs.Parse(args)
-
-	o.filename = fs.Arg(0)
-	// the flag package stops at the first positional argument, so parse again
-	// to allow flags after the filename, e.g. `gorun Gorunfile --run -v`
-	if fs.NArg() > 1 && !o.version && o.complete == "" && !o.dump {
-		_ = fs.Parse(fs.Args()[1:])
-	}
-	fs.Visit(func(f *flag.Flag) { o.parallelSet = o.parallelSet || f.Name == "parallel" })
-	return o
+	return " -f " + o.filename
 }
 
 func main() {
@@ -227,31 +193,62 @@ func main() {
 	defer flushTelemetry()
 
 	version = buildVersion()
-	o := parseFlags()
-	switch {
-	case o.version:
+	o, err := parseCommandLine(os.Args[1:])
+	if err != nil {
+		usageFatal(err)
+	}
+	c, _ := lookupCommand(o.command)
+
+	// commands that only print
+	switch o.command {
+	case "version":
 		fmt.Println(version)
 		return
-	case o.complete != "":
-		os.Setenv("GORUN_SKIP_NATS", "1")
-		names, err := completionNames(o.complete, o.filename)
-		check(err)
-		for _, name := range names {
-			fmt.Println(name)
+	case "help":
+		if len(o.names) == 0 {
+			writeUsage(os.Stdout, o.all)
+			return
 		}
+		hc, ok := lookupCommand(o.names[0])
+		if !ok {
+			usageFatal(unknownCommand(o.names[0]))
+		}
+		writeCommandHelp(os.Stdout, hc)
 		return
-	case o.dump:
-		fmt.Print(emptyGorunfile)
+	case "completion":
+		script, err := completionScript(o.names[0])
+		if err != nil {
+			usageFatal(err)
+		}
+		fmt.Print(script)
 		return
-	case o.helpAll:
-		writeUsage(os.Stdout, true)
-		return
-	case o.pullModel:
+	case "pull-model":
 		// one "what path" line each, which the Dockerfile reads to copy just these into the image
 		libs, model, err := llm.Pull(ctx, llm.Dir(), os.Stderr)
 		check(err)
 		fmt.Println("llama.cpp", libs)
 		fmt.Println("model", model)
+		return
+	case "init":
+		if o.example {
+			fmt.Print(emptyGorunfile)
+			return
+		}
+	}
+
+	// find the Gorunfile, unless -f named one
+	o.fileGiven = o.filename != ""
+	if !o.fileGiven && c.file != noFile && !(o.command == "web" && o.live) {
+		o.filename, _ = findGorunfile()
+	}
+
+	if o.command == "__complete" {
+		os.Setenv("GORUN_SKIP_NATS", "1")
+		names, err := completionNames(o.names[0], o.filename)
+		check(err)
+		for _, name := range names {
+			fmt.Println(name)
+		}
 		return
 	}
 
@@ -259,6 +256,10 @@ func main() {
 	useTUI := !o.plain && stdoutTTY
 	// the server picker needs to read keys as well as draw
 	interactive := stdoutTTY && term.IsTerminal(int(os.Stdin.Fd()))
+
+	if c.file == needFile && o.filename == "" || o.command == "add" && len(o.names) > 0 && o.filename == "" {
+		usageFatal(usageErrorf("no Gorunfile here or in a parent folder: gorun init writes one, and -f names another"))
+	}
 
 	// Set up logging before anything interactive starts, so the TUI, the
 	// history view and the web server all keep library logs (including OTEL
@@ -271,40 +272,84 @@ func main() {
 		log.Printf("opentelemetry: %v", err)
 	}))
 
-	switch {
-	case o.history:
-		check(runHistoryTUI())
-		return
-	case o.why:
+	switch o.command {
+	case "":
+		if o.filename == "" {
+			// a bare gorun with nothing to run: offer to write a Gorunfile
+			if !interactive {
+				writeUsage(os.Stderr, false)
+				exit(2)
+			}
+			in := bufio.NewReader(os.Stdin)
+			answer, err := ask(in, os.Stdout, "No Gorunfile here or in a parent folder. Write one now? [Y/n]", "y")
+			check(err)
+			if !strings.HasPrefix(strings.ToLower(answer), "y") {
+				fmt.Println("gorun help shows what gorun can do")
+				return
+			}
+			check(runInit(ctx, in, os.Stdout, "Gorunfile", initFlags{}, true))
+			return
+		}
+		if !interactive {
+			usageFatal(usageErrorf("the picker needs a terminal: use gorun run (see gorun help run)"))
+		}
+	case "run":
+		o.run = true
+	case "check":
+		o.run, o.checkOnly = true, true
+	case "list":
+		if len(o.names) == 0 {
+			o.list = true
+			break
+		}
+		dst := map[string]*bool{"servers": &o.listServers, "tasks": &o.listTasks, "bundles": &o.listBundles, "groups": &o.listGroups, "tags": &o.listTags}[o.names[0]]
+		if dst == nil {
+			msg := fmt.Sprintf("gorun list takes servers, tasks, bundles, groups or tags, not %q", o.names[0])
+			if s := suggest(o.names[0], []string{"servers", "tasks", "bundles", "groups", "tags"}); len(s) > 0 {
+				msg += fmt.Sprintf("; did you mean %s?", s[0])
+			}
+			usageFatal(usageError{msg})
+		}
+		*dst = true
+	case "doctor":
+		o.doctor, o.lint = !o.noSSH, o.noSSH
+	case "why":
 		check(whyCommand(ctx, o.filename))
 		return
-	case o.initFile:
-		path := o.filename
-		if path == "" {
-			path = "Gorunfile"
-		}
-		check(runInit(ctx, os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.distro, o.adds}, interactive))
+	case "history":
+		check(runHistoryTUI())
 		return
-	case o.library:
-		entries, err := catalogList(o.distro)
-		check(err)
-		if interactive && !o.plain {
-			check(runTreeTUI("Task library", "library", catalogTreeNodes(entries)))
-		} else {
-			printCatalog(os.Stdout, entries)
+	case "web":
+		if o.live && o.filename != "" {
+			usageFatal(usageErrorf("gorun web --live shows only runs started elsewhere, so it takes no Gorunfile"))
 		}
-		return
-	case o.serve && o.live && o.filename != "":
-		fatal(errors.New("-live shows only runs started elsewhere, so it takes no Gorunfile"))
-	case o.serve:
 		web.Version = version
 		web.Run(o.filename, logPath, o.live)
 		return
-	case o.live:
-		fatal(errors.New("-live goes with -serve: gorun -serve -live"))
-	case o.filename == "":
-		printUsage()
-		exit(1)
+	case "init":
+		path := "Gorunfile"
+		if len(o.names) > 0 {
+			path = o.names[0]
+		}
+		check(runInit(ctx, os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.distro, o.adds}, interactive))
+		return
+	case "add":
+		if len(o.names) == 0 {
+			entries, err := catalogList(o.distro)
+			check(err)
+			if interactive && !o.plain {
+				check(runTreeTUI("Task library", "library", catalogTreeNodes(entries)))
+			} else {
+				printCatalog(os.Stdout, entries)
+			}
+			return
+		}
+		o.adds = o.names
+	case "update-includes":
+		o.updateIncludes = true
+	case "dump-tasks":
+		o.dumpTasksDir = o.names[0]
+		o.names = o.names[1:]
 	}
 
 	slog.Info("parsing gorun file", slog.String("filename", o.filename))
@@ -336,6 +381,19 @@ func main() {
 	// relative paths in the config are relative to the config file, not the working directory
 	cfg.ResolvePaths(filepath.Dir(o.filename))
 
+	if o.command == "run" || o.command == "check" || o.command == "dump-tasks" {
+		tasks, bundles, err := resolveNames(cfg, o.names)
+		if err != nil {
+			usageFatal(err)
+		}
+		if len(tasks) > 0 {
+			for _, b := range bundles {
+				tasks = append(tasks, gorun.BundlePrefix+b)
+			}
+			bundles = nil
+		}
+		o.tasks, o.bundles = tasks, bundles
+	}
 	selectedTasks, filtered := applySelection(cfg, o)
 
 	switch {
@@ -386,11 +444,11 @@ func main() {
 		return
 	}
 
-	// Runs start with the server picker unless --run says to go straight ahead, so
+	// A bare gorun starts with the server picker, and gorun run goes straight ahead, so
 	// nothing is deployed without an explicit choice.
 	if !o.run {
 		if !interactive {
-			fatal(errors.New("the server picker needs an interactive terminal; pass --run (-r) to run without it"))
+			usageFatal(usageErrorf("the picker needs a terminal: use gorun run (see gorun help run)"))
 		}
 		// the picker lists each server's resolved pipeline, so tasks can be left out
 		choices := make([]gorun.Server, 0, len(cfg.Servers))
@@ -415,7 +473,7 @@ func main() {
 		cfg.Origin.Trigger = "tui"
 		if err := runTUI(ctx, cancel, cfg, o.verbose); err != nil {
 			if errors.Is(err, gorun.ErrTasksFailed) {
-				fmt.Fprintf(os.Stderr, "gorun: %v; see why with: gorun %s -why\n", err, o.filename)
+				fmt.Fprintf(os.Stderr, "gorun: %v; see why with: gorun why%s\n", err, o.fileArg())
 			}
 			exit(1)
 		}
@@ -452,7 +510,7 @@ func main() {
 			err = fmt.Errorf("%w (logs: %s)", err, logPath)
 		}
 		if errors.Is(err, gorun.ErrTasksFailed) {
-			err = fmt.Errorf("%w\nsee why with: gorun %s -why", err, o.filename)
+			err = fmt.Errorf("%w\nsee why with: gorun why%s", err, o.fileArg())
 		}
 		fatal(err)
 	}
@@ -466,7 +524,7 @@ func notifyInterrupts() (<-chan os.Signal, func()) {
 	return ch, func() { signal.Stop(ch) }
 }
 
-// applySelection applies -parallel, -task or -bundles, and the server filters to cfg. It
+// applySelection applies --parallel, the tasks or bundles named, and the server filters to cfg. It
 // returns the tasks selected, if any, and whether the servers were filtered.
 func applySelection(cfg *gorun.Config, o *options) (selectedTasks []string, filtered bool) {
 	if o.parallel < 0 {
@@ -476,22 +534,20 @@ func applySelection(cfg *gorun.Config, o *options) (selectedTasks []string, filt
 		cfg.MaxParallel = o.parallel
 	}
 	if o.force && o.checkOnly {
-		fatal(errors.New("--force and --check cannot be used together"))
+		usageFatal(usageErrorf("--force goes with gorun run, not gorun check"))
 	}
 	cfg.Force, cfg.CheckOnly = o.force, o.checkOnly
 
 	var err error
 	switch {
-	case len(o.tasks) > 0 && len(o.bundles) > 0:
-		fatal(errors.New("--task and --bundles cannot be used together"))
 	case len(o.bundles) > 0:
 		selectedTasks, err = selectBundles(cfg, o.bundles...)
-		check(err)
+		checkUsage(err)
 	case len(o.tasks) > 0:
 		// A named task is run on every selected server even when it is not part
 		// of that server's configured pipeline, so one-off tasks work on any host.
 		selectedTasks, err = cfg.ExpandTaskPatterns(o.tasks...)
-		check(err)
+		checkUsage(err)
 		for i := range cfg.Servers {
 			cfg.Servers[i].TaskNames = slices.Clone(selectedTasks)
 		}
@@ -500,12 +556,12 @@ func applySelection(cfg *gorun.Config, o *options) (selectedTasks []string, filt
 
 	filter := gorun.ServerFilter{Names: o.servers, Exclude: o.exclude, Tags: o.tags, Groups: o.groups}
 	cfg.Servers, err = cfg.SelectServers(filter)
-	check(err)
+	checkUsage(err)
 	return selectedTasks, !filter.IsZero()
 }
 
-// list shows one of the -list-* trees: a collapsible tree in a terminal, or print's plain
-// output with -plain, when not interactive, or when there is nothing to browse.
+// list shows one of gorun list's trees: a collapsible tree in a terminal, or print's plain
+// output with --plain, when not interactive, or when there is nothing to browse.
 func list(cfg *gorun.Config, o *options, interactive bool, kind string, nodes []*treeNode, print func()) {
 	if !interactive || o.plain || len(nodes) == 0 {
 		print()
@@ -514,8 +570,8 @@ func list(cfg *gorun.Config, o *options, interactive bool, kind string, nodes []
 	check(runTreeTUI(cfg.Title, kind, nodes))
 }
 
-// showList handles -list-bundles, -list-tags, -list-groups and -list-tasks, and reports
-// whether one of them was given.
+// showList handles gorun list bundles, tags, groups and tasks, and reports whether one of them
+// was asked for.
 func showList(cfg *gorun.Config, o *options, interactive bool, selectedTasks []string, filtered bool) bool {
 	switch {
 	case o.listBundles:
@@ -532,34 +588,6 @@ func showList(cfg *gorun.Config, o *options, interactive bool, selectedTasks []s
 	}
 	return true
 }
-
-// shortUsage is -h: the flags for everyday use.
-const shortUsage = `Usage: gorun [options] <Gorunfile>
-
-Run the tasks in a Gorunfile on your servers. Without -r, a picker chooses the servers and
-tasks first.
-
-Start
-  -init [Gorunfile]   write a new Gorunfile: asks for your servers, checks it can log in to
-                      each one, and offers starting tasks
-  -serve [Gorunfile]  the web UI, at http://localhost:8080
-
-Run
-  -r                  run without the picker (needed in scripts and CI)
-  -check              a dry run: which tasks would run; changes nothing
-  -server NAME        only this server; -tag TAG and -group GROUP pick servers too
-  -task NAME          only this task, with what it depends on
-                      (each repeatable, globs allowed: -server 'web-*')
-  -v                  show every task and its output
-
-Look
-  -list               the servers, tasks, bundles, groups and tags
-  -doctor             is the Gorunfile right, and is each server ready? changes nothing
-  -why                why the newest failed run failed, and the likely fix
-  -history            browse past runs
-
-gorun -help-all shows every flag and environment variable.
-`
 
 // shownTasks is the tasks a selection would run, or nil to list every task.
 func shownTasks(cfg *gorun.Config, o *options, selectedTasks []string, filtered bool) map[string]bool {
@@ -579,7 +607,7 @@ func shownTasks(cfg *gorun.Config, o *options, selectedTasks []string, filtered 
 	return shown
 }
 
-// listAll is -list: the servers, tasks, bundles, groups and tags, each a section of one tree,
+// listAll is gorun list: the servers, tasks, bundles, groups and tags, each a section of one tree,
 // or printed one after another. A section with nothing in it is left out.
 func listAll(w io.Writer, cfg *gorun.Config, o *options, interactive bool, servers map[string]gorun.Server, shown map[string]bool, filtered bool) {
 	type section struct {
@@ -649,95 +677,15 @@ func check(err error) {
 	}
 }
 
-// printUsage prints the help text to stderr.
-func printUsage() { writeUsage(os.Stderr, false) }
+// usageFatal prints a command-line mistake and exits 2.
+func usageFatal(err error) {
+	fmt.Fprintf(os.Stderr, "gorun: %v\n", err)
+	exit(2)
+}
 
-// writeUsage writes the help text: the everyday flags, or with all every flag and environment
-// variable.
-func writeUsage(w io.Writer, all bool) {
-	if !all {
-		fmt.Fprint(w, shortUsage)
-		return
+// checkUsage exits 2 with err, if there is one: a name on the command line that matches nothing.
+func checkUsage(err error) {
+	if err != nil {
+		usageFatal(err)
 	}
-	fmt.Fprint(w, `Usage: gorun [options] <Gorunfile>
-
-Run the tasks defined in a Gorunfile across one or more servers. By default gorun first
-opens a picker to choose the servers (and tasks) to run; pass -run to skip it.
-
-Options:
-  -v        verbose: show every task and its output
-  -plain    plain output instead of the TUI, and print the -list-* trees in full
-            (default when stdout is not a terminal)
-  -run, -r  run without the interactive server picker (needed when there is no terminal)
-  -task     run only the named task on any selected server (repeatable; dependencies included);
-            accepts globs ('deploy-*') and bundles ('@base')
-  -bundles  run only the named bundle(s), replacing each server's task list (repeatable; globs allowed)
-  -server   run only the named server (repeatable; accepts globs like 'web-*')
-  -exclude-server  skip the named server (repeatable; accepts globs)
-  -tag      run only servers with this tag (repeatable; servers need every tag)
-  -group    run only servers in this server group (repeatable; servers need every group)
-  -parallel N  run at most N hosts at once (0 = all servers)
-  -force    run every task even when its check says there is nothing to do
-  -check    only run the checks, as a dry run: say which tasks would run, change nothing
-  -list     list the servers, tasks, bundles, groups and tags and exit (one collapsible tree in a terminal)
-  -list-tasks  list available tasks and exit (a collapsible tree in a terminal)
-  -list-servers  list servers and their task pipelines and exit (a collapsible tree in a terminal)
-  -list-tags  list tags and the servers that have them and exit (a collapsible tree in a terminal)
-  -list-groups  list server groups and the servers that have them and exit (a collapsible tree in a terminal)
-  -list-bundles  list task bundles and what they expand to and exit (a collapsible tree in a terminal)
-  -init [Gorunfile]  write a new Gorunfile: asks for servers, login and starting tasks in a terminal;
-            -title, -hosts 'web1=10.0.0.5,10.0.0.6:2222', -user, -key and -add give the answers
-  -lint     check the Gorunfile for mistakes and risks (tasks nothing uses, missing sudo, secrets in the
-            file, always-running tasks, unreadable files) and exit 1 when there is an error
-  -doctor   lint the Gorunfile (errors and warnings), then check each selected server over SSH: it
-            connects, who it logs in as, its distribution, passwordless sudo, free disk and clock;
-            changes nothing, exit 1 on a lint error or a failing server
-  -library  list the built-in task catalog (Docker, fail2ban, firewall, chrony, ...); with -distro only its entries
-  -add NAME[:param=value,...]  save a catalog entry's tasks into the Gorunfile (repeatable)
-  -distro D  the distribution -init, -add and -library write tasks for: ubuntu, debian, rhel, rocky,
-            alma, fedora, alpine or arch (default: the Gorunfile's server tags, else ubuntu)
-  -dump     print a starting Gorunfile that works as-is and documents every option
-  -dump-tasks DIR  dump each task as a file in DIR and exit
-  -update-includes  look up every git include's ref again, update the lock file and exit
-  -version  print version and exit
-  -help-all  print this help; -h prints only the everyday flags
-  -pull-model  download the web UI assistant's llama.cpp and model now (into GORUN_LLM_DIR), not on the first question
-  -serve [Gorunfile]  start the web service (scheduler, NATS, web UI); -web is an alias
-                      without a Gorunfile, it keeps one in the history database
-  -live  with -serve: only the Live, History and Assistant pages, for runs started elsewhere;
-         no Gorunfile, given or kept in the database
-  -history  view historical runs
-  -why      explain the newest failed run (of the Gorunfile, when one is given): what failed where,
-            the end of what it printed, a likely fix, what it held up, and how to run it again
-
-Environment variables (can be overridden via the process environment or a .env file
-in the current working directory; .env values never override variables already set
-in the environment):
-
-  GORUN_NAME                          default: gorun
-  GORUN_ADDRESS                       default: :8080 (-serve listen address)
-  GORUN_ADMIN_PASSWORD                default: unset (-serve: a password that signs in as admin; or add users on the Users page)
-  GORUN_PROXY_USERS                   default: unset (-serve: proxy users who are plain users, or * for anyone the proxy names)
-  GORUN_ASSISTANT_CAPTURE             default: unset (-serve: keep assistant answers in the history database for training)
-  GORUN_ADMINS                        default: unset (-serve: proxy users, by X-Forwarded-User, who are admins)
-  GORUN_DB_PATH                       default: ~/.gorun/gorun.db; or a postgres:// or mysql:// URL
-  GORUN_CACHE_DIR                     default: ~/.cache/gorun (git includes are kept here)
-  GORUN_LOG_FILE                      default: ~/.gorun/gorun.log (appended to on every run)
-  GORUN_EVENT_TOPIC                   default: gorun.events
-  GORUN_SKIP_NATS                     default: unset (set to skip NATS publishing)
-  GORUN_LABELS                        default: unset (labels for every run: ticket=CHG-42,team=ops)
-  GORUN_NATS_CLIENT_URL               default: nats://127.0.0.1:4222
-  GORUN_NATS_CLIENT_NAME              default: GORUN_NAME (or gorun)
-  GORUN_NATS_CLIENT_ALLOW_RECONNECT   default: true
-  GORUN_NATS_CLIENT_RECONNECT_WAIT    default: nats default (e.g. 2s)
-  GORUN_NATS_CLIENT_TIMEOUT           default: nats default (e.g. 5s)
-  GORUN_NATS_SERVER_CONFIG            default: none (NATS server config for the server -serve starts)
-  GORUN_LLM_DIR                       default: $GORUN_CACHE_DIR/llm (where the assistant's llama.cpp and model are kept)
-  GORUN_LLM_URL                       default: unset (an OpenAI-compatible API for the web UI's assistant, instead of the built-in model; https://api.anthropic.com for Claude)
-  GORUN_LLM_MODEL                     default: gorun's Qwen3 4B (a GGUF path or https URL; a model name with GORUN_LLM_URL)
-  GORUN_LLM_API_KEY                   default: unset (sent as a bearer token)
-
-OpenTelemetry SDK variables (OTEL_*) are also honoured by the instrumented build.
-Exporters are disabled unless an OTLP endpoint or exporter is configured.
-`)
 }

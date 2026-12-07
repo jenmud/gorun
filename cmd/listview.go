@@ -1139,7 +1139,7 @@ func runTreeTUI(title, kind string, roots []*treeNode) error {
 	return err
 }
 
-// taskTreeNodes builds the --list-tasks tree: tasks without dependencies at the
+// taskTreeNodes builds the gorun list tasks tree: tasks without dependencies at the
 // top, each expanding to the tasks that depend on it.
 func taskTreeNodes(cfg *gorun.Config, shown map[string]bool) []*treeNode {
 	roots, children := taskDependents(cfg, shown)
@@ -1176,7 +1176,7 @@ func taskTreeNodes(cfg *gorun.Config, shown map[string]bool) []*treeNode {
 	return nodes
 }
 
-// serverTreeNodes builds the --list-servers tree: each server expands to its
+// serverTreeNodes builds the gorun list servers tree: each server expands to its
 // groups, tags and task pipeline.
 func serverTreeNodes(servers map[string]gorun.Server) []*treeNode {
 	nodes := make([]*treeNode, 0, len(servers))
@@ -1197,7 +1197,7 @@ func serverTreeNodes(servers map[string]gorun.Server) []*treeNode {
 	return nodes
 }
 
-// tagTreeNodes builds the --list-tags tree: each tag expands to its servers.
+// tagTreeNodes builds the gorun list tags tree: each tag expands to its servers.
 func tagTreeNodes(cfg *gorun.Config, servers []gorun.Server, filtered bool) []*treeNode {
 	members := tagMembers(cfg, servers, filtered)
 	addresses := make(map[string]string, len(servers))
@@ -1220,7 +1220,7 @@ func tagTreeNodes(cfg *gorun.Config, servers []gorun.Server, filtered bool) []*t
 	return nodes
 }
 
-// groupTreeNodes builds the --list-groups tree: each group expands to its servers.
+// groupTreeNodes builds the gorun list groups tree: each group expands to its servers.
 func groupTreeNodes(cfg *gorun.Config, servers []gorun.Server, filtered bool) []*treeNode {
 	members := groupMembers(cfg, servers, filtered)
 	addresses := make(map[string]string, len(servers))
@@ -1243,7 +1243,7 @@ func groupTreeNodes(cfg *gorun.Config, servers []gorun.Server, filtered bool) []
 	return nodes
 }
 
-// bundleTreeNodes builds the --list-bundles tree: each bundle expands to its
+// bundleTreeNodes builds the gorun list bundles tree: each bundle expands to its
 // tasks, with included bundles expandable in turn, then the task names it
 // expands to when it includes other bundles.
 func bundleTreeNodes(cfg *gorun.Config) []*treeNode {

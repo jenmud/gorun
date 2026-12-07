@@ -10,7 +10,7 @@ src=$here/../..
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d); web=$work/web; mkdir -p "$web" "$work/bin"
 trap 'pkill -x gorun 2>/dev/null || true; rm -rf "$work"' EXIT
-(cd "$src" && go build -ldflags "-X main.version=$(git describe --tags --abbrev=0)" -o "$work/bin/gorun" ./cmd)
+(cd "$src" && go build -ldflags "-X main.version=${VERSION:-$(git describe --tags --abbrev=0)}" -o "$work/bin/gorun" ./cmd)
 cp "$here/demo/Gorunfile" "$web/"
 
 # as_dev <program> <args>: as dev on laptop, in /home/dev/deploys, and the process is called gorun
@@ -30,23 +30,23 @@ export GORUN_NATS_CLIENT_URL=nats://127.0.0.1:$((20000 + RANDOM % 20000))
 cap() { local n=$1; shift; set +e; "$@" > "$out/$n.txt" 2>&1 < /dev/null; echo $? > "$out/$n.rc"; set -e; }
 export DEPLOY_TOKEN=s3cret-token-123
 
-cap nopicker as_dev "$G" Gorunfile
-cap check-before as_dev "$G" Gorunfile -r --plain --check
-cap run-ok as_dev "$G" Gorunfile -r --plain
-cap check-after as_dev "$G" Gorunfile -r --plain --check
+cap nopicker as_dev "$G"
+cap check-before as_dev "$G" check --plain
+cap run-ok as_dev "$G" run --plain
+cap check-after as_dev "$G" check --plain
 rm -f "$web/migrated"
-SMOKE_FAIL=1 cap run-fail as_dev "$G" Gorunfile -r --plain
-cap list-prod as_dev "$G" Gorunfile --list-servers --tag prod --plain
+SMOKE_FAIL=1 cap run-fail as_dev "$G" run --plain
+cap list-prod as_dev "$G" list servers -t prod --plain
 rm -f "$web/migrated"
-cap run-staging as_dev "$G" Gorunfile -r --plain --tag staging
+cap run-staging as_dev "$G" run --plain -t staging
 grep -c "$DEPLOY_TOKEN" "$web/gorun.log" > "$out/token-in-log.txt" || true
 rm -f "$web/migrated"
 # the same run, as a CI job would see it (the variables GitHub Actions sets)
 GITHUB_ACTIONS=true GITHUB_ACTOR=octocat GITHUB_SERVER_URL=https://github.com GITHUB_REPOSITORY=acme/deploys GITHUB_RUN_ID=8421 \
-  GORUN_LABELS="ticket=CHG-42,team=ops" cap run-ci as_dev "$G" Gorunfile -r --plain --tag prod
+  GORUN_LABELS="ticket=CHG-42,team=ops" cap run-ci as_dev "$G" run --plain -t prod
 
 # the history, in the web UI
 port=$((20000 + RANDOM % 20000))
-(KEEP_NATS=1 GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" -serve Gorunfile > "$work/serve.log" 2>&1 &)
+(KEEP_NATS=1 GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" web > "$work/serve.log" 2>&1 &)
 for _ in $(seq 60); do curl -fsS "http://127.0.0.1:$port/" >/dev/null 2>&1 && break; sleep 0.5; done
 cp "$here/ciweb.mjs" "$PW/ciweb.mjs"; (cd "$PW" && node ciweb.mjs "http://127.0.0.1:$port" "$out")

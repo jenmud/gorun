@@ -1,6 +1,6 @@
 # Video 3: Make it reliable: checks, secrets and templates
 
-A 7-minute tutorial: `check` (skip work that's done), `--check` and `--force`, `verify`, `check_copies`,
+A 7-minute tutorial: `check` (skip work that's done), `gorun check` and `--force`, `verify`, `check_copies`,
 timeouts, retries and rerun safety, secrets from `${VAR}` and `.env`, environment variables and which
 one wins, templates (`{{ .Name }}`, server vars, task vars), template files with `render = true`, then
 everything together on a web fleet. Same synthetic voice, pace and look as [video 1](../01-what-is-gorun/)

@@ -12,7 +12,7 @@ Start the lab first: see [the recipes README](../README.md#order).
 ## Run it
 
 ```sh
-gorun recipes/02-dependency-dag/Gorunfile -r
+gorun run -f recipes/02-dependency-dag/Gorunfile
 ```
 
 ## What to look for
@@ -25,6 +25,6 @@ gorun recipes/02-dependency-dag/Gorunfile -r
 - Change `branch-b` to write the wrong word: its command still exits 0, but its
   `verify` fails the task, with the reason in stderr. Without the verify, the
   run would have passed.
-- Press **v** in the live view, or open the run in `gorun -history`: each task
+- Press **v** in the live view, or open the run in `gorun history`: each task
   shows its verify command, exit code and output in its own drop-down.
 EOF

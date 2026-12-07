@@ -1,4 +1,4 @@
-// Drives gorun -serve with Playwright for the Help page, for help.sh.
+// Drives gorun web with Playwright for the Help page, for help.sh.
 //   node help.mjs <base url> <out dir> <Gorunfile>
 // Stills are <name>.png; clips are frames in <name>/ with an ffmpeg concat list, <name>.txt.
 import { chromium } from "playwright-core";

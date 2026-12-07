@@ -92,7 +92,7 @@ type ProcessStartedEvent struct {
 	EnvVars   map[string]string `json:"envvars,omitempty"`
 	Vars      map[string]any    `json:"vars,omitempty"`
 
-	// CheckOnly is set for a check-only run (--check): only checks run, and nothing changes.
+	// CheckOnly is set for a check-only run (gorun check): only checks run, and nothing changes.
 	CheckOnly bool `json:"check_only,omitempty"`
 
 	// Includes are the git includes the Gorunfile read, with the commit each one used, so a run

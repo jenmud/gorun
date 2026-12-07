@@ -1333,7 +1333,7 @@ func getHistoryDBPath() string {
 	return path
 }
 
-// runHistoryTUI runs the history screen for -history.
+// runHistoryTUI runs the history screen for gorun history.
 func runHistoryTUI() error {
 	st, err := store.Open(getHistoryDBPath())
 	if err != nil {

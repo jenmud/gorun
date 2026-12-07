@@ -29,22 +29,22 @@ steps=$work/steps.db; hist=$work/hist.db; touch "$steps" "$hist"
 rm -rf /tmp/gorun-demo
 
 # steps 1 and 2, really run
-tmuxrun "$here/steps/step1" "$steps" 100 12 Gorunfile; snap s1-picker
+tmuxrun "$here/steps/step1" "$steps" 100 12; snap s1-picker
 keys Space; snap s1-picked
 keys Enter; sleep 1.5; snap s1-done
-tmuxrun "$here/steps/step2" "$steps" 100 18 Gorunfile; keys Space Enter; sleep 2; snap s2-done
-(cd "$here/steps/step1" && g "$steps" Gorunfile --run --plain -v) > "$out/s1-plain.txt" 2>&1 || true
-(cd "$here/steps/step2" && g "$steps" Gorunfile --list-tasks --plain) > "$out/s2-tasks.txt" 2>&1 || true
-(cd "$here/steps/step2" && g "$steps" Gorunfile --list-servers --plain) > "$out/s2-servers.txt" 2>&1 || true
-(cd "$here/demo" && g "$steps" Gorunfile --list-servers --plain) > "$out/list-servers.txt" 2>&1 || true
-(cd "$here/demo" && g "$steps" Gorunfile --list-bundles --plain) > "$out/list-bundles.txt" 2>&1 || true
+tmuxrun "$here/steps/step2" "$steps" 100 18; keys Space Enter; sleep 2; snap s2-done
+(cd "$here/steps/step1" && g "$steps" run --plain -v) > "$out/s1-plain.txt" 2>&1 || true
+(cd "$here/steps/step2" && g "$steps" list tasks --plain) > "$out/s2-tasks.txt" 2>&1 || true
+(cd "$here/steps/step2" && g "$steps" list servers --plain) > "$out/s2-servers.txt" 2>&1 || true
+(cd "$here/demo" && g "$steps" list servers --plain) > "$out/list-servers.txt" 2>&1 || true
+(cd "$here/demo" && g "$steps" list bundles --plain) > "$out/list-bundles.txt" 2>&1 || true
 
 # the picker, on the demo fleet
 d=$here/demo
-tmuxrun "$d" "$steps" 104 30 Gorunfile; snap picker
+tmuxrun "$d" "$steps" 104 30; snap picker
 keys Up Up Right; snap picker-groups
 keys Down Down Down Down Down Space; snap picker-groups-web
-tmuxrun "$d" "$steps" 104 30 Gorunfile
+tmuxrun "$d" "$steps" 104 30
 keys /; text web; snap picker-filter
 keys Enter M-s Down Down; snap picker-selected
 keys Tab Down Space; snap picker-tasks
@@ -54,19 +54,19 @@ keys g g Space; snap tab-bundles
 
 # a run, watched live: compact, a server's tasks, the verbose view and a task's details
 r=$here/record
-tmuxrun "$r" "$hist" 104 34 Gorunfile; keys M-a
+tmuxrun "$r" "$hist" 104 34; keys M-a
 sleep 3; snap live-compact
 keys Down l; snap live-expanded
 keys v; snap live-verbose
 keys g g Down Enter; snap live-output
 sleep 25; snap live-verbose-failed
 # the same run, compact, left alone to the end
-tmuxrun "$r" "$hist" 104 34 Gorunfile; keys M-a; sleep 27; snap live-failed
+tmuxrun "$r" "$hist" 104 34; keys M-a; sleep 27; snap live-failed
 # two more runs for the history
-for t in "--tag staging" "--tag db"; do (cd "$r" && g "$hist" Gorunfile -r --plain $t) >/dev/null 2>&1 </dev/null || true; done
+for t in "-t staging" "-t db"; do (cd "$r" && g "$hist" run --plain $t) >/dev/null 2>&1 </dev/null || true; done
 
 # history: the list, a run, its failed task
-tmuxrun "$r" "$hist" 104 30 Gorunfile; keys 3; snap history
+tmuxrun "$r" "$hist" 104 30; keys 3; snap history
 keys Up Up; keys Enter; snap history-run
 goto web-3; keys Enter; snap history-server
 goto smoke; keys Enter; snap history-task

@@ -58,7 +58,7 @@ def run_output(cmd, name, title="bash", skip=0, take=None):
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun Gorunfile --check</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun check</div>'
         "<h1>Make it <span class=acc>reliable</span></h1>"
         '<div class="sub">Checks, secrets and templates.</div>'
         '<div class="sub" style="margin-top:70px;font-size:30px">Tutorial 3 of the series</div></div>'
@@ -105,8 +105,8 @@ SCENES = [
         (2, code(CHECKS, CFG[0] + 4, CFG[0] + 5, "Gorunfile")),
     ]),
     ("checkrun", None, [
-        (3, run_output("gorun Gorunfile --run --plain", "c-run1")),
-        (3, run_output("gorun Gorunfile --run --plain", "c-run2")),
+        (3, run_output("gorun run --plain", "c-run1")),
+        (3, run_output("gorun run --plain", "c-run2")),
         (3, table_slide("What the check's exit code means", [
             ("exits 0", "nothing to do: the task is unchanged, and skipped"),
             ("anything else", "something to do: the task runs"),
@@ -115,8 +115,8 @@ SCENES = [
         ])),
     ]),
     ("dryrun", None, [
-        (3, run_output("gorun Gorunfile --run --plain --check", "c-dry")),
-        (3, run_output("gorun Gorunfile --run --plain --force", "c-force")),
+        (3, run_output("gorun check --plain", "c-dry")),
+        (3, run_output("gorun run --plain --force", "c-force")),
     ]),
     ("verify", None, [
         (3, table_slide("Check and verify: a pair", [
@@ -124,7 +124,7 @@ SCENES = [
             ("verify", "after the command: did the change take?"),
         ])),
         (3, code(VERIFY, VCFG[0] + 3, VCFG[0] + 4, "Gorunfile")),
-        (4, run_output("gorun Gorunfile --run --plain", "v-fail")),
+        (4, run_output("gorun run --plain", "v-fail")),
     ]),
     ("copies", None, [(1, code(DEMO, SITE[0], SITE[1], "Gorunfile"))]),
     ("reliable", None, [
@@ -134,7 +134,7 @@ SCENES = [
     ("secrets", None, [
         (3, code(SECRETS, SEC_TASK[0], SEC_TASK[1], "Gorunfile")),
         (3, shell([("cmd", "cat .env")] + [("out", ln) for ln in text_file("secrets-env")], ".env  (kept out of git)")),
-        (4, run_output("gorun Gorunfile --run --plain -v", "secrets-run")),
+        (4, run_output("gorun run --plain -v", "secrets-run")),
         (4, slide("How a secret stays secret", [
             ("", "The Gorunfile holds only a name", "${REGISTRY_TOKEN}"),
             ("", "The value comes from your environment or .env", "never from the file"),
@@ -161,12 +161,12 @@ SCENES = [
         ])),
         (4, code(TEMPLATES, T_HELLO[0], T_HELLO[1], "Gorunfile", font=28)),
         (4, code(TEMPLATES, T_SERVERS[0], T_STAGING[1], "Gorunfile")),
-        (4, run_output("gorun Gorunfile --run --plain -v", "templates-run", skip=3, take=12)),
+        (4, run_output("gorun run --plain -v", "templates-run", skip=3, take=12)),
     ]),
     ("render", None, [
         (4, code(TEMPLATES, T_CONFIG[0], T_CONFIG[1] + 1, "Gorunfile")),
         (3, shell([("cmd", "cat app.conf.tmpl")] + [("out", ln) for ln in TMPL_FILE.rstrip().split("\n")], "app.conf.tmpl")),
-        (4, run_output("gorun Gorunfile --run --plain -v", "templates-run", skip=12, take=28)),
+        (4, run_output("gorun run --plain -v", "templates-run", skip=12, take=28)),
     ]),
     ("fleet1", None, [
         (3, code(DEMO, NGINX[0], NGINX[1], "Gorunfile")),

@@ -30,9 +30,9 @@ NARRATION = {
         "Unchanged counts as a success, so tasks that depend on it still run. And a task with no check always runs."
     ),
     "dryrun": (
-        "Two more options help here. Dash dash check is a dry run. Only the checks run, and nothing is copied, installed or changed. "
+        "Two more options help here. Gorun check is a dry run. Only the checks run, and nothing is copied, installed or changed. "
         "Each task ends up either unchanged, or would run.\n"
-        "And dash dash force does the opposite. It skips the checks, and runs everything anyway, "
+        "And gorun run dash dash force does the opposite. It skips the checks, and runs everything anyway, "
         "for when you want a task to run whatever its check says. You can't use both together.\n"
         "One important rule: a check should only look. It must never change the machine, because in a dry run, it's the only thing that runs."
     ),

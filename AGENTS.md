@@ -17,8 +17,11 @@
 - Run events have one wire type, `store.Event` in `internal/store/event.go`, used by the history
   store (`Store.Apply`), the web dashboard and the `history` package. A new event field goes
   there and in the event struct in `events.go`.
+- `cmd/commands.go` is the command line: each subcommand, its help text and options, finding the
+  Gorunfile, and the "did you mean" hints; `main.go` dispatches. Exit 2 means a command-line
+  mistake.
 - `cmd/` Bubble Tea TUI: `select.go`/`selectpanes.go` (picker), `tui.go` (live view),
-  `listview.go` (`-list-*` trees), `historyview.go`, `plain.go` (`-plain`, used when stdout is not a
+  `listview.go` (`gorun list` trees), `historyview.go`, `plain.go` (`--plain`, used when stdout is not a
   terminal). `cmd/websrv` is the web server, `cmd/web/ui` the templ components,
   `internal/store` the history (SQLite, Postgres or MySQL, with
   per-database migrations in `internal/store/migrations/`) and the wire event, `internal/nats` the NATS client,
@@ -48,10 +51,10 @@ make templ-gen                             # regenerate committed cmd/web/ui/*_t
 make editor                                # rebuild the committed web editor bundle (needs Node)
 make docker                                # web service image with the assistant's model built in (~3 GB)
 make docker-slim                           # the default Alpine image, without the model
-make web-dev                               # templ watch + go run ./cmd -serve (GORUN_ADDRESS=:8080 overridable)
+make web-dev                               # templ watch + go run ./cmd web (GORUN_ADDRESS=:8080 overridable)
 make up / make down                        # recipes lab: 100 SSH containers + NATS (docker compose)
-go run ./cmd recipes/Gorunfile -r          # run the lab's own starter recipe
-GORUN_SKIP_NATS=1 go run ./cmd cmd/Gorunfile.empty -r -plain   # smoke test: local echo tasks only
+go run ./cmd run -f recipes/Gorunfile          # run the lab's own starter recipe
+GORUN_SKIP_NATS=1 go run ./cmd run -f cmd/Gorunfile.empty --plain   # smoke test: local echo tasks only
 ```
 
 Tests need no docker, network or NATS: `ssh_session_test.go` runs an in-process SSH server and other
@@ -81,7 +84,7 @@ tests execute tasks locally.
   `.otelc-build/` with its own module and does **not** modify `go.mod`/`vendor/`.
 - Adding a TOML field to `Config`, `Task`, `Copy`, `Bundle`, `ServerGroup`, `Server` or `SSH` fails
   `TestEmptyGorunfileDocumentsEveryKey` until the key appears in `cmd/Gorunfile.empty`. That file is
-  embedded for `-dump` and is also test-executed, so it must load and run as-is. Update
+  embedded for `gorun init --example` and is also test-executed, so it must load and run as-is. Update
   `docs/reference.md` and `docs/gorunfile.md` too.
 - A schema change is a new `internal/store/migrations/<db>/NNNN_what.sql` for **all three**
   databases (a test checks they match); never edit a released one. `TestStoreOnEveryDatabase`
@@ -97,10 +100,11 @@ tests execute tasks locally.
   `restoreStdout` in `cmd/main.go` exist to keep the TUI clean. `scripts/install.sh` wraps the
   binary for the same reason.
 - `cmd/listview_test.go` opens `../recipes/04-dev-server/Gorunfile`; keep that path working.
-- Flags may come after the Gorunfile name (`gorun Gorunfile -r -v`) because `main` parses
-  `flag.Args()[1:]` a second time (cmd/main.go:184); keep that when touching flag handling.
-- The picker and live view need a TTY: without one `-plain` is forced and `-r` is required, so drive
-  the binary from an agent shell with `-r -plain` (or the `-list-*` flags).
+- Options may come after a command's arguments (`gorun run deploy -v`) because
+  `parseInterspersed` (cmd/commands.go) parses again after each one; keep that when touching flag
+  handling. A removed flag goes in `removedFlags`, so it points to what replaced it.
+- The picker and live view need a TTY: without one `--plain` is forced and the picker can't open, so drive
+  the binary from an agent shell with `gorun run` (or `gorun list`, `gorun check`).
 - Library code reads env through `internal/envvars.Get`/`Bool`, not `os.Getenv` directly.
 - Secrets never go in a Gorunfile: `env.go` expands `$VAR` from gorun's environment and feeds values
   over stdin (`envPrelude`) so they survive `sudo` and stay out of logs, events and the process list.
@@ -119,7 +123,7 @@ tests execute tasks locally.
 - The repo is a colocated jj repo (`.jj/`). Use jj, not git: `jj st`, `jj log`, `jj commit`,
   `jj bookmark set`, `jj git push`. A hook blocks git commands in agent shells.
 - Run the web UI on a chosen port with
-  `GORUN_SKIP_NATS=1 GORUN_ADDRESS=127.0.0.1:<port> go run ./cmd -serve <Gorunfile>`.
+  `GORUN_SKIP_NATS=1 GORUN_ADDRESS=127.0.0.1:<port> go run ./cmd web`.
 
 ## Docs
 

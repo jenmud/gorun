@@ -77,8 +77,8 @@
 //
 // # Choosing servers and tasks
 //
-// [Config.SelectServers] picks servers the way the --server, --tag and --group flags do, and
-// [Config.ExpandTaskPatterns] expands task names, globs and "@bundle" references the way --task
+// [Config.SelectServers] picks servers the way gorun's -s, -t and -g options do, and
+// [Config.ExpandTaskPatterns] expands task names, globs and "@bundle" references the way gorun run
 // does:
 //
 //	servers, err := cfg.SelectServers(gorun.ServerFilter{Tags: []string{"web"}})
@@ -95,7 +95,7 @@
 //	return cfg.Run(ctx, servers...)
 //
 // [Config.ServersPipeline] returns every server with its task list resolved, as
-// gorun --list-servers shows it.
+// gorun list servers shows it.
 //
 // # Running single tasks and running locally
 //

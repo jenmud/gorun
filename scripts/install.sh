@@ -73,7 +73,7 @@ esac
 export OTEL_LOG_LEVEL="${OTEL_LOG_LEVEL:-warn}"
 for a in "$@"; do
   case "$a" in
-    -version|--version|-help|--help|-h|-dump|--dump) export OTEL_LOG_LEVEL=error ;;
+    version|help|completion|__complete|-version|--version|-help|--help|-h|--example) export OTEL_LOG_LEVEL=error ;;
   esac
 done
 exec "$DIR/gorun-real" "$@"

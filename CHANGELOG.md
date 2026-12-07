@@ -4,6 +4,55 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.60.0 (since v0.59.0)
+
+### Commands instead of flags
+gorun has subcommands, and finds the Gorunfile itself: `./Gorunfile`, or the nearest one in a
+parent folder, the way `make` finds a Makefile; `-f PATH` names another.
+
+```
+gorun                     the picker            gorun doctor   the Gorunfile, then the servers
+gorun init                write a Gorunfile     gorun why      why the last run failed
+gorun run [TASK...]       run, no picker        gorun history  past runs
+gorun check [TASK...]     dry run               gorun web      the web UI
+gorun list [KIND]         what's in it          gorun add      the task library
+```
+
+- Tasks and bundles are arguments: `gorun run deploy`, `gorun run baseline -s 'web-*'`. A name
+  that doesn't exist is never guessed: gorun stops with `did you mean deploy?`. Unknown commands,
+  servers and list kinds get the same hint, and `gorun deploy` points to `gorun run deploy`.
+- Servers are chosen with `-s/--server`, `-g/--group`, `-t/--tag` and `-x/--exclude`.
+- Exit codes: 0 ok, 1 a task failed (or `doctor` found a problem), 2 a command-line mistake.
+- `gorun help COMMAND` shows one command's options; `gorun help --all` everything.
+- `gorun completion bash|zsh|fish` prints a completion script for commands, options and the
+  Gorunfile's names.
+- A bare `gorun` with no Gorunfile offers to write one.
+- `gorun doctor` reports a task and a bundle with the same name, since `gorun run NAME` couldn't
+  tell them apart.
+- The Docker image's entrypoint runs `gorun web` (`GORUN_FILE` still names the Gorunfile).
+
+**The old flags are gone.** Each one stops with a pointer to what replaced it:
+
+| Before | Now |
+|---|---|
+| `gorun Gorunfile` | `gorun` |
+| `gorun Gorunfile -r` | `gorun run` |
+| `gorun Gorunfile -r -task X`, `-bundles B` | `gorun run X`, `gorun run B` |
+| `-server`, `-exclude-server`, `-tag`, `-group` | `-s`, `-x`, `-t`, `-g` (long forms `--server`, `--exclude`, `--tag`, `--group`) |
+| `gorun Gorunfile -r -check` | `gorun check` |
+| `gorun other/Gorunfile -r` | `gorun run -f other/Gorunfile` |
+| `-list`, `-list-servers` (and the other `-list-*`) | `gorun list`, `gorun list servers` |
+| `-lint` | `gorun doctor --no-ssh` |
+| `-doctor`, `-why`, `-history`, `-init` | `gorun doctor`, `gorun why`, `gorun history`, `gorun init` |
+| `-serve`, `-web`; `-serve -live` | `gorun web`; `gorun web --live` |
+| `-library`, `-add NAME` | `gorun add`, `gorun add NAME` |
+| `-dump` | `gorun init --example` |
+| `-dump-tasks DIR`, `-update-includes`, `-pull-model` | `gorun dump-tasks DIR`, `gorun update-includes`, `gorun pull-model` |
+| `-version`, `-help-all`, `-complete KIND` | `gorun version`, `gorun help --all`, `gorun completion SHELL` |
+
+`gorun web` started in a folder with a Gorunfile now serves that file; started anywhere else, it
+keeps Gorunfiles in the history database as before.
+
 ## v0.59.0 (since v0.58.0)
 
 ### The new menu, everywhere

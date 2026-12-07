@@ -514,7 +514,7 @@ func natsPanel(n NATSStatus) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if n.Mode == "embedded" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<p class=\"mt-2 text-xs text-zinc-500\">This server runs inside gorun -serve and stops when it exits. Other gorun processes can use it at the address above.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<p class=\"mt-2 text-xs text-zinc-500\">This server runs inside gorun web and stops when it exits. Other gorun processes can use it at the address above.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

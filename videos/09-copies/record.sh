@@ -15,7 +15,7 @@ cleanup() { tmux kill-session -t vid9 2>/dev/null || true
   docker compose -f "$lab" rm -f ssh-server-1 ssh-server-2 ssh-server-3 >/dev/null 2>&1 || true
   rm -rf "$work"; }
 trap cleanup EXIT
-(cd "$src" && go build -ldflags "-X main.version=$(git describe --tags --abbrev=0)" -o "$work/bin/gorun" ./cmd)
+(cd "$src" && go build -ldflags "-X main.version=${VERSION:-$(git describe --tags --abbrev=0)}" -o "$work/bin/gorun" ./cmd)
 docker compose -f "$lab" up -d ssh-server-1 ssh-server-2 ssh-server-3 >/dev/null 2>&1
 cp -r "$here/demo/Gorunfile" "$here/demo/templates" "$here/demo/site" "$web/"
 cp "$src/recipes/ssh-keys/id_ecdsa" "$web/id_ecdsa"; chmod 600 "$web/id_ecdsa"
@@ -38,17 +38,17 @@ G=$work/bin/gorun
 # cap <name> <args...>: the output goes to <name>.txt
 cap() { local n=$1; shift; set +e; "$work/as_dev.sh" "$G" "$@" > "$out/$n.txt" 2>&1 < /dev/null; set -e; }
 
-cap cleanup Gorunfile -r --plain --task cleanup
-cap config Gorunfile -r --plain -v --task config
-cap site Gorunfile -r --plain -v --task site
-cap release Gorunfile -r --plain --task release
-cap rerun Gorunfile -r --plain
+cap cleanup run cleanup --plain
+cap config run config --plain -v
+cap site run site --plain -v
+cap release run release --plain
+cap rerun run --plain
 echo '/* a new rule */ footer { color: #888; }' >> "$web/site/css/app.css"
-cap check-after-edit Gorunfile -r --plain -v --check
-cap run-after-edit Gorunfile -r --plain
+cap check-after-edit check --plain -v
+cap run-after-edit run --plain
 
 # the live view, while the release uploads
-cap cleanup2 Gorunfile -r --plain --task cleanup
+cap cleanup2 run cleanup --plain
 tmux kill-session -t vid9 2>/dev/null || true
-tmux new-session -d -s vid9 -x 124 -y 20 "WEB=$web $work/as_dev.sh $G Gorunfile -r --task release; sleep 60"
+tmux new-session -d -s vid9 -x 124 -y 20 "WEB=$web $work/as_dev.sh $G run release; sleep 60"
 for i in $(seq 1 14); do sleep 0.7; tmux capture-pane -e -p -t vid9 > "$out/tui-$i.txt"; done

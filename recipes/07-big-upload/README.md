@@ -9,20 +9,20 @@ Start the lab first (see [the recipes README](../README.md)), then make the file
 go in `build/`, which git ignores:
 
 ```sh
-recipes/07-big-upload/make-files.sh              # build/release.tar.gz is 1 GB
+recipes/07-big-upload/make-files.sh  # build/release.tar.gz is 1 GB
 SIZE_MB=4096 recipes/07-big-upload/make-files.sh # or 4 GB, for a longer upload
 ```
 
 Then run it:
 
 ```sh
-gorun recipes/07-big-upload/Gorunfile -r         # the live view
-gorun recipes/07-big-upload/Gorunfile -r         # again: nothing is uploaded, it is all there
-gorun recipes/07-big-upload/Gorunfile -r --check # dry run: which uploads would be sent
-gorun recipes/07-big-upload/Gorunfile -r --force # upload everything again anyway
-gorun recipes/07-big-upload/Gorunfile -r -v      # a row and a bar per task
-gorun recipes/07-big-upload/Gorunfile -r --plain # plain lines, as in CI
-gorun -serve recipes/07-big-upload/Gorunfile     # the web UI: tick the servers and run
+gorun run -f recipes/07-big-upload/Gorunfile  # the live view
+gorun run -f recipes/07-big-upload/Gorunfile  # again: nothing is uploaded, it is all there
+gorun check -f recipes/07-big-upload/Gorunfile # dry run: which uploads would be sent
+gorun run -f recipes/07-big-upload/Gorunfile --force # upload everything again anyway
+gorun run -f recipes/07-big-upload/Gorunfile -v  # a row and a bar per task
+gorun run -f recipes/07-big-upload/Gorunfile --plain # plain lines, as in CI
+gorun web -f recipes/07-big-upload/Gorunfile  # the web UI: tick the servers and run
 ```
 
 ![The TUI uploading the release to three servers](../../docs/screenshot-upload.png)
@@ -49,7 +49,7 @@ would send with the one already on the server. The server hashes its own copy wi
 - Change one file of the site (`echo hi >> recipes/07-big-upload/build/site/css/file-0`) and run
   again: `upload-release` stays unchanged, and `upload-site` uploads the folder. Its check output
   (shown with `-v`, and kept in History) says why: `changed ... (1 of 200 files: css/file-0)`.
-- `--check` tells you which uploads would be sent without sending anything; `--force` sends
+- `gorun check` tells you which uploads would be sent without sending anything; `--force` sends
   everything regardless.
 - A server with no MD5 tool can't compare, so its files are uploaded every time, as before.
 
@@ -64,7 +64,7 @@ would send with the one already on the server. The server hashes its own copy wi
   server1: upload-release sent release.tar.gz (1.0 GB in 17.1s, 59.9 MB/s)
   ```
 
-- `gorun recipes/07-big-upload/Gorunfile -r --task cleanup` removes `/tmp/gorun-upload` from the
+- `gorun run cleanup -f recipes/07-big-upload/Gorunfile` removes `/tmp/gorun-upload` from the
   servers.
 
 See [upload progress](../../docs/gorunfile.md#upload-progress) for how it works, and

@@ -541,7 +541,7 @@ func (b *builder) gorunfileExamples(sc *dsScenario) {
 		case len(names) > 0 && len(names) <= 15:
 			a = fmt.Sprintf("%s runs %d tasks, in this order: %s.", s.Name, len(names), list(names))
 		case len(names) > 15:
-			a = fmt.Sprintf("%s runs %d tasks. The first 15, in run order, are %s. gorun Gorunfile -list-servers shows the whole list.", s.Name, len(names), strings.Join(names[:15], ", "))
+			a = fmt.Sprintf("%s runs %d tasks. The first 15, in run order, are %s. gorun list servers shows the whole list.", s.Name, len(names), strings.Join(names[:15], ", "))
 		case s.IsLocal():
 			a = fmt.Sprintf("%s runs no tasks. It has no SSH settings, so it runs on this machine, and only tasks marked local = true run there. Mark the tasks it should run local = true, or give it an ssh table.", s.Name)
 		default:
@@ -588,7 +588,7 @@ func (b *builder) gorunfileExamples(sc *dsScenario) {
 			}
 			a2 = fmt.Sprintf("%d: %s.", n, list(names))
 		} else {
-			a2 = fmt.Sprintf("%d servers. Only the first %d are listed here; gorun Gorunfile -list-servers shows them all.", n, len(servers))
+			a2 = fmt.Sprintf("%d servers. Only the first %d are listed here; gorun list servers shows them all.", n, len(servers))
 		}
 		ask("count", one(b.rng, []string{"How many servers are there?", "How many servers does this Gorunfile have?"}), a2, []string{fmt.Sprint(n)})
 	}
@@ -627,7 +627,7 @@ func (b *builder) gorunfileExamples(sc *dsScenario) {
 				on = append(on, s.Name)
 			}
 		}
-		a := fmt.Sprintf("No server runs %s: it isn't in any server's task list, nor pulled in by one. Run it with gorun Gorunfile -r -task %s, or add it to a server's tasks.", name, name)
+		a := fmt.Sprintf("No server runs %s: it isn't in any server's task list, nor pulled in by one. Run it with gorun run %s, or add it to a server's tasks.", name, name)
 		want := []string{name}
 		switch {
 		case len(on) == len(servers) && len(on) > 1:
@@ -1450,7 +1450,7 @@ func scheduleNote(s gorun.Schedule, what string) string {
 	if s.Missed == gorun.MissedRun {
 		n += " missed = \"run\" runs it once on start-up when a time was missed."
 	}
-	return n + " gorun -serve runs schedules, so keep it running."
+	return n + " gorun web runs schedules, so keep it running."
 }
 
 // scheduleExamples ask for new schedules of sc's tasks and bundles, and for changes to the
@@ -1503,7 +1503,7 @@ func (b *builder) scheduleExamples(sc *dsScenario) {
 				}
 				s.Missed = gorun.MissedRun
 				q = fmt.Sprintf(one(b.rng, []string{"Make %s catch up runs it missed", "if gorun is down when %s is due, run it when it starts"}), old.Name)
-				note = "This replaces " + old.Name + " with missed = \"run\": when gorun -serve was down at a due time, it runs once on start-up."
+				note = "This replaces " + old.Name + " with missed = \"run\": when gorun web was down at a due time, it runs once on start-up."
 			default:
 				target := one(b.rng, targets)
 				if target == old.Target {

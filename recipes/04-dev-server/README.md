@@ -14,10 +14,10 @@ Start the lab first: see [the recipes README](../README.md#order).
 ## Run it
 
 ```sh
-gorun recipes/04-dev-server/Gorunfile -r                 # first run: sets everything up
-gorun recipes/04-dev-server/Gorunfile -r                 # again: only the smoke tests run
-gorun recipes/04-dev-server/Gorunfile -r --check         # dry run: what would change
-gorun recipes/04-dev-server/Gorunfile -r --task cleanup  # start again from nothing
+gorun run -f recipes/04-dev-server/Gorunfile          # first run: sets everything up
+gorun run -f recipes/04-dev-server/Gorunfile          # again: only the smoke tests run
+gorun check -f recipes/04-dev-server/Gorunfile        # dry run: what would change
+gorun run cleanup -f recipes/04-dev-server/Gorunfile  # start again from nothing
 ```
 
 ## What to look for
@@ -29,7 +29,7 @@ gorun recipes/04-dev-server/Gorunfile -r --task cleanup  # start again from noth
   check, so they run every time and still prove each tool works.
 - Delete one tool on a server (`rm /tmp/devserver/bin/jq`) and run again: only
   `install-jq` runs there, then the smoke tests.
-- `--check` on two hundred tasks shows at a glance how far each server is from
+- `gorun check` on two hundred tasks shows at a glance how far each server is from
   done, and changes nothing.
-- Use `--task @smoke-all` to run only the smoke tests plus their dependencies.
+- Use `gorun run smoke-all` to run only the smoke tests plus their dependencies.
 EOF

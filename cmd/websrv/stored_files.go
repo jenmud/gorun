@@ -28,7 +28,7 @@ var foldersMu sync.Mutex
 
 // storedDir returns the folder holding the files kept with the stored Gorunfile called name, or
 // "" when it has none. The database is the source: the folder, in gorun's cache, is written
-// afresh whenever the files kept there change, so every gorun -serve on one database runs the
+// afresh whenever the files kept there change, so every gorun web on one database runs the
 // same scripts.
 func (a *app) storedDir(name string) (string, error) {
 	if a.store == nil || !storedNamePattern.MatchString(name) {

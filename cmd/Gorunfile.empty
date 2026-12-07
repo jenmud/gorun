@@ -1,9 +1,9 @@
-# Gorunfile — a starting point from `gorun -dump`.
+# Gorunfile — a starting point from `gorun init --example`.
 #
 # The uncommented part works as-is: it runs two tasks on this machine.
-#   gorun Gorunfile                # pick servers and tasks, then run
-#   gorun Gorunfile --run          # run everything without the picker (-r)
-#   gorun Gorunfile --list-servers # show what each server would run
+#   gorun              # pick servers and tasks, then run
+#   gorun run          # run everything without the picker
+#   gorun list servers # show what each server would run
 #
 # Relative paths (cmd_file, copy src, identityfile, ...) are relative to this file.
 # Unknown keys are errors, so typos don't go unnoticed.
@@ -111,7 +111,7 @@ local = true
 # cmd = "pacman -S --noconfirm nginx"
 
 #
-# Bundles: named task lists. Use "@name" in any task list, or `--task @name`.
+# Bundles: named task lists. Use "@name" in any task list, or `gorun run name`.
 #
 
 [bundles.base]
@@ -128,7 +128,7 @@ tasks = ["hello", "show-env"]     # tasks and/or other "@bundles"
 #
 
 [server_groups.local]
-tags = ["local"]                  # select with --tag local
+tags = ["local"]                  # select with -t local
 envvars = { REGION = "home" }
 
 # [server_groups.prod]
@@ -178,7 +178,7 @@ tags = ["dev"]
 
 #
 # Schedules: run a target (a task or "@bundle") on every server, on a cron pattern or once.
-# They are checked when the Gorunfile loads. The scheduler runs inside `gorun -serve`.
+# They are checked when the Gorunfile loads. The scheduler runs inside `gorun web`.
 # See docs/schedules.md.
 #
 

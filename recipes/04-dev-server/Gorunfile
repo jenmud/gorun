@@ -5,9 +5,9 @@ max_task_parallel = -1
 # Every fetch, install and configure step has a check, so the first run sets up all ~60 tools and
 # a rerun only runs the smoke tests and the gate: the rest show as unchanged. Installs and
 # configures have a verify, so a step that didn't leave its file behind fails on the spot.
-#   --check              dry run: which steps would run
-#   --force              redo everything
-#   --task cleanup       start again from nothing
+#   gorun check          dry run: which steps would run
+#   gorun run --force    redo everything
+#   gorun run cleanup    start again from nothing
 
 [tasks.bootstrap]
 check = "test -d /tmp/devserver/bin && test -d /tmp/devserver/cfg && test -d /tmp/devserver/test && test -d /tmp/devserver/logs"
@@ -1729,7 +1729,7 @@ depends_on = ["integration-dev-env", "checksums"]
 
 [tasks.cleanup]
 description = "cleanup"
-details = "Removes everything, so the next run sets up from nothing. Run it with --task cleanup."
+details = "Removes everything, so the next run sets up from nothing. Run it with: gorun run cleanup."
 cmd = "rm -rf /tmp/devserver && echo 'cleaned up'"
 
 [tasks.server-info]

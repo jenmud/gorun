@@ -38,7 +38,7 @@ tasks = ["zeta"]
 		kind string
 		want []string
 	}{
-		{kind: "tasks", want: []string{"@base", "alpha", "zeta"}},
+		{kind: "tasks", want: []string{"alpha", "base", "zeta"}},
 		{kind: "bundles", want: []string{"base"}},
 		{kind: "servers", want: []string{"db-1", "web-1"}},
 		{kind: "tags", want: []string{"prod", "web"}},

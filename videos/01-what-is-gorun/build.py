@@ -39,7 +39,7 @@ def tmux(name, badge="", title="gorun"):
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun Gorunfile --run</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun run</div>'
         "<h1>What is <span class=acc>gorun</span>?</h1>"
         '<div class="sub">Run plain shell commands on a pile of servers,<br>in parallel, and watch it happen.</div>'
         '<div class="sub" style="margin-top:70px;font-size:30px">Tutorial 1 of the series</div></div>'
@@ -103,7 +103,7 @@ def browser(host, ip):
 
 def dump_head(n=14):
     try:
-        out = subprocess.run([GORUN, "-dump"], capture_output=True, text=True, timeout=20).stdout
+        out = subprocess.run([GORUN, "init", "--example"], capture_output=True, text=True, timeout=20).stdout
     except OSError:
         out = ""
     return "\n".join(out.split("\n")[:n])
@@ -183,7 +183,7 @@ SCENES = [
     ("install", None,
      [(3, shell([("cmd", "curl -fsSL https://raw.githubusercontent.com/jenmud/gorun/master/scripts/install.sh | sh")],
                 "Install")),
-      (3, shell([("cmd", "gorun -dump > Gorunfile"), ("cmd", "head -14 Gorunfile")] +
+      (3, shell([("cmd", "gorun init --example > Gorunfile"), ("cmd", "head -14 Gorunfile")] +
                 [("out", ln) for ln in dump_head()[:2000].split("\n")], "Quick start"))]),
 
     ("concepts", None,
@@ -211,7 +211,7 @@ SCENES = [
      [(1, code(DEMO, B_START, FILE_END, "Gorunfile"))]),
 
     ("list", None,
-     [(1, shell([("cmd", "gorun Gorunfile --list-servers")] + [("out", ln) for ln in [
+     [(1, shell([("cmd", "gorun list servers")] + [("out", ln) for ln in [
          "node-1 (10.0.0.11:22)", "    groups: ubuntu", "    ├── docker-install (retries: 2)", "    ├── docker-group",
          "    ├── app-dir", "    ├── compose-file", "    └── compose-up", "", "node-2 (10.0.0.12:22)", "    groups: ubuntu", "    ├── …"]],
         "Check what will run"))]),
@@ -236,7 +236,7 @@ SCENES = [
     ("outro", None,
      [(1, slide("Try it", [
          ("", "curl -fsSL …/install.sh | sh", "install"),
-         ("", "gorun -dump > Gorunfile", "start from the documented file"),
+         ("", "gorun init --example > Gorunfile", "start from the documented file"),
          ("", "github.com/jenmud/gorun", "docs and the full tutorial"),
      ]))]),
 ]
@@ -250,7 +250,7 @@ CHAPTERS = {
     "install": "Installing",
     "concepts": "The Gorunfile and its sections",
     "goal": "Demo: five new Ubuntu servers",
-    "dryrun": "A dry run with -check",
+    "dryrun": "A dry run with gorun check",
     "picker": "The picker and the live run",
     "rerun": "Running it again",
     "outro": "Wrap up",

@@ -7,8 +7,8 @@ files in with [`include`](../../docs/gorunfile.md#splitting-a-large-gorunfile).
 Check it without connecting to anything:
 
 ```bash
-gorun recipes/large-inventory/Gorunfile --list-servers
-gorun recipes/large-inventory/Gorunfile --list-tasks
+gorun list servers -f recipes/large-inventory/Gorunfile
+gorun list tasks -f recipes/large-inventory/Gorunfile
 ```
 
 ```
@@ -28,6 +28,6 @@ Rules that apply (see the [full list](../../docs/gorunfile.md#splitting-a-large-
 The tasks use `check` and `verify` the way Ansible modules report *ok* or *changed*:
 `timezone` and `nginx-install` check first, so a rerun leaves a configured host
 *unchanged*, and each change is verified. `packages` has no check, so it always runs.
-`gorun recipes/large-inventory/Gorunfile --check` shows which hosts would change.
+`gorun check -f recipes/large-inventory/Gorunfile` shows which hosts would change.
 
 The hosts file lists six machines as a sample. A real 69-host fleet would have the same shape.

@@ -112,7 +112,7 @@ func TestRunInitChecksServers(t *testing.T) {
 	if err := runInit(context.Background(), strings.NewReader(answers), &out, path, initFlags{}, true); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	for _, want := range []string{"✗ web2", "fix: is sshd running?", "1 of 2 failed", "✓ web1 (web1:22) Ubuntu 24.04 LTS", "They all run Ubuntu, Debian", "for Ubuntu, Debian:", "gorun -serve"} {
+	for _, want := range []string{"✗ web2", "fix: is sshd running?", "1 of 2 failed", "✓ web1 (web1:22) Ubuntu 24.04 LTS", "They all run Ubuntu, Debian", "for Ubuntu, Debian:", "gorun web -f "} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in\n%s", want, out.String())
 		}

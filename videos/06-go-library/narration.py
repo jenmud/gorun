@@ -19,7 +19,7 @@ NARRATION = {
     "hello": (
         "Add it to your module with go get, and import the gorun package.\n"
         "Here's the smallest program. Load the Gorunfile. Make its relative paths relative to the file. And run it.\n"
-        "That runs every server's tasks at once, over SSH or locally, exactly like the command with dash dash run. "
+        "That runs every server's tasks at once, over SSH or locally, exactly like gorun run. "
         "If any task fails, run returns an error.\n"
         "One thing to know: gorun logs every task to standard output, which gets noisy. "
         "So this program sends the logs away with set log output. A program that draws on the terminal should always do that."
@@ -34,9 +34,9 @@ NARRATION = {
         "Notice the mutex. Every server runs in its own goroutine, so your function is called from many at once. Lock whatever it updates."
     ),
     "select": (
-        "You choose what runs, the same way the command-line flags do. "
-        "Select servers picks servers by tag, group or name, like the dash dash tag flag. "
-        "Expand task patterns turns names, globs and at-bundle references into task names, like dash dash task.\n"
+        "You choose what runs, the same way the command line does. "
+        "Select servers picks servers by tag, group or name, like dash T on the command line. "
+        "Expand task patterns turns names, globs and at-bundle references into task names, like the names you give gorun run.\n"
         "Set those names on the servers you picked, and pass them to run. "
         "Here, the rollout bundle runs only on the web servers.\n"
         "And run task runs one task, with everything it needs, on some or all of your servers."
@@ -44,7 +44,7 @@ NARRATION = {
     "history": (
         "The library doesn't save runs by itself. It hands every event to a recorder, and the history package has one that saves runs to SQLite.\n"
         "Open it, and set it as the config's recorder. It's the same database that the command and the web dashboard use, "
-        "so a run from your program shows up in gorun dash history, and on the dashboard's History page.\n"
+        "so a run from your program shows up in gorun history, and on the dashboard's History page.\n"
         "And you can read the runs back, to show history in your own app: the list of runs, one run with its tasks, "
         "or a single task's output and exit code.\n"
         "If you'd rather keep runs somewhere else, a recorder is just one method, and a plain function will do."

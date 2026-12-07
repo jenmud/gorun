@@ -131,7 +131,7 @@ func (s InitSpec) Gorunfile() (string, error) {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Written by gorun init. Run it with:  gorun Gorunfile\n# Every option is described by:         gorun -dump\n\ntitle = %s\n\n", strconv.Quote(title))
+	fmt.Fprintf(&b, "# Written by gorun init. Run it with:   gorun\n# Every option is described by:  gorun init --example\n\ntitle = %s\n\n", strconv.Quote(title))
 	if len(names) > 0 {
 		b.WriteString("[servers]\ntasks = [\"@setup\"]\n\n")
 	}

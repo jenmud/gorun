@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 go build -trimpath -tags timetzdata \
 # mount keeps them between builds, and only the ones this gorun uses are copied into the image.
 FROM build-glibc AS model
 RUN --mount=type=cache,target=/cache \
-    GORUN_LLM_DIR=/cache /out/gorun -pull-model > /tmp/pulled \
+    GORUN_LLM_DIR=/cache /out/gorun pull-model > /tmp/pulled \
  && mkdir -p /opt/gorun/llm/models \
  && cp -a "$(awk '$1 == "llama.cpp" { print $2 }' /tmp/pulled)" /opt/gorun/llm/ \
  && cp -a "$(awk '$1 == "model" { print $2 }' /tmp/pulled)" /opt/gorun/llm/models/

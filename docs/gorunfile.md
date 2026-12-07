@@ -49,7 +49,7 @@ groups = ["prod"]
 The config calls each server a *host* (`[servers.hosts.<name>]`); the flags and these docs say
 *server*. They mean the same thing.
 
-`gorun -dump` prints a starting Gorunfile that runs as-is and documents every option in comments.
+`gorun init --example` prints a starting Gorunfile that runs as-is and documents every option in comments.
 [`recipes/Gorunfile`](../recipes/Gorunfile) and the [tutorial's file](tutorial/Gorunfile) are
 complete examples.
 
@@ -260,7 +260,7 @@ The terminal shows a bar on the server's line, and on the task's row in the verb
 
 ![The verbose view: each server's upload-release row has its own bar](screenshot-upload-verbose.png)
 
-`gorun -serve` shows a bar under the running task, and the upload on a closed server's line:
+`gorun web` shows a bar under the running task, and the upload on a closed server's line:
 
 ![The web dashboard uploading the release](screenshot-web-upload.png)
 
@@ -390,11 +390,11 @@ sudo   = true
   output are added to the task's stderr, and tasks that depend on it are skipped.
 - **Force:** `--force` on the command line, or **Force** on the web UI's Run page, runs every
   task whatever its check says: checks don't run, so nothing ends unchanged. Verifies still run.
-- **Check only:** `--check`, or **Check only** on the Run page, is a dry run: only the checks
+- **Check only:** `gorun check`, or **Check only** on the Run page, is a dry run: only the checks
   run, and nothing is copied, run or verified. Each task ends *unchanged* or *would run*
   (its check found something to do, or it has no check), and history marks the run
   *check only*. A dependent task's check sees the server as it is now, before anything it
-  depends on would have changed it. `--check` and `--force` can't be used together.
+  depends on would have changed it. `--force` goes with `gorun run`, not `gorun check`.
 - Checks and verifies run the way `cmd` does: same server, `shell`, `sudo`, envvars and
   `timeout`. The timeout covers all three. A retry runs the check again.
 - A check runs before the task's copies, so it can't look at the files being copied; use
@@ -464,7 +464,7 @@ It's a label, not a guard: gorun still runs unsafe tasks when you ask.
 > [!WARNING]
 > **Upgrading to v0.10.0:** tasks without `local = true` no longer run on local servers. Before,
 > a server without SSH settings ran every task it was given; now it runs only tasks marked
-> `local = true`. If a local server's list in `gorun Gorunfile --list-servers` is empty, add
+> `local = true`. If a local server's list in `gorun list servers` is empty, add
 > `local = true` to the tasks it should run.
 
 A task runs on one kind of server only:
@@ -514,7 +514,7 @@ A bundle or server list then names `nginx` once, whatever the servers run.
   the task's.
 - A server whose family has no part runs the task's own `cmd`. With no `cmd` there either, the
   server fails before any of its tasks start, and the error says which part to add. Nothing runs
-  half-way. `gorun -lint` and `gorun -doctor` report this before a run.
+  half-way. `gorun doctor` reports this before a run.
 - Templates see the distribution as `{{.OS.ID}}` (`ubuntu`), `{{.OS.Version}}` (`24.04`),
   `{{.OS.Family}}` (`debian`) and `{{.OS.Name}}`. A task that uses them waits for the
   distribution too, which is how to handle a difference between releases:
@@ -578,7 +578,7 @@ hostname = "db-01.internal"
 | `skip_tasks = [...]` | leaves these out |
 | `tasks = [...]` | replaces the list completely |
 
-`gorun Gorunfile --list-servers` shows every server's final list. The exact rules are under
+`gorun list servers` shows every server's final list. The exact rules are under
 [how settings combine](#how-settings-combine).
 
 ### Server variables
@@ -639,11 +639,11 @@ that is a secret.
 
 A bundle is a name for a list of tasks. Use it as `@name` anywhere a task list goes: `[servers]
 tasks`, a server's `tasks`, `add_tasks` and `skip_tasks`, a group's `tasks`, another bundle, and
-`--task @name`.
+`gorun run name`.
 
 ```toml
 [bundles.baseline]
-description = "Minimal setup every box gets"   # shown by --list-bundles
+description = "Minimal setup every box gets"   # shown by gorun list bundles
 tasks = ["timezone", "monitoring-tools"]
 
 [bundles.standard]
@@ -652,9 +652,9 @@ tasks = ["greet", "@baseline", "verify"]      # bundles can include bundles
 
 A bundle expands to its tasks in order, repeats are dropped, and `depends_on` still applies.
 
-Use `--bundles name` (repeatable, globs allowed) to replace each selected server's configured
-pipeline with one or more bundles. Unlike `--task @name`, this does not add the bundle to each
-server's existing task list; `--bundles` and `--task` cannot be combined.
+`gorun run baseline` (more names, or a glob, for more bundles) replaces each chosen server's task
+list with the bundles' tasks. Named with a task, as in `gorun run baseline verify`, a bundle's tasks
+run with the task on every chosen server instead. A task and a bundle can't share a name.
 
 In the picker, check a bundle on the **Bundles** tab with **space**, then go back to **Servers** and
 select the hosts to run it against. While a bundle is checked, each server's tasks pane lists only
@@ -665,7 +665,7 @@ that bundle's tasks (and their dependencies).
 A **server group** holds settings that servers share by joining it: `tags`, `tasks`, `envvars`,
 `log_level` and an `ssh` table.
 
-**Tags** label servers so you can pick them (`--tag web`, or in the picker). A server's tags are
+**Tags** label servers so you can pick them (`-t web`, or in the picker). A server's tags are
 its own plus its groups'.
 
 ```toml
@@ -714,7 +714,7 @@ include = [
 - Relative paths in any file (`cmd_file`, copy sources, `identityfile`) are relative to the root
   Gorunfile.
 
-Check the result with `gorun Gorunfile --list-servers`, or `--list-tasks` for the task library.
+Check the result with `gorun list servers`, or `gorun list tasks` for the task library.
 
 ## Tasks from a git repository
 
@@ -740,7 +740,7 @@ tasks = ["@web-baseline"]                 # a bundle from the library
 - **`Gorunfile.lock`** records the commit each include resolved to. It is written the first time
   an include is used, next to the Gorunfile; commit it. From then on every run uses the locked
   commit, so a moved tag or a new commit on a branch changes nothing until you run
-  `gorun Gorunfile --update-includes`, which looks every ref up again, rewrites the lock file and
+  `gorun update-includes`, which looks every ref up again, rewrites the lock file and
   prints the commits.
 - **Credentials** are git's own: your SSH keys, credential helper and `~/.gitconfig` are used, and
   nothing goes in the Gorunfile. gorun never prompts; a repository that needs credentials you
@@ -764,7 +764,7 @@ tasks = ["@web-baseline"]                 # a bundle from the library
   tasks = ["prepare", "@lib-deploy"]   # your step, then the library's, in that order
   ```
 - **Every run records what it used.** The run's history lists each git include with the ref asked
-  for and the commit it ran, under **Task libraries** on its page in `gorun -serve`, so an old run can
+  for and the commit it ran, under **Task libraries** on its page in `gorun web`, so an old run can
   always be traced to the exact commands.
 
 A task library is an ordinary repository of TOML files, for example:
@@ -786,7 +786,7 @@ groups and hosts across multiple files.
 
 ## Tasks from another stored Gorunfile
 
-`gorun -serve` started without a Gorunfile keeps Gorunfiles in its history database, each with a
+`gorun web` started without a Gorunfile keeps Gorunfiles in its history database, each with a
 name (see [the web UI](web.md)). One can use another's tasks and bundles with a `stored::` include:
 
 ```toml
@@ -799,14 +799,14 @@ tasks = ["@baseline", "nginx"]            # baseline is a bundle in base
 
 As with a git include, only tasks and bundles come along; `base`'s servers, groups and schedules
 stay its own. The include is live: a change to `base`'s tasks reaches every Gorunfile that
-includes it. It only loads in `gorun -serve`; anywhere else it is an error, and the web UI's
+includes it. It only loads in `gorun web`; anywhere else it is an error, and the web UI's
 export adds the shared tasks to the zip so it loads anywhere. A stored Gorunfile can include only other stored
 ones: it is kept in the database, not as a file, so it has no folder for a local or git include
 to start from.
 ## Schedules
 
 A `[[schedule]]` table runs a task or bundle on every server, on a cron pattern or once at a
-set time. The scheduler runs inside `gorun -serve`. See [schedules](schedules.md) for the
+set time. The scheduler runs inside `gorun web`. See [schedules](schedules.md) for the
 syntax, time zones and missed runs.
 
 ```toml
@@ -853,11 +853,11 @@ Both can be set at the top of the file; `max_task_parallel` can also be set per 
   tasks, groups or bundles, dependency cycles, and skipping a task that another of the server's
   tasks depends on.
 - An unknown task in a server's own list is only reported for the servers you're running on, so
-  `--server` can still run the others.
+  `-s` can still run the others.
 
 ## Appendix: keys by section
 
-Every key, grouped by the table it belongs to. `gorun -dump` prints the same list in place.
+Every key, grouped by the table it belongs to. `gorun init --example` prints the same list in place.
 
 ### Top level
 

@@ -7,7 +7,7 @@ import (
 )
 
 // localServerNote is added to a page's message when a save also added a local server.
-const localServerNote = " Added a local server, %s, so it can run on this machine: it has no tasks of its own, so only schedules and --task reach it."
+const localServerNote = " Added a local server, %s, so it can run on this machine: it has no tasks of its own, so only schedules and gorun run TASK reach it."
 
 // localServerChange returns a change that adds a local server to the root Gorunfile when the
 // saved changes need one and cfg, already reloaded, has none: a task marked local = true can

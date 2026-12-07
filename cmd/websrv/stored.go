@@ -281,7 +281,7 @@ const (
 func (a *app) importHandler(w http.ResponseWriter, r *http.Request) {
 	name := a.currentStored()
 	if name == "" {
-		redirectWith(w, r, "/config", "Import is for the Gorunfiles kept in the history database: start gorun -serve without a Gorunfile.", true)
+		redirectWith(w, r, "/config", "Import is for the Gorunfiles kept in the history database: start gorun web in a folder with no Gorunfile.", true)
 		return
 	}
 	fail := func(msg string) { redirectWith(w, r, "/config", "Could not import: "+msg, true) }

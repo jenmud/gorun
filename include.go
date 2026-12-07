@@ -29,7 +29,7 @@ func StoredName(path string) (string, bool) {
 // storedText reads the Gorunfile called name through c.Stored.
 func (c *Config) storedText(name string) (string, error) {
 	if c.Stored == nil {
-		return "", fmt.Errorf("%s is a Gorunfile kept by gorun -serve, so it only loads there", StoredPath(name))
+		return "", fmt.Errorf("%s is a Gorunfile kept by gorun web, so it only loads there", StoredPath(name))
 	}
 	return c.Stored(name)
 }
@@ -197,14 +197,14 @@ func (l *loader) readIncludes(f configFile, path, checkout string) error {
 func (l *loader) includeFiles(path, checkout, pattern string) ([]string, error) {
 	if _, ok := StoredName(pattern); ok {
 		if l.cfg.Stored == nil {
-			return nil, fmt.Errorf("include %q names a Gorunfile kept by gorun -serve, so it only loads there", pattern)
+			return nil, fmt.Errorf("include %q names a Gorunfile kept by gorun web, so it only loads there", pattern)
 		}
 		l.stored[pattern] = true
 		return []string{pattern}, nil
 	}
 	if _, ok := StoredName(path); ok {
 		// it has no folder for a relative path to start from, nor one for a git lock file
-		return nil, fmt.Errorf("include %q: a Gorunfile kept by gorun -serve can include only others kept there, as stored::<name>", pattern)
+		return nil, fmt.Errorf("include %q: a Gorunfile kept by gorun web can include only others kept there, as stored::<name>", pattern)
 	}
 	if isGitInclude(pattern) {
 		if l.git == nil {

@@ -1,13 +1,14 @@
 # The web UI
 
-`gorun -serve` is the main way to use gorun. It keeps your Gorunfiles in its history database,
+`gorun web` is the main way to use gorun. It keeps your Gorunfiles in its history database,
 shows the tasks, bundles, schedules and run history, runs tasks on servers, adds and edits them,
 and fires the schedules while it runs. It is the long-running host for [schedules](schedules.md).
 
 ```bash
-gorun -serve                                 # open http://localhost:8080; Gorunfiles in the database
-gorun -serve Gorunfile                       # or run and edit a Gorunfile kept as a file
-gorun -serve -live                           # watch only: Live, History and Assistant
+gorun web  # open http://localhost:8080: the Gorunfile in this folder, or with
+                          # none, Gorunfiles kept in the history database
+gorun web -f Gorunfile  # run and edit a Gorunfile kept as a file elsewhere
+gorun web --live        # watch only: Live, History and Assistant
 ```
 
 Started **without a Gorunfile**, as it is meant to be, it keeps Gorunfiles in its history
@@ -29,7 +30,7 @@ keep several, each with a name:
   it, `include = ["stored::base"]`. Like a [git include](gorunfile.md#tasks-from-a-git-repository), only tasks and
   bundles come along: `base`'s servers, groups and schedules stay its own. It is live, so editing
   a shared task (from either Gorunfile) changes it for every Gorunfile that includes `base`.
-  `stored::` includes only load in `gorun -serve`.
+  `stored::` includes only load in `gorun web`.
 - **Only in the database**: runs, the editor, the assistant and the schedulers read them from
   the database, and no file is written for them. An edit is checked to load before it is saved,
   so a broken one never becomes a version. A stored Gorunfile can include only other stored ones
@@ -43,18 +44,18 @@ keep several, each with a name:
   what changed between two of them, are on the **Gorunfiles** page under **Versions**.
 - **Gorunfile → Servers and settings** names the open one, with **Switch or create**, **Export as zip** and
   **Import**. It has no file browser: to use a Gorunfile file as it is, start
-  `gorun -serve <Gorunfile>`; to bring one into the database, import it.
+  `gorun web` in its folder (or `gorun web -f FILE`); to bring one into the database, import it.
 
 Started **with a Gorunfile**, the service runs and edits that file instead, and keeps no
 Gorunfile in its database: useful when the file lives in git, next to the scripts it copies.
 
-With **`-live`**, or if the history database doesn't open, the service only watches, and the
+With **`--live`**, or if the history database doesn't open, the service only watches, and the
 stored Gorunfiles are left alone, schedules included. The menu then has just **Live**,
-**History** and **Assistant**, for runs started elsewhere, such as `gorun Gorunfile -r` in a
+**History** and **Assistant**, for runs started elsewhere, such as `gorun run` in a
 terminal that reaches the same NATS server. The pages that need a Gorunfile (Run, Tasks, Bundles,
 Schedules and Config) don't exist: they aren't in the menu, and their addresses answer 404.
 
-`-web` is an alias for `-serve`. Once it is listening, gorun prints where to find it and what it
+Once it is listening, gorun prints where to find it and what it
 started:
 
 ```
@@ -85,7 +86,7 @@ The web service starts its own NATS server on `127.0.0.1:4222` when nothing answ
 updates and history work with no setup. The **live** dot in the header shows it is connected;
 hover it for how NATS is reached:
 
-- `embedded`: this web service started the server. It stops when `gorun -serve` exits.
+- `embedded`: this web service started the server. It stops when `gorun web` exits.
 - `external`: an existing server, named by `GORUN_NATS_CLIENT_URL` or already running on the
   default address.
 - `off`: no connection, with the reason (for example `GORUN_SKIP_NATS` is set). Runs and live
@@ -96,14 +97,14 @@ the embedded server was started with (or the defaults), and how many clients are
 
 ```bash
 # use a NATS server that's already running
-GORUN_NATS_CLIENT_URL=nats://nats.internal:4222 gorun -serve Gorunfile
+GORUN_NATS_CLIENT_URL=nats://nats.internal:4222 gorun web
 
 # start the embedded server on the LAN, with its own config
 printf 'host: "0.0.0.0"\nport: 4222\n' > nats.conf
-GORUN_NATS_SERVER_CONFIG=nats.conf gorun -serve Gorunfile
+GORUN_NATS_SERVER_CONFIG=nats.conf gorun web
 ```
 
-The embedded server stops when `gorun -serve` exits.
+The embedded server stops when `gorun web` exits.
 
 While runs are going, the header of every page shows how many, with their tasks done and a bar
 that moves while they work, linking to **Live**; it hides when none are. On Live, an unfinished
@@ -130,7 +131,7 @@ with their passwords as bcrypt hashes; every gorun on the same database shares t
 **An admin password**, set in gorun's environment (never in the Gorunfile), signs in as `admin`:
 
 ```bash
-GORUN_ADMIN_PASSWORD="$(cat ~/.gorun/admin-password)" gorun -serve Gorunfile
+GORUN_ADMIN_PASSWORD="$(cat ~/.gorun/admin-password)" gorun web
 ```
 
 It works without the history database, and keeps a way in if every admin forgets their password.
@@ -169,7 +170,7 @@ is the usual way) so passwords and cookies aren't sent in the clear; the cookie 
 
 ## Running in Docker
 
-The image runs `gorun -serve` on port 8080. Configure it with the variables above, plus `GORUN_FILE`,
+The image runs `gorun web` on port 8080. Configure it with the variables above, plus `GORUN_FILE`,
 the Gorunfile to load. Without one the service uses the Gorunfile kept in its history database, so
 keep `/var/lib/gorun` in a volume.
 
@@ -180,7 +181,7 @@ docker build -t gorun .
 docker run --rm -p 8080:8080 -v gorun-data:/var/lib/gorun gorun
 
 # watch only: live and history
-docker run --rm -p 8080:8080 gorun -live
+docker run --rm -p 8080:8080 gorun --live
 
 # with a Gorunfile, kept in ./Gorunfile on the host, and history kept in a named volume
 docker run --rm -p 8080:8080 \
@@ -219,7 +220,7 @@ The image is about 3 GB, most of it the model. The model is in `/opt/gorun/llm`
 (`GORUN_LLM_DIR`), outside the `/var/lib/gorun` volume, so mounting a volume doesn't hide it. It
 runs on the CPU, which is slower than a GPU: a short answer takes several seconds, and the first
 loads the model, about 4 GB of memory. The build downloads llama.cpp and the model with
-`gorun -pull-model`, checked against the same digests as a download in the web UI, and keeps them in
+`gorun pull-model`, checked against the same digests as a download in the web UI, and keeps them in
 a Docker build cache, so rebuilding after a code change doesn't download them again.
 `make docker-slim` builds the default image.
 
@@ -233,7 +234,7 @@ docker build -t gorun:dev --build-arg VERSION="$(git describe --tags --always)" 
 docker run --rm -p 127.0.0.1:8080:8080 gorun:dev
 ```
 
-`VERSION` is what `gorun -version` reports. To build for
+`VERSION` is what `gorun version` reports. To build for
 other machines as well, use buildx, which can build an image for several CPU types at once:
 
 ```bash
@@ -251,8 +252,8 @@ Alpine one as `X.Y.Z`, `X.Y` and `latest`, and the one with the assistant's mode
 to GitHub Container Registry, with the built-in token and no setup:
 
 ```bash
-docker pull ghcr.io/jenmud/gorun:latest       # Alpine, about 60 MB
-docker pull ghcr.io/jenmud/gorun:llm          # Debian, with the model, about 3 GB
+docker pull ghcr.io/jenmud/gorun:latest  # Alpine, about 60 MB
+docker pull ghcr.io/jenmud/gorun:llm     # Debian, with the model, about 3 GB
 ```
 
 The first push creates the package as private. To make it public, open the package's settings on
@@ -292,7 +293,7 @@ mode, bundles, the guided New Gorunfile form, the task library, Doctor and Lint,
 watching a run, History, schedules and the assistant. Each step has a
 screenshot or a short animated clip of the real page; click one to enlarge it. Below the steps
 are cheat sheets to keep coming back to: templates, task settings, servers, groups and bundles,
-files to copy, cron patterns, starting `gorun -serve` and secrets, and the editor's keys in normal
+files to copy, cron patterns, starting `gorun web` and secrets, and the editor's keys in normal
 and vim mode.
 
 The search box at the top (`/` focuses it) keeps the steps, sheets and lines that have every word
@@ -447,7 +448,7 @@ are tagged with one family, as older guided ones are, starts on that one. Fill i
 and **Add to the Gorunfile**: its tasks are saved into the file
 you pick straight away, then listed on a server or in a bundle to run. A value that couldn't be
 written safely into a command, such as one with a space or a `;`, is refused. The same as
-`gorun -library` and `-add`.
+`gorun add`.
 
 ### Doctor
 
@@ -460,11 +461,11 @@ parts per distribution has no part, since a run would stop there, and warns when
 the library has no tasks for, gets a warning that names what is supported. The page lists the
 supported releases, as the Library and the guided form do; see
 [running gorun](running.md#starting-a-gorunfile-and-the-task-library) for the list. Nothing is changed.
-Each problem says what to try. The same as `gorun -doctor`.
+Each problem says what to try. The same as `gorun doctor`.
 
 ### Lint
 
-What `gorun -lint` finds in the open Gorunfile, most serious first: errors (a hanging `apt-get`,
+What `gorun doctor --no-ssh` finds in the open Gorunfile, most serious first: errors (a hanging `apt-get`,
 a secret in the file, an unreadable key or file), warnings (a command that needs sudo without
 it) and suggestions (a task nothing uses, a task with no check or verify). A finding's name links
 to the task or bundle, to fix it.
@@ -576,11 +577,11 @@ with a Gorunfile are the same for every version; only its text is versioned.
 **Generate tasks** (experimental) asks a language model to write tasks from a description, such
 as "install postgres and back it up every night". The tasks it writes are checked so they load,
 then queued as unsaved changes: read and fix each one before you save, because the model gets
-commands wrong. The model is Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, run inside `gorun -serve` on the GPU
+commands wrong. The model is Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, run inside `gorun web` on the GPU
 when one is found. A virtual or software GPU counts as one but is slower than the CPU. An admin can keep the built-in model on the CPU with **Run on the CPU only** on the Assistant page, which applies from the next answer and is kept across restarts; `GORUN_LLM_CPU=1` does the same from the environment and can't be switched off on the page. It needs about 4 GB of GPU memory; when there isn't that much free, such as
-when another program or another `gorun -serve` is using it, the model runs on the CPU instead,
+when another program or another `gorun web` is using it, the model runs on the CPU instead,
 which is slower, and the chat says so. The first use downloads llama.cpp (about 36 MB) and the model (2.5 GB) into
-`GORUN_LLM_DIR` (default `GORUN_CACHE_DIR/llm`); `gorun -pull-model` downloads them ahead, and the
+`GORUN_LLM_DIR` (default `GORUN_CACHE_DIR/llm`); `gorun pull-model` downloads them ahead, and the
 [Docker image with the model](#with-the-assistants-model-built-in) has them built in. Only the web service does this; the command line and the TUI never load a
 model. On Linux the built-in model also needs the libffi 8 library; when it is missing, the chat
 says so before downloading anything (`apt install libffi8`, `dnf install libffi` or
@@ -592,7 +593,7 @@ says so before downloading anything (`apt install libffi8`, `dnf install libffi`
 To have Claude answer instead, set `GORUN_LLM_URL` to Anthropic's API and give gorun an API key:
 
 ```bash
-GORUN_LLM_URL=https://api.anthropic.com GORUN_LLM_API_KEY=sk-ant-... gorun -serve
+GORUN_LLM_URL=https://api.anthropic.com GORUN_LLM_API_KEY=sk-ant-... gorun web
 ```
 
 The key can also come from `ANTHROPIC_API_KEY`. `GORUN_LLM_MODEL` picks the model, by default
@@ -675,7 +676,7 @@ While it answers, the chat shows what it is doing and for how long: downloading 
 use (with how far along), loading it, reading the question, then the reply as it is written.
 **Stop** ends an answer early. gorun loads the model once and answers one question at a time, whoever asks, so
 more people using it never costs more memory, only a wait: the chat says how many questions are
-ahead of yours, and with 8 waiting the next is asked to try again in a minute. Each `gorun -serve`
+ahead of yours, and with 8 waiting the next is asked to try again in a minute. Each `gorun web`
 process loads its own copy, so run one per machine.
 
 Env vars and template variables are never sent. **Ask the assistant** on a run's History page,
@@ -758,7 +759,7 @@ which runs only on this machine.
 1. Start the web service with the recipe's Gorunfile:
 
    ```bash
-   gorun -serve recipes/05-scheduled-jobs/Gorunfile
+   gorun web -f recipes/05-scheduled-jobs/Gorunfile
    ```
 
 2. Open http://localhost:8080 and go to **Schedules**. The `heartbeat` schedule shows its next
@@ -784,6 +785,6 @@ which runs only on this machine.
 
 - A scheduled or manual run whose target no server can run fails before it starts. It is listed in
   **History** as failed with the reason, such as *local servers only run tasks marked local = true*.
-- A task that isn't in a server's list runs only with `--task` or a schedule's target, and only on
+- A task that isn't in a server's list runs only when named (`gorun run TASK`) or as a schedule's target, and only on
   the servers it suits.
 - Runs and live updates need NATS. The header says when it isn't connected, and why.

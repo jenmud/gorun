@@ -185,7 +185,7 @@ func webOrigin(r *http.Request) gorun.Origin {
 }
 
 // planRun loads the saved Gorunfile into cfg and works out what each ticked server runs. Ticked tasks or
-// bundles replace each server's own list, as --task and --bundles do; with neither, each server
+// bundles replace each server's own list, as naming them with gorun run does; with neither, each server
 // runs its own list. Ticked local tasks run on this machine without a server being ticked, but
 // other tasks need a ticked SSH server. It fails when nothing would run.
 func planRun(cfg *gorun.Config, path string, names, tasks, bundles []string) (*gorun.Config, []gorun.Server, error) {

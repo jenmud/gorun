@@ -316,7 +316,7 @@ func (s *Scheduler) fireLocked(st *scheduleState, occ time.Time, note string) []
 	return nil
 }
 
-// run executes the target on every server, the same way -task does, and reports the outcome.
+// run executes the target on every server, the same way gorun run TASK does, and reports the outcome.
 func (s *Scheduler) run(ctx context.Context, st *scheduleState, occ time.Time, note string) {
 	defer s.runs.Done()
 	name := st.sched.Name
@@ -328,7 +328,7 @@ func (s *Scheduler) run(ctx context.Context, st *scheduleState, occ time.Time, n
 		s.finish(st, occ, err)
 		return
 	}
-	// As -task does: the target runs on every server, whatever its own task list says.
+	// As gorun run TASK does: the target runs on every server, whatever its own task list says.
 	c := *base
 	names, err := c.ExpandTaskRefs(target)
 	if err != nil {

@@ -183,7 +183,7 @@ func (c *Config) expandTaskRefs(strict bool, refs ...string) ([]string, error) {
 	return names, nil
 }
 
-// ExpandTaskPatterns turns --task style arguments into task names. Each argument is a
+// ExpandTaskPatterns turns gorun run's arguments into task names. Each argument is a
 // task name, a glob such as "deploy-*", or a bundle reference ("@base", or a glob like
 // "@web-*"). A glob must match at least one task or bundle.
 func (c *Config) ExpandTaskPatterns(patterns ...string) ([]string, error) {

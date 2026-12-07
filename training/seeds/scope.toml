@@ -121,7 +121,7 @@ want = ["?", "docker"]
 
 [[interview]]
 q = ["add a schedule", "schedule something to run regularly", "set up a schedule for me"]
-a = """Which task or bundle should run, and when: what time and how often, in which timezone? And should a missed run (gorun -serve was down) run once it's back up, or be skipped?"""
+a = """Which task or bundle should run, and when: what time and how often, in which timezone? And should a missed run (gorun web was down) run once it's back up, or be skipped?"""
 want = ["?", "timezone"]
 
 [[interview]]

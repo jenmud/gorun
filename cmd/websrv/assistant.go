@@ -697,7 +697,7 @@ func writeGorunfile(b *strings.Builder, cfg *gorun.Config) {
 	fmt.Fprintf(b, "Servers (%d):\n", len(cfg.Servers))
 	for i, s := range cfg.Servers[:min(len(cfg.Servers), 30)] {
 		if b.Len()-start > maxFileChars {
-			fmt.Fprintf(b, "- and %d more servers; gorun Gorunfile -list-servers lists them all\n", len(cfg.Servers)-i)
+			fmt.Fprintf(b, "- and %d more servers; gorun list servers lists them all\n", len(cfg.Servers)-i)
 			return
 		}
 		kind := "over SSH"

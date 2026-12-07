@@ -95,12 +95,12 @@ i_main = next(i for i, ln in enumerate(nl) if ln.startswith("func main"))
 SCENES = [
     ("intro", None, [(1, title_slide())]),
     ("otelwhat", None, [
-        (5, shell([("cmd", "OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 gorun -serve Gorunfile"),
+        (5, shell([("cmd", "OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 gorun web"),
                    ("out", "# traces and metrics go to your collector; GORUN_NAME is the service name")], "bash")),
         (5, slide("Instrumented build", [
             ("", "The install script's default", "the standard build has no OpenTelemetry"),
             ("", "Off until you configure it", "no endpoint, nothing is sent"),
-            ("", "Use it with gorun -serve", "a one-shot command can exit before the last spans are sent"),
+            ("", "Use it with gorun web", "a one-shot command can exit before the last spans are sent"),
         ])),
     ]),
     ("traces", None, [
@@ -135,15 +135,15 @@ SCENES = [
         (6, shell([("cmd", "go run ./natssub")] + [("out", ln) for ln in natssub_lines])),
     ]),
     ("natsembedded", None, [
-        (6, shell([("cmd", "gorun -serve Gorunfile")] + startup("serve-embedded"))),
+        (6, shell([("cmd", "gorun web")] + startup("serve-embedded"))),
         (4, shot("embedded-header", "gorun -serve: Gorunfile → Servers and settings says how it reaches NATS", badge=False, height=300)),
         (5, shot("embedded-live", "a run started from a terminal shows up on the Live page (stand-in servers)", badge=False)),
         (6, shell([("cmd", "cat nats.conf")] + [("out", ln) for ln in NATSCONF.strip().split("\n")]
-                  + [("cmd", "GORUN_NATS_SERVER_CONFIG=nats.conf gorun -serve Gorunfile")])),
+                  + [("cmd", "GORUN_NATS_SERVER_CONFIG=nats.conf gorun web")])),
     ]),
     ("natsexternal", None, [
         (5, shell([("cmd", "docker run -d -p 4222:4222 nats:2.10-alpine"),
-                   ("cmd", "GORUN_NATS_CLIENT_URL=nats://127.0.0.1:4222 gorun -serve Gorunfile")] +
+                   ("cmd", "GORUN_NATS_CLIENT_URL=nats://127.0.0.1:4222 gorun web")] +
                   [("out", ln) for _, ln in startup("serve-external")[:3]])),
         (5, pair("embedded-header", "external-header", "embedded: gorun started the server", "external: gorun joined one that was already running")),
         (6, page('<div class="wrap"><h2>NATS settings</h2><table style="font-size:32px">' + "".join(

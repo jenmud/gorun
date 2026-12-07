@@ -4,17 +4,17 @@ NARRATION = {
     "intro": (
         "Welcome back! In this video, we'll start a Gorunfile without writing it by hand, "
         "run one task on servers with different Linux distributions, and check everything before the first real run.\n"
-        "We'll use five tools: gorun dash init, the task library, lint, doctor, and dash why, for when a run fails.\n"
+        "We'll use four commands: gorun init, gorun add for the task library, gorun doctor, and gorun why, for when a run fails.\n"
         "Same synthetic voice as before. The servers are stand-ins on one machine that only echo what they'd run, "
         "but every command and every page is the real thing."
     ),
     "init": (
-        "Let's start from nothing. Gorun dash init writes a new Gorunfile. In a terminal, it asks for your servers and the login, "
+        "Let's start from nothing. Gorun init writes a new Gorunfile. In a terminal, it asks for your servers and the login, "
         "then logs in to each one to check it, before it offers any tasks. These addresses can't be reached from here, "
         "so it says so, and what to try. Fix it and check again, change the servers, or go on. "
         "When every server runs the same distribution, it offers only that distribution's tasks. "
         "And once it has written the file, it offers a dry run, and tells you what to run next: in the terminal, in the browser, and why a run failed.\n"
-        "You can answer with flags instead: three servers, the deploy user, "
+        "You can answer with options instead: three servers, the deploy user, "
         "and three tasks from the library: nginx as a service, fail two ban, and facts.\n"
         "It never overwrites a file, and it checks that what it wrote loads.\n"
         "Look at what it wrote. A setup bundle with the tasks, a server group with the login, and the servers. "
@@ -23,11 +23,11 @@ NARRATION = {
         "In the web dashboard, the Gorunfiles page has the same thing, as a guided form."
     ),
     "library": (
-        "Those tasks came from the task library, which is built into gorun. Gorun dash library lists it: "
+        "Those tasks came from the task library, which is built into gorun. Gorun add, on its own, lists it: "
         "packages and services, Docker, fail two ban, a firewall port, automatic updates, chrony, the time zone, a disk alert, "
         "and facts, which reports what each server is: its distribution, kernel, CPUs, memory, disk, uptime and addresses.\n"
         "Every entry has a check, so it's skipped when there's nothing to do, and a verify, so it fails if the change didn't take.\n"
-        "Dash add puts an entry into a Gorunfile you already have, with its values, like port four four three for the firewall. "
+        "Gorun add with a name puts an entry into the Gorunfile you already have, with its values, like port four four three for the firewall. "
         "And the Library page in the dashboard does the same, with a form for each entry."
     ),
     "parts": (
@@ -41,15 +41,15 @@ NARRATION = {
         "And on Live, each task says which distribution it ran on, and which part."
     ),
     "lint": (
-        "Before you run anything, lint the file. Gorun dash lint finds mistakes that loading it doesn't: "
+        "Before you run anything, check the file. Gorun doctor, with dash dash no S S H, finds mistakes that loading it doesn't: "
         "an apt get or a pacman that would wait for an answer, a secret written into the file, a command that needs sudo without it, "
         "a task that uses another distribution's tools, and tasks that nothing runs.\n"
         "Each finding says why it matters, and shows the line it's about. Here, piping a download straight into a shell "
         "runs whatever that U R L serves, every time. So download it, check its checksum, then run it.\n"
-        "Lint exits with one on an error, so it fits a C I pipeline. And in the browser, Check shows the same."
+        "It exits with one on an error, so it fits a C I pipeline. And in the browser, Check shows the same."
     ),
     "doctor": (
-        "Lint checks the file. Doctor checks the servers, and changes nothing. Gorun dash doctor starts with the file's lint errors and warnings, then connects to each server, "
+        "Without that option, doctor checks the servers too, and changes nothing. It starts with the file's errors and warnings, then connects to each server, "
         "and checks who it logs in as, which distribution and release it runs, and whether every task has a part for it. "
         "Then passwordless sudo, free disk space, the clock, and systemd, or open R C on Alpine.\n"
         "Every problem comes with what to run to fix it. Here, sudo asks for a password, and the disk is nearly full.\n"
@@ -58,15 +58,15 @@ NARRATION = {
     ),
     "why": (
         "And when a run fails? Here, two servers can't install nginx, and the run ends by saying how to see why. "
-        "Gorun dash why reads the run from the history. It lists each failed task, with the servers where it failed the same way, "
+        "Gorun why reads the run from the history. It lists each failed task, with the servers where it failed the same way, "
         "the command, the last lines it printed, and a likely fix. Here, it's the package manager's lock: "
         "on a new server, the automatic updates are often still running.\n"
         "Then what was skipped because of it, and the command that runs it again, on just those servers. "
         "When it doesn't recognise the error, it shows what the task printed, and doesn't guess."
     ),
     "outro": (
-        "So that's how to start and check. Gorun dash init writes a Gorunfile, the library gives you tested tasks for every distribution, "
-        "and each server runs its own part. Lint checks the file, doctor checks the servers, and dash why explains a failed run.\n"
+        "So that's how to start and check. Gorun init writes a Gorunfile, the library gives you tested tasks for every distribution, "
+        "and each server runs its own part. Gorun doctor checks the file and the servers, and gorun why explains a failed run.\n"
         "Thanks so much for watching, and I'll see you next time!"
     ),
 }

@@ -61,7 +61,7 @@ func (c *Config) Lint() []Finding {
 	for _, name := range slices.Sorted(maps.Keys(c.Tasks)) {
 		t := c.Tasks[name]
 		if !used[name] {
-			add(SeverityInfo, "task", name, "", "no server, bundle, schedule or other task uses it, so it never runs unless you pick it with -task")
+			add(SeverityInfo, "task", name, "", "no server, bundle, schedule or other task uses it, so it never runs unless you name it: gorun run %s", name)
 		}
 		lintTaskVariants(name, t, add)
 	}
@@ -69,6 +69,9 @@ func (c *Config) Lint() []Finding {
 	for _, name := range slices.Sorted(maps.Keys(c.Bundles)) {
 		if len(c.Bundles[name].Tasks) == 0 {
 			add(SeverityWarning, "bundle", name, "", "has no tasks")
+		}
+		if _, ok := c.Tasks[name]; ok {
+			add(SeverityError, "bundle", name, "", "a task has the same name, so gorun run %s can't tell which you mean; rename one", name)
 		}
 	}
 
@@ -309,7 +312,7 @@ var toolFamilies = []struct {
 
 // lintFamilies warns when a server tagged with one distribution family runs a task that uses
 // another family's tools, such as apt-get on a server tagged redhat. The tags come from
-// gorun -init, or from the server's groups.
+// gorun init, or from the server's groups.
 func (c *Config) lintFamilies(add func(Severity, string, string, string, string, ...any)) {
 	pipes, err := c.ServersPipeline()
 	if err != nil {

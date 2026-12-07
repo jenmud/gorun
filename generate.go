@@ -151,7 +151,7 @@ verify = "systemctl is-active nginx"
 sudo = true
 rerun = "safe"
 
-To run a task or a bundle at set times, add a [[schedule]] entry next to the tasks. gorun -serve
+To run a task or a bundle at set times, add a [[schedule]] entry next to the tasks. gorun web
 runs it. Keys a schedule may use:
 
   name = "nightly-backup"                   # required, unique

@@ -11,7 +11,7 @@ Start the lab first: see [the recipes README](../README.md#order).
 ## Run it
 
 ```sh
-gorun recipes/01-parallel-basics/Gorunfile -r
+gorun run -f recipes/01-parallel-basics/Gorunfile
 ```
 
 ## What to look for

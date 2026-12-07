@@ -2,7 +2,7 @@
 
 A 3-minute tutorial: `copy` tables (a file, a folder, inline content, `render = true` templates, `mode`), the
 rules for copies, upload progress in the live view and in `--plain` logs, and `check_copies` to send only what
-changed, with `--check` to see what would. Same synthetic voice, pace and look as videos
+changed, with `gorun check` to see what would. Same synthetic voice, pace and look as videos
 [1](../01-what-is-gorun/), [2](../02-gorunfile-and-tui/), [3](../03-reliable-deployments/),
 [4](../04-scaling-up/), [5](../05-web-dashboard/), [6](../06-go-library/), [7](../07-otel-and-nats/) and
 [8](../08-ci-and-automation/).

@@ -143,7 +143,7 @@ var tabNames = map[int]string{tabServers: "Servers", tabTasks: "Tasks", tabHisto
 var errTaskCommandEditorClosed = errors.New("task command editor closed")
 
 // withLists adds the Tasks tab: cfg's bundles, which space checks to run instead of the
-// servers' own tasks, then its tasks, like -list-bundles and -list-tasks show them.
+// servers' own tasks, then its tasks, like gorun list bundles and gorun list tasks show them.
 func (m serverSelectionModel) withLists(cfg *gorun.Config) serverSelectionModel {
 	m.cfg = cfg
 	m.baseServers = slices.Clone(m.servers)
@@ -355,7 +355,7 @@ func (m *serverSelectionModel) applyBundles() {
 		return
 	}
 
-	// the checked bundles replace any --task filter the run started with
+	// the checked bundles replace any task filter the run started with
 	m.cfg.SelectedTasks = nil
 
 	servers := make([]gorun.Server, 0, len(m.baseServers))

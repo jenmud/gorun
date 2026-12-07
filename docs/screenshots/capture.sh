@@ -64,7 +64,7 @@ shot() {
 }
 
 # the picker: groups and tags selected, one server expanded with a task left out
-start 112 58 "$repo/recipes/04-dev-server" Gorunfile
+start 112 58 "$repo/recipes/04-dev-server"
 keys Down Space         # the eu group
 down 13; keys Space     # the web tag
 down 9; keys Right      # expand worker-eu-a
@@ -72,24 +72,24 @@ down 5; keys Space      # leave out neovim-install (and the tasks that need it)
 shot screenshot-picker
 
 # the picker's fuzzy filter
-start 100 26 "$repo/recipes/04-dev-server" Gorunfile
+start 100 26 "$repo/recipes/04-dev-server"
 keys / s e r v e r 1
 shot screenshot-picker-filter
 
 # the Tasks tab keeps the tree on the left and shows the selected task on the right
-start 112 38 "$here" Gorunfile
+start 112 38 "$here"
 keys BTab; down 24; keys Tab Down Enter
 shot screenshot-tasks
 
 # a run: compact view part way, then the finished run with its failure
-start 110 44 "$here" Gorunfile -r
+start 110 44 "$here" run
 sleep 3
 shot screenshot
 sleep 12
 shot screenshot-failure
 
 # verbose: part way, then finished with the failure open, then a task's output
-start 110 52 "$here" Gorunfile -r -v
+start 110 52 "$here" run -v
 sleep 3
 shot screenshot-verbose
 sleep 12
@@ -98,11 +98,11 @@ down 29; keys Enter     # server1 › jj-config
 shot screenshot-output
 
 # a couple of smaller runs, so the history has some variety
-(cd "$here" && env "${env[@]}" sh -c "$gorun Gorunfile -r --tag db" </dev/null >/dev/null)
-(cd "$here" && env "${env[@]}" sh -c "$gorun Gorunfile -r --group eu" </dev/null >/dev/null)
+(cd "$here" && env "${env[@]}" sh -c "$gorun run -t db" </dev/null >/dev/null)
+(cd "$here" && env "${env[@]}" sh -c "$gorun run -g eu" </dev/null >/dev/null)
 
 # the History tab, then a run's details with a multi-line command
-start 110 40 "$here" Gorunfile
+start 110 40 "$here"
 keys C-h
 shot screenshot-history
 keys Up Up Up           # the full run with the failure

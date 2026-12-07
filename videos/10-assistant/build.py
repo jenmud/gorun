@@ -31,7 +31,7 @@ BADGE = "Demo run: stand-in servers, real model answers"
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun -serve Gorunfile</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun web</div>'
         "<h1>The built-in <span class=acc>assistant</span></h1>"
         '<div class="sub">Explain failures, summarise runs and write tasks, on your own machine.</div>'
         '<div class="sub" style="margin-top:30px;color:var(--warn)">Experimental: a first version that needs much more training.</div>'
@@ -59,13 +59,13 @@ def first_use():
         "downloading gorun-qwen3-4b-v6-q4_k_m.gguf  2.5 GB",
         "  kept in ~/.cache/gorun/llm",
     ]
-    return shell([("cmd", "gorun -serve Gorunfile")] + [("out", ln) for ln in lines], "bash")
+    return shell([("cmd", "gorun web")] + [("out", ln) for ln in lines], "bash")
 
 
 SCENES = [
     ("intro", None, [(1, title_slide())]),
     ("start", None, [
-        (5, shot("assistant", "The Assistant tab, in gorun -serve")),
+        (5, shot("assistant", "The Assistant tab, in gorun web")),
         (9, first_use()),
         (6, shot("assistant-stats", "The Model panel: where it runs, and how fast")),
         (7, slide("Private by default", [

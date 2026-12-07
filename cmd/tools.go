@@ -20,12 +20,12 @@ func parseAdd(spec string) (gorun.InitEntry, error) {
 	id, rest, _ := strings.Cut(spec, ":")
 	e := gorun.InitEntry{ID: id, Params: map[string]string{}}
 	if _, ok := gorun.CatalogEntryByID(id); !ok {
-		return e, fmt.Errorf("-add %s: the catalog has no such entry; -library lists them", id)
+		return e, fmt.Errorf("gorun add %s: the library has no such entry; gorun add lists them", id)
 	}
 	for _, kv := range strings.FieldsFunc(rest, func(r rune) bool { return r == ',' }) {
 		k, v, ok := strings.Cut(kv, "=")
 		if !ok || k == "" {
-			return e, fmt.Errorf("-add %s: %q isn't name=value", id, kv)
+			return e, fmt.Errorf("gorun add %s: %q isn't name=value", id, kv)
 		}
 		e.Params[k] = v
 	}
@@ -44,14 +44,14 @@ func parseAdds(specs []string) ([]gorun.InitEntry, error) {
 	return out, nil
 }
 
-// familyFor is the distribution family -add and -library use: -distro's, else the one the
-// Gorunfile's server tags name (as -init tagged them before it wrote every distribution's
+// familyFor is the distribution family gorun add uses: --distro's, else the one the
+// Gorunfile's server tags name (as gorun init tagged them before it wrote every distribution's
 // commands), else "" for every distribution.
 func familyFor(cfg *gorun.Config, distro string) (string, error) {
 	if distro != "" {
 		family, err := gorun.InitFamily(distro)
 		if err != nil {
-			return "", fmt.Errorf("-distro %s: the catalog has tasks for %s, or any for all of them", distro, strings.Join(gorun.Families, ", "))
+			return "", fmt.Errorf("--distro %s: the library has tasks for %s, or any for all of them", distro, strings.Join(gorun.Families, ", "))
 		}
 		return family, nil
 	}
@@ -227,7 +227,7 @@ func problems(findings []gorun.Finding) []gorun.Finding {
 // lintSummary says how many errors and warnings the Gorunfile has.
 func lintSummary(findings []gorun.Finding) string {
 	if len(findings) == 0 {
-		return "no errors or warnings (gorun -lint lists suggestions too)"
+		return "no errors or warnings (gorun doctor --no-ssh lists suggestions too)"
 	}
 	errs := 0
 	for _, f := range findings {
@@ -264,7 +264,7 @@ func printCatalog(w io.Writer, entries []gorun.CatalogEntry) {
 			fmt.Fprintf(w, "    %s=%s  %s\n", p.Name, p.Default, p.Help)
 		}
 	}
-	fmt.Fprintln(w, "\nadd one with: gorun Gorunfile -add package:pkg=jq,name=jq\nit is written for every distribution, and each server runs its own part; -distro ubuntu (or rocky, alpine, arch) writes one only")
+	fmt.Fprintln(w, "\nadd one with: gorun add package:pkg=jq,name=jq\nit is written for every distribution, and each server runs its own part; --distro ubuntu (or rocky, alpine, arch) writes one only")
 }
 
 // catalogTreeNodes is a tree of the catalog's entries with their params and the tasks they add.
@@ -285,7 +285,7 @@ func catalogTreeNodes(entries []gorun.CatalogEntry) []*treeNode {
 	return nodes
 }
 
-// initFlags are what -init is given on the command line; the wizard asks for the rest.
+// initFlags are what gorun init is given on the command line; the wizard asks for the rest.
 type initFlags struct {
 	title, servers, user, key, distro string
 	adds                              []string
@@ -306,13 +306,13 @@ var initCheck = func(ctx context.Context, spec gorun.InitSpec, onReport func(gor
 	return cfg.Doctor(ctx, cfg.Servers, onReport), nil
 }
 
-// initDryRun runs the new Gorunfile with -check, which changes nothing. Tests replace it.
+// initDryRun runs gorun check on the new Gorunfile, which changes nothing. Tests replace it.
 var initDryRun = func(path string) error {
 	self, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(self, path, "-r", "-check")
+	cmd := exec.Command(self, "check", "-f", path)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return cmd.Run()
 }
@@ -321,7 +321,7 @@ var initDryRun = func(path string) error {
 // checks the servers can be reached, and offers a dry run of what it wrote.
 func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f initFlags, interactive bool) error {
 	if _, err := os.Stat(path); err == nil {
-		return fmt.Errorf("%s exists already: -init never overwrites a file", path)
+		return fmt.Errorf("%s exists already: gorun init never overwrites a file", path)
 	}
 	spec := gorun.InitSpec{Title: f.title, User: f.user, Key: f.key, Distro: f.distro}
 	var err error
@@ -333,9 +333,11 @@ func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f in
 	if spec.Entries, err = parseAdds(f.adds); err != nil {
 		return err
 	}
-	var r *bufio.Reader
-	if interactive {
+	r, ok := in.(*bufio.Reader)
+	if !ok {
 		r = bufio.NewReader(in)
+	}
+	if interactive {
 		if err := initWizard(ctx, r, out, &spec, len(f.adds) > 0); err != nil {
 			return err
 		}
@@ -371,10 +373,11 @@ func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f in
 				}
 			}
 		}
+		ff := fileFlag(path)
 		next := [][2]string{
-			{"gorun " + path, "pick servers and tasks, and run them"},
-			{"gorun -serve " + path, "the same in your browser, at http://localhost:8080"},
-			{"gorun " + path + " -why", "after a failed run: what failed, and the likely fix"},
+			{"gorun" + ff, "pick servers and tasks, and run them"},
+			{"gorun web" + ff, "the same in your browser, at http://localhost:8080"},
+			{"gorun why" + ff, "after a failed run: what failed, and the likely fix"},
 		}
 		fmt.Fprintln(out)
 		for i, n := range next {
@@ -386,8 +389,17 @@ func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f in
 		}
 		return nil
 	}
-	fmt.Fprintf(out, "wrote %s\nnext: gorun -doctor %s   checks the Gorunfile and that the servers are ready\n      gorun %s           picks servers and runs\n", path, path, path)
+	ff := fileFlag(path)
+	fmt.Fprintf(out, "wrote %s\nnext: %-*s  checks the Gorunfile and that the servers are ready\n      %-*s  picks servers and runs\n", path, len(ff)+12, "gorun doctor"+ff, len(ff)+12, "gorun"+ff)
 	return nil
+}
+
+// fileFlag is " -f PATH" for a Gorunfile that gorun wouldn't find by itself from here.
+func fileFlag(path string) string {
+	if filepath.Clean(path) == "Gorunfile" {
+		return ""
+	}
+	return " -f " + path
 }
 
 // ask prints a question with its default and reads one line.

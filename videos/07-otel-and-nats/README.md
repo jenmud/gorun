@@ -1,7 +1,7 @@
 # Video 7: OpenTelemetry and NATS
 
 A 5-minute tutorial: sending gorun's traces, metrics and logs to Grafana with OpenTelemetry, and how gorun uses NATS: the events on `gorun.events`, the embedded server that
-`gorun -serve` starts, and joining a server that is already running. Same synthetic voice, pace and look
+`gorun web` starts, and joining a server that is already running. Same synthetic voice, pace and look
 as videos [1](../01-what-is-gorun/), [2](../02-gorunfile-and-tui/), [3](../03-reliable-deployments/),
 [4](../04-scaling-up/), [5](../05-web-dashboard/) and [6](../06-go-library/).
 

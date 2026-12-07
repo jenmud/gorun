@@ -371,7 +371,7 @@ func (c *Config) AddCatalog(file, family string, entries ...InitEntry) ([]string
 	return names, nil
 }
 
-// DistroFamily returns the family its servers' tags name, as gorun -init tags them, when they
+// DistroFamily returns the family its servers' tags name, as gorun init tags them, when they
 // all name the same one.
 func (c *Config) DistroFamily() (string, bool) {
 	found := ""

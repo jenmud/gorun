@@ -21,26 +21,26 @@ plain() { local dir=$1 name=$2; shift 2; (cd "$dir" && g "$@" --plain) > "$out/$
 marker=/tmp/gorun-demo; rm -rf "$marker"
 # checks: first run, rerun, dry run, forced run
 s=$here/steps/checks
-plain "$s" c-run1 Gorunfile -r; plain "$s" c-run2 Gorunfile -r; plain "$s" c-dry Gorunfile -r --check; plain "$s" c-force Gorunfile -r --force
+plain "$s" c-run1 run; plain "$s" c-run2 run; plain "$s" c-dry check; plain "$s" c-force run --force
 # a verify that fails
-rm -rf "$marker"; plain "$here/steps/verify" v-fail Gorunfile -r
+rm -rf "$marker"; plain "$here/steps/verify" v-fail run
 # a secret, from .env
 mkdir -p "$work/sec"; cp "$here/steps/secrets/Gorunfile" "$work/sec/"; printf 'REGISTRY_TOKEN=ghp_demo_not_a_real_token\n' > "$work/sec/.env"
 cp "$work/sec/.env" "$out/secrets-env.txt"
-plain "$work/sec" secrets-run Gorunfile -r -v
+plain "$work/sec" secrets-run run -v
 grep -q ghp_demo "$out/secrets-run.txt" && { echo "the secret leaked into the output" >&2; exit 1; }
 # templates
-rm -rf "$marker"; plain "$here/steps/templates" templates-run Gorunfile -r -v
+rm -rf "$marker"; plain "$here/steps/templates" templates-run run -v
 rm -rf "$marker"
 
 # the fleet, on the stand-in
-tmuxrun() { local dir=$1 file=$2; shift 2; tmux kill-session -t vid3 2>/dev/null || true
-  tmux new-session -d -s vid3 -x 104 -y 34 -e "X=1" "cd '$dir' && $(declare -f g); work='$work'; g $file $*; sleep 300"; sleep 1.2; }
+tmuxrun() { local dir=$1; shift; tmux kill-session -t vid3 2>/dev/null || true
+  tmux new-session -d -s vid3 -x 104 -y 34 -e "X=1" "cd '$dir' && $(declare -f g); work='$work'; g $*; sleep 300"; sleep 1.2; }
 snap() { tmux capture-pane -e -p -t vid3 > "$out/$1.txt"; }
 r=$here/record; rm -rf /tmp/gorun-video
 sed 's/site-v1/site-v2/g' "$r/Gorunfile" > "$r/.v2.Gorunfile"; trap 'rm -f "$r/.v2.Gorunfile"; tmux kill-session -t vid3 2>/dev/null || true; rm -rf "$work"' EXIT
-tmuxrun "$r" Gorunfile -r --check; sleep 2; snap f-check-fresh
-tmuxrun "$r" Gorunfile -r; sleep 3; snap f-run-mid; sleep 12; snap f-run-done
-tmuxrun "$r" Gorunfile -r -v; sleep 1.5; snap f-rerun-mid; sleep 6; snap f-rerun-done
-tmuxrun "$r" .v2.Gorunfile -r -v; sleep 1.5; snap f-change-mid; sleep 8; snap f-change-done
-tmuxrun "$r" .v2.Gorunfile -r --check; sleep 2; snap f-check-done
+tmuxrun "$r" check; sleep 2; snap f-check-fresh
+tmuxrun "$r" run; sleep 3; snap f-run-mid; sleep 12; snap f-run-done
+tmuxrun "$r" run -v; sleep 1.5; snap f-rerun-mid; sleep 6; snap f-rerun-done
+tmuxrun "$r" run -v -f .v2.Gorunfile; sleep 1.5; snap f-change-mid; sleep 8; snap f-change-done
+tmuxrun "$r" check -f .v2.Gorunfile; sleep 2; snap f-check-done

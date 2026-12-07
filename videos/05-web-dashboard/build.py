@@ -31,7 +31,7 @@ BADGE = "Demo run: stand-in servers"
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun -serve</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun web</div>'
         "<h1>The web <span class=acc>dashboard</span></h1>"
         '<div class="sub">Run, watch and look back, from a browser.</div>'
         '<div class="sub" style="margin-top:70px;font-size:30px">Tutorial 5 of the series</div></div>'
@@ -61,7 +61,7 @@ def start_output():
         "  log        /home/dev/.gorun/gorun.log",
         "Press ctrl+c to stop.",
     ]
-    return shell([("cmd", "gorun -serve")] + [("out", ln) for ln in lines], "bash")
+    return shell([("cmd", "gorun web")] + [("out", ln) for ln in lines], "bash")
 
 
 SCENES = [
@@ -71,7 +71,7 @@ SCENES = [
         (8, slide("No login until you add one", [
             ("warn", "Anyone who can reach the port can run tasks", "until you add a user, or set a password"),
             ("", "Add users", "on the Users page: running tasks needs one"),
-            ("", "Or bind it to your own machine", "GORUN_ADDRESS=127.0.0.1:8080 gorun -serve"),
+            ("", "Or bind it to your own machine", "GORUN_ADDRESS=127.0.0.1:8080 gorun web"),
         ])),
     ]),
     ("gorunfiles", None, [
@@ -82,7 +82,7 @@ SCENES = [
             ("", "Share tasks", 'include = ["stored::base"]'),
             ("", "Every save is a version", "see its diff, switch back, or export as zip"),
             ("", "Import a repository", "its scripts and files come too"),
-            ("", "Only watching?", "gorun -serve -live: Live, History and Assistant"),
+            ("", "Only watching?", "gorun web --live: Live, History and Assistant"),
         ])),
     ]),
     ("users", None, [
@@ -110,7 +110,7 @@ SCENES = [
     ]),
     ("terminal", None, [(1, slide("One place to look", [
         ("", "Runs from the web", "started on the Run page"),
-        ("", "Runs from a terminal", "gorun Gorunfile -r, on the same NATS server"),
+        ("", "Runs from a terminal", "gorun run, on the same NATS server"),
         ("", "Runs from schedules and CI", "each marked with where it came from"),
     ]))]),
     ("tasks", None, [
@@ -132,7 +132,7 @@ SCENES = [
         ])),
     ]),
     ("outro", None, [(1, slide("Recap", [
-        ("", "gorun -serve", "the dashboard, the scheduler and your Gorunfiles"),
+        ("", "gorun web", "the dashboard, the scheduler and your Gorunfiles"),
         ("", "Run, Live and History", "start, watch and look back"),
         ("", "Add users", "or keep it on a network you trust"),
     ]))]),

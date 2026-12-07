@@ -79,7 +79,7 @@ def shot(name, caption="", badge="", width=""):
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">gorun -init · -library · -lint · -doctor · -why</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">gorun init · add · doctor · why</div>'
         "<h1>Start and <span class=acc>check</span></h1>"
         '<div class="sub">A new Gorunfile, the task library, one task for every distribution, and checks before you run.</div>'
         '<div class="sub" style="margin-top:70px;font-size:30px">Tutorial 11 of the series</div></div>'
@@ -98,12 +98,12 @@ i0, i1 = lines_of(INIT, "[servers]", 22)
 n0, n1 = lines_of(INIT, "[tasks.nginx]", 22)
 a0, a1 = lines_of(DEMO, "# One task, a part per distribution", 15)
 s0, s1 = lines_of(DEMO, "[servers.hosts.web-1]", 11)
-INIT_CMD = "gorun -init prod/Gorunfile -hosts 'web1=10.0.0.5,app1=10.0.0.6,cache1=10.0.0.7' -user deploy -add service:pkg=nginx,svc=nginx,name=nginx -add fail2ban -add facts"
+INIT_CMD = "gorun init prod/Gorunfile --hosts 'web1=10.0.0.5,app1=10.0.0.6,cache1=10.0.0.7' --user deploy --add service:pkg=nginx,svc=nginx,name=nginx --add fail2ban --add facts"
 
 SCENES = [
     ("intro", None, [(1, title_slide())]),
     ("init", None, [
-        (12, out("gorun -init wizard/Gorunfile", "wizard", exit_code=False, font=24,
+        (12, out("gorun init wizard/Gorunfile", "wizard", exit_code=False, font=24,
                  keep=lambda t: not t[:5].strip().rstrip(".").isdigit())),
         (6, out(INIT_CMD, "init")),
         (5, code(INIT, i0, i1, "prod/Gorunfile", window_lines=22, font=28)),
@@ -111,14 +111,14 @@ SCENES = [
         (4, shot("web-init", "Gorunfiles: New Gorunfile, a guided form", width=1500)),
     ]),
     ("library", None, [
-        (8, out("gorun -library", "library", exit_code=False, font=26, keep=lambda t: " — " in t or t.strip().startswith("for:"))),
-        (4, out("gorun prod/Gorunfile -add firewall-port:port=443", "add")),
+        (8, out("gorun add", "library", exit_code=False, font=26, keep=lambda t: " — " in t or t.strip().startswith("for:"))),
+        (4, out("gorun add firewall-port:port=443 -f prod/Gorunfile", "add")),
         (5, shot("web-library-facts", "Library: each entry with its values, for every distribution")),
     ]),
     ("parts", None, [
         (5, code(DEMO, s0, s1, "Gorunfile", window_lines=20, font=30)),
         (6, code(DEMO, a0, a1, "Gorunfile", window_lines=20, font=30)),
-        (8, out("gorun Gorunfile -r --plain -v", "run", exit_code=False, first=0, last=12)),
+        (8, out("gorun run --plain -v", "run", exit_code=False, first=0, last=12)),
         (3, slide("Old Gorunfiles don't change", [
             ("", "A task without parts", "runs its own command everywhere"),
             ("", "Nothing extra is read", "os-release only for tasks that need it"),
@@ -128,29 +128,29 @@ SCENES = [
         (5, shot("web-run", "Live: which distribution, and which part", DEMO_BADGE)),
     ]),
     ("lint", None, [
-        (9, out("gorun prod/Gorunfile -lint", "lint", keep=lambda t: not t.startswith("info"), font=30)),
+        (9, out("gorun doctor --no-ssh -f prod/Gorunfile", "lint", keep=lambda t: not t.startswith("info"), font=30)),
         (5, shot("web-lint", "Lint: why, and the line it is about")),
     ]),
     ("doctor", None, [
-        (9, out("gorun Gorunfile -doctor -server web-1", "doctor", exit_code=False, font=26, keep=lambda t: "du -xh" not in t)),
+        (9, out("gorun doctor -s web-1", "doctor", exit_code=False, font=26, keep=lambda t: "du -xh" not in t)),
         (5, shot("web-doctor", "Check → the servers: the same, from the browser", DEMO_BADGE)),
     ]),
     ("why", None, [
-        (5, out("gorun why/Gorunfile -r --plain", "why-run", first=-5, font=28)),
-        (12, out("gorun why/Gorunfile -why", "why", exit_code=False, font=26)),
+        (5, out("gorun run -f why/Gorunfile --plain", "why-run", first=-5, font=28)),
+        (12, out("gorun why -f why/Gorunfile", "why", exit_code=False, font=26)),
     ]),
     ("outro", None, [(1, slide("Recap", [
-        ("", "gorun -init", "a new Gorunfile, with tasks from the library"),
-        ("", "-library and -add", "tested tasks for every distribution"),
+        ("", "gorun init", "a new Gorunfile, with tasks from the library"),
+        ("", "gorun add", "tested tasks for every distribution"),
         ("", "A part per distribution", "each server runs its own"),
-        ("", "-lint and -doctor", "check the file and the servers first"),
-        ("", "-why", "what failed, and the likely fix"),
+        ("", "gorun doctor", "check the file and the servers first"),
+        ("", "gorun why", "what failed, and the likely fix"),
     ]))]),
 ]
 
 CHAPTERS = {
     "intro": "Welcome",
-    "init": "gorun -init",
+    "init": "gorun init",
     "library": "The task library",
     "parts": "One task, every distribution",
     "lint": "Lint",

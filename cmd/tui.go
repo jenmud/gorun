@@ -141,7 +141,7 @@ type tuiBatchMsg struct {
 // tuiModel is the bubbletea model for a gorun deployment.
 type tuiModel struct {
 	title          string
-	checkOnly      bool // a --check run: only checks run
+	checkOnly      bool // a gorun check run: only checks run
 	servers        []*serverView
 	serverMap      map[string]*serverView
 	flatTasksCache []*taskView

@@ -1,6 +1,6 @@
 // Drives gorun's web UI with Playwright and screenshots it, for record.sh.
 //   node capture.mjs <base url> <out dir> <record dir>
-// gorun -serve starts with no Gorunfile, so it keeps them in its database: the capture creates
+// gorun web starts with no Gorunfile, so it keeps them in its database: the capture creates
 // "base" and "web" there and imports record/base.toml and record/Gorunfile into them.
 import { chromium } from "playwright-core";
 const [base, out, rec] = process.argv.slice(2);

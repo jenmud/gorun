@@ -66,11 +66,11 @@ type Config struct {
 	Recorder Recorder `toml:"-"`
 
 	// UpdateIncludes makes LoadFile look up every git include's ref again, instead of using the
-	// commit in the lock file, and save the new commits (the -update-includes flag).
+	// commit in the lock file, and save the new commits (gorun update-includes).
 	UpdateIncludes bool `toml:"-"`
 
 	// Stored, when set, returns the text of the Gorunfile called name, for a host that keeps
-	// Gorunfiles itself rather than as files, like gorun -serve in its database. LoadFile then
+	// Gorunfiles itself rather than as files, like gorun web in its database. LoadFile then
 	// loads a path of StoredPath(name) through it, and an include of "stored::<name>" brings in
 	// that Gorunfile's tasks and bundles. Without it both are errors.
 	Stored func(name string) (string, error) `toml:"-"`
@@ -97,7 +97,7 @@ type Config struct {
 	CheckOnly bool `toml:"-"`
 
 	// SelectedTasks, when non-empty, limits execution to these tasks (and their
-	// dependencies). Bundle references ("@name") are expanded. Used by the --task CLI flag.
+	// dependencies). Bundle references ("@name") are expanded. Used by gorun run TASK.
 	SelectedTasks []string `toml:"-"`
 
 	// Origin is who starts the run and from where. Run fills in what isn't set (user, host,
@@ -473,7 +473,7 @@ func (c *Config) LocalServer() Server {
 // RunLocal runs the named tasks (or every task when none are given) on the local
 // machine. Only tasks marked local = true run there, and ErrNoTasks is returned
 // when none of them are. Task names may be globs or bundle references ("@name"),
-// just like --task.
+// just like gorun run TASK.
 func (c *Config) RunLocal(ctx context.Context, names ...string) error {
 	taskNames := c.TaskNames()
 	if len(names) > 0 {

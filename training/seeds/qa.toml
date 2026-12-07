@@ -3,7 +3,7 @@
 
 [[qa]]
 q = ["What is gorun?", "what does gorun do?", "Explain gorun in a few sentences"]
-a = """gorun runs tasks, which are shell commands, on servers over SSH, or on your own machine. A TOML file called a Gorunfile says what to run (tasks) and where (servers). Tasks can depend on each other, copy files first, skip themselves with a check when there is nothing to do, and run on many servers at once. You can run it from the terminal, with a picker and a live view, or from the web UI with gorun -serve, which also keeps the run history and runs schedules."""
+a = """gorun runs tasks, which are shell commands, on servers over SSH, or on your own machine. A TOML file called a Gorunfile says what to run (tasks) and where (servers). Tasks can depend on each other, copy files first, skip themselves with a check when there is nothing to do, and run on many servers at once. You can run it from the terminal, with a picker and a live view, or from the web UI with gorun web, which also keeps the run history and runs schedules."""
 want = ["ssh", "gorunfile", "task"]
 
 [[qa]]
@@ -13,7 +13,7 @@ a = """A Gorunfile is a TOML file with:
 - [bundles.<name>]: optional names for lists of tasks;
 - [server_groups.<name>]: optional settings shared by servers, like an SSH login and tags;
 - [servers] tasks = [...]: what every server runs, and [servers.hosts.<name>] for each server.
-gorun -dump prints a starting Gorunfile that runs as-is and documents every option."""
+gorun init --example prints a starting Gorunfile that runs as-is and documents every option."""
 want = ["tasks", "servers.hosts", "toml"]
 
 [[qa]]
@@ -171,12 +171,12 @@ a = """By default a server runs [servers] tasks plus its groups' tasks. On the s
 - add_tasks = [...] adds tasks;
 - skip_tasks = [...] removes them;
 - tasks = [...] replaces the list completely.
-Bundles are expanded first, and a task's dependencies are added. gorun Gorunfile -list-servers shows each server's final list."""
-want = ["add_tasks", "skip_tasks", "-list-servers"]
+Bundles are expanded first, and a task's dependencies are added. gorun list servers shows each server's final list."""
+want = ["add_tasks", "skip_tasks", "gorun list servers"]
 
 [[qa]]
 q = ["Why does my server run no tasks?", "gorun says no tasks to run", "my local server has an empty task list"]
-a = """A server without SSH settings is local: it runs on your machine, and only runs tasks marked local = true. A server with SSH settings runs only tasks without local = true. So either give the server an ssh table (or a group with one), or mark the tasks local = true if they should run on your machine. gorun Gorunfile -list-servers shows each server's list."""
+a = """A server without SSH settings is local: it runs on your machine, and only runs tasks marked local = true. A server with SSH settings runs only tasks without local = true. So either give the server an ssh table (or a group with one), or mark the tasks local = true if they should run on your machine. gorun list servers shows each server's list."""
 want = ["local = true", "ssh"]
 
 [[qa]]
@@ -237,13 +237,13 @@ want = ["-task", "-server"]
 
 [[qa]]
 q = ["How do I run gorun in CI?", "Can I run gorun without the TUI?", "gorun in a script with no terminal"]
-a = """Run it with -r (no picker), and -plain for plain log lines: gorun Gorunfile -r -plain. -plain is the default when stdout isn't a terminal, and -r is then required. The exit code is non-zero when a task fails."""
-want = ["-r", "-plain"]
+a = """Use gorun run, which runs without the picker, and --plain for plain log lines: gorun run --plain. Plain lines are the default when stdout isn't a terminal. The exit code is 1 when a task fails, and 2 for a mistake on the command line, such as a task name that doesn't exist."""
+want = ["gorun run", "--plain"]
 
 [[qa]]
 q = ["How do I check my Gorunfile before running it?", "how do I see what each server will run?"]
 a = """The -list-* flags print it without running anything: -list-servers shows each server's groups, tags and final task list, -list-tasks the dependency tree, -list-bundles what each bundle expands to, and -list-groups and -list-tags their servers. Mistakes like unknown keys, unknown tasks and dependency cycles are reported when the Gorunfile loads, before anything runs."""
-want = ["-list-servers", "-list-tasks"]
+want = ["gorun list servers", "gorun list tasks"]
 
 [[qa]]
 q = ["How do I split a big Gorunfile into files?", "Can a Gorunfile include other files?", "what does include do?"]
@@ -264,12 +264,12 @@ a = """Use a git:: include pinned with ?ref=:
 include = ["git::https://github.com/you/task-library.git//web/*.toml?ref=v1.2.0"]
 ```
 
-ref is required. Gorunfile.lock records the commit each include resolved to; commit it, and run gorun Gorunfile -update-includes to look refs up again. Files from git can only add tasks and bundles, never servers, groups or schedules. Credentials are git's own."""
+ref is required. Gorunfile.lock records the commit each include resolved to; commit it, and run gorun update-includes to look refs up again. Files from git can only add tasks and bundles, never servers, groups or schedules. Credentials are git's own."""
 want = ["git::", "ref", "Gorunfile.lock"]
 
 [[qa]]
 q = ["How do I schedule a task?", "Can gorun run something every night?", "how do schedules work?"]
-a = """Add a [[schedule]] table; the scheduler runs inside gorun -serve:
+a = """Add a [[schedule]] table; the scheduler runs inside gorun web:
 
 ```toml
 [[schedule]]
@@ -280,16 +280,16 @@ timezone = "Australia/Sydney"
 ```
 
 target is a task or @bundle, run on every server. Use cron (five fields) or at for a single time. timezone defaults to UTC, and missed = "run" runs a schedule that was missed while gorun was down (the default is skip)."""
-want = ["[[schedule]]", "cron", "-serve"]
+want = ["[[schedule]]", "cron", "gorun web"]
 
 [[qa]]
-q = ["What is gorun -serve?", "How do I start the web UI?", "what does the web dashboard do?"]
-a = """gorun -serve [Gorunfile] starts the web service: a dashboard of live runs, the run history, a Run page, a Config page for editing the Gorunfile, schedules, and this assistant. It listens on :8080 unless GORUN_ADDRESS says otherwise, and publishes events to NATS unless GORUN_SKIP_NATS is set."""
-want = ["-serve", "8080"]
+q = ["What is gorun web?", "How do I start the web UI?", "what does the web dashboard do?"]
+a = """gorun web starts the web service: a dashboard of live runs, the run history, a Run page, a Config page for editing the Gorunfile, schedules, and this assistant. It listens on :8080 unless GORUN_ADDRESS says otherwise, and publishes events to NATS unless GORUN_SKIP_NATS is set."""
+want = ["gorun web", "8080"]
 
 [[qa]]
 q = ["Where is the run history kept?", "How do I see past runs?", "does gorun keep a history?"]
-a = """Every run is saved in a SQLite database, ~/.gorun/gorun.db unless GORUN_DB_PATH says otherwise. Browse it with gorun -history in the terminal, or the History tab in gorun -serve, which shows each task's command, exit code and output, and its check and verify."""
+a = """Every run is saved in a SQLite database, ~/.gorun/gorun.db unless GORUN_DB_PATH says otherwise. Browse it with gorun history in the terminal, or the History tab in gorun web, which shows each task's command, exit code and output, and its check and verify."""
 want = ["gorun.db", "-history"]
 
 [[qa]]
@@ -319,7 +319,7 @@ want = ["cmd_file"]
 
 [[qa]]
 q = ["How do I see a task's output?", "where is the output of a run?"]
-a = """In the live view press v for verbose, or open a task to see its output. Afterwards, the History tab in gorun -serve, or gorun -history, keeps each task's command, exit code, stdout and stderr. gorun -v prints every task and its output."""
+a = """In the live view press v for verbose, or open a task to see its output. Afterwards, the History tab in gorun web, or gorun history, keeps each task's command, exit code, stdout and stderr. gorun run -v prints every task and its output."""
 want = ["history", "-v"]
 
 [[qa]]
@@ -355,12 +355,12 @@ a = """Run the install script:
 curl -fsSL https://raw.githubusercontent.com/jenmud/gorun/master/scripts/install.sh | sh
 ```
 
-It installs the latest release; VERSION=v0.31.0 picks another, and gorun -version says which you have. You can also download a binary from the GitHub releases at github.com/jenmud/gorun, or build it with go build -o gorun ./cmd. The script installs the instrumented build (with OpenTelemetry, off until you set an OTEL_* endpoint) on Linux x86-64, and the standard build elsewhere."""
+It installs the latest release; VERSION=v0.31.0 picks another, and gorun version says which you have. You can also download a binary from the GitHub releases at github.com/jenmud/gorun, or build it with go build -o gorun ./cmd. The script installs the instrumented build (with OpenTelemetry, off until you set an OTEL_* endpoint) on Linux x86-64, and the standard build elsewhere."""
 want = ["install.sh", "releases"]
 
 [[qa]]
 q = ["Where can I learn gorun?", "Is there a tutorial for gorun?", "Where are gorun's docs?"]
-a = """The website, go-run.dev, has the docs, a step-by-step tutorial, tutorial videos and a playground that loads a Gorunfile in your browser and shows the plan and a simulated run. The source and the same docs (docs/tutorial.md, docs/gorunfile.md for every option, docs/running.md, docs/web.md, docs/reference.md) are at github.com/jenmud/gorun. gorun -dump prints a starting Gorunfile that documents every key."""
+a = """The website, go-run.dev, has the docs, a step-by-step tutorial, tutorial videos and a playground that loads a Gorunfile in your browser and shows the plan and a simulated run. The source and the same docs (docs/tutorial.md, docs/gorunfile.md for every option, docs/running.md, docs/web.md, docs/reference.md) are at github.com/jenmud/gorun. gorun init --example prints a starting Gorunfile that documents every key."""
 want = ["go-run.dev", "github.com/jenmud/gorun"]
 
 [[qa]]
@@ -369,39 +369,39 @@ a = """Yes: the playground on go-run.dev loads a Gorunfile in your browser, says
 want = ["playground", "go-run.dev"]
 
 [[qa]]
-q = ["How do I start a new Gorunfile?", "Is there a template Gorunfile?", "what does -dump do?"]
-a = """gorun -dump prints a starting Gorunfile that runs as it is and documents every option in comments:
+q = ["How do I start a new Gorunfile?", "Is there a template Gorunfile?", "what does gorun init --example do?"]
+a = """gorun init asks for your servers and the login, checks it can reach each one, and writes a Gorunfile. gorun init --example prints a starting Gorunfile that runs as it is and documents every option in comments:
 
 ```bash
-gorun -dump > Gorunfile
+gorun init --example > Gorunfile
 ```
 
--dump must come first on the command line. To turn tasks into shell files you can read or run by hand, gorun -dump-tasks DIR Gorunfile writes one per task."""
-want = ["-dump", "gorunfile"]
+To turn tasks into shell files you can read or run by hand, gorun dump-tasks DIR writes one per task."""
+want = ["gorun init", "gorunfile"]
 
 [[qa]]
-q = ["Where does gorun -serve keep my Gorunfile when I start it without one?", "I started gorun -serve with no Gorunfile, where are my tasks saved?", "Does gorun -serve write files when there is no Gorunfile?"]
-a = """In the history database (GORUN_DB_PATH, ~/.gorun/gorun.db by default), not in files. The first start saves a starter Gorunfile called default, with only a title; add servers, tasks, bundles and schedules on the Config page or with the assistant. Every save is kept as a new version, and an edit is checked to load before it is saved. To use a Gorunfile file as it is, start gorun -serve Gorunfile instead: then the database keeps only runs."""
+q = ["Where does gorun web keep my Gorunfile when I start it without one?", "I started gorun web with no Gorunfile, where are my tasks saved?", "Does gorun web write files when there is no Gorunfile?"]
+a = """In the history database (GORUN_DB_PATH, ~/.gorun/gorun.db by default), not in files. The first start saves a starter Gorunfile called default, with only a title; add servers, tasks, bundles and schedules on the Config page or with the assistant. Every save is kept as a new version, and an edit is checked to load before it is saved. To use a Gorunfile file as it is, start gorun web in the folder with that Gorunfile (or gorun web -f FILE) instead: then the database keeps only runs."""
 want = ["database", "default", "version"]
 
 [[qa]]
-q = ["Can gorun -serve keep more than one Gorunfile?", "How do I make a second Gorunfile in the web UI?", "what is the Gorunfiles page?"]
+q = ["Can gorun web keep more than one Gorunfile?", "How do I make a second Gorunfile in the web UI?", "what is the Gorunfiles page?"]
 a = """Yes, when it runs without a Gorunfile. The Gorunfiles page lists the ones kept in the database: Open one and the Run, Tasks, Bundles, Schedules, Config and Assistant pages show it, Create and open adds a new one, and Delete removes one that isn't open and that no other includes. Every one's schedules run, whichever is open, and gorun starts on the one saved most recently. A Gorunfile can share another's tasks and bundles with include = ["stored::base"]."""
 want = ["gorunfiles", "open", "stored::"]
 
 [[qa]]
-q = ["What does stored:: mean in an include?", "How do two Gorunfiles in gorun -serve share tasks?", "include stored::base"]
-a = """include = ["stored::base"] brings in the tasks and bundles of the Gorunfile called base that gorun -serve keeps in its database. base's servers, groups and schedules stay its own. The include is live: editing a shared task, from either Gorunfile, changes it for every Gorunfile that includes base. stored:: includes only load in gorun -serve, and a Gorunfile kept in the database can include only other stored ones, not local files or git repositories."""
+q = ["What does stored:: mean in an include?", "How do two Gorunfiles in gorun web share tasks?", "include stored::base"]
+a = """include = ["stored::base"] brings in the tasks and bundles of the Gorunfile called base that gorun web keeps in its database. base's servers, groups and schedules stay its own. The include is live: editing a shared task, from either Gorunfile, changes it for every Gorunfile that includes base. stored:: includes only load in gorun web, and a Gorunfile kept in the database can include only other stored ones, not local files or git repositories."""
 want = ["stored::", "tasks", "bundles"]
 
 [[qa]]
-q = ["How do I import a Gorunfile into the web UI?", "How do I move my Gorunfile into gorun -serve's database?", "How do I export my Gorunfile from the web UI?"]
+q = ["How do I import a Gorunfile into the web UI?", "How do I move my Gorunfile into gorun web's database?", "How do I export my Gorunfile from the web UI?"]
 a = """On the Config page. Import, shown when the open Gorunfile is kept in the database, replaces it with an uploaded Gorunfile, or a zip holding one and the files it includes; it is checked to load first, and the one before is kept as an earlier version. Export as zip downloads the saved Gorunfile as a folder that loads anywhere: a Gorunfile with settings, servers, groups and schedules, plus tasks/<name>.toml and bundles/<name>.toml, one each. Unsaved changes, comments and the files tasks copy aren't in the zip."""
 want = ["import", "export", "zip"]
 
 [[qa]]
-q = ["What does gorun -serve -live do?", "How do I only watch runs in the web UI?", "what is -live?"]
-a = """gorun -serve -live only watches: the menu has just Live, History and Assistant, for runs started elsewhere, such as gorun Gorunfile -r in a terminal that reaches the same NATS server. There is no Gorunfile, given or kept in the database, so Run, Tasks, Bundles, Schedules and Config don't exist and the stored Gorunfiles and their schedules are left alone."""
+q = ["What does gorun web --live do?", "How do I only watch runs in the web UI?", "what is --live?"]
+a = """gorun web --live only watches: the menu has just Live, History and Assistant, for runs started elsewhere, such as gorun run in a terminal that reaches the same NATS server. There is no Gorunfile, given or kept in the database, so Run, Tasks, Bundles, Schedules and Config don't exist and the stored Gorunfiles and their schedules are left alone."""
 want = ["live", "history", "nats"]
 
 [[qa]]
@@ -411,12 +411,12 @@ want = ["local = true", "ssh"]
 
 [[qa]]
 q = ["Which model does the assistant use?", "Can I use Ollama with gorun's assistant?", "How do I change the assistant's model?"]
-a = """By default it runs a model inside gorun -serve: a version of Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, on the GPU when about 4 GB is free and on the CPU otherwise. The first question downloads llama.cpp and the model into GORUN_CACHE_DIR/llm. GORUN_LLM_MODEL points at another GGUF file or https URL. To use Ollama, llama-server, LM Studio or a hosted API, set GORUN_LLM_URL (such as http://localhost:11434/v1), GORUN_LLM_MODEL to the model's name there, and GORUN_LLM_API_KEY if it needs one."""
+a = """By default it runs a model inside gorun web: a version of Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, on the GPU when about 4 GB is free and on the CPU otherwise. The first question downloads llama.cpp and the model into GORUN_CACHE_DIR/llm. GORUN_LLM_MODEL points at another GGUF file or https URL. To use Ollama, llama-server, LM Studio or a hosted API, set GORUN_LLM_URL (such as http://localhost:11434/v1), GORUN_LLM_MODEL to the model's name there, and GORUN_LLM_API_KEY if it needs one."""
 want = ["gorun_llm_url", "gorun_llm_model", "gguf"]
 
 [[qa]]
 q = ["What happens when several people use the assistant at once?", "Does the assistant load the model for every user?", "Will many users run the assistant out of memory?"]
-a = """gorun loads the model once and answers one question at a time, whoever asks, so more users only means a wait: the chat says how many questions are ahead of yours, and with 8 waiting the next is asked to try again in a minute. Each gorun -serve process loads its own copy, so run one per machine."""
+a = """gorun loads the model once and answers one question at a time, whoever asks, so more users only means a wait: the chat says how many questions are ahead of yours, and with 8 waiting the next is asked to try again in a minute. Each gorun web process loads its own copy, so run one per machine."""
 want = ["once", "one at a time"]
 
 [[qa]]
@@ -429,7 +429,7 @@ q = ["Does gorun support OpenTelemetry?", "How do I send gorun traces to a colle
 a = """gorun's log goes to ~/.gorun/gorun.log (or GORUN_LOG_FILE). The instrumented build, which the install script installs on Linux x86-64, adds OpenTelemetry traces, metrics and logs, off until you configure an exporter:
 
 ```bash
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 gorun Gorunfile -r
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 gorun run
 ```
 
 Each run is one trace with a gorun.run span and a server.run span per server, and every log line is also sent as a log record linked to its span."""
@@ -443,22 +443,22 @@ a = """Include them with a git:: source and a ref:
 include = ["git::https://github.com/you/task-library.git//web/*.toml?ref=v1.2.0"]
 ```
 
-After // comes a path or glob in the repository, and ?ref= (a tag, branch or commit) is required. Gorunfile.lock records the commit each include resolved to; commit it, and run gorun Gorunfile -update-includes to move to newer commits. Only tasks and bundles come from a git include, never servers, groups, schedules or global vars, and your own git credentials are used."""
+After // comes a path or glob in the repository, and ?ref= (a tag, branch or commit) is required. Gorunfile.lock records the commit each include resolved to; commit it, and run gorun update-includes to move to newer commits. Only tasks and bundles come from a git include, never servers, groups, schedules or global vars, and your own git credentials are used."""
 want = ["git::", "ref", "gorunfile.lock"]
 
 [[qa]]
-q = ["How do I list the tasks in a Gorunfile?", "Can gorun show me my servers and their tasks?", "what do the -list flags do?"]
-a = """gorun Gorunfile -list-tasks prints the tasks as a dependency tree, -list-servers the servers with their groups, tags and task lists, -list-bundles what each bundle expands to, and -list-tags and -list-groups the servers under each tag and group. In a terminal they are collapsible trees; with -plain, or when stdout isn't a terminal, they are printed in full. Nothing runs."""
-want = ["-list-tasks", "-list-servers"]
+q = ["How do I list the tasks in a Gorunfile?", "Can gorun show me my servers and their tasks?", "what does gorun list do?"]
+a = """gorun list shows everything; gorun list tasks prints the tasks as a dependency tree, gorun list servers the servers with their groups, tags and task lists, gorun list bundles what each bundle expands to, and gorun list tags and gorun list groups the servers under each tag and group. In a terminal they are collapsible trees; with --plain, or when stdout isn't a terminal, they are printed in full. Nothing runs."""
+want = ["gorun list tasks", "gorun list servers"]
 
 [[qa]]
-q = ["How do I look at old runs from the terminal?", "what does gorun -history do?", "Can I see past runs without the web UI?"]
-a = """gorun -history browses the runs saved in the history database (GORUN_DB_PATH, ~/.gorun/gorun.db by default): each run, its servers and tasks, and each task's exit code and output. gorun -serve shows the same runs on its History page."""
+q = ["How do I look at old runs from the terminal?", "what does gorun history do?", "Can I see past runs without the web UI?"]
+a = """gorun history browses the runs saved in the history database (GORUN_DB_PATH, ~/.gorun/gorun.db by default): each run, its servers and tasks, and each task's exit code and output. gorun web shows the same runs on its History page."""
 want = ["-history", "database"]
 
 [[qa]]
 q = ["Can gorun run in Docker?", "Is there a gorun container image?", "how do I run the web UI in Docker?"]
-a = """Yes: the repository's Dockerfile builds an image that runs gorun -serve on port 8080:
+a = """Yes: the repository's Dockerfile builds an image that runs gorun web on port 8080:
 
 ```bash
 docker build -t gorun .
@@ -469,18 +469,18 @@ Keep /var/lib/gorun in a volume: it holds the history database, the log and git 
 want = ["docker", "/var/lib/gorun"]
 
 [[qa]]
-q = ["Is the web UI safe to expose?", "Does gorun -serve have a login?", "how do I secure gorun -serve?"]
+q = ["Is the web UI safe to expose?", "Does gorun web have a login?", "how do I secure gorun web?"]
 a = """It has no login: anyone who can reach the port can run tasks, browse folders and edit the Gorunfile, and it listens on all interfaces by default. Keep it on a trusted network, or set GORUN_ADDRESS=127.0.0.1:8080 and reach it over an SSH tunnel: ssh -L 8080:127.0.0.1:8080 you@gorun-host."""
 want = ["login", "127.0.0.1", "ssh -l"]
 
 [[qa]]
 q = ["Can the assistant set up schedules?", "Can you schedule tasks for me?", "can the assistant change a schedule?"]
-a = """Yes. Ask, for example, "run backup every night at 2am" or "move nightly-backup to 4am, Sydney time", and the reply holds a [[schedule]] entry, next to any tasks it writes. gorun checks that it loads: its target is a task or @bundle that exists, it has exactly one of cron or at, and its timezone is a real IANA zone. Save writes it into the Gorunfile; one with the name of a schedule the Gorunfile has replaces it. Schedules run inside gorun -serve, and the Schedules page can pause, resume or skip them."""
-want = ["[[schedule]]", "cron", "-serve"]
+a = """Yes. Ask, for example, "run backup every night at 2am" or "move nightly-backup to 4am, Sydney time", and the reply holds a [[schedule]] entry, next to any tasks it writes. gorun checks that it loads: its target is a task or @bundle that exists, it has exactly one of cron or at, and its timezone is a real IANA zone. Save writes it into the Gorunfile; one with the name of a schedule the Gorunfile has replaces it. Schedules run inside gorun web, and the Schedules page can pause, resume or skip them."""
+want = ["[[schedule]]", "cron", "gorun web"]
 
 [[qa]]
 q = ["How do I pause a schedule?", "Can I skip the next run of a schedule?", "how do I stop a schedule for a while?"]
-a = """On the Schedules page of gorun -serve: Pause stops a schedule until you press Resume, and Skip next run skips only its next time. A paused schedule's runs are recorded as missed, and with missed = "run" it catches up once when it resumes. Pausing isn't written into the Gorunfile; to stop a schedule for good, remove its [[schedule]] entry."""
+a = """On the Schedules page of gorun web: Pause stops a schedule until you press Resume, and Skip next run skips only its next time. A paused schedule's runs are recorded as missed, and with missed = "run" it catches up once when it resumes. Pausing isn't written into the Gorunfile; to stop a schedule for good, remove its [[schedule]] entry."""
 want = ["Pause", "Schedules page"]
 
 [[qa]]
@@ -515,8 +515,8 @@ q = ["How do I run only one bundle on one server from the command line?", "run j
 a = """Pick the server with -server and the work with -task, then -r to run without the picker:
 
 ```bash
-gorun Gorunfile -r -server app-2 -task @release   # a bundle: @ and its name
-gorun Gorunfile -r -server app-2 -task app-health # one task, with the tasks it depends on
+gorun run release -s app-2      # a bundle, by its name
+gorun run app-health -s app-2   # one task, with the tasks it depends on
 ```
 
 -server takes globs (-server 'app-*') and can repeat; -tag and -group pick servers by tag or group. Add -check first for a dry run that only runs the checks."""
@@ -537,7 +537,7 @@ want = ["envvars", "${", "environment"]
 
 [[qa]]
 q = ["Can a schedule run only on some servers?", "run a schedule on the app servers only", "Does a schedule have a group or server setting?"]
-a = """No. A [[schedule]] has name, description, target, cron or at, timezone and missed, and its target runs on every server, as gorun -task <target> does. A server whose task list can't run the target shows as a failed run in History.
+a = """No. A [[schedule]] has name, description, target, cron or at, timezone and missed, and its target runs on every server, as gorun run <target> does. A server whose task list can't run the target shows as a failed run in History.
 
 To limit it, make the target a task that only does its work where it should, for example by checking a server variable or tag in its command, or keep those servers in their own Gorunfile with its own schedule."""
 want = ["every server", "target"]
@@ -551,8 +551,8 @@ a = """Change the version where the Gorunfile keeps it, put the release where it
 3. Dry run, then run, on the app servers:
 
 ```bash
-gorun Gorunfile -r -check -group app -task @release
-gorun Gorunfile -r -group app -task @release
+gorun check release -g app
+gorun run release -g app
 ```
 
 Run app-migrate once, from the server that has it in its list, before switching: -server app-1 -task app-migrate. A failed health check stops that server's run; the others carry on."""
@@ -570,12 +570,12 @@ want = ["signed-in", "users"]
 
 [[qa]]
 q = ["Who does a scheduled run run as?", "what user do schedules run as?"]
-a = """A scheduled run has no web user, since nobody started it: History shows its trigger, schedule, with the schedule's name, and its user is the account gorun -serve runs as. On each server, its tasks run as the SSH user the Gorunfile gives that server, and as root with sudo = true, exactly as a run started by hand. Each scheduled run loads the Gorunfile as it is then, so edits since gorun -serve started are used."""
+a = """A scheduled run has no web user, since nobody started it: History shows its trigger, schedule, with the schedule's name, and its user is the account gorun web runs as. On each server, its tasks run as the SSH user the Gorunfile gives that server, and as root with sudo = true, exactly as a run started by hand. Each scheduled run loads the Gorunfile as it is then, so edits since gorun web started are used."""
 want = ["schedule", "ssh"]
 
 [[qa]]
-q = ["How do I add users to the web UI?", "where are web UI passwords kept?", "How does login work in gorun -serve?"]
-a = """Open the Users page in gorun -serve. The first user added is an admin and turns the login on; after that an admin adds users, each a plain user or an admin, sets their passwords and deletes them. Users are kept in the history database (SQLite, Postgres or MySQL) with their passwords as bcrypt hashes, so every gorun on that database shares them. A session lasts 7 days and ends when the password changes. To get back in when a password is forgotten, restart with GORUN_ADMIN_PASSWORD set and sign in as admin."""
+q = ["How do I add users to the web UI?", "where are web UI passwords kept?", "How does login work in gorun web?"]
+a = """Open the Users page in gorun web. The first user added is an admin and turns the login on; after that an admin adds users, each a plain user or an admin, sets their passwords and deletes them. Users are kept in the history database (SQLite, Postgres or MySQL) with their passwords as bcrypt hashes, so every gorun on that database shares them. A session lasts 7 days and ends when the password changes. To get back in when a password is forgotten, restart with GORUN_ADMIN_PASSWORD set and sign in as admin."""
 want = ["users", "bcrypt", "admin"]
 
 [[qa]]
@@ -590,8 +590,8 @@ want = ["admin", "training data", "export"]
 
 [[qa]]
 q = ["Where should I keep my Gorunfile?", "Should I use a file or the database for my Gorunfile?"]
-a = """In gorun -serve's database is the main way: start gorun -serve without a Gorunfile and it keeps them in its history database, every save a version, shared by every gorun on the same database; edit them in the web UI or have the assistant write tasks. Keep one as a file when you run it from a terminal, a script or CI (gorun Gorunfile -r), or want it in git next to the scripts it copies; gorun -serve Gorunfile serves a file too. The Config page imports a file into the database and exports a zip."""
-want = ["database", "file", "-serve"]
+a = """In gorun web's database is the main way: start gorun web without a Gorunfile and it keeps them in its history database, every save a version, shared by every gorun on the same database; edit them in the web UI or have the assistant write tasks. Keep one as a file when you run it from a terminal, a script or CI (gorun run), or want it in git next to the scripts it copies; gorun web started in its folder serves a file too. The Config page imports a file into the database and exports a zip."""
+want = ["database", "file", "gorun web"]
 
 [[qa]]
 q = ["What does check_copies do?", "how does check_copies decide whether to copy?"]

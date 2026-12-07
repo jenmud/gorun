@@ -406,7 +406,7 @@ func TestPickerListTabs(t *testing.T) {
 // replaces every server's pipeline with the bundle's tasks until it is unchecked.
 func TestPickerBundleSelection(t *testing.T) {
 	cfg := loadList(t)
-	cfg.SelectedTasks = []string{"verify"} // as set by --task
+	cfg.SelectedTasks = []string{"verify"} // as set by gorun run TASK
 	servers := pipelineServers()
 	for i := range servers {
 		servers[i].SSH = gorun.SSH{User: "deploy"} // @base's tasks only run over SSH
@@ -435,7 +435,7 @@ func TestPickerBundleSelection(t *testing.T) {
 		t.Fatal("space should check @base")
 	}
 	if len(cfg.SelectedTasks) != 0 {
-		t.Errorf("checking a bundle should drop the --task filter, got %v", cfg.SelectedTasks)
+		t.Errorf("checking a bundle should drop the task filter, got %v", cfg.SelectedTasks)
 	}
 	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "[x] ▾ @base") {
 		t.Errorf("the bundle should show as checked, got:\n%s", view)

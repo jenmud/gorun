@@ -75,10 +75,10 @@ $(MODEL_FILE):
 	mv $@.part $@
 
 web:
-	GORUN_ADDRESS=$(GORUN_ADDRESS) $(if $(GORUN_LLM_MODEL),GORUN_LLM_MODEL=$(GORUN_LLM_MODEL)) go run ./cmd -serve
+	GORUN_ADDRESS=$(GORUN_ADDRESS) $(if $(GORUN_LLM_MODEL),GORUN_LLM_MODEL=$(GORUN_LLM_MODEL)) go run ./cmd web
 
 web-dev:
-	GORUN_ADDRESS=$(GORUN_ADDRESS) $(if $(GORUN_LLM_MODEL),GORUN_LLM_MODEL=$(GORUN_LLM_MODEL)) $(TEMPL) generate -watch -cmd "go run ./cmd -serve" -proxy $(WEB_PROXY) ./cmd/web/...
+	GORUN_ADDRESS=$(GORUN_ADDRESS) $(if $(GORUN_LLM_MODEL),GORUN_LLM_MODEL=$(GORUN_LLM_MODEL)) $(TEMPL) generate -watch -cmd "go run ./cmd web" -proxy $(WEB_PROXY) ./cmd/web/...
 
 
 -include ./recipes/Makefile

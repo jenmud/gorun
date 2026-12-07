@@ -13,49 +13,55 @@ Everything on one page. For explanations, see [the Gorunfile](gorunfile.md) and
 ## Command line
 
 ```
-gorun [options] <Gorunfile>
+gorun [command] [arguments] [options]
 ```
 
-Flags take one or two dashes and can go before or after the Gorunfile, except `-version`,
-`-dump` and `-complete`, which must come first.
+gorun uses `./Gorunfile`, or the nearest `Gorunfile` in a parent folder, the way `make` finds a
+Makefile; `-f PATH` names another. Options take one or two dashes and can go before or after the
+arguments. `gorun help COMMAND` shows a command's options, and `gorun help --all` every one.
 
-| Flag | Description |
+| Command | What it does |
 |---|---|
-| `-run`, `-r` | run without the picker (needed when there is no terminal) |
-| `-v` | verbose: list every task and its output |
-| `-plain` | plain lines instead of the TUI, and the `-list-*` trees printed in full (the default when stdout isn't a terminal) |
-| `-server <name>` | only this server; repeatable, globs allowed |
-| `-exclude-server <name>` | not this server; repeatable, globs allowed |
-| `-tag <tag>` | only servers with this tag; repeatable, all must match |
-| `-group <group>` | only servers in this group; repeatable, all must match |
-| `-task <name>` | only this task (with its dependencies); repeatable, globs and `@bundles` allowed |
-| `-bundles <name>` | replace each selected server's task list with these bundle(s); repeatable, globs allowed |
-| `-parallel <n>` | at most n servers at a time; `0` means all (overrides `max_parallel`) |
-| `-force` | run every task even when its [check](gorunfile.md#checks-run-only-when-needed) says there is nothing to do |
-| `-check` | a dry run: only run the [checks](gorunfile.md#checks-run-only-when-needed), and report which tasks would run |
-| `-list` | list everything: servers, tasks, bundles, groups and tags, one section each (a collapsible tree in a terminal) |
-| `-list-servers` | list servers with their groups, tags and task lists (a collapsible tree in a terminal) |
-| `-list-tasks` | list tasks as a dependency tree (collapsible in a terminal) |
-| `-list-tags` | list tags and their servers (a collapsible tree in a terminal) |
-| `-list-groups` | list server groups and their servers (a collapsible tree in a terminal) |
-| `-list-bundles` | list bundles and what they expand to (a collapsible tree in a terminal) |
-| `-init [Gorunfile]` | write a new Gorunfile (default `Gorunfile`, never overwriting): in a terminal it asks for the servers and the login, logs in to each server to check it (showing the fix for any that fail), asks for starting tasks, and offers a dry run of what it wrote; tasks are written for every distribution so each server runs its own part; `-title`, `-hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `-distro`, `-user`, `-key` and `-add` answer the questions |
-| `-lint` | check the Gorunfile for mistakes and risks that loading it doesn't catch, and exit 1 when there is an error (see [linting](running.md#linting-and-the-doctor)) |
-| `-doctor` | check the Gorunfile (its lint errors and warnings first), then each selected server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock; exit 1 when the Gorunfile has an error or a server fails |
-| `-library` | list the built-in task catalog: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for; with `-distro`, only that distribution's |
-| `-add NAME[:param=value,...]` | save a catalog entry's tasks into the Gorunfile, such as `-add fail2ban:n=3`; repeatable |
-| `-distro <name>` | write `-init` and `-add` tasks for one distribution only, and list only its `-library` entries: `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine`, `arch`, or `any` for all; default: the family the Gorunfile's server tags name (as older `-init` files have), else every distribution, each task with a part per family (the releases the library supports are listed under [running gorun](running.md#starting-a-gorunfile-and-the-task-library)) |
-| `-dump` | print a starting Gorunfile |
-| `-dump-tasks DIR` | dump each task as a runnable shell file in DIR |
-| `-update-includes` | look up every git include's ref again, update `Gorunfile.lock`, print the commits and exit |
-| `-history` | browse past runs |
-| `-h`, `-help-all` | `-h` shows the flags you need most; `-help-all` shows every flag and environment variable |
-| `-why` | explain the newest failed run (of the Gorunfile, when one is given): what failed on which servers, the end of what it printed, a likely fix, what it held up, and the command that runs it again (see [why a run failed](running.md#why-a-run-failed)) |
-| `-serve [Gorunfile]` | start the web service (scheduler, NATS, web UI) on a Gorunfile; without one it keeps the Gorunfile in the history database; `-web` is an alias |
-| `-live` | with `-serve`: only the Live, History and Assistant pages, for runs started elsewhere; no Gorunfile, given or kept in the database |
-| `-pull-model` | download the web UI assistant's llama.cpp and model now, into `GORUN_LLM_DIR`, instead of on its first question; prints where each is |
-| `-complete <kind>` | print shell completion candidates |
-| `-version` | print the version |
+| `gorun` | the picker: choose servers and tasks, then watch them run. Without a Gorunfile, it offers to write one; without a terminal, it prints the help |
+| `gorun init [FILE]` | write a new Gorunfile (default `./Gorunfile`, never overwriting): in a terminal it asks for the servers and the login, logs in to each server to check it (showing the fix for any that fail), asks for starting tasks, and offers a dry run of what it wrote. `--title`, `--hosts 'web1=10.0.0.5,db=10.0.0.6:2222'`, `--user`, `--key`, `--add NAME` and `--distro` answer the questions. `--example` prints a Gorunfile that runs as-is and documents every option, and writes nothing |
+| `gorun run [TASK\|BUNDLE...]` | run without the picker (scripts, CI and cron): the named tasks and bundles, with what they depend on, on every chosen server, or with no names each server's own tasks. The live view in a terminal, plain lines otherwise |
+| `gorun check [TASK\|BUNDLE...]` | a dry run: only the [checks](gorunfile.md#checks-run-only-when-needed) run, and it reports which tasks would run |
+| `gorun list [KIND]` | list the servers, tasks, bundles, groups and tags, or one `KIND` of them: `servers`, `tasks`, `bundles`, `groups` or `tags`. A collapsible tree in a terminal |
+| `gorun doctor` | check the Gorunfile (its errors and warnings first), then each chosen server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock. `--no-ssh` checks only the Gorunfile, suggestions included (see [linting](running.md#linting-and-the-doctor)). Exits 1 when the Gorunfile has an error or a server fails |
+| `gorun why` | explain the newest failed run of the Gorunfile (of any, when there is none here): what failed on which servers, the end of what it printed, a likely fix, what it held up, and the command that runs it again (see [why a run failed](running.md#why-a-run-failed)) |
+| `gorun history` | browse past runs |
+| `gorun web` | start the web service (web UI, scheduler and NATS) on the Gorunfile found here; with none, it keeps Gorunfiles in the history database. `--live` shows only the Live, History and Assistant pages, for runs started elsewhere |
+| `gorun add [NAME[:k=v,...]...]` | with no names, list the built-in task library: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for. With names, save those entries' tasks into the Gorunfile, such as `gorun add fail2ban:n=3` |
+| `gorun version` | print the version (also `--version`) |
+| `gorun completion bash\|zsh\|fish` | print a [shell completion](integrations.md#shell-completion) script |
+| `gorun help [COMMAND]` | the commands, or one command's options (also `-h`); `--all` shows every command and environment variable |
+
+Less often needed, and left out of the short help:
+
+| Command | What it does |
+|---|---|
+| `gorun update-includes` | look up every git include's ref again, update `Gorunfile.lock`, print the commits |
+| `gorun dump-tasks DIR [TASK...]` | write each task as a runnable shell file in DIR |
+| `gorun pull-model` | download the web UI assistant's llama.cpp and model now, into `GORUN_LLM_DIR`, instead of on its first question; prints where each is |
+
+Options of `gorun`, `run`, `check`, `list` and `doctor`:
+
+| Option | Description |
+|---|---|
+| `-f`, `--file PATH` | the Gorunfile, instead of the one gorun finds |
+| `-s`, `--server NAME` | only this server; repeatable, globs allowed (`-s 'web-*'`) |
+| `-x`, `--exclude NAME` | not this server; repeatable, globs allowed |
+| `-t`, `--tag TAG` | only servers with this tag; repeatable, all must match |
+| `-g`, `--group GROUP` | only servers in this group; repeatable, all must match |
+| `-v` | list every task and its output (not `list` or `doctor`) |
+| `--plain` | plain lines instead of the live view or tree (the default when stdout isn't a terminal) |
+| `--parallel N` | at most N servers at a time; `0` means all (overrides `max_parallel`) |
+| `--force` | run every task even when its check says there is nothing to do (`gorun` and `run`) |
+| `--distro NAME` | with `init` and `add`: write tasks for one distribution only, or list only its library entries: `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine`, `arch`, or `any` for all. Default: the family the Gorunfile's server tags name (as older Gorunfiles from `gorun init` have), else every distribution, each task with a part per family (the releases the library supports are listed under [running gorun](running.md#starting-a-gorunfile-and-the-task-library)) |
+
+**Exit codes:** 0 when everything worked, 1 when a task failed (or `doctor` found a problem), 2
+for a mistake on the command line, such as a task, server or command that doesn't exist. A name
+that doesn't exist is never guessed: gorun stops and names the closest ones.
 
 ## Environment variables
 
@@ -66,7 +72,7 @@ already set.
 |---|---|---|
 | `GORUN_NAME` | `gorun` | name for OpenTelemetry and NATS |
 | `GORUN_DB_PATH` | `~/.gorun/gorun.db` | history database: an SQLite file, or a `postgres://` or `mysql://` URL (see [storage](storage.md)) |
-| `GORUN_CACHE_DIR` | `~/.cache/gorun` | where git includes are fetched and kept, and the folders `gorun -serve` writes an imported Gorunfile's files to |
+| `GORUN_CACHE_DIR` | `~/.cache/gorun` | where git includes are fetched and kept, and the folders `gorun web` writes an imported Gorunfile's files to |
 | `GORUN_LOG_FILE` | `~/.gorun/gorun.log` | log file |
 | `GORUN_ADDRESS` | `:8080` | web UI listen address |
 | `GORUN_ADMIN_PASSWORD` | unset | web UI: a password that signs in as `admin`, who may change everything; users kept in the history database are added on the Users page instead (see [signing in](web.md#signing-in)) |
@@ -76,12 +82,12 @@ already set.
 | `GORUN_EVENT_TOPIC` | `gorun.events` | NATS topic for events |
 | `GORUN_SKIP_NATS` | unset | set to skip NATS |
 | `GORUN_LABELS` | unset | your own labels for every run, e.g. `ticket=CHG-42,team=ops` (see [who ran it](integrations.md#who-ran-it-and-where)) |
-| `GORUN_NATS_CLIENT_URL` | `nats://127.0.0.1:4222` | NATS server; `gorun -serve` starts its own there when it is on this machine and not running |
+| `GORUN_NATS_CLIENT_URL` | `nats://127.0.0.1:4222` | NATS server; `gorun web` starts its own there when it is on this machine and not running |
 | `GORUN_NATS_CLIENT_NAME` | `GORUN_NAME` | NATS client name |
 | `GORUN_NATS_CLIENT_ALLOW_RECONNECT` | `true` | reconnect automatically |
 | `GORUN_NATS_CLIENT_RECONNECT_WAIT` | NATS default | wait between reconnects, e.g. `2s` |
 | `GORUN_NATS_CLIENT_TIMEOUT` | NATS default | connection timeout, e.g. `5s` |
-| `GORUN_NATS_SERVER_CONFIG` | none | NATS server config file for the server `gorun -serve` starts when none is running; see [integrations](integrations.md#events-nats) |
+| `GORUN_NATS_SERVER_CONFIG` | none | NATS server config file for the server `gorun web` starts when none is running; see [integrations](integrations.md#events-nats) |
 | `GORUN_LLM_CPU` | unset | `1` runs the built-in model on the CPU only, never offloading to a GPU. Use it when the GPU is virtual or software (such as a VM's emulated GPU), which llama.cpp counts as a GPU but is slower than the CPU |
 | `GORUN_LLM_DIR` | `$GORUN_CACHE_DIR/llm` | where the built-in model and llama.cpp are kept, and downloaded to on first use or by `-pull-model` |
 | `GORUN_LLM_URL` | unset | an OpenAI-compatible API for the web UI's assistant and task generator to use instead of the built-in model, such as `http://localhost:11434/v1` for Ollama, llama.cpp's `llama-server`, LM Studio or a hosted one; `https://api.anthropic.com` uses Claude (see [Claude](web.md#claude)); a provider an admin picks on the Assistant page wins over these three |
@@ -93,7 +99,7 @@ The instrumented build also honours the standard `OTEL_*` variables (see
 
 ## Gorunfile keys
 
-`gorun -dump` prints a Gorunfile that documents every one of these in place.
+`gorun init --example` prints a Gorunfile that documents every one of these in place.
 
 **Top level**
 
@@ -164,5 +170,5 @@ H/L or ctrl+w h/l or tab for panes, gt/gT or shift+tab for tabs, and **/** to fi
 |---|---|
 | [Picker](running.md#the-picker) | space select (Bundles: check bundle) · l / h details · L / H panes · / filter · enter run · alt+a run all · alt+d clear selection · gt / 1–5 tabs · q quit |
 | [Live view](running.md#watching-a-run) | j / k move · enter, l / h show / hide tasks · / filter · v verbose · e / E, c / C expand / collapse · q quit |
-| [Lists](running.md#checking-a-gorunfile-before-you-run-it) (`--list-*`) | enter, l / h open / close · gg / G · / filter · e / E, c / C expand / collapse · q quit |
+| [Lists](running.md#checking-a-gorunfile-before-you-run-it) (`gorun list`) | enter, l / h open / close · gg / G · / filter · e / E, c / C expand / collapse · q quit |
 | [History](running.md#history) | enter, l open · / filter · y copy command · d delete · t keep the N newest · esc back |

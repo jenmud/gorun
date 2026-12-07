@@ -11,7 +11,7 @@ NARRATION = {
         "Same synthetic voice as before. The servers are stand-ins that only sleep, but every answer in this video is the model's own."
     ),
     "start": (
-        "There's nothing to install. Start the dashboard with gorun dash serve, as usual, and open the Assistant tab.\n"
+        "There's nothing to install. Start the dashboard with gorun web, as usual, and open the Assistant tab.\n"
         "The first question downloads what it needs: llama dot c p p, which runs the model, and the model itself, "
         "gorun's own fine-tune of Qwen three, four B, about two and a half gigabytes, under the Apache license. "
         "It's kept in gorun's cache folder, so that only happens once. It uses your graphics card when there's room, "

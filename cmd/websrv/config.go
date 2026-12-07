@@ -875,7 +875,7 @@ func (a *app) discardHandler(w http.ResponseWriter, r *http.Request) {
 // loadHandler loads another Gorunfile into the editor.
 func (a *app) loadHandler(w http.ResponseWriter, r *http.Request) {
 	if a.keepsStored {
-		redirectWith(w, r, "/config", "This gorun keeps its Gorunfiles in the history database. Import a Gorunfile to bring it in, or start gorun -serve with a Gorunfile to use that file.", true)
+		redirectWith(w, r, "/config", "This gorun keeps its Gorunfiles in the history database. Import a Gorunfile to bring it in, or start gorun web in a folder with a Gorunfile (or with -f) to use that file.", true)
 		return
 	}
 	if err := r.ParseForm(); err != nil {

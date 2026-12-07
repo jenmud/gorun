@@ -1,4 +1,4 @@
-// Screenshots the History pages of gorun -serve, for record.sh.
+// Screenshots the History pages of gorun web, for record.sh.
 //   node ciweb.mjs <base url> <out dir>
 import { chromium } from "playwright-core";
 const [base, out] = process.argv.slice(2);

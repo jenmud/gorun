@@ -20,7 +20,7 @@ type Server struct {
 	// their defaults to the server.
 	Groups []string `toml:"groups,omitempty"`
 
-	// Tags label the server for --tag selection. Load adds its groups' tags.
+	// Tags label the server for -t selection. Load adds its groups' tags.
 	Tags []string `toml:"tags,omitempty"`
 
 	// EnvVars are exported to every task on this server. Load merges in its groups'

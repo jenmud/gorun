@@ -8,23 +8,23 @@ The website, [go-run.dev](https://go-run.dev), has an overview, these docs, tuto
 [go-run.dev/videos](https://go-run.dev/videos) and a playground that loads a Gorunfile in your
 browser and shows its plan and a simulated run. The source is at
 [github.com/jenmud/gorun](https://github.com/jenmud/gorun). Start with the [tutorial](tutorial.md);
-[the Gorunfile](gorunfile.md) covers every option. `gorun -dump` prints a starting Gorunfile that
+[the Gorunfile](gorunfile.md) covers every option. `gorun init --example` prints a starting Gorunfile that
 documents every key.
 
 ## How do I start a Gorunfile, and check it and my servers?
 
-`gorun -init` asks for your servers and how to log in, checks it can log in to each one, asks
+`gorun init` asks for your servers and how to log in, checks it can log in to each one, asks
 which starting tasks you want (the
 built-in task library: Docker, fail2ban, a firewall port, chrony and more, for Ubuntu and Debian,
 RHEL, Rocky, Alma and Fedora, Alpine and Arch) and writes
-the Gorunfile. `gorun Gorunfile -lint` checks the file for mistakes and risks, and
-`gorun Gorunfile -doctor` shows the lint errors and warnings, then checks that each server can be reached, has passwordless sudo, and has
+the Gorunfile. `gorun doctor --no-ssh` checks the file for mistakes and risks, and
+`gorun doctor` shows the lint errors and warnings, then checks that each server can be reached, has passwordless sudo, and has
 disk space and a right clock. The web UI has the same: the Library under **Gorunfile**, and Lint and Doctor under **Check**. See
 [running gorun](running.md#linting-and-the-doctor).
 
 ## A run failed. How do I find out why?
 
-`gorun Gorunfile -why` shows the newest failed run: what failed on which servers, the end of what
+`gorun why` shows the newest failed run: what failed on which servers, the end of what
 it printed, a likely fix for the common errors, what it held up, and the command that runs it
 again. See [why a run failed](running.md#why-a-run-failed).
 
@@ -32,7 +32,7 @@ again. See [why a run failed](running.md#why-a-run-failed).
 
 Ubuntu 22.04 and newer, Debian 12 and newer, RHEL, Rocky, AlmaLinux and Oracle Linux 8 and newer,
 CentOS Stream 9 and newer, Fedora 40 and newer, Alpine 3.18 and newer, and Arch (rolling). `gorun
--doctor` warns about a server on an older release, or on a distribution with no tasks in the
+doctor` warns about a server on an older release, or on a distribution with no tasks in the
 library, and the Doctor, Library and Help pages list the same. The tasks still run on older
 releases in some cases, but a task can fail at its first step, such as `apt-get update` on an
 end-of-life Ubuntu. See [running gorun](running.md#starting-a-gorunfile-and-the-task-library).
@@ -43,9 +43,9 @@ No. Give one task a part per distribution family, `[tasks.<name>.debian]`, `.red
 and `.arch`, each with its own `cmd` (and `check`, `verify`, `sudo` and so on if they differ).
 gorun reads each server's `/etc/os-release` and runs the part for its distribution, so one task
 and one bundle cover the whole fleet. A distribution with no part runs the task's own `cmd`, or
-fails before anything runs if there is none; `-lint` and `-doctor` warn first. Templates see
+fails before anything runs if there is none; `gorun doctor` warns first. Templates see
 `{{.OS.ID}}`, `{{.OS.Version}}` and `{{.OS.Family}}` for differences between releases, and
-`distro = "rocky"` on a server or group skips reading the file. The task library and `gorun -init`
+`distro = "rocky"` on a server or group skips reading the file. The task library and `gorun init`
 write their tasks this way. Gorunfiles without parts run exactly as before. See
 [servers with different distributions](gorunfile.md#servers-with-different-distributions).
 
@@ -55,7 +55,7 @@ write their tasks this way. Gorunfiles without parts run exactly as before. See
 curl -fsSL https://raw.githubusercontent.com/jenmud/gorun/master/scripts/install.sh | sh
 ```
 
-It installs the latest release (`VERSION=v0.31.0` picks another), and `gorun -version` says which
+It installs the latest release (`VERSION=v0.31.0` picks another), and `gorun version` says which
 you have. Or download a binary from the [releases](https://github.com/jenmud/gorun/releases), or
 build it with `go build -o gorun ./cmd`. Nothing is installed on the servers: gorun only needs SSH.
 On Linux, the assistant's built-in model needs the libffi 8 library, which most distributions
@@ -65,8 +65,8 @@ v0.36.0 to v0.37.1 needed it just to start, and stopped with
 
 ## How do I run gorun in CI?
 
-`gorun Gorunfile -r -plain`: `-r` runs without the picker, and `-plain` prints plain log lines.
-`-plain` is the default when stdout isn't a terminal, and `-r` is then required. The exit code is
+`gorun run --plain`: `gorun run` runs without the picker, and `--plain` prints plain log lines.
+`--plain` is the default when stdout isn't a terminal, and `gorun run` is then required. The exit code is
 non-zero when a task fails. See [running gorun](running.md).
 
 ## How do I send gorun's events to other systems?
@@ -90,7 +90,7 @@ Serve it over HTTPS, usually through a proxy. See [signing in](web.md#signing-in
 ## Who does a run started from the web UI, or a schedule, run as?
 
 Starting a run from the web UI needs a signed-in user, and the run records them as its **Web
-user**, shown first on the run in Live and History. Its user is the account `gorun -serve` runs
+user**, shown first on the run in Live and History. Its user is the account `gorun web` runs
 as. A scheduled run has no web user: its trigger is `schedule`, with the schedule's name. On the
 servers every run's tasks run as the SSH user the Gorunfile gives each server, and as root with
 `sudo = true`. See [signing in](web.md#signing-in).
@@ -104,7 +104,7 @@ and restart. Another admin can also set the password on the Users page, with no 
 
 ## Can gorun run in Docker?
 
-Yes: the repository's Dockerfile builds an image that runs `gorun -serve` on port 8080. Keep
+Yes: the repository's Dockerfile builds an image that runs `gorun web` on port 8080. Keep
 `/var/lib/gorun` in a volume; it holds the history database, the log, git include checkouts and the
 Gorunfiles kept in the database. Releases are published as `ghcr.io/jenmud/gorun:latest`, and
 `ghcr.io/jenmud/gorun:llm` is a larger image with the assistant's model built in, so it works
@@ -124,17 +124,17 @@ written, so `docker ps --format '{{.Names}}'` isn't read as a template.
 
 ## Where should I keep my Gorunfile?
 
-In `gorun -serve`'s database, the main way: start `gorun -serve` without a Gorunfile and it keeps
+In `gorun web`'s database, the main way: start `gorun web` without a Gorunfile and it keeps
 them in its history database (SQLite, Postgres or MySQL), every save a version, shared by every
 gorun on the same database. Keep one as a file when you run it from a terminal, a script or CI
-(`gorun Gorunfile -r`), or want it in git next to its scripts; `gorun -serve Gorunfile` serves a
+(`gorun run`), or want it in git next to its scripts; `gorun web` in its folder serves that
 file too. Import a file in Gorunfile → Servers and settings to move it into the database, or a zip, such as a
 repository downloaded from GitHub, with the scripts and files its tasks use; export a zip to take
 one out. See [the web UI](web.md).
 
 ## Can gorun keep more than one Gorunfile?
 
-Yes, `gorun -serve` started without a Gorunfile keeps several in its database, and the Gorunfiles
+Yes, `gorun web` started without a Gorunfile keeps several in its database, and the Gorunfiles
 page switches between them. One can share another's tasks with `include = ["stored::base"]`. See
 [the web UI](web.md).
 
@@ -148,7 +148,7 @@ See [storage](storage.md).
 
 ## What does the assistant do, and which model is it?
 
-The Assistant tab in `gorun -serve` explains failed runs, summarises runs, answers questions and
+The Assistant tab in `gorun web` explains failed runs, summarises runs, answers questions and
 writes tasks and schedules. It is experimental. By default it runs gorun's own fine-tune of Qwen3
 4B Instruct (Apache 2.0) on this machine, downloaded on the first question. `GORUN_LLM_MODEL`
 points at another GGUF file or URL, and `GORUN_LLM_URL` at a server such as Ollama, or at

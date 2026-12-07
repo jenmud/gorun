@@ -16,11 +16,11 @@ Start the lab first: see [the recipes README](../README.md#order).
 ## Run it
 
 ```sh
-gorun recipes/03-mega-pipeline/Gorunfile -r            # first run: builds everything
-gorun recipes/03-mega-pipeline/Gorunfile -r            # again: only the tests run
-gorun recipes/03-mega-pipeline/Gorunfile -r --check    # dry run: what would change
-gorun recipes/03-mega-pipeline/Gorunfile -r --force    # rebuild everything anyway
-gorun recipes/03-mega-pipeline/Gorunfile -r --task cleanup   # start again from nothing
+gorun run -f recipes/03-mega-pipeline/Gorunfile          # first run: builds everything
+gorun run -f recipes/03-mega-pipeline/Gorunfile          # again: only the tests run
+gorun check -f recipes/03-mega-pipeline/Gorunfile        # dry run: what would change
+gorun run -f recipes/03-mega-pipeline/Gorunfile --force  # rebuild everything anyway
+gorun run cleanup -f recipes/03-mega-pipeline/Gorunfile  # start again from nothing
 ```
 
 ## What to look for
@@ -35,5 +35,5 @@ gorun recipes/03-mega-pipeline/Gorunfile -r --task cleanup   # start again from 
 - `config-ab` and `package` work like `make`: their checks look for an input
   newer than the output. Touch `/tmp/recipe3/bin/a` on a server and run again:
   only `config-ab`, `package` and `deploy` run there.
-- `--check` lists each task as *would run* or *unchanged* and changes nothing.
-- Use `--task @tests` to run only the test bundle plus its dependencies.
+- `gorun check` lists each task as *would run* or *unchanged* and changes nothing.
+- Use `gorun run tests` to run only the test bundle plus its dependencies.

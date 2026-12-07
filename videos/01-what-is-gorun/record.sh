@@ -12,12 +12,12 @@ work=$(mktemp -d); trap 'tmux kill-session -t vid 2>/dev/null || true; rm -rf "$
 touch "$work/h.db"
 env="GORUN_SKIP_NATS=1 GORUN_DB_PATH=$work/h.db GORUN_LOG_FILE=$work/g.log"
 start() { local dir=$1; shift; tmux kill-session -t vid 2>/dev/null || true
-  tmux new-session -d -s vid -x 104 -y 28 "cd '$dir' && env $env $work/gorun Gorunfile $*; sleep 300"; sleep 1.5; }
+  tmux new-session -d -s vid -x 104 -y 28 "cd '$dir' && env $env $work/gorun $*; sleep 300"; sleep 1.5; }
 snap() { tmux capture-pane -e -p -t vid > "$out/$1.txt"; }
 markers=/tmp/gorun-video; find "$markers" -mindepth 1 -delete 2>/dev/null || true
 
 # a dry run on fresh servers: every task would run
-start "$here/record" -r --check; sleep 3; snap check-fresh
+start "$here/record" check; sleep 3; snap check-fresh
 
 # the picker, then a real run
 start "$here/demo"; snap picker
@@ -27,6 +27,6 @@ for i in 2 4 7 10 14; do sleep $((i == 2 ? 2 : i == 4 ? 2 : i == 7 ? 3 : i == 10
 sleep 4; snap live-done
 
 # the same run again: every check passes, nothing runs
-start "$here/record" -r; sleep 3; snap rerun-done
+start "$here/record" run; sleep 3; snap rerun-done
 # and a dry run again: nothing would run
-start "$here/record" -r --check; sleep 3; snap check-done
+start "$here/record" check; sleep 3; snap check-done

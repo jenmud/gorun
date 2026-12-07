@@ -12,7 +12,7 @@ The tasks write to `/tmp/gorun-scheduled/`, so you can see what ran.
 ## Plain run: schedules don't fire
 
 ```sh
-gorun recipes/05-scheduled-jobs/Gorunfile -r
+gorun run -f recipes/05-scheduled-jobs/Gorunfile
 ```
 
 This runs only the server's own tasks (`heartbeat`), once. Schedules are ignored by a plain run.
@@ -20,7 +20,7 @@ This runs only the server's own tasks (`heartbeat`), once. Schedules are ignored
 ## Scheduled run: the web service
 
 ```sh
-gorun -serve recipes/05-scheduled-jobs/Gorunfile
+gorun web -f recipes/05-scheduled-jobs/Gorunfile
 ```
 
 Open http://localhost:8080 (or the address in `GORUN_ADDRESS`). Then:

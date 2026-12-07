@@ -7,7 +7,7 @@ built-in model (`DefaultModel` in `internal/llm/download.go`). Try a new build b
 it with `GORUN_LLM_MODEL`:
 
 ```bash
-GORUN_LLM_MODEL=$PWD/training/out/gorun-qwen3-4b-q4_k_m.gguf gorun -serve Gorunfile
+GORUN_LLM_MODEL=$PWD/training/out/gorun-qwen3-4b-q4_k_m.gguf gorun web
 ```
 
 It trains a QLoRA adapter (a small set of extra weights on a 4-bit copy of the model), so it
@@ -34,7 +34,7 @@ math kernel it would otherwise fall back to runs out of memory on the longest ex
 `cmd/websrv/dataset_test.go` turns the seeds into conversations, behind the `dataset` build tag.
 Every example goes through the real prompts: task requests through `GenerateTasks`, and
 everything else through the Assistant tab's chat handler, with the Gorunfile loaded and runs
-saved in a history database. So the model learns the exact context it gets in `gorun -serve`.
+saved in a history database. So the model learns the exact context it gets in `gorun web`.
 
 - It simulates runs (tasks fail, the ones that depend on them are skipped), saves them with each
   task's check, verify and duration as a real run records them, and writes the diagnosis from the
@@ -95,7 +95,7 @@ GORUN_EVAL_MODEL=$PWD/training/out/gorun-qwen3-4b-q4_k_m.gguf GORUN_EVAL_N=120 g
 ```
 
 The evaluation asks the model each held-out example through gorun's own engine, the way
-`gorun -serve` does, and scores the reply. Where the example wants tasks, they must load
+`gorun web` does, and scores the reply. Where the example wants tasks, they must load
 (`ExtractTasks`, or `ExtractTaskEdits` where the example changes a task). Every word listed for the example must also appear, such as the failed task
 and a word of the error. It prints a score per kind and writes the replies to
 `out/eval-<model>.jsonl`.
@@ -111,7 +111,7 @@ HF_HOME=$PWD/.hf HF_HUB_OFFLINE=1 .venv/bin/python export.py --adapter out/adapt
 
 `.venv/`, `.hf/`, `.llama.cpp/`, `data/` and `out/` are ignored by git.
 
-## Real questions from gorun -serve
+## Real questions from gorun web
 
 The seeds are written by hand. Real questions, from people using the assistant, show what they
 actually ask and where the model goes wrong. Turn on capture on the Assistant page's **Training

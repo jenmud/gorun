@@ -7,7 +7,7 @@
 
 **Run plain shell commands on a pile of servers, in parallel, and watch it happen.**
 
-One Go binary and SSH. Nothing to install on the servers. Start `gorun -serve` and it keeps your
+One Go binary and SSH. Nothing to install on the servers. Start `gorun web` and it keeps your
 Gorunfiles in its database, with every version, and runs, schedules and records them from the
 browser. The same Gorunfile also runs from a file, in a terminal or CI.
 
@@ -49,11 +49,11 @@ hostname = "web-1.example.com"
     username = "ubuntu"
 ```
 
-Keep it in `gorun -serve`'s database: paste it in Gorunfile → Servers and settings, or have the assistant write it,
+Keep it in `gorun web`'s database: paste it in Gorunfile → Servers and settings, or have the assistant write it,
 then tick the servers on Run and watch every one on Live, at once. Or keep it as a file in git, and
-`gorun Gorunfile` lets you pick the servers in a terminal and shows each server's progress live.
+`gorun` lets you pick the servers in a terminal and shows each server's progress live.
 Run it again and `nginx` shows as *unchanged* on every server that
-already has it; `gorun Gorunfile --check` tells you which servers would change, without touching
+already has it; `gorun check` tells you which servers would change, without touching
 any of them.
 
 - **Plain commands.** A task is a shell command or script. When something breaks, you can copy
@@ -63,7 +63,7 @@ any of them.
   nothing to do, so the task is marked *unchanged* and skipped. `check_copies` does the same for
   files, comparing MD5s with the server's copies (the server hashes its own, so a rerun of a
   multi-GB upload sends nothing). A `verify` runs after the command and fails the task if the
-  change didn't take. `--check` is a dry run that only runs the checks; `--force` runs everything
+  change didn't take. `gorun check` is a dry run that only runs the checks; `--force` runs everything
   anyway. A task without a check always runs, as before. See
   [checks](docs/gorunfile.md#checks-run-only-when-needed).
 - **Nothing runs by accident.** You pick servers and tasks in a picker first, and every task has a
@@ -86,7 +86,7 @@ any of them.
   [upload progress](docs/gorunfile.md#upload-progress) and the
   [big upload recipe](recipes/07-big-upload/README.md).
 - **Remembers.** Every run is saved, with its commands and output, to look back on later.
-- **Exports.** Dump every task as a standalone, runnable shell file with `--dump-tasks`, to audit
+- **Exports.** Dump every task as a standalone, runnable shell file with `gorun dump-tasks`, to audit
   or run by hand.
 - **Task browser.** The picker’s **Tasks** tab previews each task’s description, details, command,
   execution settings, env vars, and vars beside the dependency tree, with collapsible sections and
@@ -97,14 +97,14 @@ any of them.
   version, CI job and Gorunfile commit, plus your own labels (`GORUN_LABELS`). The dashboard, the
   history and the OpenTelemetry traces all show it.
 - **Schedules.** A `[[schedule]]` runs a task or bundle on a cron pattern or once at a set time,
-  in any time zone. `gorun -serve` fires them and keeps a history of every run, skipped run and
+  in any time zone. `gorun web` fires them and keeps a history of every run, skipped run and
   failed run. Pause, resume or skip them from the web UI.
-- **Web UI.** `gorun -serve` keeps your Gorunfiles in its database (SQLite, Postgres or MySQL),
+- **Web UI.** `gorun web` keeps your Gorunfiles in its database (SQLite, Postgres or MySQL),
   every save a version, and shows the tasks, bundles, schedules and history, and lets you add and
   edit them, with names linked to where they're defined. Users sign in to change things. It
   starts its own NATS server when none is running.
 
-**When to use something else:** gorun runs commands. Checks let a task skip itself and `--check`
+**When to use something else:** gorun runs commands. Checks let a task skip itself and `gorun check`
 shows what would change, but the checks are yours to write: there are no modules that know how
 to manage a package or a file, no facts, no dynamic inventories and no secrets vault. For that,
 use Ansible, Salt, Puppet or Nix.
@@ -137,7 +137,7 @@ curl -fsSL https://raw.githubusercontent.com/jenmud/gorun/master/scripts/install
 
 The instrumented build is published for Linux x86-64; on other machines the script installs the
 standard build, which is published for Linux and macOS on x86-64 and arm64. Either way it
-installs the latest release (`VERSION=v0.31.0` picks another), and `gorun -version` says which.
+installs the latest release (`VERSION=v0.31.0` picks another), and `gorun version` says which.
 Only when there is no prebuilt binary for the machine does it build from source, with Go.
 
 </details>
@@ -147,7 +147,7 @@ Only when there is no prebuilt binary for the machine does it build from source,
 ### In the browser
 
 ```bash
-gorun -serve                 # open http://localhost:8080
+gorun web  # open http://localhost:8080
 ```
 
 With no Gorunfile named, it keeps them in its history database: the first start saves an empty one
@@ -162,16 +162,21 @@ See [the web UI](docs/web.md).
 The same Gorunfile works as a file, for the terminal picker, scripts, CI and git:
 
 ```bash
-gorun -init                  # asks for your servers, checks it can log in, offers starting tasks
-gorun Gorunfile              # pick what to run: space selects, enter runs
-gorun Gorunfile --run        # or run everything, without the picker
-gorun Gorunfile --run --check  # dry run: which tasks would run, changing nothing
-gorun Gorunfile -why         # after a failed run: what failed, and the likely fix
+gorun init         # asks for your servers, checks it can log in, offers starting tasks
+gorun              # pick what to run: space selects, enter runs
+gorun run          # or run everything, without the picker
+gorun run deploy   # or one task or bundle, with what it depends on
+gorun check        # dry run: which tasks would run, changing nothing
+gorun why          # after a failed run: what failed, and the likely fix
 ```
 
-`-init` logs in to each server as you add it and shows the fix for any it can't reach, so the
+Each command uses `./Gorunfile`, or the nearest one in a parent folder; `-f` names another.
+`gorun help` lists the commands. A mistyped name never runs a guess: gorun stops and names the
+closest ones.
+
+`gorun init` logs in to each server as you add it and shows the fix for any it can't reach, so the
 Gorunfile it writes works on the first run. To start from a file that documents every option
-instead, `gorun -dump > Gorunfile`. That file runs on your own machine, and documents every option in comments. Its tasks are
+instead, `gorun init --example > Gorunfile`. That file runs on your own machine, and documents every option in comments. Its tasks are
 marked `local = true`: a server without SSH settings runs only those, and every other task runs
 only over SSH. To run on a real server, add one with an `ssh` table, and remove `local = true`
 from the tasks it should run:
@@ -184,10 +189,10 @@ hostname = "web-01.example.com"
     identityfile = "~/.ssh/id_ed25519"
 ```
 
-Then check what it will run with `gorun Gorunfile --list-servers`.
+Then check what it will run with `gorun list servers`.
 
 ```bash
-gorun Gorunfile --dump-tasks ./tasks   # write each task as a runnable shell file
+gorun dump-tasks ./tasks  # write each task as a runnable shell file
 ```
 
 **Next:** the [tutorial](docs/tutorial.md) builds up a real deployment one step at a time.
@@ -246,7 +251,7 @@ that draws its own progress bars. The events and the rest of the API are in
 | [The Gorunfile](docs/gorunfile.md) | understand every option: tasks, copies, secrets, servers, bundles, groups |
 | [Schedules](docs/schedules.md) | run a task or bundle on a cron pattern or at a set time, in any time zone |
 | [Running gorun](docs/running.md) | use the picker, the live view, filters, CI mode and the history |
-| [The web UI](docs/web.md) | use `gorun -serve`: run, browse, add and edit tasks, bundles and schedules, and read the history |
+| [The web UI](docs/web.md) | use `gorun web`: run, browse, add and edit tasks, bundles and schedules, and read the history |
 | [Storage](docs/storage.md) | keep the history in SQLite (the default), Postgres or MySQL, with a Postgres walkthrough |
 | [Recording runs](docs/history.md) | keep runs in SQLite, Postgres or MySQL, or your own recorder, and what each event carries |
 | [Integrations](docs/integrations.md) | use the web UI, OpenTelemetry, NATS events, the Go library and shell completion |
@@ -261,7 +266,7 @@ that draws its own progress bars. The events and the rest of the API are in
 make test                     # run the tests
 make build                    # build the standard and instrumented binaries
 make up                       # start the example lab: a hundred SSH servers and NATS
-gorun recipes/Gorunfile -r    # run the lab starter
+gorun run -f recipes/Gorunfile  # run the lab starter
 make web-dev                  # the web UI with live reload
 make examples                 # vet and build the library examples
 ```

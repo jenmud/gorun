@@ -21,7 +21,7 @@ func main() {
 		}
 	}
 
-	// the same as --tag web --task @rollout
+	// the same as gorun run rollout -t web
 	servers, err := cfg.SelectServers(gorun.ServerFilter{Tags: []string{"web"}})
 	if err != nil {
 		log.Fatal(err)

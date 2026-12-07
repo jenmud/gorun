@@ -411,7 +411,7 @@ request = [
   "Add a cron job that runs <<script>> every night at <<hour>>:00",
   "schedule <<script>> nightly with cron on the server",
 ]
-note = "This writes a file to /etc/cron.d, which cron picks up by itself. If you'd rather gorun ran it, a [[schedule]] in gorun -serve can run a task on a cron pattern instead."
+note = "This writes a file to /etc/cron.d, which cron picks up by itself. If you'd rather gorun ran it, a [[schedule]] in gorun web can run a task on a cron pattern instead."
 answer = '''
 [tasks.cron-<<name>>]
 description = "Run <<script>> nightly from cron"
@@ -1880,7 +1880,7 @@ port = "5432"
 ip = "10.0.1.21"
 name = "app-1"
 
-# --- Real questions from gorun -serve's training data (round 5)
+# --- Real questions from gorun web's training data (round 5)
 
 [[task]]
 id = "api-summary"

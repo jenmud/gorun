@@ -43,7 +43,7 @@ NARRATION = {
         "Now run it again. With check copies set to true, gorun compares each file with the one already on the server. "
         "The server hashes its own copy, so only the hashes cross the network, not the file. "
         "Everything matches, so all nine tasks are unchanged, and the six hundred megabytes isn't sent again.\n"
-        "Now, I'll change one line of the style sheet, and ask with dash dash check. It tells us exactly what changed: one of three files, css slash app dot css. "
+        "Now, I'll change one line of the style sheet, and ask with gorun check. It tells us exactly what changed: one of three files, css slash app dot css. "
         "And a real run sends only that, and leaves the release alone.\n"
         "One more thing. If a server can't compare, for example when it has no md5 tool, gorun just copies anyway. Copying again is always safe."
     ),

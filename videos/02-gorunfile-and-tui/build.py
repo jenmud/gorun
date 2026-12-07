@@ -60,7 +60,7 @@ def text_file(name, skip=0, take=None):
 def title_slide():
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
-        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun Gorunfile</div>'
+        '<div class="mono acc" style="font-size:40px;margin-bottom:20px">$ gorun</div>'
         "<h1>Your first <span class=acc>Gorunfile</span></h1>"
         '<div class="sub">Tasks, servers and groups, then the picker,<br>the live view and the history.</div>'
         '<div class="sub" style="margin-top:70px;font-size:30px">Tutorial 2 of the series</div></div>'
@@ -116,12 +116,12 @@ def keys_slide():
 
 def commands_slide():
     lines = [
-        ("cmd", "gorun Gorunfile --run                       # no picker"),
-        ("cmd", "gorun Gorunfile -r --plain --tag prod       # plain text, for CI"),
-        ("cmd", "gorun Gorunfile -r --server 'web-*'         # servers, with globs"),
-        ("cmd", "gorun Gorunfile -r --group web --tag prod   # all of these must match"),
-        ("cmd", "gorun Gorunfile -r --task @webapp           # a bundle, or a task"),
-        ("cmd", "gorun -history                              # past runs"),
+        ("cmd", "gorun run                  # no picker"),
+        ("cmd", "gorun run --plain -t prod  # plain text, for CI"),
+        ("cmd", "gorun run -s 'web-*'       # servers, with globs"),
+        ("cmd", "gorun run -g web -t prod   # all of these must match"),
+        ("cmd", "gorun run webapp           # a bundle, or a task"),
+        ("cmd", "gorun history              # past runs"),
     ]
     return shell(lines, "Without the picker")
 
@@ -159,13 +159,13 @@ SCENES = [
     ]),
     ("step1run", None, [
         (2, tmux("s1-picker")), (2, tmux("s1-picked")), (1, tmux("s1-done")),
-        (3, keep([("cmd", "gorun Gorunfile --run --plain -v")] + [("out", ln) for ln in text_file("s1-plain")], "bash")),
+        (3, keep([("cmd", "gorun run --plain -v")] + [("out", ln) for ln in text_file("s1-plain")], "bash")),
     ]),
     ("step2", None, [
         (3, code(STEP2, S2_MAKE[0], S2_WRITE[1], "Gorunfile")),
         (2, code(STEP2, S2_SERVERS[0], S2_SERVERS[1], "Gorunfile")),
-        (2, keep([("cmd", "gorun Gorunfile --list-tasks")] + [("out", ln) for ln in text_file("s2-tasks")], "bash")),
-        (2, keep([("cmd", "gorun Gorunfile --list-servers")] + [("out", ln) for ln in text_file("s2-servers")], "bash")),
+        (2, keep([("cmd", "gorun list tasks")] + [("out", ln) for ln in text_file("s2-tasks")], "bash")),
+        (2, keep([("cmd", "gorun list servers")] + [("out", ln) for ln in text_file("s2-servers")], "bash")),
     ]),
     ("step3", None, [
         (3, code(DEMO, UBUNTU[0], UBUNTU[1], "Gorunfile")),
@@ -182,7 +182,7 @@ SCENES = [
         (3, code(DEMO, WEB4[0], WEB4[1], "Gorunfile")),
     ]),
     ("validate", None, [
-        (1, keep([("cmd", "gorun Gorunfile --list-servers")] + [("out", ln) for ln in text_file("list-servers", 0, 17)] + [("out", "…")], "bash")),
+        (1, keep([("cmd", "gorun list servers")] + [("out", ln) for ln in text_file("list-servers", 0, 17)] + [("out", "…")], "bash")),
     ]),
     ("picker", None, [(1, tmux("picker"))]),
     ("select", None, [(2, tmux("picker-groups-web")), (2, tmux("picker-filter")), (2, tmux("picker-selected"))]),

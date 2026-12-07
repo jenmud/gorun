@@ -25,7 +25,7 @@ The finished file is in [`tutorial/`](tutorial/Gorunfile), with its scripts and 
 14. [Everyday use](#14-everyday-use)
 
 The tutorial keeps the Gorunfile as a file and runs it from a terminal, the quickest way to see each
-step. Everything in it works the same in `gorun -serve`, which keeps Gorunfiles in its database:
+step. Everything in it works the same in `gorun web`, which keeps Gorunfiles in its database:
 paste a step's file in Gorunfile → Servers and settings, or import it there, and run it from the Run page (see
 [the web UI](web.md)).
 
@@ -65,14 +65,14 @@ That is three things:
 Run it:
 
 ```bash
-gorun Gorunfile
+gorun
 ```
 
 A picker opens. Nothing runs until you choose it: press **space** to select `local`, then
-**enter** to run. To skip the picker, add `--run`:
+**enter** to run. To skip the picker, use `gorun run`:
 
 ```bash
-gorun Gorunfile --run
+gorun run
 ```
 
 ## 2. Add more tasks and put them in order
@@ -112,9 +112,9 @@ tasks = ["hello", "write-file"]
 Check what will run, without running anything:
 
 ```bash
-gorun Gorunfile --list            # everything: servers, tasks, bundles, groups and tags
-gorun Gorunfile --list-tasks      # the tasks, as a dependency tree
-gorun Gorunfile --list-servers    # each server and the tasks it will run, in order
+gorun list          # everything: servers, tasks, bundles, groups and tags
+gorun list tasks    # the tasks, as a dependency tree
+gorun list servers  # each server and the tasks it will run, in order
 ```
 
 > [!TIP]
@@ -414,11 +414,11 @@ verify = "cd /opt/myapp && test $(docker compose ps --status running --quiet | w
 Two flags go with it:
 
 ```bash
-gorun Gorunfile --run --check   # dry run: run only the checks, and say what would change
-gorun Gorunfile --run --force   # skip the checks and run every task anyway
+gorun check        # dry run: run only the checks, and say what would change
+gorun run --force  # skip the checks and run every task anyway
 ```
 
-`--check` changes nothing: each task ends as *would run* (`~`) or *unchanged* (`=`), and the run
+`gorun check` changes nothing: each task ends as *would run* (`~`) or *unchanged* (`=`), and the run
 is marked *check only* in history. History also keeps each check's and verify's command, exit
 code and output, in their own drop-downs next to the task's stdout and stderr.
 
@@ -462,13 +462,13 @@ tasks = ["@deploy", "@health"]
 And you can run just part of it from the command line:
 
 ```bash
-gorun Gorunfile --run --task @health    # only the health checks, change nothing
-gorun Gorunfile --list-bundles          # what each bundle expands to
+gorun run health    # only the health checks, change nothing
+gorun list bundles  # what each bundle expands to
 ```
 
 ## 9. Regions, tags and exceptions
 
-**Tags** label servers so you can pick them out (`--tag eu`, or in the picker). A server gets the
+**Tags** label servers so you can pick them out (`-t eu`, or in the picker). A server gets the
 tags of its groups plus its own. A group with nothing but `tags` is an easy way to label a region:
 
 ```toml
@@ -503,7 +503,7 @@ skip_tasks = ["health-https"]     # no public certificate here
 | `skip_tasks = [...]` | leaves these out (bundles work too: `["@health"]`) |
 | `tasks = [...]` | replaces the list completely |
 
-`gorun Gorunfile --list-servers` shows the final task list of every server, so you can see the
+`gorun list servers` shows the final task list of every server, so you can see the
 effect before you run anything.
 
 **That's the whole file.** Read it end to end in [`tutorial/Gorunfile`](tutorial/Gorunfile).
@@ -528,7 +528,7 @@ For a complete example, see [`recipes/large-inventory`](../recipes/large-invento
 ## 11. Run jobs on a schedule
 
 A `[[schedule]]` table runs a target, a task or a `@bundle`, on a cron pattern or once at a set
-time. Schedules run inside the web service, `gorun -serve`, not in a plain run. Add these to the
+time. Schedules run inside the web service, `gorun web`, not in a plain run. Add these to the
 file:
 
 ```toml
@@ -553,7 +553,7 @@ names it, when the file loads.
 Start the web service with the file and open the **Schedules** page:
 
 ```bash
-gorun -serve Gorunfile
+gorun web
 ```
 
 The page lists each schedule with its next run, in your browser's time zone (change it with the
@@ -562,7 +562,7 @@ picker). **Pause**, **Resume** and **Skip next run** act on one schedule. **Add 
 **History**. The web service starts its own NATS server if none is running, so live updates work
 without setup.
 
-A scheduled run goes to every server, as `--task` does, so a task has to suit each server it
+A scheduled run goes to every server, as `gorun run TASK` does, so a task has to suit each server it
 reaches. A task that isn't `local = true` cannot run on a local server, and that run fails with
 the reason in History.
 
@@ -601,12 +601,12 @@ too. Instead of copying them, move them into a git repository of their own and i
    Over SSH it is `git::git@github.com:you/deploy-tasks.git//*.toml?ref=v1.0.0`. Your git
    credentials are used, so private repositories work the same way.
 
-4. Run `gorun Gorunfile --list-bundles` to check the bundles arrived. The first run fetches the
+4. Run `gorun list bundles` to check the bundles arrived. The first run fetches the
    library and writes `Gorunfile.lock` next to your Gorunfile, with the exact commit it used. Commit
    that file: from now on every run uses that commit, even if someone moves the tag.
 
 To take a newer version, change `?ref=` or move the tag, then run
-`gorun Gorunfile --update-includes`. It looks the refs up again, updates the lock file and prints
+`gorun update-includes`. It looks the refs up again, updates the lock file and prints
 the commits.
 
 The [task library recipe](../recipes/06-task-library/README.md) does this with a small library you
@@ -639,12 +639,12 @@ Run it, and each server shows its upload as it goes: the percentage, how much ha
 how fast. Slow links are easy to spot, because their bars fall behind:
 
 ```bash
-gorun Gorunfile --run --task app-image
+gorun run app-image
 ```
 
 ![gorun uploading to three servers at different speeds](screenshot-upload.png)
 
-Press **v** for a row per task, with its own bar. `gorun -serve` shows the same under the running
+Press **v** for a row per task, with its own bar. `gorun web` shows the same under the running
 task, and `--plain` prints a line about every 10%, so CI logs show it too. Ctrl-C stops the
 uploads where they are. See [upload progress](gorunfile.md#upload-progress) for the details.
 
@@ -659,21 +659,21 @@ gigabytes. (`check_copies` wouldn't help, because the command deletes the tar on
 ## 14. Everyday use
 
 ```bash
-gorun Gorunfile                                    # pick servers and tasks, then run
-gorun Gorunfile --run                              # deploy every server: only what changed
-gorun Gorunfile --run --check                      # dry run: what would change
-gorun Gorunfile --run --force                      # run every task, even ones already done
-gorun Gorunfile --run --server web-eu-1            # one server
-gorun Gorunfile --run --tag us                     # every server tagged us
-gorun Gorunfile --run --task @health               # only the health checks
-gorun Gorunfile --run --task compose-up --tag eu   # redeploy the stack in the EU
-gorun Gorunfile -why                               # why the last run failed, and the fix
-gorun -history                                     # look back at past runs
+gorun                       # pick servers and tasks, then run
+gorun run                   # deploy every server: only what changed
+gorun check                 # dry run: what would change
+gorun run --force           # run every task, even ones already done
+gorun run -s web-eu-1       # one server
+gorun run -t us             # every server tagged us
+gorun run health            # only the health checks
+gorun run compose-up -t eu  # redeploy the stack in the EU
+gorun why                   # why the last run failed, and the fix
+gorun history               # look back at past runs
 ```
 
 > [!CAUTION]
-> `--task X` runs X on **every** selected server, even ones that don't normally run it. Aim it
-> with `--server`, `--tag` or `--group`.
+> `gorun run X` runs X on **every** selected server, even ones that don't normally run it. Aim it
+> with `-s`, `-t` or `-g`.
 
 **Where next**
 

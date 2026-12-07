@@ -17,7 +17,7 @@ trap cleanup EXIT
 otel_bin=${GORUN_OTEL_BIN:-$src/builds/gorun-otel-CTI}
 [[ -x $otel_bin ]] || (cd "$src" && make build-otel)
 cp "$otel_bin" "$work/bin/gorun-otel"
-(cd "$src" && go build -ldflags "-X main.version=$(git describe --tags --abbrev=0)" -o "$work/bin/gorun" ./cmd)
+(cd "$src" && go build -ldflags "-X main.version=${VERSION:-$(git describe --tags --abbrev=0)}" -o "$work/bin/gorun" ./cmd)
 (cd "$here/natssub" && go build -o "$work/bin/natssub" .)
 cp "$here/record/Gorunfile" "$web/"
 
@@ -42,7 +42,7 @@ wait_http http://127.0.0.1:3000/api/health; sleep 15
 
 port=$((20000 + RANDOM % 20000))
 (OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 OTEL_METRIC_EXPORT_INTERVAL=3000 GORUN_NAME=gorun GORUN_ADDRESS=127.0.0.1:$port \
-  as_dev "$work/bin/gorun-otel" -serve Gorunfile > "$work/otel-serve.log" 2>&1 &)
+  as_dev "$work/bin/gorun-otel" web > "$work/otel-serve.log" 2>&1 &)
 wait_http "http://127.0.0.1:$port/"
 pw runweb.mjs "http://127.0.0.1:$port" 3
 sleep 8
@@ -54,11 +54,11 @@ rm -f "$web"/h.db*
 
 # --- NATS, embedded: gorun -serve starts its own server; the CLI and a subscriber use it ------------
 port=$((20000 + RANDOM % 20000))
-(GORUN_ADDRESS=127.0.0.1:$port as_dev "$work/bin/gorun" -serve Gorunfile > "$work/embedded.log" 2>&1 &)
+(GORUN_ADDRESS=127.0.0.1:$port as_dev "$work/bin/gorun" web > "$work/embedded.log" 2>&1 &)
 wait_http "http://127.0.0.1:$port/"; sleep 1
 (as_dev "$work/bin/natssub" > "$out/natssub.txt" 2>&1 &)
 sleep 1
-as_dev "$work/bin/gorun" Gorunfile -r --plain --server 'web-*' --task disk > "$out/cli-run.txt" 2>&1 || true
+as_dev "$work/bin/gorun" run disk --plain -s 'web-*' > "$out/cli-run.txt" 2>&1 || true
 sleep 1
 pw natsweb.mjs "http://127.0.0.1:$port" "$out" embedded
 cp "$work/embedded.log" "$out/serve-embedded.txt"
@@ -68,7 +68,7 @@ pkill -x natssub || true; stop_serve
 docker rm -f gorun-nats >/dev/null 2>&1 || true
 docker run -d --name gorun-nats -p 127.0.0.1:4222:4222 nats:2.10-alpine >/dev/null; sleep 2
 port=$((20000 + RANDOM % 20000))
-(GORUN_NATS_CLIENT_URL=nats://127.0.0.1:4222 GORUN_ADDRESS=127.0.0.1:$port as_dev "$work/bin/gorun" -serve Gorunfile > "$work/external.log" 2>&1 &)
+(GORUN_NATS_CLIENT_URL=nats://127.0.0.1:4222 GORUN_ADDRESS=127.0.0.1:$port as_dev "$work/bin/gorun" web > "$work/external.log" 2>&1 &)
 wait_http "http://127.0.0.1:$port/"; sleep 1
 pw natsweb.mjs "http://127.0.0.1:$port" "$out" external
 cp "$work/external.log" "$out/serve-external.txt"

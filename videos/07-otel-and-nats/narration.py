@@ -14,7 +14,7 @@ NARRATION = {
         "The standard build doesn't.\n"
         "It's off until you point it somewhere. Set O T E L exporter O T L P endpoint to your collector, and gorun sends traces and metrics. "
         "G O R U N name becomes the service name.\n"
-        "One tip: use this with gorun dash serve, or a program that stays running. "
+        "One tip: use this with gorun web, or a program that stays running. "
         "A one-shot command can exit before the last batch of spans has been sent."
     ),
     "traces": (
@@ -48,13 +48,13 @@ NARRATION = {
         "Notice that a task's state is a number: two means done, and three means failed."
     ),
     "natsembedded": (
-        "Where does the NATS server come from? When you start gorun dash serve, and nothing is listening on port four two two two, "
+        "Where does the NATS server come from? When you start gorun web, and nothing is listening on port four two two two, "
         "gorun starts a NATS server of its own, inside the same process. You don't install anything.\n"
         "Under Gorunfile, Servers and settings has a NATS panel that shows how it's connected. Here it says embedded. "
         "And a run you start from a terminal on the same machine finds that server too, so it shows up on the dashboard, live, just like a run from the web page.\n"
         "To let other machines publish to it, give the embedded server a config file, and set G O R U N N A T S server config. "
         "Here it listens on every interface. There's no login, so keep it on a trusted network. "
-        "And remember, the embedded server stops when gorun dash serve stops."
+        "And remember, the embedded server stops when gorun web stops."
     ),
     "natsexternal": (
         "The other way is to join a NATS server that's already running. Maybe you run one for your whole team.\n"

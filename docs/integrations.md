@@ -11,7 +11,7 @@
 
 ## Web UI
 
-`gorun -serve Gorunfile` runs a web service with pages for the Run picker, tasks, bundles, schedules,
+`gorun web` runs a web service with pages for the Run picker, tasks, bundles, schedules,
 history, config and an assistant: a chat with a language model, run inside gorun, that explains
 runs and writes tasks. It starts its own NATS server when none is running, and it fires the
 [schedules](schedules.md) while it runs. The full guide, with examples and walkthroughs, is in
@@ -32,15 +32,15 @@ metrics and logs, but only exports what you configure. With no OTLP endpoint or 
 everything is off, so a run without a collector never tries to connect anywhere:
 
 ```bash
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 gorun Gorunfile           # every signal
-OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://collector:4318/v1/traces gorun Gorunfile   # traces only
-OTEL_TRACES_EXPORTER=console gorun Gorunfile -r --plain                     # spans to the log file
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 gorun                   # every signal
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://collector:4318/v1/traces gorun  # traces only
+OTEL_TRACES_EXPORTER=console gorun run --plain                            # spans to the log file
 ```
 
 Each signal is configured on its own. `GORUN_NAME` is the service name unless `OTEL_SERVICE_NAME`
 is set. The standard build has no OpenTelemetry.
 
-gorun sends what is still buffered before it exits, so a one-shot `gorun -r` run shows up with its
+gorun sends what is still buffered before it exits, so a one-shot `gorun run` run shows up with its
 whole trace, and its last logs and metrics aren't lost.
 
 Every log line the log file gets is also sent as an OpenTelemetry log record, with the trace and
@@ -61,7 +61,7 @@ each run, as does the history in the web UI and the terminal. It is sent on the
 | the user gorun runs as, and their id | `user`, `uid` | `user.name`, `user.id` |
 | the machine, its OS and CPU, gorun's process id | `hostname`, `os`, `arch`, `pid` | `host.name`, `os.type`, `host.arch`, `process.pid` |
 | gorun's version | `version` | `gorun.version` |
-| how the run started: `cli` (`-r -plain`), `tui`, `web`, `schedule`, or `library` for a program built on gorun | `trigger` | `gorun.trigger` |
+| how the run started: `cli` (`gorun run --plain`), `tui`, `web`, `schedule`, or `library` for a program built on gorun | `trigger` | `gorun.trigger` |
 | the directory gorun ran in, the Gorunfile, and gorun's command line | `workdir`, `gorunfile`, `command` | `process.working_directory`, `gorun.gorunfile`, `process.command_line` |
 | the address the user is logged in from, when gorun runs in an SSH session | `ssh_client` | `gorun.ssh_client` |
 | for a web run, the browser's address, and the user an auth proxy says is signed in | `client`, `web_user` | `client.address`, `gorun.web_user` |
@@ -77,7 +77,7 @@ so you can search servers' spans by who ran them.
 Add your own labels with `GORUN_LABELS`, for example the change ticket a run is for:
 
 ```bash
-GORUN_LABELS="ticket=CHG-42,team=ops" gorun Gorunfile -r
+GORUN_LABELS="ticket=CHG-42,team=ops" gorun run
 ```
 
 - **CI.** GitHub Actions, GitLab CI, Jenkins, Buildkite and CircleCI are recognised by the
@@ -91,7 +91,7 @@ GORUN_LABELS="ticket=CHG-42,team=ops" gorun Gorunfile -r
   list. Those headers are only as trustworthy as the proxy, so don't let browsers reach gorun
   directly.
 - **Scheduled runs** have no web user: their trigger is `schedule`, with the schedule's name, and
-  their user is the account `gorun -serve` runs as. On the servers, tasks run as the SSH user the
+  their user is the account `gorun web` runs as. On the servers, tasks run as the SSH user the
   Gorunfile gives each server, and as root with `sudo = true`, as every run does.
 - **Programs built on gorun** can set fields on `Config.Origin` before `Run` (a version, a
   trigger, labels). `Run` fills in the rest.
@@ -102,7 +102,7 @@ When a [NATS](https://nats.io) server is reachable, gorun publishes each run's e
 JSON on `gorun.events` (or `GORUN_EVENT_TOPIC`); the web UI's live dashboard uses them. Without
 NATS gorun runs as normal. Set `GORUN_SKIP_NATS=1` to not try at all.
 
-**`gorun -serve` starts its own NATS server** when none is running at `nats://127.0.0.1:4222`, so
+**`gorun web` starts its own NATS server** when none is running at `nats://127.0.0.1:4222`, so
 the live view and history work with no setup. Its settings come from a
 [NATS server config](https://docs.nats.io/running-a-nats-service/configuration) file named by
 `GORUN_NATS_SERVER_CONFIG` (a leading `~/` is your home folder); the file overrides the defaults
@@ -119,7 +119,7 @@ If `GORUN_NATS_CLIENT_URL` names a server that answers, it is used and nothing i
 names this machine (`localhost` or a loopback address) and nothing answers there, the embedded
 server starts at that address. A server on another machine that doesn't answer is reported, and
 NATS is off until it does. The
-embedded server stops when `gorun -serve` exits, so other gorun processes that use it stop with it.
+embedded server stops when `gorun web` exits, so other gorun processes that use it stop with it.
 In the web UI, the **live** dot in the header shows whether it is connected (hover it for the mode and address), and **Gorunfile → Servers and settings** has the details.
 
 ```bash
@@ -163,7 +163,7 @@ if err := cfg.Load(f); err != nil {
 }
 cfg.ResolvePaths(filepath.Dir(f.Name())) // relative paths are relative to the Gorunfile
 
-// the same as `--tag web --task @baseline`
+// the same as `gorun run baseline -t web`
 servers, err := cfg.SelectServers(gorun.ServerFilter{Tags: []string{"web"}})
 if err != nil {
 	log.Fatal(err)
@@ -252,7 +252,7 @@ The library doesn't save runs by itself: it hands every event to `Config.Recorde
 the `history` package, or implement the interface yourself. [Recording runs](history.md) has the
 order of a run's events, every field, and a complete recorder. It
 writes to the same SQLite database as the CLI and the web UI, so runs from your program show in
-`gorun -history` and `gorun -serve` too, and it reads them back so you can show history without the
+`gorun history` and `gorun web` too, and it reads them back so you can show history without the
 web UI. The CLI and the web UI record their own runs through the same interface.
 
 ```go
@@ -296,67 +296,16 @@ process exits. See [schedules](schedules.md).
 
 ## Shell completion
 
-Bash can complete gorun's flags, Gorunfile paths, and the task, bundle, server, tag and group
-names from a Gorunfile. Add this to `~/.bashrc`:
+gorun completes its commands, options, and the task, bundle, server, tag and group names of the
+Gorunfile it would use. Add one line to your shell's startup file:
 
 ```bash
-_gorun_complete() {
-    local cur prev file word i
-    cur=${COMP_WORDS[COMP_CWORD]}
-    prev=${COMP_WORDS[COMP_CWORD-1]}
-
-    # Find the Gorunfile argument, skipping flags and their values.
-    for ((i = 1; i < COMP_CWORD; i++)); do
-        word=${COMP_WORDS[i]}
-        case $word in
-            -task|--task|-bundles|--bundles|-server|--server|-exclude-server|--exclude-server|-tag|--tag|-group|--group|-parallel|--parallel) ((i++)) ;;
-            -*) ;;
-            *) file=$word; break ;;
-        esac
-    done
-
-    # Stock bash splits words at "@", so "--task @ba" arrives as "--task" "@" "ba".
-    if [[ $prev == @ && ( ${COMP_WORDS[COMP_CWORD-2]} == -task || ${COMP_WORDS[COMP_CWORD-2]} == --task ) ]]; then
-        COMPREPLY=($(compgen -W "$(gorun -complete tasks "$file" 2>/dev/null | sed -n 's/^@//p')" -- "$cur"))
-        return
-    fi
-    if [[ $prev == @ && ( ${COMP_WORDS[COMP_CWORD-2]} == -bundles || ${COMP_WORDS[COMP_CWORD-2]} == --bundles ) ]]; then
-        COMPREPLY=($(compgen -W "$(gorun -complete bundles "$file" 2>/dev/null)" -- "$cur"))
-        return
-    fi
-
-    case $prev in
-        -task|--task)
-            COMPREPLY=($(compgen -W "$(gorun -complete tasks "$file" 2>/dev/null)" -- "$cur"))
-            return
-            ;;
-        -bundles|--bundles)
-            COMPREPLY=($(compgen -W "$(gorun -complete bundles "$file" 2>/dev/null)" -- "$cur"))
-            return
-            ;;
-        -server|--server|-exclude-server|--exclude-server)
-            COMPREPLY=($(compgen -W "$(gorun -complete servers "$file" 2>/dev/null)" -- "$cur"))
-            return
-            ;;
-        -tag|--tag)
-            COMPREPLY=($(compgen -W "$(gorun -complete tags "$file" 2>/dev/null)" -- "$cur"))
-            return
-            ;;
-        -group|--group)
-            COMPREPLY=($(compgen -W "$(gorun -complete groups "$file" 2>/dev/null)" -- "$cur"))
-            return
-            ;;
-    esac
-
-    if [[ $cur == -* ]]; then
-        COMPREPLY=($(compgen -W "-v -plain -run -r -task -bundles -server -exclude-server -tag -group -parallel -list-tasks -list-servers -list-tags -list-groups -list-bundles -init -lint -doctor -library -add -distro -dump -dump-tasks -version -serve -web -history -h --task --bundles --server --exclude-server --tag --group --parallel --run --plain --list-tasks --list-servers --list-tags --list-groups --list-bundles --init --lint --doctor --library --add --distro --dump --dump-tasks --version --serve --web --history --help" -- "$cur"))
-    else
-        COMPREPLY=($(compgen -f -- "$cur"))
-    fi
-}
-
-complete -o filenames -F _gorun_complete gorun
+source <(gorun completion bash)  # ~/.bashrc
+source <(gorun completion zsh)   # ~/.zshrc
+gorun completion fish | source   # ~/.config/fish/config.fish
 ```
 
-`gorun -complete <kind> [Gorunfile]` prints the names for `tasks` (including `@bundles`),
-`bundles`, `servers`, `tags` or `groups`, using `./Gorunfile` when no file is given.
+`gorun run <tab>` offers the tasks and bundles, `-s <tab>` the servers, `-g` the groups, `-t` the
+tags, `gorun list <tab>` what it lists and `gorun add <tab>` the task library. The scripts ask
+`gorun __complete <kind>` for the names, which reads the Gorunfile (or the one `-f` names).
+

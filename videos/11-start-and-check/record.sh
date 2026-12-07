@@ -34,11 +34,11 @@ export GORUN_NATS_CLIENT_URL=nats://127.0.0.1:$((20000 + RANDOM % 20000))
 cap() { local n=$1; shift; set +e; "$@" > "$out/$n.txt" 2>&1 < /dev/null; echo $? > "$out/$n.rc"; set -e; }
 
 # a new Gorunfile, with tasks from the library, written for every distribution
-cap init as_dev "$G" -init prod/Gorunfile -hosts 'web1=10.0.0.5,app1=10.0.0.6,cache1=10.0.0.7' -user deploy \
-  -add service:pkg=nginx,svc=nginx,name=nginx -add fail2ban -add facts
+cap init as_dev "$G" init prod/Gorunfile --hosts 'web1=10.0.0.5,app1=10.0.0.6,cache1=10.0.0.7' --user deploy \
+  --add service:pkg=nginx,svc=nginx,name=nginx --add fail2ban --add facts
 cp "$web/prod/Gorunfile" "$out/init-Gorunfile.toml"
-cap library as_dev "$G" -library
-cap add as_dev "$G" prod/Gorunfile -add firewall-port:port=443
+cap library as_dev "$G" add
+cap add as_dev "$G" add firewall-port:port=443 -f prod/Gorunfile
 cp "$web/prod/Gorunfile" "$out/added-Gorunfile.toml"
 
 # lint: the new file, with a task that pipes a download into a shell added by hand
@@ -48,13 +48,13 @@ cat >> "$web/prod/Gorunfile" <<'T'
 description = "Install uv"
 cmd = "curl -LsSf https://astral.sh/uv/install.sh | sh"
 T
-cap lint as_dev "$G" prod/Gorunfile -lint
+cap lint as_dev "$G" doctor --no-ssh -f prod/Gorunfile
 
 # the mixed fleet: each server runs its own part; facts reports each one
-cap list as_dev "$G" Gorunfile --list-tasks --plain
-cap run as_dev "$G" Gorunfile -r --plain -v
+cap list as_dev "$G" list tasks --plain
+cap run as_dev "$G" run --plain -v
 # the stand-ins all really run Ubuntu, so doctor checks the one that says so
-cap doctor as_dev "$G" Gorunfile -doctor -server web-1
+cap doctor as_dev "$G" doctor -s web-1
 
 # the wizard in a terminal, in a network namespace with no route out: each server's check fails
 # with its fix, and the person goes on. script gives it a terminal; the answers are put back after
@@ -65,7 +65,7 @@ WEB=$web unshare --map-root-user --uts --mount --net bash -c '
   hostname laptop
   mount -t tmpfs tmpfs /home && mkdir -p /home/dev/deploys && mount --bind "$WEB" /home/dev/deploys
   cd /home/dev/deploys && export HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH=/home/dev/deploys/h.db GORUN_LOG_FILE=/home/dev/deploys/gorun.log
-  script -qec "$0 -init wizard/Gorunfile" /dev/null' "$G" < "$work/answers" > "$work/wizard.raw" 2>&1
+  script -qec "$0 init wizard/Gorunfile" /dev/null' "$G" < "$work/answers" > "$work/wizard.raw" 2>&1
 echo $? > "$out/wizard.rc"
 set -e
 python3 - "$work/wizard.raw" "$out/wizard.txt" <<'PY'
@@ -86,14 +86,14 @@ mkdir -p "$work/fakebin" "$web/why"
 printf '#!/bin/sh\necho "E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 812 (unattended-upgr)" >&2\nexit 100\n' > "$work/fakebin/apt-get"
 chmod +x "$work/fakebin/apt-get"
 cp "$here/demo/why.toml" "$web/why/Gorunfile"
-PATH=$work/fakebin:$PATH cap why-run as_dev "$G" why/Gorunfile -r --plain
-cap why as_dev "$G" why/Gorunfile -why
+PATH=$work/fakebin:$PATH cap why-run as_dev "$G" run --plain -f why/Gorunfile
+cap why as_dev "$G" why -f why/Gorunfile
 
 # the guided New Gorunfile form, as the Help page recorded it
 ffmpeg -loglevel error -y -i "$src/cmd/web/static/help/init.webp" "$out/web-init.png"
 
 # the same in the web UI
 port=$((20000 + RANDOM % 20000))
-(KEEP_NATS=1 GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" -serve Gorunfile > "$work/serve.log" 2>&1 &)
+(KEEP_NATS=1 GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" web > "$work/serve.log" 2>&1 &)
 for _ in $(seq 60); do curl -fsS "http://127.0.0.1:$port/" >/dev/null 2>&1 && break; sleep 0.5; done
 cp "$here/capture.mjs" "$PW/capture-11.mjs"; (cd "$PW" && node capture-11.mjs "http://127.0.0.1:$port" "$out")

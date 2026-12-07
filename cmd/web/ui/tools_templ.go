@@ -39,7 +39,7 @@ func LintPage(d LintPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Mistakes and risks in the open Gorunfile that loading it doesn't catch: tasks nothing uses, commands that need sudo, secrets written into the file, tasks that always run, files that can't be read and a private key anyone can read. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun -lint</code>.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Mistakes and risks in the open Gorunfile that loading it doesn't catch: tasks nothing uses, commands that need sudo, secrets written into the file, tasks that always run, files that can't be read and a private key anyone can read. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun doctor --no-ssh</code>.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -318,7 +318,7 @@ func DoctorPage(d DoctorPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Checks that each server can run your tasks: it connects, who it logs in as, its distribution and release, passwordless sudo, free disk space and the clock. It changes nothing on them. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun -doctor</code>.</p><div class=\"mt-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Checks that each server can run your tasks: it connects, who it logs in as, its distribution and release, passwordless sudo, free disk space and the clock. It changes nothing on them. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun doctor</code>.</p><div class=\"mt-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -623,7 +623,7 @@ func CatalogPage(d CatalogPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Ready-made tasks for Linux servers, written for each distribution's package manager and init system. Added for every distribution, a task has a part per distribution and each server runs its own, so it fits a mix of servers. Each has a check that skips it when there is nothing to do and a verify that confirms the change took. Fill in the values and add one to your Gorunfile; it is saved to the file straight away. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun -library</code> and <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">-add</code>.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Ready-made tasks for Linux servers, written for each distribution's package manager and init system. Added for every distribution, a task has a part per distribution and each server runs its own, so it fits a mix of servers. Each has a check that skips it when there is nothing to do and a verify that confirms the change took. Fill in the values and add one to your Gorunfile; it is saved to the file straight away. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun add</code>.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -987,7 +987,7 @@ func InitPage(d InitPageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 93, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Answer a few questions and gorun writes a Gorunfile for your servers, with the tasks you pick, and opens it. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun -init</code>. After it opens, use Doctor to check the servers and Lint to check the file.</p></div><form method=\"post\" action=\"/gorunfiles/init\" class=\"max-w-3xl space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4\"><label class=\"block text-sm text-zinc-300\">Name it is kept under ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 93, "</h1><p class=\"mt-1 text-sm text-zinc-400\">Answer a few questions and gorun writes a Gorunfile for your servers, with the tasks you pick, and opens it. The same as <code class=\"rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200\">gorun init</code>. After it opens, use Doctor to check the servers and Lint to check the file.</p></div><form method=\"post\" action=\"/gorunfiles/init\" class=\"max-w-3xl space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4\"><label class=\"block text-sm text-zinc-300\">Name it is kept under ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

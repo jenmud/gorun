@@ -1,6 +1,6 @@
 # Where gorun keeps its history
 
-Every run is recorded: its servers, tasks, commands, output and who started it. `gorun -serve`
+Every run is recorded: its servers, tasks, commands, output and who started it. `gorun web`
 started without a Gorunfile also keeps its Gorunfiles there, and the web UI keeps its
 [users](web.md#signing-in), with bcrypt-hashed passwords. That history lives in one of three
 databases, chosen by `GORUN_DB_PATH`:
@@ -11,7 +11,7 @@ databases, chosen by `GORUN_DB_PATH`:
 | **Postgres** (tested on 17) | `postgres://user:password@host:5432/database` | a team: several machines, CI jobs and a web UI sharing one history |
 | **MySQL** | `mysql://user:password@host:3306/database` | as Postgres, where MySQL (or MariaDB) is what you run |
 
-All three keep the same data and behave the same in the CLI, `gorun -history`, the web UI and the
+All three keep the same data and behave the same in the CLI, `gorun history`, the web UI and the
 [history package](history.md). Nothing else changes: pick one with `GORUN_DB_PATH`, in the
 environment or in a `.env` file next to where gorun runs.
 
@@ -67,7 +67,7 @@ For a server that needs TLS, add libpq's options to the URL, such as `?sslmode=r
 ### 3. Start gorun
 
 ```bash
-gorun -serve
+gorun web
 ```
 
 The first start creates the tables. The startup message names the database, with the password
@@ -81,7 +81,7 @@ gorun is serving on http://localhost:8080 (listening on all interfaces)
 ```
 
 If gorun can't connect, the web UI still starts, with `history  off (…)` and the reason. Runs
-from the terminal (`gorun Gorunfile -r`) and `gorun -history` use the same `GORUN_DB_PATH`, so
+from the terminal (`gorun run`) and `gorun history` use the same `GORUN_DB_PATH`, so
 they record to and read from Postgres too.
 
 ### In Docker
@@ -128,7 +128,7 @@ GRANT ALL PRIVILEGES ON gorun.* TO 'gorun'@'%';
 Then:
 
 ```bash
-GORUN_DB_PATH=mysql://gorun:change-me@db.internal:3306/gorun gorun -serve
+GORUN_DB_PATH=mysql://gorun:change-me@db.internal:3306/gorun gorun web
 ```
 
 The port defaults to 3306. `?tls=true` (or `skip-verify`, or `preferred`) turns on TLS; any other
@@ -138,7 +138,7 @@ MariaDB 10.11.
 ## Sharing one history
 
 With Postgres or MySQL, every gorun that sets the same `GORUN_DB_PATH` writes to one history:
-laptops, CI jobs and the web UI. The History page and `gorun -history` then show all of their
+laptops, CI jobs and the web UI. The History page and `gorun history` then show all of their
 runs, each with [who started it and where](integrations.md#who-ran-it-and-where).
 
 The Live page is separate: it shows runs as they happen from their events, which travel over
@@ -146,10 +146,10 @@ NATS. For runs started elsewhere to appear live, point them at the web UI's NATS
 `GORUN_NATS_CLIENT_URL` (see [integrations](integrations.md)). With only the database shared, they
 appear in History once recorded, but not on Live.
 
-Gorunfiles kept by `gorun -serve` are shared the same way: two web services on one database see
+Gorunfiles kept by `gorun web` are shared the same way: two web services on one database see
 the same Gorunfiles and versions, and the scripts and files kept with an imported one: each writes
 them to its own cache folder and writes them again when they change. Each runs every stored
-Gorunfile's schedules, though, so run one `gorun -serve` per database, or schedules fire twice.
+Gorunfile's schedules, though, so run one `gorun web` per database, or schedules fire twice.
 
 Web UI users are shared too, with the key that signs their sessions, so signing in to one web
 service signs you in to every one on that database.
@@ -176,4 +176,4 @@ again.
 
 Back up with the database's own tools: copy the SQLite file while gorun isn't writing (or use
 `sqlite3 gorun.db ".backup copy.db"`), `pg_dump gorun` for Postgres, or `mysqldump gorun` for MySQL.
-To keep a history small, delete old runs from `gorun -history` (`t` keeps only the newest N).
+To keep a history small, delete old runs from `gorun history` (`t` keeps only the newest N).

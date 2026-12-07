@@ -18,10 +18,10 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Dry run
-        run: gorun Gorunfile -r --plain --check --tag prod
+        run: gorun check --plain -t prod
 
       - name: Deploy
         env:
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
           GORUN_LABELS: ticket=${{ inputs.ticket }}
-        run: gorun Gorunfile -r --plain --tag prod
+        run: gorun run --plain -t prod

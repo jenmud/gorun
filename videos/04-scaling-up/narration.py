@@ -46,7 +46,7 @@ NARRATION = {
         "And it writes a file next to the Gorunfile, called Gorunfile dot lock, with the exact commit the ref turned into. Commit it.\n"
         "Now the library moves on, and someone adds a disk task to the bundle. Our bundle still has two tasks, "
         "because the lock file pins the commit. A moved branch changes nothing, until you ask.\n"
-        "Dash dash update includes looks every ref up again, rewrites the lock file, and prints the new commit. "
+        "Gorun update includes looks every ref up again, rewrites the lock file, and prints the new commit. "
         "Now the bundle has three tasks, and the next run uses them. The first one is unchanged, because its check passed."
     ),
     "gitsafe": (
@@ -66,9 +66,9 @@ NARRATION = {
     ),
     "schedrun": (
         "There's one thing you must know. Schedules only run while gorun is running as a service. "
-        "Start it with gorun dash serve, and the Gorunfile. That starts a web service, with the scheduler and the web dashboard in one.\n"
+        "Start it with gorun web, in the folder with the Gorunfile. That starts a web service, with the scheduler and the web dashboard in one.\n"
         "If it isn't running, nothing fires. A plain run from the command line never fires schedules, though it does check them. "
-        "So run gorun dash serve somewhere that stays up, like a small server, or a system service.\n"
+        "So run gorun web somewhere that stays up, like a small server, or a system service.\n"
         "Here's the Schedules page it serves. It lists each schedule, its target, its timing and when it's next due. "
         "There are buttons to pause, resume, or skip just the next run, for a maintenance window.\n"
         "And a bad cron pattern, like this one with four fields, stops the load with a clear message.\n"

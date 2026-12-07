@@ -1,8 +1,8 @@
 # Video 8: gorun in CI and automation
 
-A 5-minute tutorial: running gorun without the picker (`-r --plain`), exit codes, aiming a run with
-filters, previewing with `--check`, secrets from the environment, how gorun records who ran what (the CI
-system, the user and your own labels), an example GitHub Actions workflow, and cron or `gorun -serve`
+A 5-minute tutorial: running gorun without the picker (`gorun run --plain`), exit codes, aiming a run with
+filters, previewing with `gorun check`, secrets from the environment, how gorun records who ran what (the CI
+system, the user and your own labels), an example GitHub Actions workflow, and cron or `gorun web`
 schedules. Same synthetic voice, pace and look as videos [1](../01-what-is-gorun/),
 [2](../02-gorunfile-and-tui/), [3](../03-reliable-deployments/), [4](../04-scaling-up/),
 [5](../05-web-dashboard/), [6](../06-go-library/) and [7](../07-otel-and-nats/).

@@ -35,7 +35,7 @@ err = cfg.Run(ctx)
 ```
 
 `history.DefaultPath()` is the database the CLI and web UI use: `GORUN_DB_PATH`, or
-`~/.gorun/gorun.db`. Runs you save there show in `gorun -history` and `gorun -serve` too. To keep a
+`~/.gorun/gorun.db`. Runs you save there show in `gorun history` and `gorun web` too. To keep a
 separate history, pass your own path to `Open`, which creates the file and its folder. `Open` also
 takes a `postgres://` or `mysql://` URL, creating or updating the tables in that database (see
 [where gorun keeps its history](storage.md)).
@@ -128,7 +128,7 @@ Every event has a `Type` (the string below) and the run's `GorunUUID`.
 | `StartedAt` | when the run started |
 | `Hostname`, `PID` | the machine and process running it |
 | `EnvVars`, `Vars` | the Gorunfile's top-level `envvars` and `vars` |
-| `CheckOnly` | set for a check-only run (`--check`): only checks ran, and nothing changed |
+| `CheckOnly` | set for a check-only run (`gorun check`): only checks ran, and nothing changed |
 | `Includes` | the [git includes](gorunfile.md#tasks-from-a-git-repository) the Gorunfile read: each one's `Source`, `Ref` and the `Commit` it used |
 | `Schedule` | the [schedule](schedules.md) that started the run, or empty when it was started any other way |
 | `Origin` | who started the run, where, and with what: the user, machine, gorun version, trigger, command line, CI job, the Gorunfile's git commit and labels (see [Who ran it, and where](integrations.md#who-ran-it-and-where)). The built-in recorder saves it as `Run.Origin`, which is nil for runs saved by an older gorun |
@@ -167,7 +167,7 @@ Every event has a `Type` (the string below) and the run's `GorunUUID`.
   the command's `Stdout` and `Stderr`, so a view can show each step as soon as it is done.
 - **Done** and **failed** are sent once, with the output, exit code and duration. A task that
   failed its check or verify has `Phase` set to that step and its `ExitCode`.
-- **Would run** is sent once per task in a check-only run (`--check`), when its check found
+- **Would run** is sent once per task in a check-only run (`gorun check`), when its check found
   something to do, or it has no check. Nothing ran but the check: `Check` has its output.
 - **Unchanged** is sent once when the task's check exited 0, so its command didn't run. It is a
   success: `ExitCode` is 0, `Stdout` and `Stderr` are empty, and `Check` has the check's output.

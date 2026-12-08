@@ -19,3 +19,13 @@ func TestWholeRunesHoldsBackAPartCharacter(t *testing.T) {
 		}
 	}
 }
+
+// GORUN_LLM_CONTEXT sets the context, never below minContext; unset or unusable is the default.
+func TestContextSize(t *testing.T) {
+	for in, want := range map[string]int{"": defaultContext, "x": defaultContext, "-5": defaultContext, "1000": minContext, "32768": 32768} {
+		t.Setenv("GORUN_LLM_CONTEXT", in)
+		if got := contextSize(); got != want {
+			t.Errorf("GORUN_LLM_CONTEXT=%q: %d, want %d", in, got, want)
+		}
+	}
+}

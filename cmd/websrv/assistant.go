@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -21,10 +22,12 @@ import (
 	"github.com/jenmud/gorun/cmd/web/ui"
 	"github.com/jenmud/gorun/docs"
 	"github.com/jenmud/gorun/internal/store"
+	"unicode/utf8"
 )
 
-// Budgets that keep a chat inside the built-in model's 8192-token context (about 4 characters a
-// token), with room for its reply.
+// Budgets that keep a chat inside the built-in model's context (16384 tokens by default, about 4
+// characters a token), with room for its reply; a chat that still doesn't fit loses its oldest
+// exchanges (chatFitting).
 const (
 	maxChatTurns    = 12    // the newest messages kept from the conversation
 	maxChatChars    = 8000  // of conversation
@@ -115,6 +118,10 @@ func (a *app) assistantPage(w http.ResponseWriter, r *http.Request) {
 type chatRequest struct {
 	Messages []gorun.ChatMessage `json:"messages"`
 	Run      string              `json:"run"`
+	// Summary sums up the first Summarized messages, which the model isn't sent again. The
+	// page keeps both from the last reply.
+	Summary    string `json:"summary"`
+	Summarized int    `json:"summarized"`
 	// Conversation names the chat on the page, so the turns kept for training stay together.
 	Conversation string `json:"conversation"`
 	// Stream asks for the reply as it is made: one JSON object a line, each a status, a piece
@@ -139,6 +146,9 @@ type chatReply struct {
 	TaskError string `json:"taskError,omitempty"`
 	Error     string `json:"error,omitempty"`
 	Capture   string `json:"capture,omitempty"` // the kept answer's id, to rate it and mark it saved
+	// Summary and Summarized are what the next request sends back: see chatRequest.
+	Summary    string `json:"summary,omitempty"`
+	Summarized int    `json:"summarized,omitempty"`
 }
 
 // chatHandler answers the conversation, with the Gorunfile and history as context.
@@ -173,20 +183,22 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 	cfg := a.cfg
 	a.mu.Unlock()
 
-	send(chatEvent{Status: "Reading the Gorunfile and the recent runs"})
-	conv := trimConversation(req.Messages)
-	system := a.chatContext(ctx, cfg, req.Run, askedText(conv)) + mentionedTasks(cfg, conv)
-	if req.Run == "" {
-		system += docsFor(conv[len(conv)-1].Content)
-	}
-	messages := append([]gorun.ChatMessage{{Role: "system", Content: system}}, conv...)
-
-	release, err := a.genQ.acquire(ctx, func(s string) { send(chatEvent{Status: s}) })
+	status := func(s string) { send(chatEvent{Status: s}) }
+	release, err := a.genQ.acquire(ctx, status)
 	if err != nil {
 		finish(http.StatusServiceUnavailable, chatReply{Error: err.Error()})
 		return
 	}
-	reply, err := a.gen().assistant.Chat(ctx, messages)
+	mem := chatMemory{summary: req.Summary, covered: min(max(req.Summarized, 0), len(req.Messages)-1)}
+	rest := compactLong(&mem, req.Messages[mem.covered:], status)
+
+	status("Reading the Gorunfile and the recent runs")
+	conv := trimConversation(rest)
+	system := a.chatContext(ctx, cfg, req.Run, askedText(conv)) + mentionedTasks(cfg, conv)
+	if req.Run == "" {
+		system += docsFor(conv[len(conv)-1].Content)
+	}
+	reply, messages, err := a.chatFitting(ctx, system, &mem, rest, status)
 	release()
 	if err != nil {
 		if ctx.Err() == nil {
@@ -195,7 +207,7 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 		finish(http.StatusBadGateway, chatReply{Error: err.Error()})
 		return
 	}
-	out := chatReply{Reply: reply}
+	out := chatReply{Reply: reply, Summary: mem.summary, Summarized: mem.covered}
 	repaired := false
 	if hasTaskBlock(reply) {
 		tasks, err := gorun.ExtractTaskEdits(reply, cfg)
@@ -586,6 +598,142 @@ func askedText(conv []gorun.ChatMessage) string {
 	return strings.Join(qs, "\n")
 }
 
+// chatMemory is what a chat carries besides the messages it sends: notes on its earliest
+// messages, and how many of the request's messages, from the first, they cover.
+type chatMemory struct {
+	summary string
+	covered int
+}
+
+// When the messages not yet noted pass either size, all but the newest exchange are noted down,
+// so a long chat stays small and quick and keeps what it was about.
+const (
+	compactMessages = 8
+	compactChars    = 6000
+)
+
+// compactLong notes all of rest but its newest exchange down into mem when rest is long, and
+// returns what is left.
+func compactLong(mem *chatMemory, rest []gorun.ChatMessage, status func(string)) []gorun.ChatMessage {
+	size := 0
+	for _, m := range rest {
+		size += len(m.Content)
+	}
+	if len(rest) <= compactMessages && size <= compactChars {
+		return rest
+	}
+	users := 0
+	for i := len(rest) - 1; i > 0; i-- {
+		if rest[i].Role == "user" {
+			if users++; users == 2 {
+				return fold(mem, rest, i, status)
+			}
+		}
+	}
+	return rest
+}
+
+// fold notes rest[:n] down into mem and returns rest[n:].
+func fold(mem *chatMemory, rest []gorun.ChatMessage, n int, status func(string)) []gorun.ChatMessage {
+	status("Shortening the earlier conversation to make room")
+	mem.summary = compactNotes(mem.summary, rest[:n])
+	mem.covered += n
+	return rest[n:]
+}
+
+// Sizes of the notes compactNotes keeps.
+const (
+	noteQuestion = 600  // characters of a question; they hold the facts, such as names and ports
+	noteAnswer   = 300  // characters of an answer, after its code blocks are named
+	maxNotes     = 4000 // characters of notes; the oldest go first
+)
+
+var taskTable = regexp.MustCompile(`(?m)^\[tasks\.([A-Za-z0-9_-]+)\]`)
+
+// compactNotes adds old to the notes so far: each question whole up to noteQuestion, and each
+// answer shortened, its code blocks reduced to the tasks they held. It is done without the
+// model, which is small and writes tasks when asked to summarise, so it is quick and keeps
+// exactly what the user said.
+func compactNotes(sofar string, old []gorun.ChatMessage) string {
+	var b strings.Builder
+	b.WriteString(sofar)
+	for _, m := range old {
+		text := strings.TrimSpace(m.Content)
+		switch m.Role {
+		case "user":
+			fmt.Fprintf(&b, "- Asked: %s\n", clip(text, noteQuestion))
+		case "assistant":
+			text = codeBlock.ReplaceAllStringFunc(text, func(block string) string {
+				names := taskTable.FindAllStringSubmatch(block, -1)
+				if len(names) == 0 {
+					return "(a code block)"
+				}
+				var ns []string
+				for _, n := range names {
+					ns = append(ns, n[1])
+				}
+				return "(tasks " + strings.Join(ns, ", ") + ")"
+			})
+			fmt.Fprintf(&b, "  Answered: %s\n", clip(strings.Join(strings.Fields(text), " "), noteAnswer))
+		}
+	}
+	notes := b.String()
+	for len(notes) > maxNotes {
+		i := strings.Index(notes[1:], "\n- Asked: ")
+		if i < 0 {
+			return clip(notes, maxNotes)
+		}
+		notes = notes[i+2:]
+	}
+	return notes
+}
+
+// clip cuts s to n bytes, on a rune boundary, marking the cut.
+func clip(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n] + "…"
+}
+
+// chatFitting asks the model with the notes in the system prompt. While the conversation is
+// too long for the model's context, it notes the oldest exchange down and asks again, so a long chat
+// keeps going instead of failing. It returns the messages the reply answers.
+func (a *app) chatFitting(ctx context.Context, system string, mem *chatMemory, rest []gorun.ChatMessage, status func(string)) (string, []gorun.ChatMessage, error) {
+	for {
+		conv := trimConversation(rest)
+		if mem.summary != "" {
+			// with the question, not in the system prompt or an older message, as that is where
+			// the model reads facts the user gave
+			conv = slices.Clone(conv)
+			last := len(conv) - 1
+			conv[last].Content = "Earlier in this conversation, before the messages above (my questions as I asked them, your answers shortened):\n" +
+				mem.summary + "\nNow: " + conv[last].Content
+		}
+		messages := append([]gorun.ChatMessage{{Role: "system", Content: system}}, conv...)
+		reply, err := a.gen().assistant.Chat(ctx, messages)
+		next := nextQuestion(rest)
+		if !errors.Is(err, gorun.ErrPromptTooLong) || next < 0 {
+			return reply, messages, err
+		}
+		rest = fold(mem, rest, next, status)
+	}
+}
+
+// nextQuestion is the index of the second question in rest, where the oldest exchange ends, or
+// -1 when rest holds one question.
+func nextQuestion(rest []gorun.ChatMessage) int {
+	for i := 1; i < len(rest); i++ {
+		if rest[i].Role == "user" {
+			return i
+		}
+	}
+	return -1
+}
+
 // trimConversation keeps the newest user and assistant messages that fit the budget, starting
 // on a user message.
 func trimConversation(msgs []gorun.ChatMessage) []gorun.ChatMessage {
@@ -729,6 +877,8 @@ func writeGorunfile(b *strings.Builder, cfg *gorun.Config) {
 func writeRunLine(b *strings.Builder, r store.RunSummary) {
 	status := "passed"
 	switch {
+	case r.Quiet(time.Now()):
+		status = "stopped reporting (no event for over an hour, so its program most likely stopped without finishing it)"
 	case !r.Finished:
 		status = "running"
 	case !r.Success:

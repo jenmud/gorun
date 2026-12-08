@@ -43,6 +43,8 @@ type RunSummary struct {
 	Schedule string
 	// CheckOnly is set for a check-only run (--check), which changed nothing.
 	CheckOnly bool
+	// LastEventAt is when the run last sent an event; zero for runs saved before it was kept.
+	LastEventAt time.Time
 	// Origin is who started the run, from where, and with what; nil for runs saved before
 	// gorun recorded it.
 	Origin *Origin
@@ -272,14 +274,29 @@ func (s *Store) SetRunOrigin(ctx context.Context, id string, o *Origin) error {
 	return s.exec(ctx, `UPDATE runs SET origin=? WHERE id=?`, toJSON(o), id)
 }
 
+// QuietAfter is how long a run may go without an event before it counts as stopped: its program
+// ended without finishing it, as when it is killed or its container restarts.
+const QuietAfter = time.Hour
+
+// Quiet reports whether the run isn't finished but hasn't sent an event for QuietAfter, so its
+// program has most likely stopped. A task that runs longer than that without an event looks the
+// same, which is why it is only shown as stopped reporting, never changed.
+func (r RunSummary) Quiet(now time.Time) bool {
+	last := r.LastEventAt
+	if last.IsZero() {
+		last = r.StartedAt
+	}
+	return !r.Finished && now.Sub(last) > QuietAfter
+}
+
 // runColumns are the columns scanRun reads, in order.
-const runColumns = `id,title,hostname,pid,started_at,finished_at,success,total_tasks,failed,skipped,duration_ns,schedule,check_only,origin`
+const runColumns = `id,title,hostname,pid,started_at,finished_at,success,total_tasks,failed,skipped,duration_ns,schedule,check_only,origin,last_event_at`
 
 // scanRun reads runColumns, followed by any extra columns, into r.
 func scanRun(scan func(...any) error, r *RunSummary, extra ...any) error {
-	var started, finished, schedule, checkOnly, origin sql.NullString
+	var started, finished, schedule, checkOnly, origin, lastEvent sql.NullString
 	var pid, success, total, failed, skipped, duration sql.NullInt64
-	dest := append([]any{&r.ID, &r.Title, &r.Hostname, &pid, &started, &finished, &success, &total, &failed, &skipped, &duration, &schedule, &checkOnly, &origin}, extra...)
+	dest := append([]any{&r.ID, &r.Title, &r.Hostname, &pid, &started, &finished, &success, &total, &failed, &skipped, &duration, &schedule, &checkOnly, &origin, &lastEvent}, extra...)
 	if err := scan(dest...); err != nil {
 		return err
 	}
@@ -294,6 +311,7 @@ func scanRun(scan func(...any) error, r *RunSummary, extra ...any) error {
 	r.Failed = int(failed.Int64)
 	r.Skipped = int(skipped.Int64)
 	r.Duration = time.Duration(duration.Int64)
+	r.LastEventAt, _ = time.Parse(time.RFC3339Nano, lastEvent.String)
 	r.Schedule = schedule.String
 	r.CheckOnly = checkOnly.String == "1"
 	if origin.String != "" {
@@ -416,6 +434,11 @@ func (s *Store) DeleteRun(ctx context.Context, id string) error {
 	_ = s.exec(ctx, `DELETE FROM tasks WHERE run_id=?`, id)
 	_ = s.exec(ctx, `DELETE FROM servers WHERE run_id=?`, id)
 	return s.exec(ctx, `DELETE FROM runs WHERE id=?`, id)
+}
+
+// touchRun records that run id has just sent an event.
+func (s *Store) touchRun(ctx context.Context, id string) error {
+	return s.exec(ctx, `UPDATE runs SET last_event_at=? WHERE id=?`, time.Now().UTC().Format(time.RFC3339Nano), id)
 }
 
 // TruncateRuns deletes all but the keep most recently started runs.

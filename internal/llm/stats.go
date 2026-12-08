@@ -92,7 +92,7 @@ func (e *Engine) noteLoaded(gpuLayers int32, cpuReason string, took time.Duratio
 	e.stats.Layers = llama.ModelNLayer(e.model)
 	e.stats.GPULayers = min(gpuLayers, e.stats.Layers)
 	e.stats.CPUReason = cpuReason
-	e.stats.Context, e.stats.MaxReply = contextSize, maxReply
+	e.stats.Context, e.stats.MaxReply = contextSize(), maxReply
 	e.stats.LoadedIn = took
 	e.statsMu.Unlock()
 	e.readGPU()
@@ -107,11 +107,28 @@ func (e *Engine) noteAnswer(a AnswerStats) {
 	e.readGPU()
 }
 
+// hasGPU reports whether llama.cpp found a GPU device. Offload can be supported with none, such
+// as when the Vulkan loader is installed but no driver loads, and the model then runs on the CPU.
+func hasGPU() bool {
+	for i := range llama.GGMLBackendDeviceCount() {
+		if isGPU(llama.GGMLBackendDeviceGet(i)) {
+			return true
+		}
+	}
+	return false
+}
+
+// isGPU reports whether dev is a GPU, a separate card or one built into the processor.
+func isGPU(dev llama.GGMLBackendDevice) bool {
+	t := llama.GGMLBackendDevType(dev)
+	return t == llama.GGMLBackendDeviceTypeGPU || t == llama.GGMLBackendDeviceTypeIGPU
+}
+
 // readGPU reads the first GPU's name and memory. e.mu is held, as llama.cpp is then idle.
 func (e *Engine) readGPU() {
 	for i := range llama.GGMLBackendDeviceCount() {
 		dev := llama.GGMLBackendDeviceGet(i)
-		if llama.GGMLBackendDevType(dev) != llama.GGMLBackendDeviceTypeGPU {
+		if !isGPU(dev) {
 			continue
 		}
 		free, total := llama.GGMLBackendDeviceMemory(dev)

@@ -108,7 +108,9 @@ Yes: the repository's Dockerfile builds an image that runs `gorun web` on port 8
 `/var/lib/gorun` in a volume; it holds the history database, the log, git include checkouts and the
 Gorunfiles kept in the database. Releases are published as `ghcr.io/jenmud/gorun:latest`, and
 `ghcr.io/jenmud/gorun:llm` is a larger image with the assistant's model built in, so it works
-offline (`make docker` builds it locally). See [running in Docker](web.md#running-in-docker).
+offline (`make docker` builds it locally); given an NVIDIA GPU (`--gpus all`), it runs the model
+there. The container runs as the `gorun` user, so a folder you mount for its data must be
+writable by it. See [running in Docker](web.md#running-in-docker).
 
 ## How does gorun connect to servers?
 
@@ -155,6 +157,16 @@ points at another GGUF file or URL, and `GORUN_LLM_URL` at a server such as Olla
 `https://api.anthropic.com` for Claude. The Assistant
 page's Models panel also downloads GGUF models from Hugging Face and switches between them. See
 [the assistant](web.md#assistant).
+
+## The assistant says the prompt is too long for the model
+
+The built-in model holds 16384 tokens at once: your chat, the Gorunfile and runs it is sent, and
+its reply. A long chat turns its older messages into short notes as it goes, keeping your
+questions as you asked them, so it keeps going and remembers what you told it; a single question
+that still doesn't fit, such as one about a very big Gorunfile, says so. Raise `GORUN_LLM_CONTEXT` in `gorun web`'s
+environment, such as `GORUN_LLM_CONTEXT=32768`, and restart it. Each token takes about 150 KB of
+memory, on the GPU when the model runs there, so 32768 needs about 5 GB more than the model. Or
+start a new conversation.
 
 ## Can I help train the assistant?
 

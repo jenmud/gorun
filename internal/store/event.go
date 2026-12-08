@@ -138,7 +138,11 @@ func (s *Store) Apply(ctx context.Context, ev *Event) {
 		}
 	case "process_finished":
 		check("finish run", s.FinishRun(ctx, ev.GorunUUID, ev.Success, ev.TotalTasks, ev.Failed, ev.Skipped, time.Duration(ev.Duration), parseTime(ev.FinishedAt)))
+		return
+	default:
+		return // such as copy progress, sent several times a second: a task's own events say it is alive
 	}
+	check("note run event", s.touchRun(ctx, ev.GorunUUID))
 }
 
 // parseTime reads an event's timestamp, or returns now when it has none.

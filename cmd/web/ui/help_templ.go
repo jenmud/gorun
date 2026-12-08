@@ -462,7 +462,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p><a href=\"/history\">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p><p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Trim history</strong> keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p><a href=\"/history\">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p><p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Trim history</strong> keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted. A run that hasn't finished or sent an event for an hour shows as <strong>stopped reporting</strong>: its program most likely stopped, such as a container that restarted itself mid-run, and it can be deleted.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

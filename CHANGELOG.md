@@ -4,6 +4,31 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.61.0 (since v0.60.0)
+
+- The assistant no longer stops with "the prompt is N tokens, too long for the model's 8192": the
+  built-in model holds 16384 tokens by default, and `GORUN_LLM_CONTEXT` sets it.
+- A long chat with the assistant compacts as it goes: past eight messages, all but the newest
+  question and answer become notes, each question as asked and each answer shortened, and the
+  model reads them with the question. A chat still too long for the model notes more down and
+  asks again. The notes are made without the model, so they cost nothing; a single question that
+  doesn't fit says to raise `GORUN_LLM_CONTEXT`.
+- A run whose program stopped without finishing it, such as a container that restarted itself
+  mid-run, no longer shows as running forever and can be deleted: a run that hasn't finished or
+  sent an event for an hour shows as "stopped reporting" on the History page, and Delete selected
+  and Trim history remove it. History notes when each run last sent an event (a new
+  `last_event_at` column; `history.Run` has `LastEventAt` and `Quiet`).
+- The `llm` Docker image runs the assistant's model on an NVIDIA GPU: it has the Vulkan loader and
+  the libraries NVIDIA's driver needs, points Vulkan at the driver's EGL library (which works
+  without an X display), and asks the container toolkit for the driver's graphics part. Give the
+  container the GPU (`--gpus all`, or a Compose device reservation) and nothing else. Without a
+  GPU it runs on the CPU as before. The build context leaves out `training/` and other local
+  build folders, which had made `docker build` copy tens of GB.
+- The assistant's stats no longer say "GPU" when llama.cpp supports offloading but found no GPU
+  device (as with the Vulkan loader installed and no driver): the model runs on the CPU and says
+  why.
+- The `gorun` CLI's environment help lists `GORUN_LLM_CPU` and `GORUN_LLM_CONTEXT`.
+
 ## v0.60.0 (since v0.59.0)
 
 ### Commands instead of flags

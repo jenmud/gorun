@@ -7,12 +7,14 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 	"unicode/utf8"
 
 	"github.com/hybridgroup/yzma/pkg/llama"
 	"github.com/jenmud/gorun"
+	"github.com/jenmud/gorun/internal/envvars"
 	"github.com/jupiterrider/ffi"
 )
 
@@ -43,12 +45,23 @@ type Engine struct {
 var _ gorun.Engine = (*Engine)(nil)
 
 const (
-	contextSize = 8192 // enough for the prompt, a few retries and their replies
-	maxReply    = 1500 // tokens; a few tasks rarely need more
-	batchSize   = 2048 // the most tokens llama.cpp decodes at once
-	promptChunk = 512  // prompt tokens decoded between checks for a cancelled request
-	gpuAll      = 999  // GPU layers to ask for: every one
+	defaultContext = 16384 // tokens: the prompt, its context and the reply; GORUN_LLM_CONTEXT changes it
+	minContext     = 4096
+	maxReply       = 1500 // tokens; a few tasks rarely need more
+	batchSize      = 2048 // the most tokens llama.cpp decodes at once
+	promptChunk    = 512  // prompt tokens decoded between checks for a cancelled request
+	gpuAll         = 999  // GPU layers to ask for: every one
 )
+
+// contextSize is the context in tokens: GORUN_LLM_CONTEXT, else defaultContext. Each token of it
+// takes about 150 KB of memory, on the GPU when the model runs there.
+func contextSize() int {
+	n, err := strconv.Atoi(envvars.Get("GORUN_LLM_CONTEXT"))
+	if err != nil || n <= 0 {
+		return defaultContext
+	}
+	return max(n, minContext)
+}
 
 func (e *Engine) load(ctx context.Context) error {
 	if e.loaded {
@@ -90,7 +103,7 @@ func (e *Engine) load(ctx context.Context) error {
 	switch {
 	case cpuOnly != "":
 		gpuLayers, cpuReason = 0, cpuOnly
-	case !llama.SupportsGpuOffload():
+	case !llama.SupportsGpuOffload() || !hasGPU():
 		gpuLayers, cpuReason = 0, "llama.cpp found no GPU it can use"
 	}
 	if err := e.open(file, gpuLayers > 0); err != nil {
@@ -130,7 +143,7 @@ func (e *Engine) open(file string, gpu bool) error {
 		return fmt.Errorf("load model %s: %w", filepath.Base(file), errors.Join(err, errors.New("llama.cpp couldn't load it: there isn't enough memory free, or it isn't a GGUF model")))
 	}
 	cp := llama.ContextDefaultParams()
-	cp.NCtx = contextSize
+	cp.NCtx = uint32(contextSize())
 	cp.NBatch = batchSize
 	if !gpu { // keep the cache and the work off the GPU too
 		cp.Offload_kqv, cp.OpOffload = 0, 0
@@ -170,8 +183,9 @@ func (e *Engine) Chat(ctx context.Context, messages []gorun.ChatMessage) (string
 	}
 
 	tokens := llama.Tokenize(e.vocab, prompt, true, true)
-	if len(tokens)+maxReply > contextSize {
-		return "", fmt.Errorf("the prompt is %d tokens, too long for the model's %d", len(tokens), contextSize)
+	if n := contextSize(); len(tokens)+maxReply > n {
+		return "", fmt.Errorf("%w: the prompt is %d tokens and the reply needs %d, more than the model's %d; set GORUN_LLM_CONTEXT higher",
+			gorun.ErrPromptTooLong, len(tokens), maxReply, n)
 	}
 	trace := gorun.ChatTraceFrom(ctx)
 	trace.Statusf("Reading the question, with your Gorunfile and runs (%d tokens)", len(tokens))

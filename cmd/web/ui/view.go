@@ -459,6 +459,8 @@ func runBadge(state string) (label, class string) {
 	switch state {
 	case "running":
 		return "running", "bg-accent/20 text-violet-300 ring-accent/40"
+	case "quiet":
+		return "stopped reporting", "bg-amber-500/10 text-amber-300 ring-amber-500/40"
 	case "failed":
 		return "failed", "bg-red-500/15 text-red-300 ring-red-500/40"
 	default:

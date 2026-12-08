@@ -32,6 +32,10 @@ type Assistant struct {
 	Client   *http.Client
 }
 
+// ErrPromptTooLong is returned, wrapped, by an Engine whose context can't hold the conversation,
+// so the caller can drop its oldest messages and ask again.
+var ErrPromptTooLong = errors.New("the conversation is too long for the model")
+
 // Engine is a language model that answers a conversation.
 type Engine interface {
 	Chat(ctx context.Context, messages []ChatMessage) (string, error)

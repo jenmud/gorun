@@ -155,7 +155,15 @@ templ assistantScript() {
 		try { sessionStorage.setItem(key + ':id', conversation); } catch (e) {}
 	}
 	if (!conversation) { newConversation(); }
-	function save() { try { sessionStorage.setItem(key, JSON.stringify(messages)); } catch (e) {} }
+	// memory is the server's summary of the earliest messages, and how many it covers
+	var memory = { summary: '', summarized: 0 };
+	try { memory = JSON.parse(sessionStorage.getItem(key + ':memory') || 'null') || memory; } catch (e) {}
+	function save() {
+		try {
+			sessionStorage.setItem(key, JSON.stringify(messages));
+			sessionStorage.setItem(key + ':memory', JSON.stringify(memory));
+		} catch (e) {}
+	}
 
 	// text, with ``` blocks drawn as code; nothing is parsed as HTML
 	function body(el, text) {
@@ -328,7 +336,7 @@ templ assistantScript() {
 		var wait = progress(), done = null;
 		fetch('/assistant/chat', {
 			method: 'POST', headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ messages: messages, run: run, conversation: conversation, stream: true }),
+			body: JSON.stringify({ messages: messages, run: run, conversation: conversation, stream: true, summary: memory.summary, summarized: memory.summarized }),
 			signal: running.signal,
 		}).then(function (r) {
 			return readEvents(r.body, function (ev) {
@@ -341,6 +349,7 @@ templ assistantScript() {
 			if (!done) { bubble('error', 'The answer stopped before it finished.'); return; }
 			if (done.error) { bubble('error', done.error); return; }
 			messages.push({ role: 'assistant', content: done.reply });
+			memory = { summary: done.summary || '', summarized: done.summarized || 0 };
 			save();
 			var answer = bubble('assistant', done.reply);
 			offerTasks(answer, done);
@@ -461,7 +470,7 @@ templ assistantScript() {
 		s.addEventListener('click', function () { ask(s.textContent); });
 	});
 	document.getElementById('chat-clear').addEventListener('click', function () {
-		messages = []; save(); newConversation();
+		messages = []; memory = { summary: '', summarized: 0 }; save(); newConversation();
 		log.querySelectorAll(':scope > :not(#chat-empty)').forEach(function (n) { n.remove(); });
 		empty.style.display = '';
 	});

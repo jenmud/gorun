@@ -603,6 +603,8 @@ never overrides a variable already set):
   GORUN_NATS_CLIENT_RECONNECT_WAIT    default: nats default (e.g. 2s)
   GORUN_NATS_CLIENT_TIMEOUT           default: nats default (e.g. 5s)
   GORUN_NATS_SERVER_CONFIG            default: none (NATS server config for the server gorun web starts)
+  GORUN_LLM_CPU                       default: unset (1 keeps the built-in model on the CPU, never a GPU)
+  GORUN_LLM_CONTEXT                   default: 16384 (tokens the built-in model holds: the chat, its context and the reply; each takes about 150 KB of memory)
   GORUN_LLM_DIR                       default: $GORUN_CACHE_DIR/llm (where the assistant's llama.cpp and model are kept)
   GORUN_LLM_URL                       default: unset (an OpenAI-compatible API for the web UI's assistant, instead of the built-in model; https://api.anthropic.com for Claude)
   GORUN_LLM_MODEL                     default: gorun's Qwen3 4B (a GGUF path or https URL; a model name with GORUN_LLM_URL)

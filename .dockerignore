@@ -20,3 +20,7 @@ factory
 .agents
 .worktrees
 # docs/ is not ignored: it is also the Go package that embeds the docs the assistant searches
+# training/ holds the fine-tune's data, checkpoints and models (tens of GB); the image needs none of it
+training
+.otelc-build
+cmd/web/editor/node_modules

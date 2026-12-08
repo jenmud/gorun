@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestApplyRecordsPlannedTasksAndServerErrors(t *testing.T) {
@@ -88,5 +89,30 @@ func TestApplyKeepsTheRunsOrigin(t *testing.T) {
 		if (r.ID == "r1") != (r.Origin != nil) {
 			t.Errorf("run %s origin = %+v", r.ID, r.Origin)
 		}
+	}
+}
+
+// Each event a run sends is noted, so a run whose program stopped without finishing it can be
+// told from one still going.
+func TestApplyNotesWhenARunLastSentAnEvent(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "gorun.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	ctx := context.Background()
+
+	old := time.Now().Add(-2 * QuietAfter)
+	st.Apply(ctx, &Event{Type: "process_started", GorunUUID: "r1", Title: "demo", StartedAt: old.Format(time.RFC3339Nano)})
+	run, _ := st.GetRun(ctx, "r1")
+	if run.LastEventAt.IsZero() || run.Quiet(time.Now()) {
+		t.Fatalf("last event %v, quiet %v: want it noted now and the run not quiet", run.LastEventAt, run.Quiet(time.Now()))
+	}
+	if !run.Quiet(time.Now().Add(2 * QuietAfter)) {
+		t.Errorf("a run with no event for twice QuietAfter isn't quiet")
+	}
+	st.Apply(ctx, &Event{Type: "process_finished", GorunUUID: "r1"})
+	if run, _ = st.GetRun(ctx, "r1"); run.Quiet(time.Now().Add(2 * QuietAfter)) {
+		t.Errorf("a finished run counts as quiet")
 	}
 }

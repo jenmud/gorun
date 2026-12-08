@@ -710,8 +710,11 @@ func optionType(k TableKey) string {
 
 // pickTitle says what ticking a run on the History page does, or why it can't be ticked.
 func pickTitle(r RunRow) string {
-	if r.State == "running" {
+	switch r.State {
+	case "running":
 		return "Still going: it can be deleted once it finishes"
+	case "quiet":
+		return "No word from it for over an hour, so its program most likely stopped without finishing it: select it to delete it"
 	}
 	return "Select this run to delete it"
 }

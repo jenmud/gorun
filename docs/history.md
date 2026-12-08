@@ -55,8 +55,10 @@ id. A run's id is its `GorunUUID`.
 
 **`history.Run`** (a summary): `ID`, `Title`, `Hostname`, `PID`, `StartedAt`, `FinishedAt`,
 `Finished` (false while it is still running, or if it was cut off), `Success`, `TotalTasks`,
-`Failed`, `Skipped`, `Duration`, `Servers` (how many), and `Schedule` (the schedule that started
-the run, or empty).
+`Failed`, `Skipped`, `Duration`, `Servers` (how many), `Schedule` (the schedule that started
+the run, or empty), and `LastEventAt` (when it last sent an event; zero for runs saved before
+v0.61). `run.Quiet(time.Now())` reports a run that isn't finished but hasn't sent an event for
+`QuietAfter` (an hour), whose program most likely stopped without finishing it.
 
 **`history.RunDetail`**: the summary plus `Servers` (names), `Tasks`, `ServerErrors` (by server:
 why it couldn't run at all), `ServerAddress`, `ServerEnvVars` and `ServerVars` (by server, from

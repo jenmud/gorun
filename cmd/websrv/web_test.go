@@ -660,3 +660,24 @@ func TestWithoutAGorunfileOnlyLiveAndHistory(t *testing.T) {
 		t.Error("with a Gorunfile, Run and Config should be in the menu")
 	}
 }
+
+// A run that never finished and hasn't sent an event for an hour, such as one whose container
+// restarted itself, shows as stopped reporting and can be deleted; one still sending events
+// can't.
+func TestHistoryDeletesRunsThatStoppedReporting(t *testing.T) {
+	a, _ := newTestApp(t)
+	ctx := context.Background()
+	_ = a.store.CreateRun(ctx, "lost", "restart the app", "box", 1, time.Now().Add(-3*time.Hour))
+	_ = a.store.CreateRun(ctx, "going", "still going", "box", 1, time.Now().Add(-3*time.Hour))
+	a.store.Apply(ctx, &store.Event{Type: "task", GorunUUID: "going", Server: "s", Task: "t", State: store.StateRunning})
+
+	page := get(t, a, "/history").Body.String()
+	if !strings.Contains(page, "stopped reporting") || strings.Count(page, ">stopped reporting<") != 1 {
+		t.Errorf("History doesn't show the lost run, and only it, as stopped reporting")
+	}
+	post(t, a, "/runs/delete", url.Values{"run": {"lost", "going"}})
+	runs, _ := a.runList(ctx)
+	if len(runs) != 1 || runs[0].ID != "going" {
+		t.Fatalf("after deleting both: %+v, want only the run still sending events", runs)
+	}
+}

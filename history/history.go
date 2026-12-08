@@ -26,6 +26,9 @@ import (
 // Run is one saved run: when it started and finished, and how its tasks went.
 type Run = store.RunSummary
 
+// QuietAfter is how long a run may go without an event before Run.Quiet counts it as stopped.
+const QuietAfter = store.QuietAfter
+
 // RunDetail is a saved run with every server and task it ran.
 type RunDetail = store.RunDetail
 

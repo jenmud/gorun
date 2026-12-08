@@ -150,6 +150,8 @@ func (a *app) slowest(ctx context.Context, finished []store.RunSummary) []ui.Slo
 func runRow(s store.RunSummary) ui.RunRow {
 	state := "ok"
 	switch {
+	case s.Quiet(time.Now()):
+		state = "quiet"
 	case !s.Finished:
 		state = "running"
 	case !s.Success:
@@ -341,7 +343,8 @@ func (a *app) deleteRun(w http.ResponseWriter, r *http.Request) {
 	redirectWith(w, r, "/history", "Run deleted.", false)
 }
 
-// deleteRuns deletes the runs ticked on the History page. A run still going is left alone.
+// deleteRuns deletes the runs ticked on the History page. A run still going is left alone; one
+// that stopped reporting (store.RunSummary.Quiet) can be deleted.
 func (a *app) deleteRuns(w http.ResponseWriter, r *http.Request) {
 	if a.store == nil {
 		redirectWith(w, r, "/history", "History is off, so there is nothing to delete.", true)
@@ -361,13 +364,14 @@ func (a *app) deleteRuns(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/history", "Could not load history: "+err.Error(), true)
 		return
 	}
-	finished := map[string]bool{}
+	now := time.Now()
+	over := map[string]bool{}
 	for _, run := range runs {
-		finished[run.ID] = run.Finished
+		over[run.ID] = run.Finished || run.Quiet(now)
 	}
 	deleted, running := 0, 0
 	for _, id := range picked {
-		if !finished[id] {
+		if !over[id] {
 			running++
 			continue
 		}
@@ -386,7 +390,7 @@ func (a *app) deleteRuns(w http.ResponseWriter, r *http.Request) {
 }
 
 // truncateRuns keeps only the newest saved runs: as many as the form asks, else keepRuns. A run
-// still going is never deleted.
+// still going is never deleted; one that stopped reporting is.
 func (a *app) truncateRuns(w http.ResponseWriter, r *http.Request) {
 	if a.store == nil {
 		redirectWith(w, r, "/history", "History is off, so there is nothing to trim.", true)
@@ -406,9 +410,9 @@ func (a *app) truncateRuns(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/history", "Could not load history: "+err.Error(), true)
 		return
 	}
-	deleted := 0
+	deleted, now := 0, time.Now()
 	for _, run := range runs[min(keep, len(runs)):] {
-		if !run.Finished {
+		if !run.Finished && !run.Quiet(now) {
 			continue
 		}
 		if err := a.store.DeleteRun(r.Context(), run.ID); err != nil {

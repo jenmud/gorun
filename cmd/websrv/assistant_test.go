@@ -437,3 +437,90 @@ func TestChatSendsDocsWithQuestions(t *testing.T) {
 		t.Error("a request for tasks was sent docs")
 	}
 }
+
+// shortEngine refuses conversations longer than max messages, as a model whose context is full.
+type shortEngine struct {
+	max int
+	got []gorun.ChatMessage
+}
+
+func (e *shortEngine) Chat(_ context.Context, m []gorun.ChatMessage) (string, error) {
+	if len(m) > e.max {
+		return "", fmt.Errorf("%w: %d messages", gorun.ErrPromptTooLong, len(m))
+	}
+	e.got = m
+	return "ok", nil
+}
+
+// A chat too long for the model's context notes its oldest exchanges down and is answered, with
+// the notes in the system prompt and returned for the next question; a single question that
+// doesn't fit still reports why.
+func TestChatNotesOldMessagesWhenTooLong(t *testing.T) {
+	a, _ := newTestApp(t)
+	t.Cleanup(a.stopScheduler)
+	e := &shortEngine{max: 4}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
+
+	conv := []gorun.ChatMessage{
+		{Role: "user", Content: "first, on port 8443"}, {Role: "assistant", Content: "a1"},
+		{Role: "user", Content: "second"}, {Role: "assistant", Content: "a2"},
+		{Role: "user", Content: "third"},
+	}
+	out := postJSON(t, a, "/assistant/chat", chatRequest{Messages: conv})
+	if out.Error != "" || out.Reply != "ok" || !strings.Contains(out.Summary, "Asked: first, on port 8443") || out.Summarized != 2 {
+		t.Fatalf("reply = %+v", out)
+	}
+	if len(e.got) != 4 || e.got[1].Content != "second" || !strings.Contains(e.got[3].Content, "port 8443") || !strings.HasSuffix(e.got[3].Content, "Now: third") {
+		t.Fatalf("sent %+v, want the newest exchange, the notes with the question", e.got)
+	}
+
+	// the next question sends the notes back, and the noted messages aren't sent again
+	conv = append(conv, gorun.ChatMessage{Role: "assistant", Content: "ok"}, gorun.ChatMessage{Role: "user", Content: "fourth"})
+	out = postJSON(t, a, "/assistant/chat", chatRequest{Messages: conv, Summary: out.Summary, Summarized: out.Summarized})
+	if out.Error != "" || out.Summarized != 4 || !strings.Contains(out.Summary, "port 8443") || e.got[1].Content != "third" || !strings.HasSuffix(e.got[3].Content, "Now: fourth") {
+		t.Fatalf("reply = %+v, sent %+v", out, e.got)
+	}
+
+	e.max = 1
+	out = postJSON(t, a, "/assistant/chat", chatRequest{Messages: conv})
+	if !strings.Contains(out.Error, "too long") {
+		t.Fatalf("reply = %+v, want the too-long error", out)
+	}
+}
+
+// A long chat is noted down as it goes, before the model's context is full: all but the newest
+// exchange.
+func TestChatCompactsAsItGrows(t *testing.T) {
+	a, _ := newTestApp(t)
+	t.Cleanup(a.stopScheduler)
+	e := &shortEngine{max: 100}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
+
+	var conv []gorun.ChatMessage
+	for i := range 6 {
+		conv = append(conv, gorun.ChatMessage{Role: "user", Content: fmt.Sprint("q", i)}, gorun.ChatMessage{Role: "assistant", Content: fmt.Sprint("a", i)})
+	}
+	conv = append(conv, gorun.ChatMessage{Role: "user", Content: "q6"})
+	out := postJSON(t, a, "/assistant/chat", chatRequest{Messages: conv})
+	if out.Error != "" || out.Summarized != 10 || !strings.Contains(out.Summary, "Asked: q0") || len(e.got) != 4 || e.got[1].Content != "q5" || !strings.HasSuffix(e.got[3].Content, "Now: q6") {
+		t.Fatalf("reply = %+v, sent %+v", out, e.got)
+	}
+}
+
+// Notes keep questions whole, shorten answers and name the tasks in their code blocks, and
+// drop the oldest when they grow too long.
+func TestCompactNotes(t *testing.T) {
+	notes := compactNotes("", []gorun.ChatMessage{
+		{Role: "user", Content: "install go on devbox-1"},
+		{Role: "assistant", Content: "Here:\n```toml\n[tasks.golang]\ncmd = \"apt-get install -y golang\"\n\n[tasks.gopls]\ncmd = \"true\"\n```\nDone."},
+	})
+	if want := "- Asked: install go on devbox-1\n  Answered: Here: (tasks golang, gopls) Done.\n"; notes != want {
+		t.Fatalf("notes = %q, want %q", notes, want)
+	}
+	for range 50 {
+		notes = compactNotes(notes, []gorun.ChatMessage{{Role: "user", Content: strings.Repeat("x", 500)}})
+	}
+	if len(notes) > maxNotes || !strings.HasPrefix(notes, "- Asked: ") || strings.Contains(notes, "devbox-1") {
+		t.Fatalf("notes are %d bytes, start %q", len(notes), notes[:40])
+	}
+}

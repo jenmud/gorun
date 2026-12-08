@@ -28,10 +28,15 @@ RUN --mount=type=cache,target=/cache \
 
 FROM debian:bookworm-slim AS llm
 # libffi8, libgomp1, libstdc++6: what gorun's llama.cpp bindings and llama.cpp load; wget: the
-# health check. The model runs on the CPU: llama.cpp falls back to it without a GPU driver.
+# health check. libvulkan1 and the GL and X libraries NVIDIA's Vulkan driver loads let the model
+# run on an NVIDIA GPU that the container toolkit passes in; without one it runs on the CPU.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates libffi8 libgomp1 libstdc++6 wget \
+      libvulkan1 libglvnd0 libx11-6 libxext6 \
  && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /usr/share/vulkan/icd.d \
+ && printf '{"file_format_version":"1.0.1","ICD":{"library_path":"libEGL_nvidia.so.0","api_version":"1.3.0"}}\n' \
+      > /usr/share/vulkan/icd.d/nvidia_egl_icd.json \
  && groupadd --system gorun \
  && useradd --system --gid gorun --home-dir /var/lib/gorun --shell /usr/sbin/nologin gorun \
  && mkdir -p /etc/gorun /var/lib/gorun \
@@ -46,7 +51,8 @@ ENV GORUN_ADDRESS=:8080 \
     GORUN_LOG_FILE=/var/lib/gorun/gorun.log \
     GORUN_CACHE_DIR=/var/lib/gorun/cache \
     GORUN_LLM_DIR=/opt/gorun/llm \
-    HOME=/var/lib/gorun
+    HOME=/var/lib/gorun \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
 
 USER gorun
 WORKDIR /var/lib/gorun

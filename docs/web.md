@@ -217,12 +217,53 @@ model that release uses. To build it yourself: `make docker`, or
 `docker build --target llm -t gorun:llm .`.
 
 The image is about 3 GB, most of it the model. The model is in `/opt/gorun/llm`
-(`GORUN_LLM_DIR`), outside the `/var/lib/gorun` volume, so mounting a volume doesn't hide it. It
-runs on the CPU, which is slower than a GPU: a short answer takes several seconds, and the first
-loads the model, about 4 GB of memory. The build downloads llama.cpp and the model with
+(`GORUN_LLM_DIR`), outside the `/var/lib/gorun` volume, so mounting a volume doesn't hide it.
+Without a GPU it runs on the CPU, which is slower: a short answer takes several seconds, and the
+first loads the model, about 5 GB of memory with its context (`GORUN_LLM_CONTEXT`). The build downloads llama.cpp and the model with
 `gorun pull-model`, checked against the same digests as a download in the web UI, and keeps them in
 a Docker build cache, so rebuilding after a code change doesn't download them again.
 `make docker-slim` builds the default image.
+
+#### On an NVIDIA GPU
+
+The `llm` image runs the model on an NVIDIA GPU when the container is given one. It holds the
+Vulkan loader and the libraries NVIDIA's Vulkan driver needs, and points Vulkan at the driver's
+EGL library, which works without an X display, as on a server. The host needs the NVIDIA driver
+and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/);
+the image asks the toolkit for the graphics part of the driver (`NVIDIA_DRIVER_CAPABILITIES`),
+which Vulkan needs. Then hand the container the GPU:
+
+```bash
+docker run --rm --gpus all -p 127.0.0.1:8080:8080 -v gorun-data:/var/lib/gorun ghcr.io/jenmud/gorun:llm
+```
+
+or in Docker Compose:
+
+```yaml
+services:
+  gorun:
+    image: ghcr.io/jenmud/gorun:llm
+    ports: ["8080:8080"]
+    volumes: ["gorun-data:/var/lib/gorun"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+volumes:
+  gorun-data:
+```
+
+The Assistant page's **Runs on** row then names the GPU. The first answer after a start is slow
+(about 20 seconds on an RTX 2060) while the driver compiles its shaders; it keeps them under
+`/var/lib/gorun`, so with that on a volume a restart doesn't pay it again. After that a question
+is read in well under a second. If it says the CPU, check what Vulkan
+sees from inside the container: `docker exec -u root <container> sh -c 'apt-get update && apt-get install -y vulkan-tools'`,
+then `docker exec <container> vulkaninfo --summary`. AMD and Intel GPUs need Mesa's Vulkan
+drivers, which the image leaves out: build on it with `mesa-vulkan-drivers` installed and
+`/dev/dri` passed in.
 
 ### Build your own image
 
@@ -511,6 +552,12 @@ page. **Trim history** keeps as many of the newest runs as you ask (10 to start 
 deletes the rest; both ask first, and a run still going is never deleted. Nothing is trimmed
 automatically.
 
+A run that never finished and hasn't sent an event for an hour shows as **stopped reporting**:
+its program most likely stopped without finishing it, such as when it was killed or its container
+restarted itself mid-run, so the last event never came. Those can be deleted and are trimmed like
+finished runs. A task that runs longer than an hour without an event looks the same; it turns
+back to running with its next event.
+
 ### Config
 
 Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Load a
@@ -578,7 +625,7 @@ with a Gorunfile are the same for every version; only its text is versioned.
 as "install postgres and back it up every night". The tasks it writes are checked so they load,
 then queued as unsaved changes: read and fix each one before you save, because the model gets
 commands wrong. The model is Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, run inside `gorun web` on the GPU
-when one is found. A virtual or software GPU counts as one but is slower than the CPU. An admin can keep the built-in model on the CPU with **Run on the CPU only** on the Assistant page, which applies from the next answer and is kept across restarts; `GORUN_LLM_CPU=1` does the same from the environment and can't be switched off on the page. It needs about 4 GB of GPU memory; when there isn't that much free, such as
+when one is found. A virtual or software GPU counts as one but is slower than the CPU. An admin can keep the built-in model on the CPU with **Run on the CPU only** on the Assistant page, which applies from the next answer and is kept across restarts; `GORUN_LLM_CPU=1` does the same from the environment and can't be switched off on the page. It needs about 5 GB of GPU memory, more with a bigger `GORUN_LLM_CONTEXT`; when there isn't that much free, such as
 when another program or another `gorun web` is using it, the model runs on the CPU instead,
 which is slower, and the chat says so. The first use downloads llama.cpp (about 36 MB) and the model (2.5 GB) into
 `GORUN_LLM_DIR` (default `GORUN_CACHE_DIR/llm`); `gorun pull-model` downloads them ahead, and the
@@ -641,6 +688,13 @@ Each question sends it:
   first, with more of their output, then failed tasks, then the rest; the ones left out for room
   are named, so asking about one by name shows it. A run of more than 40 tasks is counted per
   server instead, and only its tasks that didn't pass are listed.
+- the conversation: its newest messages whole, and before them, notes on the rest. Once the
+  messages not yet noted pass eight or about 6000 characters, all but the newest question and
+  answer become notes: each question as you asked it, so names, versions and ports you gave stay,
+  and each answer shortened, its code blocks reduced to the tasks they held. When a chat is still
+  too long for the model's context (`GORUN_LLM_CONTEXT`), the oldest exchange is noted down too,
+  and it asks again. The notes are made without the model, so they take no time. **Start a new
+  conversation** clears them.
 
 The **Model** panel above the chat says where the model stands: not downloaded yet, downloaded
 but not loaded, or loaded on the GPU or the CPU, and why it is on the CPU. Once loaded it shows

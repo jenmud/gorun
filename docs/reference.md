@@ -89,7 +89,8 @@ already set.
 | `GORUN_NATS_CLIENT_TIMEOUT` | NATS default | connection timeout, e.g. `5s` |
 | `GORUN_NATS_SERVER_CONFIG` | none | NATS server config file for the server `gorun web` starts when none is running; see [integrations](integrations.md#events-nats) |
 | `GORUN_LLM_CPU` | unset | `1` runs the built-in model on the CPU only, never offloading to a GPU. Use it when the GPU is virtual or software (such as a VM's emulated GPU), which llama.cpp counts as a GPU but is slower than the CPU |
-| `GORUN_LLM_DIR` | `$GORUN_CACHE_DIR/llm` | where the built-in model and llama.cpp are kept, and downloaded to on first use or by `-pull-model` |
+| `GORUN_LLM_CONTEXT` | `16384` | tokens the built-in model holds at once: the chat, the Gorunfile and runs it is sent, and its reply. Each token takes about 150 KB of memory (2.4 GB at the default), on the GPU when the model runs there. A long chat keeps its older messages as short notes to fit; raise it for big Gorunfiles or runs, or questions with a lot of output |
+| `GORUN_LLM_DIR` | `$GORUN_CACHE_DIR/llm` | where the built-in model and llama.cpp are kept, and downloaded to on first use or by `gorun pull-model` |
 | `GORUN_LLM_URL` | unset | an OpenAI-compatible API for the web UI's assistant and task generator to use instead of the built-in model, such as `http://localhost:11434/v1` for Ollama, llama.cpp's `llama-server`, LM Studio or a hosted one; `https://api.anthropic.com` uses Claude (see [Claude](web.md#claude)); a provider an admin picks on the Assistant page wins over these three |
 | `GORUN_LLM_MODEL` | gorun's Qwen3 4B | built in: a GGUF file's path or `https://` URL; with `GORUN_LLM_URL`: the model's name there (default `qwen3:4b-instruct`, or `claude-opus-5-5` for Claude) |
 | `GORUN_LLM_API_KEY` | unset | sent as a bearer token, for hosted APIs; for Claude, the Anthropic API key (else `ANTHROPIC_API_KEY`) |

@@ -177,6 +177,30 @@ func runPath(id string) string {
 	return "/history/" + url.PathEscape(id)
 }
 
+// stopPath is the form target that marks a stale run stopped.
+func stopPath(id string) string {
+	return "/runs/" + url.PathEscape(id) + "/stop"
+}
+
+// canMarkStopped is whether a run is still shown as going, so it may be marked stopped by hand.
+func canMarkStopped(r RunRow) bool {
+	return r.State == "running" || r.State == "quiet"
+}
+
+// stoppedNote says when and by whom a run was marked stopped, and when it last reported.
+func stoppedNote(r RunRow) string {
+	note := "Marked stopped"
+	if r.MarkedStoppedBy != "" {
+		note += " by " + r.MarkedStoppedBy
+	}
+	note += " on " + r.MarkedStoppedAt.Local().Format("Mon 2 Jan 15:04") + ", because it stopped reporting without finishing."
+	last := r.LastEventAt
+	if last.IsZero() {
+		last = r.StartedAt
+	}
+	return note + " It last reported on " + last.Local().Format("Mon 2 Jan 15:04") + "; tasks shown as running or pending never finished."
+}
+
 // deletePath is the form target that removes a saved run.
 func deletePath(id string) string {
 	return "/runs/" + url.PathEscape(id) + "/delete"
@@ -715,6 +739,8 @@ func pickTitle(r RunRow) string {
 		return "Still going: it can be deleted once it finishes"
 	case "quiet":
 		return "No word from it for over an hour, so its program most likely stopped without finishing it: select it to delete it"
+	case "stopped":
+		return "Marked stopped by hand after it stopped reporting: select it to delete it"
 	}
 	return "Select this run to delete it"
 }

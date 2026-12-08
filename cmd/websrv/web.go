@@ -244,6 +244,7 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("GET /history/{id}", a.historyDetail)
 	mux.HandleFunc("GET /history/{id}/task", a.taskDetail)
 	mux.HandleFunc("POST /runs/{id}/delete", a.deleteRun)
+	mux.HandleFunc("POST /runs/{id}/stop", a.markStopped)
 	mux.HandleFunc("POST /runs/truncate", a.truncateRuns)
 	mux.HandleFunc("POST /runs/delete", a.deleteRuns)
 	mux.HandleFunc("GET /login", a.loginPage)

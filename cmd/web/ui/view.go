@@ -150,7 +150,7 @@ type RunRow struct {
 	Hostname   string
 	StartedAt  time.Time
 	Duration   time.Duration
-	State      string // running, ok or failed
+	State      string // running, quiet (stopped reporting), stopped (marked by hand), ok or failed
 	Servers    int
 	TotalTasks int
 	Failed     int
@@ -158,6 +158,10 @@ type RunRow struct {
 	Schedule   string        // the schedule that started the run, or empty
 	CheckOnly  bool          // a check-only run, which changed nothing
 	Origin     *store.Origin // who started the run, where, and with what; nil for older runs
+	// LastEventAt, MarkedStoppedAt and MarkedStoppedBy explain a run marked stopped by hand.
+	LastEventAt     time.Time
+	MarkedStoppedAt time.Time
+	MarkedStoppedBy string
 }
 
 // HistoryPageData is everything the history list shows.
@@ -461,6 +465,8 @@ func runBadge(state string) (label, class string) {
 		return "running", "bg-accent/20 text-violet-300 ring-accent/40"
 	case "quiet":
 		return "stopped reporting", "bg-amber-500/10 text-amber-300 ring-amber-500/40"
+	case "stopped":
+		return "stopped · stale", "bg-orange-500/15 text-orange-300 ring-orange-500/40"
 	case "failed":
 		return "failed", "bg-red-500/15 text-red-300 ring-red-500/40"
 	default:

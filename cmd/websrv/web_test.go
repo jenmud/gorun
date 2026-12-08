@@ -681,3 +681,31 @@ func TestHistoryDeletesRunsThatStoppedReporting(t *testing.T) {
 		t.Fatalf("after deleting both: %+v, want only the run still sending events", runs)
 	}
 }
+
+func TestHistoryMarksAStaleRunStopped(t *testing.T) {
+	a, _ := newTestApp(t)
+	ctx := context.Background()
+	_ = a.store.CreateRun(ctx, "lost", "restart the app", "box", 1, time.Now().Add(-3*time.Hour))
+	a.store.Apply(ctx, &store.Event{Type: "plan", GorunUUID: "lost", Server: "s", Tasks: []string{"t"}})
+
+	if page := get(t, a, "/history/lost").Body.String(); !strings.Contains(page, "Mark as stopped") {
+		t.Fatal("the run page of a run still shown as going has no Mark as stopped button")
+	}
+	if w := post(t, a, "/runs/lost/stop", nil); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/history/lost" {
+		t.Fatalf("POST stop = %d to %q", w.Code, w.Header().Get("Location"))
+	}
+	page := get(t, a, "/history/lost").Body.String()
+	if !strings.Contains(page, "stopped · stale") || !strings.Contains(page, "because it stopped reporting without finishing") || strings.Contains(page, "Mark as stopped") {
+		t.Errorf("the run page doesn't show the run marked stopped and stale")
+	}
+	run, _ := a.store.GetRun(ctx, "lost")
+	var b strings.Builder
+	writeRunLine(&b, run.RunSummary)
+	if !strings.Contains(b.String(), "stopped, stale") || !strings.Contains(b.String(), "marked stopped by hand") {
+		t.Errorf("the assistant is told %q, want the run described as stopped because it went stale", b.String())
+	}
+	post(t, a, "/runs/delete", url.Values{"run": {"lost"}})
+	if runs, _ := a.runList(ctx); len(runs) != 0 {
+		t.Errorf("a run marked stopped could not be deleted: %+v", runs)
+	}
+}

@@ -175,3 +175,12 @@ Yes. An admin turns on capture on the Assistant page's **Training data** page, o
 whether its tasks loaded, were saved and ran, and the 👍 or 👎 it got. **Export JSONL** downloads
 them, with addresses and keys replaced, for `training/`. Nothing is sent anywhere by gorun. See
 [training data](web.md#training-data).
+
+## A run shows as running but I know it stopped. How do I stop it?
+
+Press **Mark stopped** beside it on the web UI's History page, or **Mark as stopped** on the run's
+page. It shows as **stopped · stale**, is saved as failed, and the assistant is told it stopped
+reporting and was marked by hand, so it isn't read as a task failing. It can then be deleted.
+Without marking, a run that sends no event for an hour shows as **stopped reporting** and can be
+deleted too. A run still going in a terminal stops with Ctrl+C; one started from the Live page,
+with **Stop**. See [the web UI](web.md#history).

@@ -558,6 +558,13 @@ restarted itself mid-run, so the last event never came. Those can be deleted and
 finished runs. A task that runs longer than an hour without an event looks the same; it turns
 back to running with its next event.
 
+When you know a run's program has stopped, press **Mark stopped** beside it on the History page,
+or **Mark as stopped** on its own page, without waiting the hour. It asks first. The run is saved
+as failed and shows as **stopped · stale**, with who marked it, when, and when it last reported;
+its tasks still shown as running or pending never finished. The assistant is told the same, so it
+doesn't read the run as a failure of its own. If the run does finish after all, its real result
+replaces the mark. A run this server started and is still going is cancelled instead.
+
 ### Config
 
 Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Load a

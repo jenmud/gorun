@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"log/slog"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -150,6 +152,8 @@ func (a *app) slowest(ctx context.Context, finished []store.RunSummary) []ui.Slo
 func runRow(s store.RunSummary) ui.RunRow {
 	state := "ok"
 	switch {
+	case !s.MarkedStoppedAt.IsZero():
+		state = "stopped"
 	case s.Quiet(time.Now()):
 		state = "quiet"
 	case !s.Finished:
@@ -171,7 +175,48 @@ func runRow(s store.RunSummary) ui.RunRow {
 		Schedule:   s.Schedule,
 		CheckOnly:  s.CheckOnly,
 		Origin:     s.Origin,
+
+		LastEventAt:     s.LastEventAt,
+		MarkedStoppedAt: s.MarkedStoppedAt,
+		MarkedStoppedBy: s.MarkedStoppedBy,
 	}
+}
+
+// markStopped records that a run still shown as going has stopped, for someone who knows its
+// program ended without saying so. A run this server started and is still running is cancelled
+// instead, as it can really be stopped.
+func (a *app) markStopped(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	a.mu.Lock()
+	cancel, live := a.runs[id]
+	a.mu.Unlock()
+	if live {
+		cancel()
+		redirectWith(w, r, "/", "That run is still going here, so it is being cancelled instead.", false)
+		return
+	}
+	if a.store == nil {
+		redirectWith(w, r, "/history", "History is off, so there is no run to mark.", true)
+		return
+	}
+	ok, err := a.store.MarkRunStopped(r.Context(), id, signedIn(r), time.Now())
+	if err != nil {
+		redirectWith(w, r, "/history", "Could not mark the run stopped: "+err.Error(), true)
+		return
+	}
+	if !ok {
+		redirectWith(w, r, "/history", "That run has already finished.", true)
+		return
+	}
+	slog.InfoContext(r.Context(), "run marked stopped", "run", id, "by", signedIn(r))
+	a.mu.Lock()
+	if p, ok := a.dash.Processes[id]; ok {
+		p.Finished = true
+	}
+	a.mu.Unlock()
+	a.pushDashboard()
+	a.pushStats(r.Context())
+	http.Redirect(w, r, "/history/"+url.PathEscape(id), http.StatusSeeOther) // its notice says what happened
 }
 
 // historyPage lists the saved runs.

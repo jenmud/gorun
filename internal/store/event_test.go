@@ -116,3 +116,36 @@ func TestApplyNotesWhenARunLastSentAnEvent(t *testing.T) {
 		t.Errorf("a finished run counts as quiet")
 	}
 }
+
+func TestMarkRunStopped(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "gorun.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	ctx := context.Background()
+
+	start := time.Now().Add(-3 * time.Hour)
+	st.Apply(ctx, &Event{Type: "process_started", GorunUUID: "r1", Title: "demo", StartedAt: start.Format(time.RFC3339Nano)})
+	if ok, err := st.MarkRunStopped(ctx, "missing", "", time.Now()); ok || err != nil {
+		t.Errorf("marking an unknown run = %v, %v; want false, nil", ok, err)
+	}
+	ok, err := st.MarkRunStopped(ctx, "r1", "jenda", time.Now())
+	if !ok || err != nil {
+		t.Fatalf("MarkRunStopped = %v, %v", ok, err)
+	}
+	run, _ := st.GetRun(ctx, "r1")
+	if !run.Finished || run.Success || run.MarkedStoppedAt.IsZero() || run.MarkedStoppedBy != "jenda" ||
+		!run.FinishedAt.Equal(run.LastEventAt) || run.Duration < 2*time.Hour {
+		t.Errorf("marked run = %+v: want it finished, failed and marked, ending at its last event", run.RunSummary)
+	}
+	if ok, _ := st.MarkRunStopped(ctx, "r1", "", time.Now()); ok {
+		t.Errorf("a run marked stopped could be marked again")
+	}
+
+	// a run that was only slow and finishes after all keeps its real result
+	st.Apply(ctx, &Event{Type: "process_finished", GorunUUID: "r1", Success: true, FinishedAt: time.Now().Format(time.RFC3339Nano)})
+	if run, _ = st.GetRun(ctx, "r1"); !run.Success || !run.MarkedStoppedAt.IsZero() || run.MarkedStoppedBy != "" {
+		t.Errorf("after it finished: %+v, want the mark cleared", run.RunSummary)
+	}
+}

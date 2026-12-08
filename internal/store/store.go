@@ -45,6 +45,10 @@ type RunSummary struct {
 	CheckOnly bool
 	// LastEventAt is when the run last sent an event; zero for runs saved before it was kept.
 	LastEventAt time.Time
+	// MarkedStoppedAt is when someone marked the run stopped by hand (MarkRunStopped), because it
+	// stopped reporting without finishing; zero otherwise. MarkedStoppedBy is who, if known.
+	MarkedStoppedAt time.Time
+	MarkedStoppedBy string
 	// Origin is who started the run, from where, and with what; nil for runs saved before
 	// gorun recorded it.
 	Origin *Origin
@@ -177,7 +181,7 @@ func (s *Store) CreateRun(ctx context.Context, id, title, hostname string, pid i
 
 // FinishRun records how a run ended.
 func (s *Store) FinishRun(ctx context.Context, runID string, success bool, total, failed, skipped int, duration time.Duration, finishedAt time.Time) error {
-	return s.exec(ctx, `UPDATE runs SET finished_at=?, success=?, total_tasks=?, failed=?, skipped=?, duration_ns=? WHERE id=?`,
+	return s.exec(ctx, `UPDATE runs SET finished_at=?, success=?, total_tasks=?, failed=?, skipped=?, duration_ns=?, marked_stopped_at=NULL, marked_stopped_by=NULL WHERE id=?`,
 		finishedAt.UTC().Format(time.RFC3339Nano), boolInt(success), total, failed, skipped, int64(duration), runID)
 }
 
@@ -290,13 +294,13 @@ func (r RunSummary) Quiet(now time.Time) bool {
 }
 
 // runColumns are the columns scanRun reads, in order.
-const runColumns = `id,title,hostname,pid,started_at,finished_at,success,total_tasks,failed,skipped,duration_ns,schedule,check_only,origin,last_event_at`
+const runColumns = `id,title,hostname,pid,started_at,finished_at,success,total_tasks,failed,skipped,duration_ns,schedule,check_only,origin,last_event_at,marked_stopped_at,marked_stopped_by`
 
 // scanRun reads runColumns, followed by any extra columns, into r.
 func scanRun(scan func(...any) error, r *RunSummary, extra ...any) error {
-	var started, finished, schedule, checkOnly, origin, lastEvent sql.NullString
+	var started, finished, schedule, checkOnly, origin, lastEvent, markedAt, markedBy sql.NullString
 	var pid, success, total, failed, skipped, duration sql.NullInt64
-	dest := append([]any{&r.ID, &r.Title, &r.Hostname, &pid, &started, &finished, &success, &total, &failed, &skipped, &duration, &schedule, &checkOnly, &origin, &lastEvent}, extra...)
+	dest := append([]any{&r.ID, &r.Title, &r.Hostname, &pid, &started, &finished, &success, &total, &failed, &skipped, &duration, &schedule, &checkOnly, &origin, &lastEvent, &markedAt, &markedBy}, extra...)
 	if err := scan(dest...); err != nil {
 		return err
 	}
@@ -312,6 +316,8 @@ func scanRun(scan func(...any) error, r *RunSummary, extra ...any) error {
 	r.Skipped = int(skipped.Int64)
 	r.Duration = time.Duration(duration.Int64)
 	r.LastEventAt, _ = time.Parse(time.RFC3339Nano, lastEvent.String)
+	r.MarkedStoppedAt, _ = time.Parse(time.RFC3339Nano, markedAt.String)
+	r.MarkedStoppedBy = markedBy.String
 	r.Schedule = schedule.String
 	r.CheckOnly = checkOnly.String == "1"
 	if origin.String != "" {
@@ -434,6 +440,29 @@ func (s *Store) DeleteRun(ctx context.Context, id string) error {
 	_ = s.exec(ctx, `DELETE FROM tasks WHERE run_id=?`, id)
 	_ = s.exec(ctx, `DELETE FROM servers WHERE run_id=?`, id)
 	return s.exec(ctx, `DELETE FROM runs WHERE id=?`, id)
+}
+
+// MarkRunStopped records that a run which never finished has stopped: its program ended without
+// saying so, as when it is killed or its container restarts. The run is saved as failed, finished
+// when it last sent an event, and marked so it is told from one that finished. It returns false
+// when the run is unknown or already finished. If the run does finish later, FinishRun clears the mark.
+func (s *Store) MarkRunStopped(ctx context.Context, id, by string, at time.Time) (bool, error) {
+	var started, lastEvent sql.NullString
+	err := s.queryRow(ctx, `SELECT started_at,last_event_at FROM runs WHERE id=? AND finished_at IS NULL`, id).Scan(&started, &lastEvent)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	start, _ := time.Parse(time.RFC3339Nano, started.String)
+	end, _ := time.Parse(time.RFC3339Nano, lastEvent.String)
+	if end.IsZero() || end.Before(start) {
+		end = start
+	}
+	err = s.exec(ctx, `UPDATE runs SET finished_at=?, success=0, duration_ns=?, marked_stopped_at=?, marked_stopped_by=? WHERE id=? AND finished_at IS NULL`,
+		end.UTC().Format(time.RFC3339Nano), int64(end.Sub(start)), at.UTC().Format(time.RFC3339Nano), by, id)
+	return err == nil, err
 }
 
 // touchRun records that run id has just sent an event.

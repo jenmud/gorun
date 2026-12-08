@@ -4,6 +4,16 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.62.0 (since v0.61.0)
+
+- A run you know has stopped but still shows as running can be marked stopped straight away:
+  **Mark stopped** on the History page, or **Mark as stopped** on the run's page. It is saved as
+  failed and shows as "stopped · stale" with who marked it, when, and when it last reported, and
+  the assistant is told it stopped reporting and was marked by hand rather than failing on its
+  own. It can then be deleted. If the run finishes after all, its real result replaces the mark.
+  History keeps the mark in new `marked_stopped_at` and `marked_stopped_by` columns
+  (`history.Run` has `MarkedStoppedAt` and `MarkedStoppedBy`; `Store.MarkRunStopped`).
+
 ## v0.61.0 (since v0.60.0)
 
 - The assistant no longer stops with "the prompt is N tokens, too long for the model's 8192": the

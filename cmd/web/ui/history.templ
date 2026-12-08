@@ -56,6 +56,11 @@ templ HistoryPage(d HistoryPageData) {
 			</table>
 		</div>
 		</form>
+		for _, r := range d.Runs {
+			if canMarkStopped(r) {
+				@stopForm(r.ID, "stop-"+r.ID)
+			}
+		}
 		@historyScript()
 	}
 }
@@ -94,7 +99,12 @@ templ historyRow(r RunRow) {
 		<td class="py-3 pl-4 align-top">
 			<input type="checkbox" name="run" value={ r.ID } disabled?={ r.State == "running" } title={ pickTitle(r) } aria-label={ "Select " + r.Title } class="accent-violet-600 disabled:opacity-30"/>
 		</td>
-		<td class="px-4 py-3"><span class={ runBadgeClass(r.State) }>{ runBadgeLabel(r.State) }</span></td>
+		<td class="px-4 py-3">
+			<span class={ runBadgeClass(r.State) }>{ runBadgeLabel(r.State) }</span>
+			if canMarkStopped(r) {
+				<button type="submit" form={ "stop-" + r.ID } title="Its program has stopped but never said so: mark the run stopped" class="mt-1 block text-xs text-orange-300 underline-offset-2 hover:underline">Mark stopped</button>
+			}
+		</td>
 		<td class="px-4 py-3">
 			<a href={ runPath(r.ID) } class="font-medium text-zinc-100 hover:text-accent">{ r.Title }</a>
 			if r.Schedule != "" || r.CheckOnly {
@@ -127,6 +137,11 @@ templ historyRow(r RunRow) {
 	</tr>
 }
 
+// stopForm marks a run stopped, after asking: only someone who knows its program has ended should.
+templ stopForm(id, formID string) {
+	<form id={ formID } method="post" action={ stopPath(id) } onsubmit="return confirm('Mark this run as stopped? Only do this if you know its program is no longer running. It will be saved as stopped and failed, the assistant will be told it went stale, and it can then be deleted.')"></form>
+}
+
 templ HistoryDetailPage(d RunDetailData) {
 	<div class="mb-4 text-xs">
 		<a href="/history" class="text-zinc-400 hover:text-zinc-200">← back to history</a>
@@ -146,8 +161,15 @@ templ HistoryDetailPage(d RunDetailData) {
 			<p class="mt-1 font-mono text-xs text-zinc-500">{ d.Summary.ID }</p>
 			<p class="mt-1 text-sm text-zinc-400">Started { startedText(d.Summary) } { runWhere(d.Summary) }</p>
 			@originLine(d.Summary.Origin)
+			if d.Summary.State == "stopped" {
+				<p class="mt-2 rounded-lg border border-orange-900/60 bg-orange-950/30 px-3 py-2 text-sm text-orange-200">{ stoppedNote(d.Summary) }</p>
+			}
 		</div>
 		<div class="flex gap-2">
+			if canMarkStopped(d.Summary) {
+				@stopForm(d.Summary.ID, "stop-run")
+				<button type="submit" form="stop-run" class="rounded-lg border border-orange-900/60 px-3 py-1.5 text-xs text-orange-300 transition hover:bg-orange-950/40">Mark as stopped</button>
+			}
 			<a href={ templ.SafeURL("/assistant?run=" + d.Summary.ID) } class="rounded-lg border border-violet-900/60 px-3 py-1.5 text-xs text-violet-300 transition hover:bg-violet-950/40">Ask the assistant</a>
 			<form method="post" action={ deletePath(d.Summary.ID) } onsubmit="return confirm('Delete this run from the history? This cannot be undone.')">
 				<button class="rounded-lg border border-red-900/60 px-3 py-1.5 text-xs text-red-300 transition hover:bg-red-950/40">Delete this run</button>

@@ -877,6 +877,8 @@ func writeGorunfile(b *strings.Builder, cfg *gorun.Config) {
 func writeRunLine(b *strings.Builder, r store.RunSummary) {
 	status := "passed"
 	switch {
+	case !r.MarkedStoppedAt.IsZero():
+		status = staleStatus(r)
 	case r.Quiet(time.Now()):
 		status = "stopped reporting (no event for over an hour, so its program most likely stopped without finishing it)"
 	case !r.Finished:
@@ -895,6 +897,21 @@ func writeRunLine(b *strings.Builder, r store.RunSummary) {
 	b.WriteString("\n")
 }
 
+// staleStatus describes a run someone marked stopped by hand: it stopped reporting without
+// finishing, so its program most likely died, and its tasks never got their final word.
+func staleStatus(r store.RunSummary) string {
+	last := r.LastEventAt
+	if last.IsZero() {
+		last = r.StartedAt
+	}
+	by := ""
+	if r.MarkedStoppedBy != "" {
+		by = " by " + r.MarkedStoppedBy
+	}
+	return fmt.Sprintf("stopped, stale: it stopped reporting without finishing (its program most likely died or was restarted), last reported %s, and was marked stopped by hand%s on %s; tasks still shown as running or pending never finished, and it did not fail on its own",
+		last.Format(time.DateTime), by, r.MarkedStoppedAt.Format(time.DateTime))
+}
+
 // stateNames spell out each task state, so a small model doesn't guess why a task was skipped.
 var stateNames = map[int]string{
 	store.StatePending:   "pending (never started)",
@@ -910,6 +927,9 @@ var stateNames = map[int]string{
 // check, command, verify and output while budget allows, starting with the tasks asked about.
 func (a *app) writeRunDetail(ctx context.Context, b *strings.Builder, cfg *gorun.Config, run *store.RunDetail, asked string, budget func() int) {
 	fmt.Fprintf(b, "\n## Run %s in detail\n", run.ID)
+	if !run.MarkedStoppedAt.IsZero() {
+		fmt.Fprintf(b, "This run is %s.\n", staleStatus(run.RunSummary))
+	}
 	for _, srv := range slices.Sorted(maps.Keys(run.ServerErrors)) {
 		fmt.Fprintf(b, "Server %s could not run its tasks: %s\n", srv, run.ServerErrors[srv])
 	}

@@ -269,6 +269,19 @@ func exerciseStore(t *testing.T, location string) {
 		t.Errorf("GetTask = %+v", task)
 	}
 
+	// a run that stopped reporting, marked stopped by hand
+	must(st.CreateRun(ctx, "run-4", "Lost", "box", 1, start))
+	marked, err := st.MarkRunStopped(ctx, "run-4", "jenda", start.Add(time.Hour))
+	must(err)
+	again4, err := st.MarkRunStopped(ctx, "run-4", "jenda", start.Add(time.Hour))
+	must(err)
+	r4, err := st.GetRun(ctx, "run-4")
+	must(err)
+	if !marked || again4 || !r4.Finished || r4.Success || r4.MarkedStoppedBy != "jenda" || !r4.MarkedStoppedAt.Equal(start.Add(time.Hour)) {
+		t.Errorf("MarkRunStopped = %v then %v, run %+v", marked, again4, r4.RunSummary)
+	}
+	must(st.DeleteRun(ctx, "run-4"))
+
 	saved, err := st.SaveGorunfile(ctx, "web", "title = \"v1\"\n", start)
 	must(err)
 	again, err := st.SaveGorunfile(ctx, "web", "title = \"v1\"\n", start)

@@ -3,30 +3,102 @@ package ui
 import "net/url"
 
 templ Dashboard(s DashboardState) {
+	@liveStrip(liveSummary(s))
 	if len(s.ProcessOrder) == 0 {
 		<div class="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm">
 			<p class="text-zinc-200">Nothing running.</p>
 			if noGorunfile(ctx) {
 				<p class="mt-1 text-zinc-500">Runs started with gorun from a terminal show up here, and in History. This service was started without a Gorunfile, so it can't start runs itself.</p>
 			} else {
-				<p class="mt-1 text-zinc-500">Start one on the <a href="/run" class="font-semibold text-accent hover:underline">Run</a> page. Runs started from the terminal or a schedule show up here too.</p>
+				<p class="mt-1 text-zinc-500">Start one on the <a href="/run" class="font-semibold text-accent hover:underline">Run</a> page. Runs started from the terminal or a schedule show up here too. Trends over time are on <a href="/stats" class="font-semibold text-accent hover:underline">Stats</a>.</p>
 			}
 		</div>
 	}
-	if hasFinished(s) {
-		<div class="mb-3 flex justify-end">
-			<button data-on:click="@post('/clear')" class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-700">Clear finished</button>
-		</div>
+	if issues := attention(s); len(issues) > 0 {
+		@attentionBox(issues)
 	}
-	<div class="space-y-3">
-		for _, uuid := range s.Newest() {
-			@processCard(s.Processes[uuid])
-		}
+	if running := runsBy(s, false); len(running) > 0 {
+		<section class="space-y-3">
+			<h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+				<span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
+				Running now <span class="text-zinc-600">{ itoa(len(running)) }</span>
+			</h3>
+			for _, p := range running {
+				@processCard(p, s.Expect)
+			}
+		</section>
+	}
+	if finished := runsBy(s, true); len(finished) > 0 {
+		<section class="space-y-3">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Finished <span class="text-zinc-600">{ itoa(len(finished)) }</span></h3>
+				if canChange(ctx) {
+					<button data-on:click="@post('/clear')" class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-700">Clear finished</button>
+				} else {
+					<button type="button" disabled title={ lockedTitle } class="cursor-not-allowed rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-600">Clear finished</button>
+				}
+			</div>
+			for _, p := range finished {
+				@processCard(p, s.Expect)
+			}
+		</section>
+	}
+	<p data-filter-none class="hidden rounded-2xl border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">No runs match the filter.</p>
+}
+
+// liveStrip is the row of numbers at the top of the live page: what is going on right now.
+templ liveStrip(l LiveSummary) {
+	<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+		@liveTile("Running", itoa(l.Running), "runs going now", l.Running > 0, false)
+		@liveTile("Servers busy", itoa(l.ServersBusy), "running a task now", l.ServersBusy > 0, false)
+		@liveTile("Tasks running", itoa(l.TasksRunning), "at this moment", l.TasksRunning > 0, false)
+		@liveTile("Progress", itoa(l.Done)+"/"+itoa(l.Total), "tasks of the running runs", false, false)
+		@liveTile("Failed tasks", itoa(l.Failed), "on this page", false, l.Failed > 0)
+		@liveTile("Finished", itoa(l.Finished), itoa(l.Passed)+" passed · "+itoa(l.FailedRuns)+" failed", false, l.FailedRuns > 0)
 	</div>
 }
 
+templ liveTile(label, value, sub string, on, bad bool) {
+	<div class={ "rounded-2xl border p-3", templ.KV("border-accent/40 bg-accent/10", on), templ.KV("border-red-900/60 bg-red-950/20", bad), templ.KV("border-zinc-800 bg-zinc-900/40", !on && !bad) }>
+		<p class="text-[11px] uppercase tracking-wider text-zinc-500">{ label }</p>
+		<p class={ "mt-0.5 text-2xl font-semibold tabular-nums", templ.KV("text-red-300", bad), templ.KV("text-zinc-100", !bad) }>{ value }</p>
+		<p class="truncate text-xs text-zinc-500">{ sub }</p>
+	</div>
+}
+
+// attentionBox lists the failures on the page, so they can be found without opening each run.
+templ attentionBox(issues []Attention) {
+	<details open data-key="live/attention" class="rounded-2xl border border-red-900/50 bg-red-950/10">
+		<summary class="flex cursor-pointer list-none items-center gap-2 p-3 text-sm">
+			<span class="text-red-400">✗</span>
+			<span class="font-semibold text-red-200">Needs attention</span>
+			<span class="text-xs text-red-300/70">{ plural(len(issues), "failure") }</span>
+		</summary>
+		<ul class="max-h-60 space-y-1 overflow-y-auto px-3 pb-3 text-xs">
+			for _, i := range issues {
+				<li class="flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 hover:bg-red-950/30">
+					<a href={ templ.SafeURL("#run-" + i.Run) } class="font-mono text-zinc-100 hover:underline">
+						if i.Task != "" {
+							{ i.Task } <span class="text-zinc-500">on</span> { i.Server }
+						} else {
+							{ i.Server } <span class="text-zinc-500">could not run</span>
+						}
+					</a>
+					if i.Task != "" {
+						<span class="rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[11px] text-red-300 ring-1 ring-red-500/40">exit { itoa(i.Exit) }</span>
+					}
+					<span class="min-w-0 flex-1 truncate text-red-300/70" title={ i.Reason }>{ i.Reason }</span>
+					<span class="truncate text-zinc-500">{ i.Title }</span>
+					<a href={ templ.SafeURL("/assistant?run=" + url.QueryEscape(i.Run)) } class="text-violet-300 hover:underline">ask why</a>
+				</li>
+			}
+		</ul>
+	</details>
+}
+
 // processCard is one run. It starts collapsed to its summary line; the problems stay visible.
-templ processCard(p *ProcessState) {
+templ processCard(p *ProcessState, e *Expected) {
+	<div id={ "run-" + p.UUID } data-run data-run-filter={ runFilterText(p) } data-failed={ boolAttr(processHasFailed(p) || (p.Finished && !p.Success)) }>
 	<details data-key={ p.UUID } class={ "group/run " + runCardClass(processHasFailed(p), p.Finished) }>
 		<summary class="flex cursor-pointer list-none flex-wrap items-center gap-3 p-4">
 			<span class="inline-block text-zinc-500 transition group-open/run:rotate-90">▸</span>
@@ -44,27 +116,37 @@ templ processCard(p *ProcessState) {
 				@originLine(p.Origin)
 				<p class="mt-1 truncate font-mono text-xs text-zinc-500">{ p.UUID }</p>
 			</div>
-			<div class="flex items-center gap-4 text-xs text-zinc-400">
-				<span>{ itoa(len(p.ServerOrder)) } servers</span>
+			<div class="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
+				<span>{ plural(len(p.ServerOrder), "server") }</span>
 				<span>{ itoa(processDone(p)) }/{ itoa(processTotal(p)) } tasks</span>
 				if p.Finished {
-					<span>{ processDuration(p) }</span>
+					<span class="text-right">
+						<span class="font-mono text-zinc-200">{ processDuration(p) }</span>
+						if u := runUsually(e, p); u != "" {
+							<span class="block text-[11px] text-zinc-500">{ u }</span>
+						}
+					</span>
+				} else {
+					<span class="text-right" title="How long it has been going, and how long runs with this title usually take">
+						<span class="font-mono text-zinc-200" data-since={ runStartedMs(p) } data-expect={ runExpectedMs(e, p) }></span>
+						if u := runUsually(e, p); u != "" {
+							<span class="block text-[11px] text-zinc-500" data-eta={ runExpectedMs(e, p) } data-from={ runStartedMs(p) }>{ u }</span>
+						}
+					</span>
 				}
 			</div>
 			<a href={ templ.SafeURL("/assistant?run=" + url.QueryEscape(p.UUID)) } title="Ask the assistant about this run: what it did, or why a task failed" class="rounded-lg border border-violet-900/60 px-3 py-1.5 text-xs text-violet-300 transition hover:bg-violet-950/40">Ask the assistant</a>
-			if !p.Finished {
+			if p.Finished {
+				<a href={ templ.SafeURL("/history/" + url.PathEscape(p.UUID)) } title="Open the saved run in History" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800">History</a>
+			} else if canChange(ctx) {
 				<form method="post" action={ runCancelPath(p.UUID) }>
 					<button class="rounded-lg border border-red-900/60 px-3 py-1.5 text-xs text-red-300 transition hover:bg-red-950/40">Stop</button>
 				</form>
+			} else {
+				<button type="button" disabled title={ lockedTitle } class="cursor-not-allowed rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-600">Stop</button>
 			}
 		</summary>
-		<div class="relative h-1 w-full overflow-hidden bg-zinc-800" role="progressbar" aria-label="Tasks done" aria-valuemin="0" aria-valuemax="100" aria-valuenow={ itoa(processProgress(p)) }>
-			<div class={ progressClass(processHasFailed(p)) } style={ "width: " + itoa(processProgress(p)) + "%" }></div>
-			if !p.Finished {
-				// moves while the run is going, so a long task still shows work being done
-				<div class="gorun-working"></div>
-			}
-		</div>
+		@runBar(p)
 		if serversFailed(p) > 0 {
 			<div class="space-y-2 px-4 pt-4">
 				for _, sname := range p.ServerOrder {
@@ -81,10 +163,27 @@ templ processCard(p *ProcessState) {
 		}
 		<div class="space-y-2 p-4">
 			for _, sname := range p.ServerOrder {
-				@serverBlock(p, p.Servers[sname])
+				@serverBlock(p, p.Servers[sname], e)
 			}
 		</div>
 	</details>
+	</div>
+}
+
+// runBar splits a run's tasks into done, failed, skipped and running, so the bar shows how it
+// is going and not only how far.
+templ runBar(p *ProcessState) {
+	{{ done, failed, skipped, running, total := stateCounts(p) }}
+	<div class="relative flex h-1.5 w-full overflow-hidden bg-zinc-800" role="progressbar" aria-label="Tasks done" aria-valuemin="0" aria-valuemax="100" aria-valuenow={ itoa(processProgress(p)) } title={ itoa(done) + " done · " + itoa(failed) + " failed · " + itoa(skipped) + " skipped · " + itoa(running) + " running · " + itoa(total-done-failed-skipped-running) + " waiting" }>
+		<div class="h-full bg-emerald-500 transition-all" style={ segWidth(done, total) }></div>
+		<div class="h-full bg-red-500 transition-all" style={ segWidth(failed, total) }></div>
+		<div class="h-full bg-amber-400 transition-all" style={ segWidth(skipped, total) }></div>
+		<div class="h-full animate-pulse bg-accent transition-all" style={ segWidth(running, total) }></div>
+		if !p.Finished {
+			// moves while the run is going, so a long task still shows work being done
+			<div class="gorun-working"></div>
+		}
+	</div>
 }
 
 // errorBox is the red callout every error uses: what went wrong, the reason, and what it means.
@@ -98,7 +197,7 @@ templ errorBox(title, reason, note string) {
 	</div>
 }
 
-templ serverBlock(p *ProcessState, srv *ServerInfo) {
+templ serverBlock(p *ProcessState, srv *ServerInfo, e *Expected) {
 	<details data-key={ p.UUID + "/" + srv.Name } class={ "group/srv " + serverBoxClass(serverHasFailed(srv)) }>
 		<summary class="flex cursor-pointer list-none items-center gap-3">
 			<span class="inline-block text-zinc-500 transition group-open/srv:rotate-90">▸</span>
@@ -116,13 +215,13 @@ templ serverBlock(p *ProcessState, srv *ServerInfo) {
 		}
 		<ul class="mt-3 space-y-1">
 			for _, t := range sortedTasks(p, srv) {
-				@taskRow(p, srv, t)
+				@taskRow(p, srv, t, e)
 			}
 		</ul>
 	</details>
 }
 
-templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo) {
+templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 	<li class="rounded-lg px-2 py-1 transition hover:bg-zinc-800/40">
 		<details data-key={ p.UUID + "/" + srv.Name + "/" + t.Name }>
 			<summary class="flex cursor-pointer list-none items-center gap-2 text-sm">
@@ -134,10 +233,15 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo) {
 				if t.State == 3 {
 					<span class="rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[11px] text-red-300 ring-1 ring-red-500/40">exit { itoa(t.ExitCode) }</span>
 				}
+				if taskSlow(e, srv, t) {
+					<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-300 ring-1 ring-amber-500/40" title={ taskUsually(e, srv, t) }>slow</span>
+				}
 				if t.Copy != nil {
 					<span class="ml-auto font-mono text-xs text-accent">{ copyPercent(t.Copy) }</span>
+				} else if since := taskStartedMs(t); since != "" && t.Phase != "check" && t.Phase != "verify" {
+					<span class="ml-auto text-xs text-zinc-400" title={ taskUsually(e, srv, t) }>running <span class="font-mono" data-since={ since } data-expect={ taskExpectedMs(e, srv, t) } data-task></span></span>
 				} else {
-					<span class="ml-auto text-xs text-zinc-500">{ taskStatus(p, srv, t) }</span>
+					<span class="ml-auto text-xs text-zinc-500" title={ taskUsually(e, srv, t) }>{ taskStatus(p, srv, t) }</span>
 				}
 			</summary>
 			<div class="mt-2 space-y-2 border-l border-zinc-800 pl-3 text-xs">

@@ -151,6 +151,7 @@ func run(configPath, logPath string, live bool) error {
 		noFile:      configPath == "",
 		keepsStored: stored,
 	}
+	a.refreshExpected(context.Background())
 	a.genp.Store(a.newGen(a.startProvider(context.Background())))
 	defer func() { a.gen().close() }()
 	defer a.download.stop()
@@ -235,12 +236,15 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("GET /static/datastar.js", static.Datastar)
 	mux.HandleFunc("GET /static/app.css", static.CSS)
 	mux.HandleFunc("GET /static/inter.woff2", static.Font)
+	mux.HandleFunc("GET /static/stats.js", static.Stats)
 	mux.HandleFunc("GET /static/help/{name}", static.Help)
 	mux.HandleFunc("GET /help", a.helpPage)
 	mux.HandleFunc("GET /events", a.events)
 	mux.HandleFunc("GET /runs/active", a.activeRunsHandler)
 	mux.HandleFunc("POST /clear", a.clearFinished)
 	mux.HandleFunc("POST /runs/{id}/cancel", a.cancelRun)
+	mux.HandleFunc("GET /stats", a.statsPage)
+	mux.HandleFunc("GET /stats/data", a.statsDataHandler)
 	mux.HandleFunc("GET /history", a.historyPage)
 	mux.HandleFunc("GET /history/{id}", a.historyDetail)
 	mux.HandleFunc("GET /history/{id}/task", a.taskDetail)
@@ -398,7 +402,7 @@ func (a *app) applyEvent(data []byte) {
 	case "process_started":
 		a.pushDashboard() // a new run shows at once
 	case "process_finished":
-		a.pushStats(context.Background())
+		a.refreshExpected(context.Background())
 		a.pushDashboard()
 	default:
 		// a big fleet sends hundreds of task events a second; each push is the whole
@@ -417,12 +421,32 @@ func (a *app) render(c templ.Component) string {
 	return buf.String()
 }
 
-// pushDashboard sends the current runs to every open page.
+// renderAs is render for a viewer who may change things, or, when locked, one who may not, so a
+// page that isn't signed in gets its buttons disabled.
+func (a *app) renderAs(c templ.Component, locked bool) string {
+	v := ui.Viewer{}
+	if locked {
+		v.LoginOn = true
+	}
+	var buf bytes.Buffer
+	if err := c.Render(ui.WithViewer(a.renderCtx(), v), &buf); err != nil {
+		log.Printf("gorun web: render: %v", err)
+		return ""
+	}
+	return buf.String()
+}
+
+// pushDashboard sends the current runs to every open page, drawn for whether its viewer may
+// change things.
 func (a *app) pushDashboard() {
 	a.mu.Lock()
-	html := a.render(ui.Dashboard(a.dash))
+	open := a.renderAs(ui.Dashboard(a.dash), false)
+	locked := open
+	if a.auth.on() {
+		locked = a.renderAs(ui.Dashboard(a.dash), true)
+	}
 	a.mu.Unlock()
-	a.hub.broadcast(patch("#dashboard", html))
+	a.hub.broadcastSplit(patch("#dashboard", open), patch("#dashboard", locked))
 }
 
 // pushInterval is the least time between two coalesced dashboard pushes.
@@ -437,9 +461,4 @@ func (a *app) pushDashboardSoon() {
 		a.pushSoon.Store(false)
 		a.pushDashboard()
 	})
-}
-
-// pushStats recomputes the stats from the history and sends them to every open page.
-func (a *app) pushStats(ctx context.Context) {
-	a.hub.broadcast(patch("#stats", a.render(ui.StatsPanel(a.stats(ctx)))))
 }

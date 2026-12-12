@@ -270,13 +270,16 @@ var openPosts = []string{"/assistant/chat", "/assistant/feedback", "/login", "/l
 // adminOnly is whether path is for admins alone: managing users, and the assistant's models,
 // which includes asking Hugging Face for this machine.
 func adminOnly(path string) bool {
-	for _, p := range []string{"/users", "/assistant/models/", "/assistant/provider", "/assistant/cpu", "/assistant/hub/", "/assistant/captures"} {
+	for _, p := range adminPaths {
 		if path == p || strings.HasPrefix(path, strings.TrimSuffix(p, "/")+"/") {
 			return true
 		}
 	}
 	return false
 }
+
+// adminPaths are the pages and actions for admins alone; a path ending in / covers what is under it.
+var adminPaths = []string{"/users", "/assistant/models/", "/assistant/provider", "/assistant/cpu", "/assistant/hub/", "/assistant/captures"}
 
 // runPaths start runs. Only a signed-in user may start one, login or not, so every run from the
 // web UI records who started it.
@@ -403,5 +406,12 @@ func (a *app) pageCtx(r *http.Request) context.Context {
 		LoginOn: on, User: u.Name, Admin: !on || u.Admin, Proxy: u.Proxy, Path: r.URL.RequestURI(),
 		CanRun: u.Name != "",
 		Users:  a.store != nil,
+
+		OpenPosts: openPosts, RunPaths: runPaths, AdminPaths: adminPaths,
 	})
+}
+
+// canChange reports whether r may change things: there is no login, or it is signed in.
+func (a *app) canChange(r *http.Request) bool {
+	return !a.auth.on() || a.auth.user(r).Name != ""
 }

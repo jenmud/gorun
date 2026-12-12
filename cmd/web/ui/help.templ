@@ -107,20 +107,30 @@ templ HelpPage() {
 				<p>Runs read the saved Gorunfile, so save first.</p>
 			}
 			@helpStep(13, "live", "Watch it live", "", "") {
-				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. Open a server for its tasks, and a task for its output. A failed task turns red and opens.</p>
-				<p>While a run is going, its progress bar moves and its running tasks pulse, and every page's header shows the runs going with their tasks done. Click it to come back here.</p>
-				<p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page.</p>
-				<p><strong>Slowest tasks</strong> ranks tasks by their average time in recent runs: click one to open it on Tasks. A task from another Gorunfile in the history is marked <strong>not in this Gorunfile</strong>.</p>
+				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. The strip at the top counts what is going now: runs, servers busy, tasks running, done and failed. <strong>Needs attention</strong> lists the tasks that failed in the runs on the page, each linked to its run.</p>
+				<p>Running runs come first, each with how long it has been going and, once it has run before, how long it usually takes and when it should finish. A task that runs much longer than it usually does is marked <strong>slow</strong>. Open a server for its tasks, and a task for its output. A failed task turns red.</p>
+				<p>Type in <strong>Filter</strong> to find a run by its title, server, task or who started it, and tick <strong>Failures only</strong> to see just the runs that went wrong. Every page's header shows the runs going with their tasks done: click it to come back here.</p>
+				<p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page. Stop and Clear finished need you signed in.</p>
 			}
-			@helpStep(14, "history", "Look back in History", "history.webp", "A run in History, opened to a task's command and output") {
+			@helpStep(14, "stats", "Read the stats", "", "") {
+				<p><a href="/stats">Stats</a> charts the history like a monitoring dashboard. Pick a time range at the top, or drag across any time chart to zoom in; <strong>×</strong> goes back. Filter by server, task, who started the run, how it started (web, terminal, schedule or CI) or the run's title. The page refreshes itself every 30 seconds; change that with <strong>Refresh</strong>.</p>
+				<ul class="list-disc space-y-1 pl-5">
+					<li>The tiles at the top compare the range with the same length of time just before it.</li>
+					<li><strong>Runs</strong>, <strong>Run duration</strong>, <strong>Success rate</strong> and <strong>Task outcomes</strong> share a crosshair: hover one and the others show the same moment. Click a legend entry to hide that series.</li>
+					<li><strong>Who runs it</strong>, <strong>How runs start</strong> and <strong>When runs happen</strong> show the people, the ways in and the busy hours.</li>
+					<li><strong>Servers</strong> and <strong>Tasks</strong> are tables: click a heading to sort, and a row to filter the whole page by it. A task's name opens its card on Tasks, unless it ran from another Gorunfile.</li>
+					<li><strong>Recent failures</strong> and <strong>Slowest runs</strong> link to the runs in History.</li>
+				</ul>
+			}
+			@helpStep(15, "history", "Look back in History", "history.webp", "A run in History, opened to a task's command and output") {
 				<p><a href="/history">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p>
 				<p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Trim history</strong> keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted. A run that hasn't finished or sent an event for an hour shows as <strong>stopped reporting</strong>: its program most likely stopped, such as a container that restarted itself mid-run, and it can be deleted. If you know a run has stopped, <strong>Mark stopped</strong> says so straight away: it shows as <strong>stopped · stale</strong>, and the assistant is told it went stale.</p>
 			}
-			@helpStep(15, "schedules", "Schedule it", "schedules.webp", "The Schedules page with a nightly schedule") {
+			@helpStep(16, "schedules", "Schedule it", "schedules.webp", "The Schedules page with a nightly schedule") {
 				<p>On <a href="/schedules">Schedules</a>, <strong>Add a schedule</strong>: a task or <code>&#64;bundle</code>, a time zone, and a cron pattern or one date and time. See the <a href="#cron">cron cheat sheet</a>.</p>
 				<p><strong>Pause</strong>, <strong>Resume</strong> and <strong>Skip next run</strong> act on one schedule. Times are shown in your browser's zone.</p>
 			}
-			@helpStep(16, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
+			@helpStep(17, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
 				<p>The <a href="/assistant">Assistant</a> (experimental) is a small model that runs on this machine, set up as a Linux systems administrator. It explains failed runs, summarises them, answers questions about your Gorunfile, and writes tasks and schedules: <strong>Save</strong> puts one in the Gorunfile. It answers from what it is sent and says when that doesn't show something, and asks first when a request leaves out what it needs, such as the servers or distribution. Read everything it writes before you run it.</p>
 				<p>Your env vars and template variables are never sent to it.</p>
 				<p>An admin picks who answers in the <strong>Provider</strong> panel on that page: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>

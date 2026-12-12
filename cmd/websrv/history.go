@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -33,119 +32,6 @@ func (a *app) runList(ctx context.Context) ([]store.RunSummary, error) {
 	}
 	slices.SortStableFunc(runs, func(x, y store.RunSummary) int { return y.StartedAt.Compare(x.StartedAt) })
 	return runs, nil
-}
-
-// stats summarises the saved runs for the stats panel.
-func (a *app) stats(ctx context.Context) ui.StatsView {
-	var v ui.StatsView
-	if a.store == nil {
-		return v
-	}
-	runs, err := a.runList(ctx)
-	if err != nil {
-		log.Printf("gorun web: stats: %v", err)
-		return v
-	}
-	v.Runs = len(runs)
-
-	var finished []store.RunSummary
-	var total time.Duration
-	for _, r := range runs {
-		if !r.Finished {
-			continue
-		}
-		finished = append(finished, r)
-		v.Finished++
-		if r.Success {
-			v.Succeeded++
-		}
-		v.TasksRun += r.TotalTasks
-		v.TasksFailed += r.Failed
-		total += r.Duration
-	}
-	if v.Finished > 0 {
-		v.SuccessRate = v.Succeeded * 100 / v.Finished
-		v.AvgDuration = total / time.Duration(v.Finished)
-	}
-
-	// The 20 most recent finished runs, oldest first, so the newest bar is on the right.
-	recent := finished
-	if len(recent) > 20 {
-		recent = recent[:20]
-	}
-	for i := len(recent) - 1; i >= 0; i-- {
-		r := recent[i]
-		status := "passed"
-		if !r.Success {
-			status = "failed"
-		}
-		v.Recent = append(v.Recent, ui.Bar{
-			ID:    r.ID,
-			Label: r.StartedAt.Format("15:04"),
-			Value: r.Duration.Seconds(),
-			Tip: fmt.Sprintf("%s\nrun %s\n%s · %s · %s", r.Title, r.ID, status,
-				r.Duration.Round(time.Millisecond), r.StartedAt.Local().Format("Mon 2 Jan 15:04")),
-			Bad: !r.Success,
-		})
-	}
-	v.Slowest = a.slowest(ctx, finished)
-	return v
-}
-
-// slowest ranks the tasks of the ten most recent finished runs by their average duration. The
-// history also holds runs of other Gorunfiles, so tasks the open one doesn't have are marked.
-func (a *app) slowest(ctx context.Context, finished []store.RunSummary) []ui.SlowTask {
-	a.mu.Lock()
-	cfg := a.cfg
-	a.mu.Unlock()
-	type key struct{ server, name string }
-	type agg struct {
-		total time.Duration
-		runs  int
-	}
-	sums := map[key]*agg{}
-	for i, r := range finished {
-		if i == 10 {
-			break
-		}
-		d, err := a.store.GetRun(ctx, r.ID)
-		if err != nil || d == nil {
-			continue
-		}
-		for _, t := range d.Tasks {
-			if t.Duration <= 0 {
-				continue
-			}
-			k := key{t.Server, t.Name}
-			g := sums[k]
-			if g == nil {
-				g = &agg{}
-				sums[k] = g
-			}
-			g.total += t.Duration
-			g.runs++
-		}
-	}
-
-	out := make([]ui.SlowTask, 0, len(sums))
-	for k, g := range sums {
-		elsewhere := false
-		if cfg != nil {
-			_, here := cfg.Tasks[k.name]
-			elsewhere = !here
-		}
-		out = append(out, ui.SlowTask{Name: k.name, Server: k.server, Average: g.total / time.Duration(g.runs), Runs: g.runs, Elsewhere: elsewhere})
-	}
-	slices.SortFunc(out, func(x, y ui.SlowTask) int {
-		if c := cmp.Compare(y.Average, x.Average); c != 0 {
-			return c
-		}
-		return cmp.Compare(x.Name, y.Name)
-	})
-	if len(out) > 5 {
-		out = out[:5]
-	}
-	return out
 }
 
 // runRow turns a saved run into a row for the history list.
@@ -215,7 +101,6 @@ func (a *app) markStopped(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Unlock()
 	a.pushDashboard()
-	a.pushStats(r.Context())
 	http.Redirect(w, r, "/history/"+url.PathEscape(id), http.StatusSeeOther) // its notice says what happened
 }
 
@@ -384,7 +269,6 @@ func (a *app) deleteRun(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/history", "Could not delete the run: "+err.Error(), true)
 		return
 	}
-	a.pushStats(r.Context())
 	redirectWith(w, r, "/history", "Run deleted.", false)
 }
 
@@ -426,7 +310,6 @@ func (a *app) deleteRuns(w http.ResponseWriter, r *http.Request) {
 		}
 		deleted++
 	}
-	a.pushStats(r.Context())
 	msg := "Deleted " + plural(deleted, "run") + "."
 	if running > 0 {
 		msg += " Kept " + plural(running, "run") + " still going."
@@ -466,7 +349,6 @@ func (a *app) truncateRuns(w http.ResponseWriter, r *http.Request) {
 		}
 		deleted++
 	}
-	a.pushStats(r.Context())
 	redirectWith(w, r, "/history", fmt.Sprintf("Kept the newest %s, and deleted %s.", plural(keep, "run"), plural(deleted, "run")), false)
 }
 

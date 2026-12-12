@@ -1,27 +1,93 @@
 package ui
 
-// LivePage shows what is running now, from this page, the terminal or a schedule, with the
-// recent runs above it.
+// LivePage shows what is running now, from this page, the terminal or a schedule, and the runs
+// that finished since. The history over time is on the Stats page.
 templ LivePage(d LivePageData) {
 	if d.Flash != "" {
 		@flash(d.Flash, d.FlashBad)
 	}
-	<div class="space-y-6">
-		<div id="stats">
-			@statsPanel(d.Stats)
-		</div>
-		<div>
-			<div class="mb-3 flex items-center justify-between gap-2">
-				<h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-400">Live @helpLink("live")</h2>
+	<div class="space-y-4">
+		<div class="flex flex-wrap items-center gap-2">
+			<h2 class="mr-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-400">Live @helpLink("live")</h2>
+			<input type="search" data-live-filter placeholder="Filter by run, server, task or who" class="w-64 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm placeholder:text-zinc-600 focus:border-accent focus:outline-none"/>
+			<label class="flex items-center gap-1.5 text-xs text-zinc-400">
+				<input type="checkbox" data-live-failed class="accent-violet-600"/>
+				Failures only
+			</label>
+			<div class="ml-auto flex items-center gap-2">
+				<a href="/stats" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition hover:bg-zinc-800">Stats</a>
 				if !noGorunfile(ctx) {
-					<a href="/run" class="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-violet-600">Start a run</a>
+					if viewer(ctx).CanRun {
+						<a href="/run" class="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-violet-600">Start a run</a>
+					} else {
+						<span title="Sign in to run tasks" class="cursor-not-allowed rounded-lg bg-accent/40 px-3 py-1.5 text-xs font-semibold text-white/60">Start a run</span>
+					}
 				}
 			</div>
-			<div id="dashboard" data-init="@get('/events')">
-				@Dashboard(d.Dashboard)
-			</div>
+		</div>
+		<div id="dashboard" data-init="@get('/events')" class="space-y-4">
+			@Dashboard(d.Dashboard)
 		</div>
 	</div>
+	@liveScript()
+}
+
+// liveScript ticks the run and task clocks every second and keeps the filter applied as the
+// dashboard is replaced by each update.
+templ liveScript() {
+	<script>
+(function () {
+	var box = document.querySelector('[data-live-filter]'), failed = document.querySelector('[data-live-failed]');
+	try { box.value = sessionStorage.getItem('gorunLiveFilter') || ''; failed.checked = sessionStorage.getItem('gorunLiveFailed') === '1'; } catch (e) {}
+	function dur(ms) {
+		var s = Math.max(0, Math.floor(ms / 1000));
+		if (s < 60) { return s + 's'; }
+		var m = Math.floor(s / 60);
+		if (m < 60) { return m + 'm ' + (s % 60) + 's'; }
+		return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+	}
+	// set changes text only when it differs: the observer below calls tick, and an unchanged
+	// write would wake it again forever
+	function set(el, text) { if (el.textContent !== text) { el.textContent = text; } }
+	function tick() {
+		var now = Date.now();
+		document.querySelectorAll('[data-since]').forEach(function (el) {
+			var since = +el.dataset.since;
+			if (!since) { return; }
+			var took = now - since, expect = +el.dataset.expect || 0;
+			set(el, dur(took));
+			// twice its usual time, and more than 5s over, is worth a look
+			var slow = expect > 0 && took > expect * 2 && took - expect > 5000;
+			el.classList.toggle('text-amber-300', slow);
+			el.title = expect ? (slow ? 'Slower than usual: it usually takes ' : 'Usually takes ') + dur(expect) : '';
+		});
+		document.querySelectorAll('[data-eta]').forEach(function (el) {
+			var left = +el.dataset.from + +el.dataset.eta - now;
+			set(el, left > 0 ? 'usually ' + dur(+el.dataset.eta) + ' · about ' + dur(left) + ' left' : 'usually ' + dur(+el.dataset.eta) + ' · over by ' + dur(-left));
+			el.classList.toggle('text-amber-300', left < 0);
+		});
+	}
+	function filter() {
+		var terms = box.value.toLowerCase().split(/\s+/).filter(Boolean), only = failed.checked, shown = 0, all = 0;
+		document.querySelectorAll('[data-run]').forEach(function (el) {
+			all++;
+			var ok = (!only || el.dataset.failed === 'true') && terms.every(function (t) { return el.dataset.runFilter.indexOf(t) !== -1; });
+			el.style.display = ok ? '' : 'none';
+			if (ok) { shown++; }
+		});
+		var none = document.querySelector('[data-filter-none]');
+		if (none) { none.classList.toggle('hidden', !(all && !shown)); }
+		try { sessionStorage.setItem('gorunLiveFilter', box.value); sessionStorage.setItem('gorunLiveFailed', only ? '1' : ''); } catch (e) {}
+	}
+	box.addEventListener('input', filter);
+	box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { box.value = ''; filter(); } });
+	failed.addEventListener('change', filter);
+	new MutationObserver(function () { filter(); tick(); }).observe(document.getElementById('dashboard'), { childList: true, subtree: true });
+	filter();
+	tick();
+	setInterval(tick, 1000);
+})();
+	</script>
 }
 
 // RunPage picks servers and tasks or bundles and starts a run; the run is watched on the Live page.
@@ -148,60 +214,6 @@ templ runPicker(d RunPageData) {
 
 templ flash(msg string, bad bool) {
 	<div class={ flashClass(bad) }>{ msg }</div>
-}
-
-templ statsPanel(s StatsView) {
-	<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-		@statTile("Runs", itoa(s.Runs), "in history")
-		@statTile("Success", percent(s.SuccessRate), itoa(s.Succeeded)+" of "+itoa(s.Finished)+" finished")
-		@statTile("Average", formatDuration(s.AvgDuration), "per finished run")
-		@statTile("Tasks failed", itoa(s.TasksFailed), "of "+itoa(s.TasksRun)+" run")
-	</div>
-	<div class="mt-4 grid gap-3 md:grid-cols-2">
-		<div class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-			<h3 class="text-sm font-semibold text-zinc-100">Recent runs</h3>
-			<p class="mb-3 text-xs text-zinc-500">Bar height is how long each run took, oldest on the left. Red bars failed. Hover for the run id, click to open it.</p>
-			if len(s.Recent) == 0 {
-				<p class="py-8 text-center text-sm text-zinc-500">No runs yet. Your first run will appear here.</p>
-			} else {
-				<svg viewBox="0 0 300 120" class="h-40 w-full" preserveAspectRatio="none" role="img" aria-label="Run durations">
-					for _, r := range barRects(s.Recent) {
-						<a href={ r.Href } class="cursor-pointer">
-							<rect x={ itoa(r.X) } y="0" width={ itoa(r.W) } height="120" fill="transparent"></rect>
-							<rect x={ itoa(r.X) } y={ itoa(r.Y) } width={ itoa(r.W) } height={ itoa(r.H) } rx="2" class={ r.Class + " transition hover:opacity-70" }></rect>
-							<title>{ r.Tip }</title>
-						</a>
-					}
-				</svg>
-			}
-		</div>
-		<div class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-			<h3 class="text-sm font-semibold text-zinc-100">Slowest tasks</h3>
-			<p class="mb-3 text-xs text-zinc-500">Average time over the last few runs. Start here when a run feels slow.</p>
-			if len(s.Slowest) == 0 {
-				<p class="py-8 text-center text-sm text-zinc-500">Nothing to rank yet.</p>
-			} else {
-				<ul class="space-y-2">
-					for _, t := range s.Slowest {
-						<li class="flex items-center gap-3 text-sm">
-							if t.Elsewhere {
-								<span class="min-w-0 flex-1 truncate font-mono text-zinc-400" title="This task isn't in the open Gorunfile: it ran from another one">
-									{ t.Name }
-									<span class="ml-1 shrink-0 rounded bg-zinc-800 px-1.5 font-sans text-[11px] text-amber-300">not in this Gorunfile</span>
-								</span>
-							} else if noGorunfile(ctx) {
-								<span class="min-w-0 flex-1 truncate font-mono text-zinc-200">{ t.Name }</span>
-							} else {
-								<a href={ taskHref(t.Name) } class="min-w-0 flex-1 truncate font-mono text-zinc-200 hover:text-accent underline decoration-zinc-600 underline-offset-2 hover:decoration-accent">{ t.Name }</a>
-							}
-							<span class="truncate text-xs text-zinc-500">{ t.Server }</span>
-							<span class="w-16 text-right font-mono text-xs text-zinc-300">{ formatDuration(t.Average) }</span>
-						</li>
-					}
-				</ul>
-			}
-		</div>
-	</div>
 }
 
 templ statTile(label string, value string, sub string) {

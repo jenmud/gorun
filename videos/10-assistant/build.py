@@ -90,6 +90,15 @@ SCENES = [
         (5, shot("complex-saved", "Save these tasks: saved straight away")),
         (6, shot("tasks-saved", "Ready on the Tasks page")),
     ]),
+    ("distro", None, [
+        (8, shot("distro", "db-1 runs Rocky: dnf, not apt-get")),
+        (6, shot("try-checks", "Try their checks on: only the checks run, nothing changes")),
+        (6, slide("Tested before you see them", [
+            ("", "Every command is parsed", "sh -n: one that doesn't parse goes back to the model"),
+            ("", "Try their checks on a server", "a check it can't run goes back to be fixed"),
+            ("warn", "Still broken after that?", "offered in amber, for you to fix"),
+        ])),
+    ]),
     ("schedules", None, [
         (8, shot("sched", "Move nightly-disk to 4:30am, Sydney time")),
         (6, shot("sched-saved", "Saved: it replaces the schedule in place")),
@@ -144,6 +153,7 @@ CHAPTERS = {
     "diagnose": "Why did it fail?",
     "summary": "Summaries and questions",
     "write": "Writing tasks",
+    "distro": "Distributions, and checks tried first",
     "schedules": "Schedules",
     "sysadmin": "Declines, and asks first",
     "generate": "Generate tasks",

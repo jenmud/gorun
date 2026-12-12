@@ -42,6 +42,14 @@ NARRATION = {
         "And its check skips the backup whenever the backup folder exists, so after the first night, it would never run again. "
         "That's exactly the kind of mistake a small model still makes."
     ),
+    "distro": (
+        "It also knows which distribution each server runs, from the server's distro setting, from what the latest runs read, or from Doctor. "
+        "Here, db one runs Rocky, so when we ask for chrony on it, it uses dnf, not apt get. "
+        "On a mixed fleet, a task gets a part for each family. And a task that uses a package manager none of your servers has goes straight back to the model.\n"
+        "Every task it writes is tested before you see it. Each command is parsed, and one that doesn't parse goes back to be fixed. "
+        "To go further, pick a server in Try their checks on. gorun runs only the new tasks' checks there, which change nothing, "
+        "and a check the server can't run goes back to the model too. If it's still broken, you get it in amber, to fix by hand."
+    ),
     "schedules": (
         "It sets up schedules too, and it can change the ones you have. Ask it to move nightly disk to half past four, Sydney time, "
         "and it rewrites that schedule under the same name, with only the time and zone changed.\n"

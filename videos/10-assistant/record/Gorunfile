@@ -80,4 +80,6 @@ add_tasks = ["disk"]
 
 [servers.hosts.db-1]
 hostname = "10.0.0.21"
-groups = ["ubuntu", "db", "prod"]
+groups = ["db", "prod"]
+# a Rocky server among Ubuntu ones, so the assistant writes dnf for it
+distro = "rocky"

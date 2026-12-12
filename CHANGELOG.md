@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## v0.62.0 (since v0.61.0)
+## v0.63.0 (since v0.62.0)
 
 - A new **Stats** page (`/stats`) charts the history like a Grafana dashboard: a time range (1h
   to 90d, or all) with drag to zoom, filters by server, task, who, how runs start and run title,
@@ -20,13 +20,6 @@ the release notes when a version is cut.
 - Signed out, every page is view only: buttons, forms and fields that would change something are
   disabled with a tooltip saying why, on every page and tab and in live updates, and the header
   says **view only**. Admin actions are disabled the same way for users who aren't admins.
-- A run you know has stopped but still shows as running can be marked stopped straight away:
-  **Mark stopped** on the History page, or **Mark as stopped** on the run's page. It is saved as
-  failed and shows as "stopped · stale" with who marked it, when, and when it last reported, and
-  the assistant is told it stopped reporting and was marked by hand rather than failing on its
-  own. It can then be deleted. If the run finishes after all, its real result replaces the mark.
-  History keeps the mark in new `marked_stopped_at` and `marked_stopped_by` columns
-  (`history.Run` has `MarkedStoppedAt` and `MarkedStoppedBy`; `Store.MarkRunStopped`).
 - The assistant knows which distribution each server runs: its `distro`, what the newest runs
   read from it, what Doctor read, or a family tag from `gorun init`. It writes that family's
   commands (dnf on Rocky servers, not apt-get), and a `[tasks.<name>.<family>]` part per family
@@ -35,6 +28,27 @@ the release notes when a version is cut.
   has `ServerDistro`, `DescribeOS`, `DistroNote` and `CheckDistros`, and `GenerateTasks` uses
   them. The training seeds gain Rocky and mixed-fleet scenarios with per-family answers, which
   reach the built-in model once it is trained again.
+- Tasks the assistant writes are tested before they are offered: every `cmd`, `check` and
+  `verify` must parse with `sh -n` (and `bash -n` for one run in the login shell), and one that
+  doesn't goes back to the model to fix. Pick a server in **Try their checks on**, under the chat
+  and on **Generate tasks**, and gorun runs only the new tasks' `check` commands there, as
+  `gorun check` does, so nothing changes; a check that exits 126 or 127, or with a syntax error, is
+  sent back to the model too, and one still broken after that is offered marked in amber. Trying
+  needs a signed-in user. How the checks went is kept with saved chats and exported for training.
+- The Help page has clips of the Live and Stats pages, and its assistant part says how it picks
+  each server's distribution and tries the new tasks' checks. Its screenshots are recorded again.
+  Video 5 covers the new Live page, the Stats page and view-only pages, and video 10 the
+  assistant's distribution-aware tasks and Try their checks on.
+
+## v0.62.0 (since v0.61.0)
+
+- A run you know has stopped but still shows as running can be marked stopped straight away:
+  **Mark stopped** on the History page, or **Mark as stopped** on the run's page. It is saved as
+  failed and shows as "stopped · stale" with who marked it, when, and when it last reported, and
+  the assistant is told it stopped reporting and was marked by hand rather than failing on its
+  own. It can then be deleted. If the run finishes after all, its real result replaces the mark.
+  History keeps the mark in new `marked_stopped_at` and `marked_stopped_by` columns
+  (`history.Run` has `MarkedStoppedAt` and `MarkedStoppedBy`; `Store.MarkRunStopped`).
 
 ## v0.61.0 (since v0.60.0)
 

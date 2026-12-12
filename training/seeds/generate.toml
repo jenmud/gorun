@@ -2291,3 +2291,193 @@ upstream <<app>> {
 [[task.params]]
 name = "api-upstream"
 app = "api"
+
+# The servers run more than one distribution family, so a task whose commands differ gets a
+# part for each, and only the keys that differ go in the parts.
+
+[[task]]
+id = "parts-package"
+families = ["debian", "redhat"]
+request = [
+  "Install <<pkg>>",
+  "install the <<pkg>> package on every server",
+  "Make sure <<pkg>> is on all the servers, Ubuntu and Rocky alike",
+  "a task that installs <<pkg>>",
+]
+note = "Your servers run Ubuntu and Rocky Linux, so the task has a part for each: apt-get on debian servers and dnf on redhat ones. The verify is the same on both, so it stays on the task."
+answer = '''
+[tasks.<<name>>]
+description = "Install <<pkg>>"
+verify = "<<verify>>"
+sudo = true
+retries = 2
+rerun = "safe"
+
+[tasks.<<name>>.debian]
+check = "dpkg -s <<pkg>> >/dev/null 2>&1"
+cmd = "apt-get update && apt-get install -y <<pkg>>"
+
+[tasks.<<name>>.redhat]
+check = "rpm -q <<pkg>> >/dev/null 2>&1"
+cmd = "dnf install -y <<pkg>>"
+'''
+[[task.params]]
+pkg = "htop"
+name = "htop"
+verify = "htop --version"
+[[task.params]]
+pkg = "git"
+name = "git"
+verify = "git --version"
+[[task.params]]
+pkg = "tmux"
+name = "tmux"
+verify = "tmux -V"
+[[task.params]]
+pkg = "unzip"
+name = "unzip"
+verify = "unzip -v"
+
+[[task]]
+id = "parts-service"
+families = ["debian", "redhat"]
+request = [
+  "Install nginx and keep it running",
+  "set up nginx so it starts on boot",
+  "I want nginx on the servers, enabled and running",
+]
+note = "The install differs between your Ubuntu and Rocky servers, so nginx-install has a part for each family. Starting the service is the same everywhere, so nginx-running needs no parts."
+answer = '''
+[tasks.nginx-install]
+description = "Install nginx"
+verify = "nginx -v"
+sudo = true
+retries = 2
+rerun = "safe"
+
+[tasks.nginx-install.debian]
+check = "dpkg -s nginx >/dev/null 2>&1"
+cmd = "apt-get install -y nginx"
+
+[tasks.nginx-install.redhat]
+check = "rpm -q nginx >/dev/null 2>&1"
+cmd = "dnf install -y nginx"
+
+[tasks.nginx-running]
+description = "Start nginx and start it at boot"
+depends_on = ["nginx-install"]
+check = "systemctl is-active --quiet nginx && systemctl is-enabled --quiet nginx"
+cmd = "systemctl enable --now nginx"
+verify = "systemctl is-active nginx"
+sudo = true
+rerun = "safe"
+'''
+
+[[task]]
+id = "parts-firewall"
+families = ["debian", "redhat"]
+request = [
+  "Open port <<port>> in the firewall",
+  "allow <<port>>/tcp through the firewall on every server",
+  "let traffic in on port <<port>>",
+]
+note = "Ubuntu uses ufw and Rocky uses firewalld, so the task has a debian part and a redhat part, each with its own check and verify."
+answer = '''
+[tasks.<<name>>]
+description = "Allow port <<port>>/tcp through the firewall"
+sudo = true
+rerun = "safe"
+
+[tasks.<<name>>.debian]
+check = "ufw status | grep -q '^<<port>>/tcp.*ALLOW'"
+cmd = "ufw allow <<port>>/tcp"
+verify = "ufw status | grep -q '^<<port>>/tcp.*ALLOW'"
+
+[tasks.<<name>>.redhat]
+check = "firewall-cmd --list-ports | grep -qw <<port>>/tcp"
+cmd = "firewall-cmd --permanent --add-port=<<port>>/tcp && firewall-cmd --reload"
+verify = "firewall-cmd --list-ports | grep -qw <<port>>/tcp"
+'''
+[[task.params]]
+port = "443"
+name = "allow-https"
+[[task.params]]
+port = "8080"
+name = "allow-8080"
+[[task.params]]
+port = "5432"
+name = "allow-postgres"
+
+# Every server runs Rocky Linux, so the commands are dnf's, with no parts.
+
+[[task]]
+id = "dnf-package"
+families = ["redhat"]
+request = [
+  "Install <<pkg>>",
+  "install the <<pkg>> package on the servers",
+  "Write a task that makes sure <<pkg>> is installed",
+]
+note = "Your servers run Rocky Linux, so this installs <<pkg>> with dnf, and its check skips the task when rpm says it is there already."
+answer = '''
+[tasks.<<name>>]
+description = "Install <<pkg>>"
+check = "rpm -q <<pkg>> >/dev/null 2>&1"
+cmd = "dnf install -y <<pkg>>"
+verify = "rpm -q <<pkg>> >/dev/null 2>&1"
+sudo = true
+retries = 2
+rerun = "safe"
+'''
+[[task.params]]
+pkg = "htop"
+name = "htop"
+[[task.params]]
+pkg = "jq"
+name = "jq"
+[[task.params]]
+pkg = "rsync"
+name = "rsync"
+[[task.params]]
+pkg = "chrony"
+name = "chrony"
+
+[[task]]
+id = "dnf-service"
+families = ["redhat"]
+request = [
+  "Install <<pkg>> and keep it running",
+  "set up <<pkg>> as a service that starts on boot",
+]
+note = "Two small steps for your Rocky servers: <<name>>-install installs <<pkg>> with dnf, then <<name>> enables the <<svc>> service so it starts on boot and checks it is running."
+answer = '''
+[tasks.<<name>>-install]
+description = "Install <<pkg>>"
+check = "rpm -q <<pkg>> >/dev/null 2>&1"
+cmd = "dnf install -y <<pkg>>"
+verify = "rpm -q <<pkg>> >/dev/null 2>&1"
+sudo = true
+retries = 2
+rerun = "safe"
+
+[tasks.<<name>>]
+description = "Start <<svc>> and start it at boot"
+depends_on = ["<<name>>-install"]
+check = "systemctl is-active --quiet <<svc>> && systemctl is-enabled --quiet <<svc>>"
+cmd = "systemctl enable --now <<svc>>"
+verify = "systemctl is-active <<svc>>"
+sudo = true
+rerun = "safe"
+'''
+[[task.params]]
+pkg = "nginx"
+svc = "nginx"
+name = "nginx"
+[[task.params]]
+pkg = "redis"
+svc = "redis"
+name = "redis"
+[[task.params]]
+pkg = "chrony"
+svc = "chronyd"
+name = "chrony"

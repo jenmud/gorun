@@ -1,0 +1,33 @@
+title = "Build farm on Rocky Linux"
+
+[tasks.dev-tools]
+description = "Install the build tools"
+check = "rpm -q gcc make git >/dev/null 2>&1"
+cmd = "dnf install -y gcc make git"
+verify = "gcc --version && make --version"
+sudo = true
+retries = 2
+rerun = "safe"
+
+[tasks.firewall]
+description = "Allow SSH through firewalld"
+check = "firewall-cmd --list-services | grep -qw ssh"
+cmd = "firewall-cmd --permanent --add-service=ssh && firewall-cmd --reload"
+verify = "firewall-cmd --list-services | grep -qw ssh"
+sudo = true
+rerun = "safe"
+
+[servers]
+tasks = ["dev-tools", "firewall"]
+
+[servers.hosts.build-1]
+hostname = "build-1.example.net"
+distro = "rocky"
+    [servers.hosts.build-1.ssh]
+    username = "builder"
+
+[servers.hosts.build-2]
+hostname = "build-2.example.net"
+distro = "rocky"
+    [servers.hosts.build-2.ssh]
+    username = "builder"

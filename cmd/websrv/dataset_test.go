@@ -54,11 +54,14 @@ var dsScenarios = []string{
 }
 
 type taskSeed struct {
-	ID      string              `toml:"id"`
-	Request []string            `toml:"request"`
-	Note    string              `toml:"note"`
-	Answer  string              `toml:"answer"`
-	Params  []map[string]string `toml:"params"`
+	ID string `toml:"id"`
+	// Families are the distribution families the answer's commands are for: one family's
+	// commands, or a part for each of several. Empty means debian, the default the prompt gives.
+	Families []string            `toml:"families"`
+	Request  []string            `toml:"request"`
+	Note     string              `toml:"note"`
+	Answer   string              `toml:"answer"`
+	Params   []map[string]string `toml:"params"`
 }
 
 type qaSeed struct {
@@ -251,6 +254,46 @@ func (b *builder) newScenario(path string) *dsScenario {
 
 func (b *builder) pick() *dsScenario { return b.scenarios[b.rng.IntN(len(b.scenarios))] }
 
+// pickFor picks a scenario whose servers run what an answer for families is written for, so
+// the answer agrees with what the context says they run: an answer with one family's commands
+// where no server runs another (and, for a family other than the default, where some server
+// runs it), and one with a part per family where the servers run several of those families.
+func (b *builder) pickFor(families []string) *dsScenario {
+	if len(families) == 0 {
+		families = []string{gorun.FamilyDebian}
+	}
+	var fit []*dsScenario
+	for _, sc := range b.scenarios {
+		known := scenarioFamilies(sc)
+		inside := !slices.ContainsFunc(known, func(f string) bool { return !slices.Contains(families, f) })
+		switch {
+		case !inside:
+		case len(families) > 1 && len(known) < 2:
+		case len(families) == 1 && families[0] != gorun.FamilyDebian && len(known) == 0:
+		default:
+			fit = append(fit, sc)
+		}
+	}
+	if len(fit) == 0 {
+		b.t.Fatalf("no scenario runs %v", families)
+	}
+	return fit[b.rng.IntN(len(fit))]
+}
+
+// scenarioFamilies are the families the chat context says sc's servers run.
+func scenarioFamilies(sc *dsScenario) []string {
+	if sc.cfg == nil {
+		return nil
+	}
+	var out []string
+	for _, s := range sc.cfg.Servers {
+		if o, ok := gorun.ServerDistro(s); ok && o.Family != "" && !slices.Contains(out, o.Family) {
+			out = append(out, o.Family)
+		}
+	}
+	return out
+}
+
 // add files ex under train or eval; about one in eight keys is held out.
 func (b *builder) add(ex dsExample, key string) {
 	h := fnv.New32a()
@@ -335,19 +378,19 @@ func (b *builder) taskExamples(s taskSeed) {
 			q = fill(q, p)
 			id := fmt.Sprintf("%s/%d/%d", s.ID, pi, qi)
 			for range 2 {
-				b.genExample(id, q, answer)
-				b.chatGenExample(id, q, answer, note)
+				b.genExample(id, q, answer, s.Families)
+				b.chatGenExample(id, q, answer, note, s.Families)
 			}
 			// the same request, run at set times
 			if b.rng.IntN(3) == 0 {
 				sAnswer, say, sched := b.withSchedule(answer)
 				sNote := note + " " + scheduleNote(sched, sched.Target)
 				sq := q + ", and run it" + say
-				b.chatGenExample(id+"/sched", sq, sAnswer, sNote)
-				b.genExample(id+"/sched", sq, sAnswer)
+				b.chatGenExample(id+"/sched", sq, sAnswer, sNote, s.Families)
+				b.genExample(id+"/sched", sq, sAnswer, s.Families)
 			}
 			// the same request, after a task the Gorunfile already has
-			sc := b.pick()
+			sc := b.pickFor(s.Families)
 			if sc.cfg == nil {
 				continue
 			}
@@ -403,9 +446,9 @@ func chatTasks(note, answer string) string {
 }
 
 // genExample is the request through GenerateTasks, in a scenario where the tasks are new.
-func (b *builder) genExample(id, q, answer string) {
+func (b *builder) genExample(id, q, answer string, families []string) {
 	for range 10 {
-		sc := b.pick()
+		sc := b.pickFor(families)
 		answer := localIn(sc, answer)
 		if _, err := gorun.ExtractTasks(answer, sc.cfg); err != nil {
 			continue
@@ -449,9 +492,9 @@ func breakTasks(answer string, rng *rand.Rand) (string, bool) {
 	return "Here is the task:\n" + strings.ReplaceAll(answer, "[tasks.", "[task."), true
 }
 
-func (b *builder) chatGenExample(id, q, answer, note string) {
+func (b *builder) chatGenExample(id, q, answer, note string, families []string) {
 	for range 10 {
-		sc := b.pick()
+		sc := b.pickFor(families)
 		answer := localIn(sc, answer)
 		if _, err := gorun.ExtractTasks(answer, sc.cfg); err != nil {
 			continue
@@ -2140,7 +2183,7 @@ func (b *builder) scopeExamples(s scopeSeeds, gen []taskSeed) {
 			answer, note := strings.TrimSpace(fill(g.Answer, p)), fill(g.Note, p)
 			conv := []gorun.ChatMessage{{Role: "user", Content: q}, {Role: "assistant", Content: iv.A}, {Role: "user", Content: iv.Reply}}
 			for range 10 {
-				sc := b.pick()
+				sc := b.pickFor(g.Families)
 				answer := localIn(sc, answer)
 				if _, err := gorun.ExtractTasks(answer, sc.cfg); err != nil {
 					continue

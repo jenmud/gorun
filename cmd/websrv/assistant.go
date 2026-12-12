@@ -182,6 +182,7 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	cfg := a.cfg
 	a.mu.Unlock()
+	cfg = a.withDistros(ctx, cfg)
 
 	status := func(s string) { send(chatEvent{Status: s}) }
 	release, err := a.genQ.acquire(ctx, status)
@@ -210,12 +211,12 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 	out := chatReply{Reply: reply, Summary: mem.summary, Summarized: mem.covered}
 	repaired := false
 	if hasTaskBlock(reply) {
-		tasks, err := gorun.ExtractTaskEdits(reply, cfg)
+		tasks, err := extractChatTasks(reply, cfg)
 		if err != nil {
 			repaired = true
 			if fixed, ferr := a.repairTasks(ctx, messages, reply, err, cfg, send); ferr == nil {
 				out.Reply = fixed + "\n\n(The tasks didn't load the first time, so gorun asked the model to fix them.)"
-				tasks, err = gorun.ExtractTaskEdits(fixed, cfg)
+				tasks, err = extractChatTasks(fixed, cfg)
 			}
 		}
 		if err != nil {
@@ -279,12 +280,25 @@ func (a *app) repairTasks(ctx context.Context, messages []gorun.ChatMessage, rep
 		if cerr != nil {
 			return "", cerr
 		}
-		if _, err = gorun.ExtractTaskEdits(fix, cfg); err == nil {
+		if _, err = extractChatTasks(fix, cfg); err == nil {
 			return replaceTaskBlock(reply, fix), nil
 		}
 		last = fix
 	}
 	return "", err
+}
+
+// extractChatTasks is gorun.ExtractTaskEdits for a model's reply, which must also use the tools
+// of the distributions cfg's servers run.
+func extractChatTasks(reply string, cfg *gorun.Config) (string, error) {
+	tasks, err := gorun.ExtractTaskEdits(reply, cfg)
+	if err != nil {
+		return "", err
+	}
+	if err := gorun.CheckDistros(tasks, cfg); err != nil {
+		return "", err
+	}
+	return tasks, nil
 }
 
 // replaceTaskBlock puts the task block of fix in place of the one in reply, keeping the rest of
@@ -846,7 +860,7 @@ func writeGorunfile(b *strings.Builder, cfg *gorun.Config) {
 	for i, s := range cfg.Servers[:min(len(cfg.Servers), 30)] {
 		if b.Len()-start > maxFileChars {
 			fmt.Fprintf(b, "- and %d more servers; gorun list servers lists them all\n", len(cfg.Servers)-i)
-			return
+			break
 		}
 		kind := "over SSH"
 		if s.IsLocal() {
@@ -858,6 +872,9 @@ func writeGorunfile(b *strings.Builder, cfg *gorun.Config) {
 		}
 		if len(s.Tags) > 0 {
 			fmt.Fprintf(b, ", tags %s", strings.Join(s.Tags, ", "))
+		}
+		if o, ok := gorun.ServerDistro(s); ok {
+			fmt.Fprintf(b, ", distribution %s", gorun.DescribeOS(o))
 		}
 		if p, err := cfg.ServerPipeline(s); err == nil {
 			names := make([]string, 0, len(p.Tasks))
@@ -872,6 +889,7 @@ func writeGorunfile(b *strings.Builder, cfg *gorun.Config) {
 		b.WriteString("\n")
 	}
 	b.WriteString(gorun.LocalNote(cfg))
+	b.WriteString(gorun.DistroNote(cfg))
 }
 
 func writeRunLine(b *strings.Builder, r store.RunSummary) {

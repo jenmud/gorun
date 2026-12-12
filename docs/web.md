@@ -796,6 +796,22 @@ the Gorunfile straight away, as an edit on the Tasks page does; there is nothing
 Gorunfile → Servers and settings. A task with unsaved changes in Gorunfile → Servers and settings is left alone until you save or
 discard them. Tasks that don't load are reported, so you can ask it to fix them.
 
+#### Trying the checks before you save
+
+Before a model's tasks are offered, gorun reads every `cmd`, `check` and `verify` with `sh -n`,
+which parses a command without running it, and sends one that doesn't parse back to the model to
+fix. A command run in the login shell (no `sudo`, no envvars, not `local`) passes when `bash -n`
+reads it too.
+
+To go further, pick a server in **Try their checks on**, under the chat and on **Generate tasks**.
+gorun then runs only the new tasks' `check` commands there, as `gorun check` does: no copy, `cmd`
+or `verify` runs, so nothing changes. A check that exits 127 (a command the server doesn't have),
+126, or with a shell syntax error is sent back to the model to fix, as a task that doesn't load
+is. If it is still broken after that, the tasks are offered anyway, marked in amber, so you can
+fix them by hand. A server that can't be reached, or sudo asking for a password, is reported but
+isn't the model's to fix. Trying runs commands on a server, so, like starting a run, it needs a
+signed-in user; the picker is disabled otherwise. The trial isn't kept in History.
+
 It writes schedules too: ask "run backup every night at 2am, Sydney time", or "and run it every
 Monday" after a request for tasks, and the reply holds a `[[schedule]]` entry. It is checked as
 the loader checks one (its target exists, exactly one of `cron` or `at`, a real time zone) and
@@ -828,6 +844,7 @@ history database:
   the newest ones the model is sent), and the context the model got (the Gorunfile's tasks and
   servers, recent runs, doc sections). Env vars and template variables are never in it;
 - the reply, whether its tasks loaded or had to be sent back to fix, and why not;
+- when their checks were tried on a server, how each went: done, would run, or broken and why;
 - whether someone saved its tasks, and how those tasks ran after: the page counts the runs of
   them that passed and failed since they were saved;
 - the rating, and who asked, when there is a [login](#signing-in).

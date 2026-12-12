@@ -123,6 +123,9 @@ func (a *app) captureRow(ctx context.Context, c store.Capture) ui.CaptureRow {
 		Question: lastQuestion(c.Messages), Reply: c.Reply, TaskNames: c.TaskNames, TaskError: c.TaskError,
 		Repaired: c.Repaired, Saved: !c.SavedAt.IsZero(), Feedback: c.Feedback,
 	}
+	if t := captureTrial(c); t != nil {
+		row.Tried, row.TriedBad = t.Summary(), t.Err() != nil
+	}
 	if row.Saved {
 		o, err := a.store.TaskOutcome(ctx, savedTaskNames(c.TaskNames), c.SavedAt)
 		if err == nil {
@@ -130,6 +133,18 @@ func (a *app) captureRow(ctx context.Context, c store.Capture) ui.CaptureRow {
 		}
 	}
 	return row
+}
+
+// captureTrial is how a capture's tasks went when their checks were tried, or nil.
+func captureTrial(c store.Capture) *gorun.Trial {
+	if c.Trial == "" {
+		return nil
+	}
+	var t gorun.Trial
+	if json.Unmarshal([]byte(c.Trial), &t) != nil {
+		return nil
+	}
+	return &t
 }
 
 // lastQuestion is the last thing the user asked in a capture's prompt.
@@ -219,6 +234,8 @@ type trainingMeta struct {
 	Passed    int        `json:"runs_passed"` // how its saved tasks did since
 	Failed    int        `json:"runs_failed"`
 	Turns     []turnMeta `json:"turns,omitempty"` // each reply of a conversation, in order
+	// Tried is how the checks of the last reply with tasks went on a server before saving.
+	Tried *gorun.Trial `json:"tried,omitempty"`
 }
 
 // turnMeta is what became of one reply in a conversation: Reply is its index in messages.
@@ -231,6 +248,8 @@ type turnMeta struct {
 	Feedback  int    `json:"feedback"`
 	Passed    int    `json:"runs_passed"`
 	Failed    int    `json:"runs_failed"`
+	// Tried is how its tasks' checks went on a server before saving, when they were tried.
+	Tried *gorun.Trial `json:"tried,omitempty"`
 }
 
 // captureExportHandler downloads the kept answers as JSONL: each conversation whole, as one line
@@ -259,7 +278,9 @@ func (a *app) captureExportHandler(w http.ResponseWriter, r *http.Request) {
 		ex.Meta.TaskError = red.text(ex.Meta.TaskError)
 		for i := range ex.Meta.Turns {
 			ex.Meta.Turns[i].TaskError = red.text(ex.Meta.Turns[i].TaskError)
+			ex.Meta.Turns[i].Tried = red.trial(ex.Meta.Turns[i].Tried)
 		}
+		ex.Meta.Tried = red.trial(ex.Meta.Tried)
 		_ = enc.Encode(ex)
 	}
 }
@@ -278,7 +299,7 @@ func (a *app) trainingExamples(ctx context.Context, caps []store.Capture, perTur
 		row := a.captureRow(ctx, c)
 		turn := turnMeta{
 			Reply: len(ms) - 1, Loaded: c.Tasks != "", TaskError: c.TaskError, Repaired: c.Repaired,
-			Saved: row.Saved, Feedback: c.Feedback, Passed: row.Passed, Failed: row.Failed,
+			Saved: row.Saved, Feedback: c.Feedback, Passed: row.Passed, Failed: row.Failed, Tried: captureTrial(c),
 		}
 		if perTurn || c.Conversation == "" {
 			out = append(out, trainingExample{ID: "capture/" + c.ID, Kind: "captured-" + c.Kind, Messages: ms, Meta: turnTotals(c, []turnMeta{turn}, false)})
@@ -315,6 +336,9 @@ func turnTotals(c store.Capture, turns []turnMeta, keep bool) trainingMeta {
 		m.Feedback = min(m.Feedback, t.Feedback)
 		m.Passed += t.Passed
 		m.Failed += t.Failed
+		if t.Tried != nil {
+			m.Tried = t.Tried
+		}
 	}
 	if len(turns) == 1 {
 		m.Feedback = turns[0].Feedback
@@ -343,6 +367,20 @@ type redactor struct {
 }
 
 func newRedactor(on bool) *redactor { return &redactor{on: on, ips: map[string]string{}} }
+
+// trial is a copy of t with its output redacted.
+func (r *redactor) trial(t *gorun.Trial) *gorun.Trial {
+	if t == nil || !r.on {
+		return t
+	}
+	c := *t
+	c.Server, c.Note = r.text(c.Server), r.text(c.Note)
+	c.Checks = slices.Clone(t.Checks)
+	for i := range c.Checks {
+		c.Checks[i].Stderr, c.Checks[i].Problem = r.text(c.Checks[i].Stderr), r.text(c.Checks[i].Problem)
+	}
+	return &c
+}
 
 func (r *redactor) text(s string) string {
 	if !r.on {

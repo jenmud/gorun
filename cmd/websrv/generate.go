@@ -2,6 +2,7 @@ package websrv
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"log"
 	"log/slog"
@@ -112,18 +113,25 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/config", "Task generation is off.", true)
 		return
 	}
+	trial, note := a.trialFor(r, cfg, r.PostFormValue("try"))
+	assistant := a.gen().assistant
+	if trial != nil {
+		assistant.Try = trial.try
+	}
 	// the model is slow and its state global, so requests wait their turn
 	release, err := a.genQ.acquire(r.Context(), nil)
 	if err != nil {
 		redirectWith(w, r, "/config", "Could not generate tasks: "+err.Error(), true)
 		return
 	}
-	text, err := a.gen().assistant.GenerateTasks(r.Context(), request, cfg)
+	text, err := assistant.GenerateTasks(r.Context(), request, cfg)
 	release()
-	if err == nil {
-		a.capture(r, store.Capture{Kind: "generate", Messages: messagesJSON([]gorun.ChatMessage{{Role: "user", Content: request}}), Reply: text, Tasks: text})
+	// tasks that load but whose checks still fail are queued anyway, for a person to fix
+	broken := text != "" && errors.Is(err, gorun.ErrTryFailed)
+	if err == nil || broken {
+		a.capture(r, store.Capture{Kind: "generate", Messages: messagesJSON([]gorun.ChatMessage{{Role: "user", Content: request}}), Reply: text, Tasks: text, Trial: trial.json()})
 	}
-	if err != nil {
+	if err != nil && !broken {
 		slog.ErrorContext(r.Context(), "generate tasks", "error", err)
 		redirectWith(w, r, "/config", "Could not generate tasks: "+err.Error(), true)
 		return
@@ -141,5 +149,11 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	msg := fmt.Sprintf("Generated %d task(s): %s. Review them, edit what's wrong, then save.", len(names), strings.Join(names, ", "))
-	redirectWith(w, r, "/config", msg, false)
+	if tried, _ := trial.summary(); tried != "" {
+		msg += " " + tried + "."
+	}
+	if note != "" {
+		msg += " " + note + "."
+	}
+	redirectWith(w, r, "/config", msg, broken)
 }

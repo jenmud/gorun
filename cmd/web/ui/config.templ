@@ -59,7 +59,7 @@ templ ConfigPage(d ConfigPageData) {
 				@addServerForm(d.Files)
 				@addTaskForm(d.Files, taskTargets(d.Targets))
 				if d.Model != "" {
-					@generateTasksForm(d.Files, d.Model)
+					@generateTasksForm(d.Files, d.Model, entityNames(d.Servers))
 				}
 				@addGroupForm(d.Files, d.Targets)
 				@addBundleForm(d.Files, d.Targets)
@@ -389,13 +389,14 @@ templ addTaskForm(files []FileOption, tasks []string) {
 }
 
 // generateTasksForm asks a language model for tasks; they arrive as unsaved changes to review.
-templ generateTasksForm(files []FileOption, model string) {
+templ generateTasksForm(files []FileOption, model string, servers []string) {
 	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
 		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Generate tasks <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wider text-zinc-400">experimental</span></summary>
 		<p class="mt-1 text-xs text-zinc-500">Describe what the tasks should do and a language model writes them: { model }. They are added as unsaved changes. Read every one before you save; the model gets things wrong.</p>
 		<form method="post" action="/config/generate" class="mt-3 space-y-2" onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Generating…';">
 			<textarea name="request" required rows="3" placeholder="e.g. install postgres and back it up every night" class={ inputClass() }></textarea>
 			@fileSelect(files)
+			@trySelect("try", servers)
 			<button class={ addButtonClass() }>Generate</button>
 		</form>
 	</details>
@@ -431,6 +432,27 @@ templ addBundleForm(files []FileOption, targets []string) {
 			<button class={ addButtonClass() }>Add bundle</button>
 		</form>
 	</details>
+}
+
+// trySelect picks a server to try generated tasks' checks on before they are offered. Trying runs
+// commands there, so, like starting a run, it needs a signed-in user: it is disabled otherwise.
+templ trySelect(id string, servers []string) {
+	if len(servers) > 0 {
+		<label class="block text-xs text-zinc-400">
+			Try their checks on
+			<select name="try" id={ id } class={ inputClass() } disabled?={ !viewer(ctx).CanRun }>
+				<option value="">Don't try them</option>
+				for _, s := range servers {
+					<option value={ s }>{ s }</option>
+				}
+			</select>
+			if viewer(ctx).CanRun {
+				<span class="mt-1 block text-zinc-500">Runs only the new tasks' checks there, which change nothing, and asks the model to fix a check that can't run.</span>
+			} else {
+				<span class="mt-1 block text-zinc-500">Sign in to try their checks on a server.</span>
+			}
+		</label>
+	}
 }
 
 templ fileSelect(files []FileOption) {

@@ -75,6 +75,7 @@ type app struct {
 	runs    map[string]context.CancelFunc // runs started from this page, by UUID
 	sched   *gorun.Scheduler              // fires the loaded Gorunfile's schedules, if any
 	nats    natsState                     // how this service reaches NATS; set once at startup
+	seenOS  map[string]gorun.OS           // the distributions gorun doctor read, by server name
 
 	// noFile is set when the service has no Gorunfile, given or stored: it then shows only the
 	// Live and History pages, for runs started elsewhere.

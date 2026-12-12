@@ -1,0 +1,70 @@
+title = "Mixed fleet: Ubuntu web, Rocky databases"
+
+# The web servers run Ubuntu and the databases Rocky Linux, so tasks whose commands differ
+# have a part per family.
+
+[tasks.base-packages]
+description = "Install the base packages"
+verify = "command -v curl && command -v jq"
+sudo = true
+retries = 2
+rerun = "safe"
+
+[tasks.base-packages.debian]
+check = "dpkg -s curl jq rsync >/dev/null 2>&1"
+cmd = "apt-get update && apt-get install -y curl jq rsync"
+
+[tasks.base-packages.redhat]
+check = "rpm -q curl jq rsync >/dev/null 2>&1"
+cmd = "dnf install -y curl jq rsync"
+
+[tasks.time-sync]
+description = "Keep the clock in sync with chrony"
+depends_on = ["base-packages"]
+verify = "systemctl is-active chronyd || systemctl is-active chrony"
+sudo = true
+rerun = "safe"
+
+[tasks.time-sync.debian]
+check = "systemctl is-active --quiet chrony"
+cmd = "apt-get install -y chrony && systemctl enable --now chrony"
+
+[tasks.time-sync.redhat]
+check = "systemctl is-active --quiet chronyd"
+cmd = "dnf install -y chrony && systemctl enable --now chronyd"
+
+[tasks.disk-report]
+description = "Show disk use"
+cmd = "df -h / /var"
+rerun = "safe"
+
+[bundles.baseline]
+description = "What every server gets"
+tasks = ["base-packages", "time-sync"]
+
+[server_groups.web]
+distro = "ubuntu"
+
+[server_groups.db]
+distro = "rocky"
+
+[servers]
+tasks = ["@baseline", "disk-report"]
+
+[servers.hosts.web-1]
+hostname = "web-1.example.net"
+groups = ["web"]
+    [servers.hosts.web-1.ssh]
+    username = "ops"
+
+[servers.hosts.web-2]
+hostname = "web-2.example.net"
+groups = ["web"]
+    [servers.hosts.web-2.ssh]
+    username = "ops"
+
+[servers.hosts.db-1]
+hostname = "db-1.example.net"
+groups = ["db"]
+    [servers.hosts.db-1.ssh]
+    username = "ops"

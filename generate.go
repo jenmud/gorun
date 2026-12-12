@@ -155,6 +155,29 @@ verify = "systemctl is-active nginx"
 sudo = true
 rerun = "safe"
 
+Write commands for Ubuntu and Debian unless the Gorunfile's servers run another distribution or
+the request names one. Each family installs packages its own way:
+debian (Ubuntu, Debian): apt-get install -y, check dpkg -s; redhat (RHEL, Rocky, Alma, Fedora):
+dnf install -y, check rpm -q; alpine: apk add, check apk info -e; arch: pacman -S --noconfirm
+--needed, check pacman -Q.
+When the servers run more than one family, give the task a part per family instead: a
+[tasks.<name>.<family>] table with only the keys that differ. Each server runs its family's part;
+the keys they share stay on the task. Example:
+
+[tasks.chrony-install]
+description = "Install chrony"
+verify = "chronyc --version"
+sudo = true
+rerun = "safe"
+
+[tasks.chrony-install.debian]
+check = "dpkg -s chrony >/dev/null 2>&1"
+cmd = "apt-get install -y chrony"
+
+[tasks.chrony-install.redhat]
+check = "rpm -q chrony >/dev/null 2>&1"
+cmd = "dnf install -y chrony"
+
 To run a task or a bundle at set times, add a [[schedule]] entry next to the tasks. gorun web
 runs it. Keys a schedule may use:
 
@@ -178,7 +201,7 @@ func (a Assistant) GenerateTasks(ctx context.Context, request string, cfg *Confi
 	span.SetAttributes(attribute.String("gorun.assistant.model", a.model()))
 
 	messages := []ChatMessage{
-		{Role: "system", Content: assistantPrompt + existingTasks(cfg, request) + LocalNote(cfg)},
+		{Role: "system", Content: assistantPrompt + existingTasks(cfg, request) + LocalNote(cfg) + DistroNote(cfg)},
 		// small models follow the last message best, so the format is repeated here
 		{Role: "user", Content: request + "\n\nReply with gorun [tasks.<name>] TOML only."},
 	}
@@ -192,7 +215,9 @@ func (a Assistant) GenerateTasks(ctx context.Context, request string, cfg *Confi
 		}
 		var text string
 		if text, err = ExtractTasks(reply, cfg); err == nil {
-			return text, nil
+			if err = CheckDistros(text, cfg); err == nil {
+				return text, nil
+			}
 		}
 		messages = append(messages,
 			ChatMessage{Role: "assistant", Content: reply},

@@ -13,6 +13,14 @@ the release notes when a version is cut.
   own. It can then be deleted. If the run finishes after all, its real result replaces the mark.
   History keeps the mark in new `marked_stopped_at` and `marked_stopped_by` columns
   (`history.Run` has `MarkedStoppedAt` and `MarkedStoppedBy`; `Store.MarkRunStopped`).
+- The assistant knows which distribution each server runs: its `distro`, what the newest runs
+  read from it, what Doctor read, or a family tag from `gorun init`. It writes that family's
+  commands (dnf on Rocky servers, not apt-get), and a `[tasks.<name>.<family>]` part per family
+  when the servers run several. A reply whose task uses a package manager none of the servers
+  has, or a part using another family's tools, is sent back to the model to fix. The library
+  has `ServerDistro`, `DescribeOS`, `DistroNote` and `CheckDistros`, and `GenerateTasks` uses
+  them. The training seeds gain Rocky and mixed-fleet scenarios with per-family answers, which
+  reach the built-in model once it is trained again.
 
 ## v0.61.0 (since v0.60.0)
 

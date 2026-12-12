@@ -21,6 +21,10 @@ type CaptureRow struct {
 	Repaired, Saved             bool
 	Feedback                    int
 	Passed, Failed              int // how its saved tasks have run since
+	// Tried is how its tasks' checks went on a server before saving, and TriedBad that one was
+	// broken
+	Tried    string
+	TriedBad bool
 }
 
 // CapturesPage lets an admin turn capture on or off, look through what was kept, delete it, and
@@ -83,6 +87,11 @@ templ CapturesPage(d CapturesPageData) {
 								<span class="rounded bg-red-950/60 px-1.5 py-0.5 text-red-300" title={ c.TaskError }>tasks didn't load</span>
 							case c.TaskNames != "":
 								<span class="rounded bg-emerald-950/60 px-1.5 py-0.5 text-emerald-300">tasks loaded</span>
+						}
+						if c.TriedBad {
+							<span class="rounded bg-red-950/60 px-1.5 py-0.5 text-red-300" title={ c.Tried }>a check broke on the server</span>
+						} else if c.Tried != "" {
+							<span class="rounded bg-emerald-950/60 px-1.5 py-0.5 text-emerald-300" title={ c.Tried }>checks tried</span>
 						}
 						if c.Repaired {
 							<span class="rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300">needed fixing</span>

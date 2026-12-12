@@ -24,15 +24,16 @@ type Capture struct {
 	TaskError    string // why the reply's tasks didn't load
 	Repaired     bool   // the model was asked to fix its tasks
 	SavedAt      time.Time
-	Feedback     int // 1 good, -1 bad, 0 not rated
+	Feedback     int    // 1 good, -1 bad, 0 not rated
+	Trial        string // how the tasks' checks went on a server before saving, as JSON, or ""
 }
 
 // SaveCapture keeps an assistant answer.
 func (s *Store) SaveCapture(ctx context.Context, c Capture) error {
-	return s.exec(ctx, `INSERT INTO assistant_captures (id, kind, conversation, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	return s.exec(ctx, `INSERT INTO assistant_captures (id, kind, conversation, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback, trial)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		c.ID, c.Kind, c.Conversation, c.CreatedAt.UTC().Format(time.RFC3339Nano), c.User, c.Model, c.Messages, c.Reply,
-		c.Tasks, c.TaskNames, c.TaskError, boolInt(c.Repaired), timeText(c.SavedAt), c.Feedback)
+		c.Tasks, c.TaskNames, c.TaskError, boolInt(c.Repaired), timeText(c.SavedAt), c.Feedback, c.Trial)
 }
 
 // MarkCaptureSaved records that the tasks of a capture were saved into a Gorunfile.
@@ -47,7 +48,7 @@ func (s *Store) SetCaptureFeedback(ctx context.Context, id string, feedback int)
 
 // Captures lists the kept answers, newest first; limit 0 lists them all.
 func (s *Store) Captures(ctx context.Context, limit int) ([]Capture, error) {
-	q := `SELECT id, kind, conversation, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback
+	q := `SELECT id, kind, conversation, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback, COALESCE(trial, '')
 		FROM assistant_captures ORDER BY created_at DESC, id`
 	var args []any
 	if limit > 0 {
@@ -64,7 +65,7 @@ func (s *Store) Captures(ctx context.Context, limit int) ([]Capture, error) {
 		var c Capture
 		var created, saved string
 		var repaired int
-		if err := rows.Scan(&c.ID, &c.Kind, &c.Conversation, &created, &c.User, &c.Model, &c.Messages, &c.Reply, &c.Tasks, &c.TaskNames, &c.TaskError, &repaired, &saved, &c.Feedback); err != nil {
+		if err := rows.Scan(&c.ID, &c.Kind, &c.Conversation, &created, &c.User, &c.Model, &c.Messages, &c.Reply, &c.Tasks, &c.TaskNames, &c.TaskError, &repaired, &saved, &c.Feedback, &c.Trial); err != nil {
 			return nil, err
 		}
 		c.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)

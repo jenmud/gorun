@@ -46,6 +46,11 @@ templ AssistantPage(d AssistantPageData) {
 			<button id="chat-send" class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:opacity-50">Send</button>
 			<button id="chat-stop" type="button" hidden class="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800">Stop</button>
 		</form>
+		if d.CanAdd {
+			<div class="max-w-xs">
+				@trySelect("chat-try", d.Servers)
+			</div>
+		}
 		<button id="chat-clear" type="button" class="self-start text-xs text-zinc-500 hover:text-zinc-300">Start a new conversation</button>
 		if d.CanAdd {
 			<template id="chat-add">
@@ -223,6 +228,12 @@ templ assistantScript() {
 		return b;
 	}
 	function offerTasks(b, reply) {
+		if (reply.tried) {
+			var t = document.createElement('p');
+			t.className = reply.triedBad ? 'mt-2 text-xs text-amber-300' : 'mt-2 text-xs text-zinc-400';
+			t.textContent = reply.tried + (reply.triedBad ? '. Fix that before you save them.' : '.');
+			b.appendChild(t);
+		}
 		if (reply.taskError) {
 			var n = document.createElement('p');
 			n.className = 'mt-2 text-xs text-amber-300';
@@ -265,6 +276,8 @@ templ assistantScript() {
 	}
 	messages.forEach(function (m) { bubble(m.role, m.content); });
 
+	var trySel = document.getElementById('chat-try');
+	function tryOn() { return trySel && !trySel.disabled ? trySel.value : ''; }
 	var stop = document.getElementById('chat-stop');
 	var running = null; // the AbortController of the answer being written
 
@@ -336,7 +349,7 @@ templ assistantScript() {
 		var wait = progress(), done = null;
 		fetch('/assistant/chat', {
 			method: 'POST', headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ messages: messages, run: run, conversation: conversation, stream: true, summary: memory.summary, summarized: memory.summarized }),
+			body: JSON.stringify({ messages: messages, run: run, conversation: conversation, try: tryOn(), stream: true, summary: memory.summary, summarized: memory.summarized }),
 			signal: running.signal,
 		}).then(function (r) {
 			return readEvents(r.body, function (ev) {

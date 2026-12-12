@@ -29,17 +29,25 @@ NARRATION = {
         "Every save is a new version. The Versions page shows what each one changed, and switches back to any of them. "
         "Import also takes a whole repository, so its scripts and files come with the tasks. "
         "And Export as zip downloads a Gorunfile, one file per task, ready to load anywhere. "
-        "And if you only want to watch, gorun web dash dash live shows just the Live, History and Assistant pages."
+        "And if you only want to watch, gorun web dash dash live shows just the Live, Stats, History and Assistant pages."
     ),
     "run": (
-        "Let's run something. The Live page opens with stats, and a bar for each recent run. "
+        "Let's run something. The Live page is about what's running right now, and it's quiet until something starts. "
         "The Run page is the same picker we used in the terminal. "
         "Tick the servers, then either a bundle or some tasks, and press Run selected.\n"
-        "The page jumps to Live. Each run, and each server in it, starts collapsed, with a progress bar. "
+        "The page jumps to Live. The strip at the top counts what's going: runs, busy servers, and tasks. "
+        "Each run shows how long it's been going, how long it usually takes, and about how long is left. "
+        "A task that takes twice its usual time is marked slow. "
         "Open a server to see its tasks, with the one that's running right now.\n"
-        "When it finishes, the failed server is marked in red. Here, the smoke test on web three failed. "
-        "Stop cancels a run that's still going.\n"
-        "Back on Live, slowest tasks ranks them by their average time, and a click opens one on the Tasks page."
+        "When something fails, it's listed under Needs attention, at the top, and the failed server is marked in red. Here, the smoke test on web three failed. "
+        "Stop cancels a run that's still going, and Failures only hides the runs that went fine."
+    ),
+    "stats": (
+        "The Stats page charts the whole history, like a monitoring dashboard. "
+        "Pick a time range, or drag across a chart to zoom in. Filter by server, task, who started it, or how it started. "
+        "Runs, run duration, success rate and task outcomes share a crosshair, so hovering one shows the same moment on all of them.\n"
+        "Further down, the servers and tasks tables sort by any column, and clicking a row filters the whole page by it. "
+        "Recent failures and the slowest runs link straight to History."
     ),
     "history": (
         "Every run is saved. The History page lists them newest first, with the result, how long each took, "
@@ -85,6 +93,7 @@ NARRATION = {
     "users": (
         "Before we run anything, open the Users page, and add yourself. The first user is an admin, and you're signed in as them. "
         "From then on, anyone can still look around and ask the assistant, but changing things means signing in. "
+        "Signed out, every page is view only: the header says so, and every button that would change something is greyed out, with a tooltip saying why. "
         "And running tasks always needs a signed-in user, so every run records who started it.\n"
         "A user can run tasks and edit the Gorunfile. An admin can also manage users, and the assistant's models. "
         "Passwords are kept as bcrypt hashes, in the history database, so with Postgres or MySQL every dashboard on it shares the same users.\n"
@@ -92,7 +101,7 @@ NARRATION = {
     ),
     "outro": (
         "So that's the dashboard. Start it with gorun web, keep your Gorunfiles in its database, "
-        "run and watch from the browser, and look back through the history.\n"
+        "run and watch from the browser, chart it on Stats, and look back through the history.\n"
         "Remember to add a user, or keep it on a network you trust.\n"
         "Thanks so much for watching, and I'll see you next time!"
     ),

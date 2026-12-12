@@ -133,8 +133,16 @@ await clip("run", "/run", async () => {
   await p.locator("details.group\\/srv:has-text('web-3')").first().scrollIntoViewIfNeeded().catch(() => {}); await wait(3500);
 });
 
-// History, after the run above
+// Live while a second run is going, then Stats and History once it has finished
 p = await ctx.newPage();
+p.on("dialog", (d) => d.accept());
+await go("/run");
+for (const s of ["web-1", "web-2", "web-3"]) await p.check(`input[name=server][value=${s}]`);
+await p.check("input[name=bundle][value=webapp]");
+await p.click("button:has-text('Run selected')"); await wait(4500);
+await p.evaluate(() => scrollTo(0, 0)); await shot("live");
+await wait(14000);
+await go("/stats", 2500); await shot("stats");
 await go("/history", 1500);
 await p.click("a[href^='/history/']"); await wait(1500);
 await p.getByText("exit 7").first().scrollIntoViewIfNeeded().catch(() => {}); await p.evaluate(() => scrollBy(0, 200)); await wait(400);

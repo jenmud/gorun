@@ -106,13 +106,13 @@ templ HelpPage() {
 				</ul>
 				<p>Runs read the saved Gorunfile, so save first.</p>
 			}
-			@helpStep(13, "live", "Watch it live", "", "") {
+			@helpStep(13, "live", "Watch it live", "live.webp", "The Live page during a run: the live numbers, Needs attention and a run in progress") {
 				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. The strip at the top counts what is going now: runs, servers busy, tasks running, done and failed. <strong>Needs attention</strong> lists the tasks that failed in the runs on the page, each linked to its run.</p>
 				<p>Running runs come first, each with how long it has been going and, once it has run before, how long it usually takes and when it should finish. A task that runs much longer than it usually does is marked <strong>slow</strong>. Open a server for its tasks, and a task for its output. A failed task turns red.</p>
 				<p>Type in <strong>Filter</strong> to find a run by its title, server, task or who started it, and tick <strong>Failures only</strong> to see just the runs that went wrong. Every page's header shows the runs going with their tasks done: click it to come back here.</p>
 				<p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page. Stop and Clear finished need you signed in.</p>
 			}
-			@helpStep(14, "stats", "Read the stats", "", "") {
+			@helpStep(14, "stats", "Read the stats", "stats.webp", "The Stats page: tiles, runs over time and the other charts") {
 				<p><a href="/stats">Stats</a> charts the history like a monitoring dashboard. Pick a time range at the top, or drag across any time chart to zoom in; <strong>×</strong> goes back. Filter by server, task, who started the run, how it started (web, terminal, schedule or CI) or the run's title. The page refreshes itself every 30 seconds; change that with <strong>Refresh</strong>.</p>
 				<ul class="list-disc space-y-1 pl-5">
 					<li>The tiles at the top compare the range with the same length of time just before it.</li>
@@ -132,6 +132,8 @@ templ HelpPage() {
 			}
 			@helpStep(17, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
 				<p>The <a href="/assistant">Assistant</a> (experimental) is a small model that runs on this machine, set up as a Linux systems administrator. It explains failed runs, summarises them, answers questions about your Gorunfile, and writes tasks and schedules: <strong>Save</strong> puts one in the Gorunfile. It answers from what it is sent and says when that doesn't show something, and asks first when a request leaves out what it needs, such as the servers or distribution. Read everything it writes before you run it.</p>
+				<p>It knows which distribution each server runs, from its <code>distro</code>, what the latest runs or Doctor read, or the Gorunfile's tags, and writes that family's commands: <code>dnf</code> on Rocky, not <code>apt-get</code>. When the servers run several, a task gets a part per family. A task using a package manager none of the servers has is sent back to the model to fix.</p>
+				<p>Every task it writes is read with <code>sh -n</code> before it is offered, and one that doesn't parse goes back to the model. To go further, pick a server in <strong>Try their checks on</strong>: gorun runs only the new tasks' <code>check</code> commands there, which change nothing, and a check the server can't run goes back to the model too. One still broken after that is offered in amber, for you to fix. Trying needs you signed in.</p>
 				<p>Your env vars and template variables are never sent to it.</p>
 				<p>An admin picks who answers in the <strong>Provider</strong> panel on that page: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>
 				<p>Without picking one, <code>GORUN_LLM_URL</code>, <code>GORUN_LLM_MODEL</code> and <code>GORUN_LLM_API_KEY</code> decide, as when gorun starts with <code>GORUN_LLM_URL=https://api.anthropic.com</code>.</p>

@@ -48,17 +48,17 @@ func redirectWith(w http.ResponseWriter, r *http.Request, to, msg string, bad bo
 	http.Redirect(w, r, to+sep+q.Encode(), http.StatusSeeOther)
 }
 
-// runPage is the run page: the picker, the stats and the live dashboard.
-// livePage shows the recent runs and what is running now.
+// livePage shows what is running now and the runs that finished since.
 func (a *app) livePage(w http.ResponseWriter, r *http.Request) {
 	msg, bad := flashFrom(r)
 	a.mu.Lock()
 	dash := a.dash
 	a.mu.Unlock()
-	d := ui.LivePageData{Dashboard: dash, Stats: a.stats(r.Context()), Flash: msg, FlashBad: bad}
+	d := ui.LivePageData{Dashboard: dash, Flash: msg, FlashBad: bad}
 	a.page(w, r, "Live", "live", ui.LivePage(d))
 }
 
+// runPage is the run page: pick servers and tasks or bundles, and start a run.
 func (a *app) runPage(w http.ResponseWriter, r *http.Request) {
 	msg, bad := flashFrom(r)
 	a.mu.Lock()

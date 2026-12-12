@@ -8,7 +8,7 @@ and fires the schedules while it runs. It is the long-running host for [schedule
 gorun web  # open http://localhost:8080: the Gorunfile in this folder, or with
                           # none, Gorunfiles kept in the history database
 gorun web -f Gorunfile  # run and edit a Gorunfile kept as a file elsewhere
-gorun web --live        # watch only: Live, History and Assistant
+gorun web --live        # watch only: Live, Stats, History and Assistant
 ```
 
 Started **without a Gorunfile**, as it is meant to be, it keeps Gorunfiles in its history
@@ -50,7 +50,7 @@ Started **with a Gorunfile**, the service runs and edits that file instead, and 
 Gorunfile in its database: useful when the file lives in git, next to the scripts it copies.
 
 With **`--live`**, or if the history database doesn't open, the service only watches, and the
-stored Gorunfiles are left alone, schedules included. The menu then has just **Live**,
+stored Gorunfiles are left alone, schedules included. The menu then has just **Live**, **Stats**,
 **History** and **Assistant**, for runs started elsewhere, such as `gorun run` in a
 terminal that reaches the same NATS server. The pages that need a Gorunfile (Run, Tasks, Bundles,
 Schedules and Config) don't exist: they aren't in the menu, and their addresses answer 404.
@@ -144,7 +144,11 @@ through the proxy: anyone who can reach it directly can send that header. A name
 that neither lists is not signed in, and is never recorded on a run.
 
 With a login on, anyone may still look: the Live, History, Tasks and other pages, and asking the
-assistant. Changes need **Sign in**, at the top right:
+assistant. Changes need **Sign in**, at the top right. Until then the header says **view only**
+and every button, form and field that would change something is disabled on every page and tab,
+with a tooltip saying why (Stop and Clear finished on Live, deleting runs in History, editing the
+Gorunfile, saving what the assistant wrote, and so on). The same goes for admin actions for a user
+who isn't an admin, and for **Run selected** without a signed-in user:
 
 | | Anyone | User | Admin |
 |---|---|---|---|
@@ -314,7 +318,7 @@ docker push youruser/gorun:0.34.0
 
 ## The pages
 
-The menu holds **Live**, **Run**, **History**, **Gorunfile**, **Check**, **Assistant** and **Help**.
+The menu holds **Live**, **Run**, **Stats**, **History**, **Gorunfile**, **Check**, **Assistant** and **Help**.
 **Gorunfile** has tabs for its parts: Servers and settings ([Config](#config)), [Tasks](#tasks),
 [Bundles](#bundles), [Schedules](#schedules), the [Library](#library) and, for stored Gorunfiles,
 All Gorunfiles. **Check** has two: the Gorunfile ([Lint](#lint)) and the servers
@@ -345,15 +349,51 @@ help is built into gorun and works offline.
 ### Live
 
 The front page (`/`) shows what is running now: runs started from the Run page, from the
-terminal, or by a schedule. Stats and **Recent runs** bars sit above it, and each bar links to
-the run. Runs are listed as on the [History](#history) page: newest first, each run's servers in
-the order it planned them, and, once a run is over, each server's tasks slowest first. While a run
-is going its tasks stay in the order they run, so rows don't jump as they finish. Each run, server
-and task starts collapsed. A task that is uploading a file shows a bar
-with the size and rate, and a closed server shows the upload on its line
-([screenshot](screenshot-web-upload.png)). **Stop** cancels a run started from the web UI,
-**Ask the assistant** opens the [assistant](#assistant) on that run, to summarise it or explain a
-failure, and **Clear finished** drops the runs that are over. **Start a run** opens the Run page.
+terminal, or by a schedule. A strip of numbers at the top counts what is going on: runs going,
+servers busy and tasks running at this moment, the tasks done of the running runs, the failed
+tasks on the page, and the runs finished. **Needs attention** lists every failed task and every
+server that could not run, each linking to its run, with **ask why** to start the assistant on it.
+
+Running runs come first, under **Running now**, then **Finished**. A running run shows how long it
+has been going and, once a run with its title has finished before, how long it usually takes and
+about how long is left; it turns amber once it is over. A running task shows its time too, and a
+finished task that took more than twice its usual time is marked **slow** (the usual times are the
+medians of the last 50 finished runs in History). The bar under each run is split into done,
+failed, skipped and running tasks.
+
+**Filter** keeps the runs whose title, id, servers, tasks or who started them match every word
+typed, and **Failures only** keeps the runs with a failure; both stay set as the page updates.
+Runs are listed newest first, each run's servers in the order it planned them, and, once a run is
+over, each server's tasks slowest first. Each run, server and task starts collapsed. A task that is
+uploading a file shows a bar with the size and rate, and a closed server shows the upload on its
+line ([screenshot](screenshot-web-upload.png)). **Stop** cancels a run started from the web UI,
+**Ask the assistant** opens the [assistant](#assistant) on that run, **History** opens a finished
+run's saved copy, and **Clear finished** drops the runs that are over. **Start a run** opens the
+Run page, and **Stats** the charts.
+
+### Stats
+
+**Stats** (`/stats`) charts the history like a monitoring dashboard. Pick a range at the top (1h,
+6h, 24h, 7d, 30d, 90d or all), or drag across any time chart to zoom into that stretch; the chip
+that appears goes back. Filter the whole page by server, task, who started the run, how it started
+(web, cli, tui, schedule or ci) or the run's title. The page refreshes every 30 seconds by
+default (**Refresh** changes it or turns it off), and the address keeps the range and filters, so
+a link opens the same view.
+
+- Tiles: runs, success rate, failed runs, the median and slowest 5% run time, tasks run, servers
+  and people, each with a sparkline and the change from the same length of time just before.
+- **Runs** (by how they ended), **Run duration** (median and slowest 5%), **Success rate** and
+  **Task outcomes** (changed, already in place, failed, skipped) over time. They share a
+  crosshair; hover one for every series at that moment, and click a legend entry to hide a series.
+- **Who runs it**: the signed-in web user, the CI user, or the account gorun ran as.
+  **How runs start** and **When runs happen** (a weekday by hour heatmap in your time zone).
+- **Servers** and **Tasks**: sortable tables with runs, failures (and a task's usual exit code),
+  servers that could not run, average, p95 and max times, and a trend. Click a row to filter by it.
+- **Recent failures**, **Slowest runs**, **What runs** (by title) and **Schedules**.
+
+The charts read `GET /stats/data`, which takes the same query (`range`, or `from` and `to` in Unix
+milliseconds, plus `server`, `task`, `who`, `trigger`, `title` and `tz` in minutes east of UTC) and
+answers JSON.
 
 ### Run
 

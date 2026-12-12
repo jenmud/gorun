@@ -11,6 +11,7 @@ var helpSteps = []HelpPart{
 	{"servers", "Add servers"}, {"tasks", "Add a task"}, {"library", "Use the task library"},
 	{"editor", "Write it in the editor"}, {"vim", "Vim keys"}, {"raw", "Raw mode"},
 	{"bundles", "Group tasks into bundles"}, {"doctor", "Check servers and the file"}, {"run", "Run it"}, {"live", "Watch it live"},
+	{"stats", "Read the stats"},
 	{"history", "Look back in History"}, {"schedules", "Schedule it"}, {"assistant", "Ask the assistant"},
 }
 
@@ -89,7 +90,7 @@ var helpCron = []HelpRow{
 var helpEnv = []HelpRow{
 	{`gorun web`, "serve the Gorunfile in this folder, writing edits back to it; with none, keep Gorunfiles in the history database"},
 	{`gorun web -f FILE`, "serve another Gorunfile"},
-	{`gorun web --live`, "only Live, History and Assistant, for runs started elsewhere"},
+	{`gorun web --live`, "only Live, Stats, History and Assistant, for runs started elsewhere"},
 	{`gorun init`, "write a new Gorunfile from a few questions, checking each server, as Gorunfiles → Set one up does"},
 	{`gorun why`, "why the newest failed run failed, and the likely fix"},
 	{`gorun add --distro rocky`, "the task library, for one distribution, as the Library tab"},

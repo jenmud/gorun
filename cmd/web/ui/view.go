@@ -40,6 +40,9 @@ type Viewer struct {
 	CanRun  bool   // signed in, so may start runs
 	Proxy   bool   // signed in by an auth proxy, so there is no sign out here
 	Path    string // the page, to come back to after signing in
+	// The paths the guard treats specially, so the page can disable what the viewer may not
+	// post to: OpenPosts anyone may, RunPaths need a signed-in user, AdminPaths an admin.
+	OpenPosts, RunPaths, AdminPaths []string
 }
 
 type viewerKey struct{}
@@ -93,38 +96,6 @@ type TaskOption struct {
 	Local       bool
 }
 
-// Bar is one bar in a chart.
-type Bar struct {
-	ID    string // the run the bar stands for
-	Label string
-	Value float64
-	Tip   string
-	Bad   bool
-}
-
-// SlowTask is a task ranked by its average duration.
-type SlowTask struct {
-	Name    string
-	Server  string
-	Average time.Duration
-	Runs    int
-	// Elsewhere is a task the open Gorunfile doesn't have: it ran from another one.
-	Elsewhere bool
-}
-
-// StatsView is what the stats panel shows, computed from the run history.
-type StatsView struct {
-	Runs        int
-	Finished    int
-	Succeeded   int
-	SuccessRate int
-	AvgDuration time.Duration
-	TasksRun    int
-	TasksFailed int
-	Recent      []Bar
-	Slowest     []SlowTask
-}
-
 // RunPageData is everything the run page shows.
 type RunPageData struct {
 	Servers  []ServerOption
@@ -138,7 +109,6 @@ type RunPageData struct {
 
 // LivePageData is what the live page shows: the recent runs and what is running now.
 type LivePageData struct {
-	Stats     StatsView
 	Dashboard DashboardState
 	Flash     string
 	FlashBad  bool
@@ -482,34 +452,6 @@ func runBadge(state string) (label, class string) {
 	default:
 		return "ok", "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
 	}
-}
-
-// percent formats n as a percentage string.
-func percent(n int) string {
-	return fmt.Sprintf("%d%%", n)
-}
-
-// barHeight scales v against max to a pixel height between 2 and h.
-func barHeight(v, max float64, h int) int {
-	if max <= 0 || v <= 0 {
-		return 2
-	}
-	px := int(v / max * float64(h))
-	if px < 2 {
-		px = 2
-	}
-	return px
-}
-
-// maxBar returns the largest bar value, so charts share one scale.
-func maxBar(bars []Bar) float64 {
-	var m float64
-	for _, b := range bars {
-		if b.Value > m {
-			m = b.Value
-		}
-	}
-	return m
 }
 
 // hintFor returns the one-line hint shown under a task state, so people know what to do next.

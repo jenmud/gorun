@@ -139,7 +139,7 @@ var commands = []command{
 	{
 		name: "web", summary: "the web UI, at http://localhost:8080",
 		about:   "Starts the web service: the web UI, the scheduler and NATS. It serves the Gorunfile found here, writing edits back to it; with none, it keeps Gorunfiles in the history database.",
-		options: fileOption + "  --live               only the Live, History and Assistant pages, for runs started elsewhere\n",
+		options: fileOption + "  --live               only the Live, Stats, History and Assistant pages, for runs started elsewhere\n",
 		file:    optionalFile,
 		flags:   func(fs *flag.FlagSet, o *options) { fs.BoolVar(&o.live, "live", false, "") },
 	},

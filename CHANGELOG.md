@@ -6,6 +6,20 @@ the release notes when a version is cut.
 
 ## v0.62.0 (since v0.61.0)
 
+- A new **Stats** page (`/stats`) charts the history like a Grafana dashboard: a time range (1h
+  to 90d, or all) with drag to zoom, filters by server, task, who, how runs start and run title,
+  auto refresh, tiles that compare with the period before, runs, run duration, success rate and
+  task outcomes over time with a shared crosshair and legend toggles, who runs it, how runs start,
+  a weekday by hour heatmap, sortable server and task tables with trends, recent failures, the
+  slowest runs, runs by title and by schedule. Its data is JSON at `GET /stats/data`.
+- The Live page is about what is running now: a strip of live numbers, **Needs attention** with
+  every failure on the page, running runs apart from finished ones, each running run's elapsed
+  time with how long it usually takes and about how long is left, tasks marked **slow** when they
+  take twice their usual time, a split progress bar (done, failed, skipped, running), and a filter
+  with **Failures only**. Its stats moved to the Stats page.
+- Signed out, every page is view only: buttons, forms and fields that would change something are
+  disabled with a tooltip saying why, on every page and tab and in live updates, and the header
+  says **view only**. Admin actions are disabled the same way for users who aren't admins.
 - A run you know has stopped but still shows as running can be marked stopped straight away:
   **Mark stopped** on the History page, or **Mark as stopped** on the run's page. It is saved as
   failed and shows as "stopped · stale" with who marked it, when, and when it last reported, and

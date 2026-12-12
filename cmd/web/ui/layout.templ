@@ -1,6 +1,10 @@
 package ui
 
-import "github.com/jenmud/gorun/cmd/web/static"
+import (
+	"strings"
+
+	"github.com/jenmud/gorun/cmd/web/static"
+)
 
 // nats says how the page reaches NATS: the header shows the mode and address, or why it is off.
 templ Layout(title string, active string, nats NATSStatus, body templ.Component) {
@@ -208,7 +212,7 @@ function gorunSelect(formId, on) {
 }
 			</script>
 		</head>
-		<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-accent/30">
+		<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-accent/30" data-can-change={ boolAttr(canChange(ctx)) } data-can-run={ boolAttr(viewer(ctx).CanRun) } data-admin={ boolAttr(viewer(ctx).Admin) } data-login={ boolAttr(viewer(ctx).LoginOn) } data-open-posts={ strings.Join(viewer(ctx).OpenPosts, ",") } data-run-paths={ strings.Join(viewer(ctx).RunPaths, ",") } data-admin-paths={ strings.Join(viewer(ctx).AdminPaths, ",") }>
 			<header class="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur">
 				<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-6 py-3">
 					<span class="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white">gorun</span>
@@ -217,6 +221,7 @@ function gorunSelect(formId, on) {
 						if !noGorunfile(ctx) {
 							@navLink("/run", "Run", active == "run")
 						}
+						@navLink("/stats", "Stats", active == "stats")
 						@navLink("/history", "History", active == "history")
 						if !noGorunfile(ctx) {
 							@navLink("/config", "Gorunfile", inSection(gorunfileTabs, active))
@@ -245,6 +250,7 @@ function gorunSelect(formId, on) {
 							}
 						</span>
 					} else if v.LoginOn {
+						<span class="text-xs text-zinc-500" title="You can look at everything; changing anything needs you signed in">view only</span>
 						<a href={ templ.SafeURL("/login?" + loginQuery(v.Path)) } class="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-200 hover:bg-zinc-800">Sign in</a>
 					} else {
 						<a href="/login" title="No login is set up yet: nobody can run tasks" class="rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-300 hover:bg-zinc-800">Set up login</a>
@@ -259,6 +265,7 @@ function gorunSelect(formId, on) {
 			<main class="mx-auto max-w-7xl px-6 py-6">
 				@body
 			</main>
+			@lockScript()
 		</body>
 	</html>
 }
@@ -311,6 +318,72 @@ templ runIndicator() {
 	update();
 	setInterval(update, 2000);
 	document.addEventListener('visibilitychange', update);
+})();
+	</script>
+}
+
+// lockScript disables every control that posts somewhere the viewer may not: changes when not
+// signed in, starting runs without a user, and admin actions for others. It runs again on what
+// live updates add, so every page and tab follows the same rule; the server refuses them anyway.
+templ lockScript() {
+	<style>[data-locked] { opacity: .4; cursor: not-allowed !important; } a[data-locked] { pointer-events: none; }</style>
+	<script>
+(function () {
+	var b = document.body, d = b.dataset;
+	var can = d.canChange === 'true', run = d.canRun === 'true', admin = d.admin === 'true', login = d.login === 'true';
+	if (can && run && admin) { return; }
+	function list(s) { return (s || '').split(',').filter(Boolean); }
+	var open = list(d.openPosts), runs = list(d.runPaths), admins = list(d.adminPaths);
+	// why a path is off limits, or '' when the viewer may post to it
+	function why(path) {
+		if (open.indexOf(path) !== -1) { return ''; }
+		if (runs.indexOf(path) !== -1) { return run ? '' : login ? 'Sign in to run tasks' : 'Add a user and sign in to run tasks'; }
+		var adm = admins.some(function (p) { p = p.replace(/\/$/, ''); return path === p || path.indexOf(p + '/') === 0; });
+		if (adm) { return admin ? '' : can ? 'Only an admin can do this' : 'Sign in as an admin to do this'; }
+		return can ? '' : 'Sign in to do this';
+	}
+	function pathOf(u) { try { return new URL(u, location.href).pathname; } catch (e) { return ''; } }
+	function lock(el, msg) {
+		if (el.dataset.locked) { return; }
+		el.dataset.locked = '1';
+		if ('disabled' in el) { el.disabled = true; }
+		el.setAttribute('aria-disabled', 'true');
+		if (!el.title) { el.title = msg; }
+	}
+	var action = /@(post|put|patch|delete)\(\s*['"`]([^'"`]+)/;
+	function gate(root) {
+		if (root.nodeType !== 1) { return; }
+		var els = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
+		els.forEach(function (el) {
+			if (el.tagName === 'FORM' && (el.getAttribute('method') || '').toLowerCase() === 'post') {
+				var msg = why(pathOf(el.getAttribute('action') || location.href));
+				if (!msg) { return; }
+				Array.prototype.forEach.call(el.elements, function (c) { if (c.type !== 'hidden') { lock(c, msg); } });
+				if (!el.dataset.lockedForm) {
+					el.dataset.lockedForm = '1';
+					el.addEventListener('submit', function (ev) { ev.preventDefault(); }, true);
+				}
+				return;
+			}
+			if (el.dataset.post) {
+				var m0 = why(pathOf(el.dataset.post));
+				if (m0) { lock(el, m0); }
+				return;
+			}
+			for (var i = 0; i < el.attributes.length; i++) {
+				var a = el.attributes[i];
+				if (a.name.indexOf('data-on') !== 0) { continue; }
+				var m = action.exec(a.value);
+				if (!m) { continue; }
+				var msg2 = why(pathOf(m[2]));
+				if (msg2) { lock(el, msg2); }
+			}
+		});
+	}
+	gate(b);
+	new MutationObserver(function (muts) {
+		muts.forEach(function (mu) { mu.addedNodes.forEach(gate); });
+	}).observe(b, { childList: true, subtree: true });
 })();
 	</script>
 }

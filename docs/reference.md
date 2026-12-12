@@ -30,7 +30,7 @@ arguments. `gorun help COMMAND` shows a command's options, and `gorun help --all
 | `gorun doctor` | check the Gorunfile (its errors and warnings first), then each chosen server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock. `--no-ssh` checks only the Gorunfile, suggestions included (see [linting](running.md#linting-and-the-doctor)). Exits 1 when the Gorunfile has an error or a server fails |
 | `gorun why` | explain the newest failed run of the Gorunfile (of any, when there is none here): what failed on which servers, the end of what it printed, a likely fix, what it held up, and the command that runs it again (see [why a run failed](running.md#why-a-run-failed)) |
 | `gorun history` | browse past runs |
-| `gorun web` | start the web service (web UI, scheduler and NATS) on the Gorunfile found here; with none, it keeps Gorunfiles in the history database. `--live` shows only the Live, History and Assistant pages, for runs started elsewhere |
+| `gorun web` | start the web service (web UI, scheduler and NATS) on the Gorunfile found here; with none, it keeps Gorunfiles in the history database. `--live` shows only the Live, Stats, History and Assistant pages, for runs started elsewhere |
 | `gorun add [NAME[:k=v,...]...]` | with no names, list the built-in task library: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for. With names, save those entries' tasks into the Gorunfile, such as `gorun add fail2ban:n=3` |
 | `gorun version` | print the version (also `--version`) |
 | `gorun completion bash\|zsh\|fish` | print a [shell completion](integrations.md#shell-completion) script |

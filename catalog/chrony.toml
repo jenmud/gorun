@@ -1,6 +1,7 @@
 id = "chrony"
 title = "Keep the clock in sync"
 description = "Installs chrony, starts it at boot, and verifies it is tracking a time source."
+keywords = ["chrony", "ntp", "clock sync", "time sync", "sync time", "sync clock", "clock in sync", "clocks in sync"]
 
 [variants]
 debian = '''

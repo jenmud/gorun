@@ -197,7 +197,11 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 	conv := trimConversation(rest)
 	system := a.chatContext(ctx, cfg, req.Run, askedText(conv)) + mentionedTasks(cfg, conv)
 	if req.Run == "" {
-		system += docsFor(conv[len(conv)-1].Content)
+		latest := conv[len(conv)-1].Content
+		system += docsFor(latest)
+		if asksForTasks(latest) {
+			system += gorun.CatalogExample(latest, cfg)
+		}
 	}
 	reply, messages, err := a.chatFitting(ctx, system, &mem, rest, status)
 	release()
@@ -484,7 +488,8 @@ const (
 // requestWords start a request, such as for tasks or a schedule, which docs don't help answer.
 var requestWords = map[string]bool{"write": true, "add": true, "create": true, "install": true, "set": true, "setup": true,
 	"run": true, "schedule": true, "change": true, "move": true, "make": true, "edit": true, "remove": true, "delete": true,
-	"give": true, "put": true, "deploy": true, "configure": true, "update": true, "rename": true, "point": true, "generate": true}
+	"give": true, "put": true, "deploy": true, "configure": true, "update": true, "rename": true, "point": true, "generate": true,
+	"open": true, "allow": true, "enable": true, "turn": true, "ban": true, "keep": true, "sync": true, "alert": true}
 
 // docsFor is the parts of gorun's docs that answer question, so the model answers from them
 // rather than from memory. Requests, such as for tasks, and questions about runs get none.
@@ -517,6 +522,22 @@ func docsFor(question string) string {
 		fmt.Fprintf(&b, "\n### %s\n%s\n", sec.Title, text)
 	}
 	return b.String()
+}
+
+// asksForTasks reports whether question asks for something done on the servers, rather than
+// about a run or about gorun, so a catalog entry may show how.
+func asksForTasks(question string) bool {
+	low := strings.ToLower(strings.TrimSpace(question))
+	first, _, _ := strings.Cut(low, " ")
+	if requestWords[strings.Trim(first, ",.:")] {
+		return true
+	}
+	for _, w := range []string{"task", "how do i", "how can i", "how to", "i need", "i want", "can you", "could you", "please"} {
+		if strings.Contains(low, w) {
+			return true
+		}
+	}
+	return false
 }
 
 // maxMentioned caps the tasks whose TOML goes in the context, so it stays small.

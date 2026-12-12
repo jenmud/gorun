@@ -1,6 +1,7 @@
 id = "facts"
 title = "Report what a server is"
 description = "Prints each server's facts: its name, distribution and release, kernel, CPU architecture and count, memory, root disk, uptime and addresses. It changes nothing and uses only what every distribution has, BusyBox included, so its output is the same shape everywhere. It reports every run, so its check never passes."
+keywords = ["facts", "inventory", "server info", "system info", "hardware info", "server details"]
 
 [variants]
 any = """

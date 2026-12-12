@@ -201,7 +201,7 @@ func (a Assistant) GenerateTasks(ctx context.Context, request string, cfg *Confi
 	span.SetAttributes(attribute.String("gorun.assistant.model", a.model()))
 
 	messages := []ChatMessage{
-		{Role: "system", Content: assistantPrompt + existingTasks(cfg, request) + LocalNote(cfg) + DistroNote(cfg)},
+		{Role: "system", Content: assistantPrompt + existingTasks(cfg, request) + LocalNote(cfg) + DistroNote(cfg) + CatalogExample(request, cfg)},
 		// small models follow the last message best, so the format is repeated here
 		{Role: "user", Content: request + "\n\nReply with gorun [tasks.<name>] TOML only."},
 	}

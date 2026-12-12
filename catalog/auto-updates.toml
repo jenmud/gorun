@@ -1,6 +1,7 @@
 id = "auto-updates"
 title = "Apply updates automatically"
 description = "Ubuntu and Debian: unattended-upgrades applies security updates daily. RHEL, Rocky and Alma 8 and 9: dnf-automatic applies updates from its timer. Arch and Alpine have no safe unattended upgrade, so this has no tasks for them."
+keywords = ["automatic updates", "auto updates", "auto-updates", "unattended-upgrades", "unattended upgrades", "dnf-automatic", "updates automatically"]
 
 [variants]
 debian = '''

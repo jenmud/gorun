@@ -1,6 +1,7 @@
 id = "fail2ban"
 title = "Ban addresses after failed SSH logins"
 description = "Installs fail2ban with an sshd jail that bans an address for an hour after too many failed logins. On RHEL, Rocky and Alma fail2ban comes from EPEL, which this turns on where dnf can install epel-release (Rocky and Alma; on RHEL itself enable EPEL first)."
+keywords = ["fail2ban", "failed logins", "failed ssh logins", "failed login", "brute force", "brute-force"]
 
 [variants]
 debian = '''

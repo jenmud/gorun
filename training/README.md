@@ -25,6 +25,7 @@ math kernel it would otherwise fall back to runs out of memory on the longest ex
 | File | Holds |
 |---|---|
 | `generate.toml` | requests for tasks, each with tasks that load; `<<key>>` is filled in from each `params` table, and `families` names the distribution families the answer is written for (debian when left out), so it only lands in scenarios whose servers run those |
+| `catalog.toml` | requests that one of gorun's tested catalog entries (`catalog/*.toml`) answers; the prompt shows the entry as a worked example and the answer is the entry written for the scenario's servers, so the model learns to build on it |
 | `qa.toml` | questions about gorun, a few ways each, with answers from the docs |
 | `failures.toml` | ways tasks fail: the error output, its cause and the fix |
 | `outputs.toml` | what read-only commands (`df -h`, `docker ps`, …) print in simulated runs, and what it shows |

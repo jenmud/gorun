@@ -55,6 +55,15 @@ func viewer(ctx context.Context) Viewer {
 	return v
 }
 
+// entityNames are the names of rows.
+func entityNames(rows []EntityRow) []string {
+	names := make([]string, len(rows))
+	for i, r := range rows {
+		names[i] = r.Name
+	}
+	return names
+}
+
 // canAdmin reports whether the viewer may manage users and the assistant's models.
 func canAdmin(ctx context.Context) bool { return viewer(ctx).Admin }
 
@@ -271,7 +280,8 @@ type AssistantPageData struct {
 	Host     string // where a model that isn't private runs
 	CanAdd   bool   // a Gorunfile is loaded, so tasks can be added
 	Files    []FileOption
-	RunID    string // the run the chat starts on, if any
+	Servers  []string // the servers the tasks' checks can be tried on
+	RunID    string   // the run the chat starts on, if any
 	RunTitle string
 	Stats    AssistantStats
 	Models   *ModelsData  // the built-in model's models; nil with a model server

@@ -30,6 +30,10 @@ type Assistant struct {
 	// Attempts is how many times to ask before giving up on tasks that don't load. Zero means 3.
 	Attempts int
 	Client   *http.Client
+	// Try, when set, is called with tasks that load before GenerateTasks returns them, to try
+	// them out, such as with Config.TryChecks. Its error is sent back to the model to fix, as a
+	// load error is.
+	Try func(ctx context.Context, tasks string) error
 }
 
 // ErrPromptTooLong is returned, wrapped, by an Engine whose context can't hold the conversation,
@@ -194,7 +198,9 @@ with the same name.`
 
 // GenerateTasks asks the model for tasks that do what request describes, and returns them as
 // Gorunfile TOML. The tasks in cfg, when given, are offered as dependencies. The reply is
-// loaded and validated, and the model is asked again with the error until it loads.
+// loaded and validated, and tried with a.Try when set, and the model is asked again with the
+// error until it passes. When the last tasks that loaded still fail a.Try, they are returned
+// with an error wrapping ErrTryFailed.
 func (a Assistant) GenerateTasks(ctx context.Context, request string, cfg *Config) (string, error) {
 	ctx, span := tracer.Start(ctx, "gorun.generate")
 	defer span.End()
@@ -206,7 +212,7 @@ func (a Assistant) GenerateTasks(ctx context.Context, request string, cfg *Confi
 		{Role: "user", Content: request + "\n\nReply with gorun [tasks.<name>] TOML only."},
 	}
 	var err error
-	var reply string
+	var reply, loaded string
 	for range cmp.Or(a.Attempts, 3) {
 		reply, err = a.Chat(ctx, messages)
 		if err != nil {
@@ -216,15 +222,29 @@ func (a Assistant) GenerateTasks(ctx context.Context, request string, cfg *Confi
 		var text string
 		if text, err = ExtractTasks(reply, cfg); err == nil {
 			if err = CheckDistros(text, cfg); err == nil {
-				return text, nil
+				if a.Try == nil {
+					return text, nil
+				}
+				if err = a.Try(ctx, text); err == nil {
+					return text, nil
+				}
+				loaded = text
 			}
+		}
+		what := "That doesn't load: "
+		if errors.Is(err, ErrTryFailed) {
+			what = "That doesn't work: "
 		}
 		messages = append(messages,
 			ChatMessage{Role: "assistant", Content: reply},
-			ChatMessage{Role: "user", Content: "That doesn't load: " + err.Error() + ". Reply with the corrected TOML only."},
+			ChatMessage{Role: "user", Content: what + err.Error() + ". Reply with the corrected TOML only."},
 		)
 	}
 	span.RecordError(err)
+	if loaded != "" && errors.Is(err, ErrTryFailed) {
+		// they load, so a person can still look at them and fix what trying them found
+		return loaded, err
+	}
 	return "", fmt.Errorf("generate tasks: %w; the model's last reply:\n%s", err, reply)
 }
 
@@ -375,6 +395,9 @@ func checkTasks(text string, cfg *Config, replace bool) error {
 			}
 			if strings.TrimSpace(v.Verify) == "" {
 				return fmt.Errorf("task %s has no verify%s: add verify, a command that exits non-zero when cmd didn't work", name, where)
+			}
+			if err := checkShellSyntax(v); err != nil {
+				return fmt.Errorf("task %s%s: %w", name, where, err)
 			}
 		}
 	}

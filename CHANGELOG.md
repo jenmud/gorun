@@ -4,6 +4,21 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.64.0 (since v0.63.0)
+
+### The assistant's model is v10
+
+- The default model is now `gorun-qwen3-4b-v10-q4_k_m.gguf`: v8 trained on the per-distribution
+  seeds (Rocky and mixed fleets), the task catalog as worked examples, and commands with double
+  quotes written in `'...'` or `'''...'''`. On the same 120 held-out questions it scores 103,
+  against 101 for v9 (not published) and 99 for v8: tasks written in chat 20 of 20 (v8 16), and
+  both mixed-fleet edits. It still sometimes writes `\$` inside `"..."` or nests `'...'`, which
+  doesn't load and goes back to the model to fix. Pin v8 with `GORUN_LLM_MODEL` if you need it.
+- The assistant builds on the task catalog: a request a catalog entry does shows that tested
+  entry, for the servers' distribution and with the request's values, as a worked example.
+- The assistant's prompt says a command with a double quote or a backslash goes in `'...'` or
+  `'''...'''`, which TOML takes as written.
+
 ## v0.63.0 (since v0.62.0)
 
 - A new **Stats** page (`/stats`) charts the history like a Grafana dashboard: a time range (1h

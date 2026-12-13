@@ -19,6 +19,15 @@ the release notes when a version is cut.
 - The assistant's prompt says a command with a double quote or a backslash goes in `'...'` or
   `'''...'''`, which TOML takes as written.
 
+### Web UI
+
+- Every date and time shows in the browser's time zone, or the one picked in **Times in** in the
+  header, on every page: History, run pages, Schedules, Stats (labels, tooltips, day buckets and
+  the heatmap), saved Gorunfiles and their versions, task and bundle history, Users and Training
+  data. The browser keeps the pick and open tabs follow it; hover a time for seconds and the zone.
+  The Schedules page's own zone picker is gone, and a new schedule starts in the picked zone.
+- Fix: the Stats page said "could not load" when runs in the range had no failures.
+
 ## v0.63.0 (since v0.62.0)
 
 - A new **Stats** page (`/stats`) charts the history like a Grafana dashboard: a time range (1h

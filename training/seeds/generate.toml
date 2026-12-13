@@ -148,9 +148,9 @@ note = "This sets the time zone with timedatectl; the check skips it when it is 
 answer = '''
 [tasks.timezone]
 description = "Set the time zone to <<tz>>"
-check = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+check = 'test "$(timedatectl show -p Timezone --value)" = <<tz>>'
 cmd = "timedatectl set-timezone <<tz>>"
-verify = "test \"$(timedatectl show -p Timezone --value)\" = <<tz>>"
+verify = 'test "$(timedatectl show -p Timezone --value)" = <<tz>>'
 sudo = true
 rerun = "safe"
 '''
@@ -197,24 +197,24 @@ request = [
   "put a public key in <<user>>'s authorized_keys",
 ]
 note = "This copies the key from ./keys/<<user>>.pub to the server and adds it to authorized_keys only when it isn't there yet. Change the src path to where your key is."
-answer = '''
+answer = """
 [tasks.ssh-key-<<user>>]
 description = "Authorise the <<user>> SSH key"
-check = "grep -qxF \"$(cat /tmp/<<user>>.pub)\" /home/<<user>>/.ssh/authorized_keys"
-cmd = """
+check = 'grep -qxF "$(cat /tmp/<<user>>.pub)" /home/<<user>>/.ssh/authorized_keys'
+cmd = '''
 install -d -m 700 -o <<user>> -g <<user>> /home/<<user>>/.ssh
 touch /home/<<user>>/.ssh/authorized_keys
 grep -qxF "$(cat /tmp/<<user>>.pub)" /home/<<user>>/.ssh/authorized_keys || cat /tmp/<<user>>.pub >> /home/<<user>>/.ssh/authorized_keys
 chown <<user>>:<<user>> /home/<<user>>/.ssh/authorized_keys
 chmod 600 /home/<<user>>/.ssh/authorized_keys
-"""
-verify = "grep -qxF \"$(cat /tmp/<<user>>.pub)\" /home/<<user>>/.ssh/authorized_keys"
+'''
+verify = 'grep -qxF "$(cat /tmp/<<user>>.pub)" /home/<<user>>/.ssh/authorized_keys'
 sudo = true
 rerun = "safe"
 [[tasks.ssh-key-<<user>>.copy]]
 src = "./keys/<<user>>.pub"
 dst = "/tmp/<<user>>.pub"
-'''
+"""
 [[task.params]]
 user = "deploy"
 [[task.params]]
@@ -259,9 +259,9 @@ note = "This writes the setting to a file in /etc/sysctl.d, so it survives a reb
 answer = '''
 [tasks.<<name>>]
 description = "Set <<key>> to <<value>>"
-check = "test \"$(sysctl -n <<key>>)\" = \"<<value>>\""
+check = 'test "$(sysctl -n <<key>>)" = "<<value>>"'
 cmd = "echo '<<key>> = <<value>>' > /etc/sysctl.d/60-<<name>>.conf && sysctl --system"
-verify = "test \"$(sysctl -n <<key>>)\" = \"<<value>>\""
+verify = 'test "$(sysctl -n <<key>>)" = "<<value>>"'
 sudo = true
 rerun = "safe"
 '''
@@ -445,9 +445,9 @@ note = "The check skips the task while / is at most <<pct>>% full; otherwise the
 answer = '''
 [tasks.disk-space]
 description = "Fail when / is more than <<pct>>% full"
-check = "test \"$(df --output=pcent / | tail -1 | tr -dc 0-9)\" -le <<pct>>"
+check = 'test "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -le <<pct>>'
 cmd = "df -h /; echo '/ is more than <<pct>>% full'; exit 1"
-verify = "test \"$(df --output=pcent / | tail -1 | tr -dc 0-9)\" -le <<pct>>"
+verify = 'test "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -le <<pct>>'
 rerun = "safe"
 '''
 [[task.params]]
@@ -468,7 +468,7 @@ answer = '''
 description = "Show the hostname, kernel and uptime"
 check = "false"
 cmd = "hostname; uname -r; uptime"
-verify = "test -n \"$(hostname)\""
+verify = 'test -n "$(hostname)"'
 rerun = "safe"
 '''
 
@@ -602,7 +602,7 @@ note = "The first run clones the repository; later runs fetch and reset it to or
 answer = '''
 [tasks.checkout-<<name>>]
 description = "Clone or update <<name>> in /srv/<<name>>"
-check = "test -d /srv/<<name>>/.git && git -C /srv/<<name>> fetch --quiet origin && test \"$(git -C /srv/<<name>> rev-parse HEAD)\" = \"$(git -C /srv/<<name>> rev-parse origin/main)\""
+check = 'test -d /srv/<<name>>/.git && git -C /srv/<<name>> fetch --quiet origin && test "$(git -C /srv/<<name>> rev-parse HEAD)" = "$(git -C /srv/<<name>> rev-parse origin/main)"'
 verify = "git -C /srv/<<name>> rev-parse --verify HEAD"
 cmd = "if [ -d /srv/<<name>>/.git ]; then git -C /srv/<<name>> fetch --quiet origin && git -C /srv/<<name>> reset --hard origin/main; else git clone <<repo>> /srv/<<name>>; fi"
 rerun = "safe"
@@ -626,7 +626,7 @@ answer = '''
 description = "Upload and unpack the <<app>> release"
 check = "test -d /opt/<<app>> && cmp -s /tmp/<<app>>.tar.gz /opt/<<app>>/.release.tar.gz"
 cmd = "mkdir -p /opt/<<app>> && tar -xzf /tmp/<<app>>.tar.gz -C /opt/<<app>> && mv /tmp/<<app>>.tar.gz /opt/<<app>>/.release.tar.gz"
-verify = "test -n \"$(ls -A /opt/<<app>>)\""
+verify = 'test -n "$(ls -A /opt/<<app>>)"'
 sudo = true
 timeout = "15m"
 rerun = "safe"
@@ -713,9 +713,9 @@ note = "{{.Name}} is the server's name in the Gorunfile, filled in for each serv
 answer = '''
 [tasks.set-hostname]
 description = "Set the hostname to the server's name"
-check = "test \"$(hostname)\" = \"{{.Name}}\""
+check = 'test "$(hostname)" = "{{.Name}}"'
 cmd = "hostnamectl set-hostname {{.Name}}"
-verify = "test \"$(hostname)\" = \"{{.Name}}\""
+verify = 'test "$(hostname)" = "{{.Name}}"'
 sudo = true
 rerun = "safe"
 '''
@@ -856,9 +856,9 @@ note = "find only removes files older than <<days>> days, so it is safe to run a
 answer = '''
 [tasks.clean-tmp]
 description = "Delete files in /tmp older than <<days>> days"
-check = "test -z \"$(find /tmp -xdev -type f -mtime +<<days>> -print -quit)\""
+check = 'test -z "$(find /tmp -xdev -type f -mtime +<<days>> -print -quit)"'
 cmd = "find /tmp -xdev -type f -mtime +<<days>> -delete"
-verify = "test -z \"$(find /tmp -xdev -type f -mtime +<<days>> -print -quit)\""
+verify = 'test -z "$(find /tmp -xdev -type f -mtime +<<days>> -print -quit)"'
 sudo = true
 rerun = "safe"
 '''
@@ -910,7 +910,7 @@ answer = '''
 [tasks.kernel-version]
 description = "Fail when the kernel is older than <<ver>>"
 check = "test \"$(printf '%s\\n' <<ver>> \"$(uname -r | cut -d- -f1)\" | sort -V | head -1)\" = <<ver>>"
-cmd = "echo \"kernel $(uname -r) is older than <<ver>>\"; exit 1"
+cmd = 'echo "kernel $(uname -r) is older than <<ver>>"; exit 1'
 verify = "test \"$(printf '%s\\n' <<ver>> \"$(uname -r | cut -d- -f1)\" | sort -V | head -1)\" = <<ver>>"
 rerun = "safe"
 '''
@@ -1274,18 +1274,18 @@ request = [
   "Install Docker Engine with the compose plugin from download.docker.com",
 ]
 note = "These are two small steps: docker-repo adds Docker's signed apt repository, then docker-engine installs Docker Engine with the buildx and compose plugins and starts it."
-answer = '''
+answer = """
 [tasks.docker-repo]
 description = "Add Docker's apt repository"
 check = "test -f /etc/apt/sources.list.d/docker.list && test -f /etc/apt/keyrings/docker.asc"
-cmd = """
+cmd = '''
 set -e
 . /etc/os-release
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 chmod a+r /etc/apt/keyrings/docker.asc
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${UBUNTU_CODENAME:-$VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list
-"""
+'''
 verify = "test -s /etc/apt/sources.list.d/docker.list"
 sudo = true
 rerun = "safe"
@@ -1301,7 +1301,7 @@ sudo = true
 retries = 2
 timeout = "15m"
 rerun = "safe"
-'''
+"""
 
 [[task]]
 id = "dir-backup-retention"
@@ -1504,11 +1504,11 @@ request = [
   "download the newest <<bin>> release from github into /usr/local/bin",
 ]
 note = "This asks the GitHub API for the latest <<repo>> release, downloads the asset matching <<asset>>, and installs <<bin>> into /usr/local/bin. Its check skips it when <<bin>> is installed."
-answer = '''
+answer = """
 [tasks.<<bin>>]
 description = "Install <<bin>> from its latest GitHub release"
 check = "command -v <<bin>> >/dev/null"
-cmd = """
+cmd = '''
 set -e
 url=$(curl -fsSL https://api.github.com/repos/<<repo>>/releases/latest | jq -r '[.assets[] | select(.name | test("<<asset>>"))][0].browser_download_url')
 tmp=$(mktemp -d)
@@ -1516,12 +1516,12 @@ curl -fsSL "$url" -o "$tmp/asset"
 case "$url" in *.tar.gz) tar -C "$tmp" -xzf "$tmp/asset" ;; *) mv "$tmp/asset" "$tmp/<<bin>>" ;; esac
 install -m 755 "$(find "$tmp" -type f -name <<bin>> | head -n1)" /usr/local/bin/<<bin>>
 rm -rf "$tmp"
-"""
+'''
 verify = "<<bin>> --version"
 sudo = true
 retries = 2
 rerun = "safe"
-'''
+"""
 [[task.params]]
 bin = "jj"
 repo = "jj-vcs/jj"
@@ -1614,7 +1614,7 @@ answer = '''
 [tasks.s3-sync-<<name>>]
 description = "Upload <<dir>> to s3://<<bucket>>"
 depends_on = ["awscli"]
-check = "test -z \"$(aws s3 sync <<dir>> s3://<<bucket>>/$(hostname)/ --dryrun)\""
+check = 'test -z "$(aws s3 sync <<dir>> s3://<<bucket>>/$(hostname)/ --dryrun)"'
 cmd = "aws s3 sync <<dir>> s3://<<bucket>>/$(hostname)/ --only-show-errors"
 verify = "aws s3 ls s3://<<bucket>>/$(hostname)/ | grep -q ."
 envvars = { AWS_ACCESS_KEY_ID = "${AWS_ACCESS_KEY_ID}", AWS_SECRET_ACCESS_KEY = "${AWS_SECRET_ACCESS_KEY}", AWS_DEFAULT_REGION = "${AWS_DEFAULT_REGION}" }
@@ -1729,21 +1729,21 @@ request = [
   "set up redis that needs a password, without putting it in the Gorunfile",
 ]
 note = "This installs Redis and sets requirepass from REDIS_PASSWORD in gorun's environment, so the password stays out of the Gorunfile, then verifies Redis answers PONG with it."
-answer = '''
+answer = """
 [tasks.redis]
 description = "Install Redis with a password"
-check = "systemctl is-active --quiet redis-server && redis-cli -a \"$REDIS_PASSWORD\" --no-auth-warning ping | grep -qx PONG"
-cmd = """
+check = 'systemctl is-active --quiet redis-server && redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping | grep -qx PONG'
+cmd = '''
 apt-get update && apt-get install -y redis-server
 sed -i '/^requirepass /d' /etc/redis/redis.conf
 echo "requirepass $REDIS_PASSWORD" >> /etc/redis/redis.conf
 systemctl enable redis-server && systemctl restart redis-server
-"""
-verify = "redis-cli -a \"$REDIS_PASSWORD\" --no-auth-warning ping | grep -qx PONG"
+'''
+verify = 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping | grep -qx PONG'
 envvars = { REDIS_PASSWORD = "${REDIS_PASSWORD}" }
 sudo = true
 rerun = "safe"
-'''
+"""
 
 [[task]]
 id = "cert-expiry"
@@ -1779,9 +1779,9 @@ note = "This asks PostgreSQL how far behind the replica is. Its check passes whi
 answer = '''
 [tasks.pg-replica-lag]
 description = "Fail when the replica is <<secs>>s or more behind"
-check = "runuser -u postgres -- psql -tAc \"select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp()), 0) < <<secs>>\" | grep -qx t"
+check = 'runuser -u postgres -- psql -tAc "select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp()), 0) < <<secs>>" | grep -qx t'
 cmd = "runuser -u postgres -- psql -tAc \"select now() - pg_last_xact_replay_timestamp()\"; echo 'the replica is <<secs>>s or more behind'; exit 1"
-verify = "runuser -u postgres -- psql -tAc \"select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp()), 0) < <<secs>>\" | grep -qx t"
+verify = 'runuser -u postgres -- psql -tAc "select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp()), 0) < <<secs>>" | grep -qx t'
 sudo = true
 rerun = "safe"
 '''
@@ -1819,7 +1819,7 @@ answer = '''
 description = "Unpack <<app>> <<ver>> into /srv/<<app>>/releases"
 check = "test -d /srv/<<app>>/releases/<<ver>>"
 cmd = "install -d /srv/<<app>>/releases/<<ver>> && tar -xzf /tmp/<<app>>.tar.gz -C /srv/<<app>>/releases/<<ver>>"
-verify = "test -n \"$(ls -A /srv/<<app>>/releases/<<ver>>)\""
+verify = 'test -n "$(ls -A /srv/<<app>>/releases/<<ver>>)"'
 sudo = true
 timeout = "10m"
 rerun = "safe"
@@ -1830,7 +1830,7 @@ dst = "/tmp/<<app>>.tar.gz"
 [tasks.<<app>>-switch]
 description = "Point current at <<ver>> and restart <<app>>"
 depends_on = ["<<app>>-release"]
-check = "test \"$(readlink /srv/<<app>>/current)\" = /srv/<<app>>/releases/<<ver>>"
+check = 'test "$(readlink /srv/<<app>>/current)" = /srv/<<app>>/releases/<<ver>>'
 cmd = "ln -sfn /srv/<<app>>/releases/<<ver>> /srv/<<app>>/current && systemctl restart <<app>>"
 verify = "systemctl is-active <<app>>"
 sudo = true
@@ -2481,3 +2481,83 @@ name = "redis"
 pkg = "chrony"
 svc = "chronyd"
 name = "chrony"
+
+[[task]]
+id = "json-config-key"
+request = [
+  "Make sure <<file>> has <<key>> set to <<value>>",
+  "set <<key>> to <<value>> in <<file>> with jq",
+]
+note = "This sets <<key>> with jq through a temporary file, so a failed edit leaves <<file>> as it was. The commands have double quotes in them, so they are in single quotes, which TOML takes as written."
+answer = '''
+[tasks.<<name>>]
+description = "Set <<key>> to <<value>> in <<file>>"
+check = 'test "$(jq -r ".<<key>>" <<file>>)" = "<<value>>"'
+cmd = 'tmp=$(mktemp) && jq ".<<key>> = \"<<value>>\"" <<file>> > "$tmp" && mv "$tmp" <<file>>'
+verify = 'jq -e ".<<key>> == \"<<value>>\"" <<file>> >/dev/null'
+sudo = true
+rerun = "safe"
+'''
+[[task.params]]
+file = "/etc/app/settings.json"
+key = "region"
+value = "eu-west-1"
+name = "app-region"
+[[task.params]]
+file = "/opt/app/config.json"
+key = "env"
+value = "production"
+name = "app-env"
+
+[[task]]
+id = "sshd-setting"
+request = [
+  "Set <<opt>> to <<value>> in sshd_config",
+  "change sshd's <<opt>> to <<value>> and reload ssh",
+]
+note = "This changes <<opt>> in /etc/ssh/sshd_config with sed, checks the file with sshd -t before reloading, and skips the task when the setting is already there. sed's pattern has a backslash and quotes, so it is in a ''' string, which TOML takes as written."
+answer = """
+[tasks.<<name>>]
+description = "Set <<opt>> <<value>> in sshd_config"
+check = 'grep -qE "^<<opt>> <<value>>$" /etc/ssh/sshd_config'
+cmd = '''
+sed -i -E "s/^#?<<opt>>\\s.*/<<opt>> <<value>>/" /etc/ssh/sshd_config
+grep -qE "^<<opt>> " /etc/ssh/sshd_config || echo "<<opt>> <<value>>" >> /etc/ssh/sshd_config
+sshd -t && systemctl reload ssh
+'''
+verify = 'sshd -T | grep -qi "^<<opt>> <<value>>$"'
+sudo = true
+rerun = "safe"
+"""
+[[task.params]]
+opt = "PasswordAuthentication"
+value = "no"
+name = "ssh-no-passwords"
+[[task.params]]
+opt = "PermitRootLogin"
+value = "no"
+name = "ssh-no-root"
+[[task.params]]
+opt = "MaxAuthTries"
+value = "3"
+name = "ssh-max-auth-tries"
+
+[[task]]
+id = "awk-memory-report"
+request = [
+  "Fail when free memory is under <<mb>> MB",
+  "a task that reports when a server has less than <<mb>> MB of memory available",
+]
+note = "This reads MemAvailable from /proc/meminfo with awk and fails when it is under <<mb>> MB. awk's program has quotes in it, so it is in single quotes, which TOML takes as written."
+answer = '''
+[tasks.memory-available]
+description = "Fail when less than <<mb>> MB of memory is available"
+check = 'awk "/^MemAvailable:/ { exit (\$2 / 1024 < <<mb>>) }" /proc/meminfo'
+cmd = 'awk "/^MemAvailable:/ { printf \"only %d MB available\\n\", \$2 / 1024 }" /proc/meminfo; exit 1'
+verify = 'awk "/^MemAvailable:/ { exit (\$2 / 1024 < <<mb>>) }" /proc/meminfo'
+rerun = "safe"
+'''
+[[task.params]]
+mb = "512"
+[[task.params]]
+mb = "1024"

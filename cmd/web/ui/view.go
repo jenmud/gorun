@@ -238,7 +238,7 @@ type GorunfilesPageData struct {
 type StoredGorunfileRow struct {
 	Name     string
 	Versions int
-	SavedAt  string
+	SavedAt  time.Time
 	Shares   []string // the stored Gorunfiles it includes, sharing their tasks and bundles
 	SharedBy []string // the stored Gorunfiles that include it
 }

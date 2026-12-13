@@ -40,7 +40,7 @@ func (a *app) usersPage(w http.ResponseWriter, r *http.Request) {
 		}
 		me := a.auth.user(r).Name
 		for _, u := range users {
-			d.Users = append(d.Users, ui.UserRow{Name: u.Name, Admin: u.Admin, Created: u.CreatedAt.Local().Format("2006-01-02 15:04"), You: u.Name == me})
+			d.Users = append(d.Users, ui.UserRow{Name: u.Name, Admin: u.Admin, Created: u.CreatedAt, You: u.Name == me})
 		}
 	}
 	a.page(w, r, "Users", "users", ui.UsersPage(d))

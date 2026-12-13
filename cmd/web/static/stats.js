@@ -31,11 +31,15 @@
 	}
 	function num(n) { return n == null ? '–' : n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : String(Math.round(n * 10) / 10); }
 	function pct(n) { return n == null ? '–' : (n >= 99.95 || n === 0 ? Math.round(n) : n.toFixed(1)) + '%'; }
+	// T writes times in the zone picked in the header (time.js), or the browser's without it.
+	var T = window.gorunTime || {
+		format: function (d, f) { return f === 'time' ? new Date(d).toLocaleTimeString() : new Date(d).toLocaleString(); },
+		offset: function () { return -new Date().getTimezoneOffset(); }
+	};
 	function when(ms, step) {
-		var d = new Date(ms);
-		if (step >= 86400000) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
-		var hm = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-		if (data && data.to - data.from > 86400000) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + hm; }
+		if (step >= 86400000) { return T.format(ms, 'day'); }
+		var hm = T.format(ms, 'hm');
+		if (data && data.to - data.from > 86400000) { return T.format(ms, 'day') + ' ' + hm; }
 		return hm;
 	}
 	function ago(ms) {
@@ -90,7 +94,7 @@
 	function load() {
 		var q = query();
 		history.replaceState(null, '', location.pathname + '?' + q.toString());
-		q.set('tz', String(-new Date().getTimezoneOffset()));
+		q.set('tz', String(T.offset()));
 		fetch('/stats/data?' + q.toString(), { credentials: 'same-origin', cache: 'no-store' })
 			.then(function (r) { if (!r.ok) { throw new Error(r.status + ''); } return r.json(); })
 			.then(function (d) { data = d; draw(); })
@@ -117,6 +121,7 @@
 	});
 	root.querySelector('[data-refresh]').addEventListener('change', schedule);
 	root.querySelector('[data-reload]').addEventListener('click', load);
+	window.addEventListener('gorun:zone', load); // the header's time zone moves the day buckets and labels
 	function setFilter(k, v) { state.filters[k] = state.filters[k] === v ? '' : v; load(); }
 
 	function drawToolbar() {
@@ -137,7 +142,7 @@
 		});
 		var c = root.querySelector('[data-clear-filters]');
 		c.classList.toggle('hidden', !any);
-		root.querySelector('[data-updated]').textContent = 'updated ' + new Date().toLocaleTimeString();
+		root.querySelector('[data-updated]').textContent = 'updated ' + T.format(Date.now(), 'time');
 	}
 
 	// ---- panels
@@ -426,7 +431,7 @@
 
 	function failures() {
 		var el = body('failures');
-		if (!data.failures.length) { empty(el, 'Nothing failed in this range.'); return; }
+		if (!(data.failures || []).length) { empty(el, 'Nothing failed in this range.'); return; }
 		el.innerHTML = '<div class="gs-list">' + data.failures.map(function (f) {
 			var what = f.task ? esc(f.task) + ' <span class="gs-dim">on</span> ' + esc(f.server) : esc(f.server) + ' <span class="gs-dim">could not run</span>';
 			return '<a href="/history/' + encodeURIComponent(f.run) + '" title="' + esc(f.reason || ('exit ' + f.exit)) + '"><span class="gs-bad">✗</span><span class="t"><span class="name" style="font-family:ui-monospace,monospace">' + what + '</span> <span class="m">' + esc(f.title) + ' · ' + esc(f.who) + '</span></span><span class="m">' + (f.task ? 'exit ' + f.exit + ' · ' : '') + ago(f.at) + '</span></a>';
@@ -442,7 +447,7 @@
 		}).join('') + '</div>';
 		el.querySelectorAll('.gs-bar').forEach(function (b) {
 			var r = data.slowest[+b.dataset.i];
-			hover(b, '<b>' + esc(r.title) + '</b>' + row(COLORS[r.state], 'State', r.state) + row('', 'Took', dur(r.duration)) + row('', 'Started', new Date(r.at).toLocaleString()) + row('', 'By', r.who) + '<div class="gs-dim" style="margin-top:4px">Click to open the run</div>');
+			hover(b, '<b>' + esc(r.title) + '</b>' + row(COLORS[r.state], 'State', r.state) + row('', 'Took', dur(r.duration)) + row('', 'Started', T.format(r.at, 'sec')) + row('', 'By', r.who) + '<div class="gs-dim" style="margin-top:4px">Click to open the run</div>');
 		});
 	}
 

@@ -119,7 +119,7 @@ func (a *app) capturesPage(w http.ResponseWriter, r *http.Request) {
 
 func (a *app) captureRow(ctx context.Context, c store.Capture) ui.CaptureRow {
 	row := ui.CaptureRow{
-		ID: c.ID, Kind: c.Kind, When: c.CreatedAt.Local().Format("2006-01-02 15:04"), User: c.User, Model: c.Model,
+		ID: c.ID, Kind: c.Kind, When: c.CreatedAt, User: c.User, Model: c.Model,
 		Question: lastQuestion(c.Messages), Reply: c.Reply, TaskNames: c.TaskNames, TaskError: c.TaskError,
 		Repaired: c.Repaired, Saved: !c.SavedAt.IsZero(), Feedback: c.Feedback,
 	}

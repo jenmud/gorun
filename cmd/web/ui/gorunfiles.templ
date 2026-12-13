@@ -26,7 +26,7 @@ templ GorunfilesPage(d GorunfilesPageData) {
 								}
 							</div>
 							<p class="mt-0.5 text-xs text-zinc-500">
-								{ plural(g.Versions, "version") }, last saved { g.SavedAt }
+								{ plural(g.Versions, "version") }, last saved @when(g.SavedAt, "date")
 								if len(g.Shares) > 0 {
 									· uses the tasks of { strings.Join(g.Shares, ", ") }
 								}

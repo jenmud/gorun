@@ -130,14 +130,6 @@ func runBadgeLabel(state string) string {
 	return label
 }
 
-// startedText shows when a run started, in a short form.
-func startedText(r RunRow) string {
-	if r.StartedAt.IsZero() {
-		return "—"
-	}
-	return r.StartedAt.Local().Format("Mon 2 Jan 15:04")
-}
-
 // runPath is the detail page of a saved run.
 func runPath(id string) string {
 	return "/history/" + url.PathEscape(id)
@@ -153,18 +145,12 @@ func canMarkStopped(r RunRow) bool {
 	return r.State == "running" || r.State == "quiet"
 }
 
-// stoppedNote says when and by whom a run was marked stopped, and when it last reported.
-func stoppedNote(r RunRow) string {
-	note := "Marked stopped"
-	if r.MarkedStoppedBy != "" {
-		note += " by " + r.MarkedStoppedBy
+// lastReported is when a run last sent an event, or its start if it sent none.
+func lastReported(r RunRow) time.Time {
+	if r.LastEventAt.IsZero() {
+		return r.StartedAt
 	}
-	note += " on " + r.MarkedStoppedAt.Local().Format("Mon 2 Jan 15:04") + ", because it stopped reporting without finishing."
-	last := r.LastEventAt
-	if last.IsZero() {
-		last = r.StartedAt
-	}
-	return note + " It last reported on " + last.Local().Format("Mon 2 Jan 15:04") + "; tasks shown as running or pending never finished."
+	return r.LastEventAt
 }
 
 // deletePath is the form target that removes a saved run.

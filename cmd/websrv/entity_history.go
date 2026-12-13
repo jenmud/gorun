@@ -59,7 +59,7 @@ func (a *app) entityHistory(ctx context.Context, cfg *gorun.Config, pending []go
 		if text == prev {
 			continue
 		}
-		row := ui.EntityChange{ID: v.ID, SavedAt: v.SavedAt.Local().Format("2006-01-02 15:04:05"), Diff: toUIDiff(diffLines(prev, text))}
+		row := ui.EntityChange{ID: v.ID, SavedAt: v.SavedAt, Diff: toUIDiff(diffLines(prev, text))}
 		switch {
 		case prev == "":
 			row.State = "added"

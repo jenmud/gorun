@@ -24,6 +24,8 @@ var (
 	interFont []byte
 	//go:embed stats.js
 	statsJS []byte
+	//go:embed time.js
+	timeJS []byte
 )
 
 // asset is one embedded file, served at a URL that changes with its content so browsers can keep it.
@@ -46,6 +48,7 @@ var (
 	datastar = newAsset("/static/datastar.js", "text/javascript; charset=utf-8", datastarJS, true)
 	css      = newAsset("/static/app.css", "text/css; charset=utf-8", appCSS, true)
 	stats    = newAsset("/static/stats.js", "text/javascript; charset=utf-8", statsJS, true)
+	times    = newAsset("/static/time.js", "text/javascript; charset=utf-8", timeJS, true)
 	font     = newAsset("/static/inter.woff2", "font/woff2", interFont, false)
 )
 
@@ -59,6 +62,12 @@ func StatsSrc() string { return stats.src() }
 
 // Stats serves the Stats page's charts.
 func Stats(w http.ResponseWriter, r *http.Request) { stats.serve(w, r) }
+
+// TimeSrc is the URL of the script that shows dates and times in the picked time zone.
+func TimeSrc() string { return times.src() }
+
+// Time serves that script.
+func Time(w http.ResponseWriter, r *http.Request) { times.serve(w, r) }
 
 // Editor, Datastar, CSS and Font serve the assets.
 func Editor(w http.ResponseWriter, r *http.Request)   { editor.serve(w, r) }

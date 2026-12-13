@@ -237,6 +237,7 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("GET /static/app.css", static.CSS)
 	mux.HandleFunc("GET /static/inter.woff2", static.Font)
 	mux.HandleFunc("GET /static/stats.js", static.Stats)
+	mux.HandleFunc("GET /static/time.js", static.Time)
 	mux.HandleFunc("GET /static/help/{name}", static.Help)
 	mux.HandleFunc("GET /help", a.helpPage)
 	mux.HandleFunc("GET /events", a.events)

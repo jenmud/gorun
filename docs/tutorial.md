@@ -556,8 +556,8 @@ Start the web service with the file and open the **Schedules** page:
 gorun web
 ```
 
-The page lists each schedule with its next run, in your browser's time zone (change it with the
-picker). **Pause**, **Resume** and **Skip next run** act on one schedule. **Add a schedule** and
+The page lists each schedule with its next run, in your browser's time zone (change it with
+**Times in** at the top of the page). **Pause**, **Resume** and **Skip next run** act on one schedule. **Add a schedule** and
 **Edit** write straight to the file, and every run, skipped run and failed run shows in
 **History**. The web service starts its own NATS server if none is running, so live updates work
 without setup.

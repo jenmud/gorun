@@ -52,7 +52,7 @@ func TestSchedulesPageShowsNextRunsInUTC(t *testing.T) {
 		t.Fatalf("status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"nightly", "one-off", "Every night at two", "tz-picker", "Australia/Sydney", "2099-12-01 02:00 UTC"} {
+	for _, want := range []string{"nightly", "one-off", "Every night at two", "zone-nav", "Australia/Sydney", "2099-12-01 02:00 UTC"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("schedules page missing %q", want)
 		}
@@ -109,19 +109,19 @@ func TestScheduleRowsShowLiveStatus(t *testing.T) {
 	}
 }
 
-// extractDataUTC returns the data-utc instant shown for the named schedule's row.
+// extractDataUTC returns the datetime instant shown for the named schedule's row.
 func extractDataUTC(t *testing.T, body, name string) time.Time {
 	t.Helper()
 	row := body[strings.Index(body, ">"+name+"<"):]
-	start := strings.Index(row, `data-utc="`)
+	start := strings.Index(row, `datetime="`)
 	if start < 0 {
 		t.Fatalf("no next run for %s in the page", name)
 	}
-	rest := row[start+len(`data-utc="`):]
+	rest := row[start+len(`datetime="`):]
 	value := rest[:strings.Index(rest, `"`)]
 	got, err := time.Parse(time.RFC3339, value)
 	if err != nil {
-		t.Fatalf("data-utc %q: %v", value, err)
+		t.Fatalf("datetime %q: %v", value, err)
 	}
 	return got
 }

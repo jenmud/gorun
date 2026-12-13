@@ -23,7 +23,7 @@ func (a *app) gorunfilesPage(w http.ResponseWriter, r *http.Request) {
 	}
 	shares := a.storedShares(r.Context())
 	for _, g := range list {
-		row := ui.StoredGorunfileRow{Name: g.Name, Versions: g.Versions, SavedAt: g.SavedAt.Local().Format("2006-01-02 15:04"), Shares: shares[g.Name]}
+		row := ui.StoredGorunfileRow{Name: g.Name, Versions: g.Versions, SavedAt: g.SavedAt, Shares: shares[g.Name]}
 		for _, other := range list {
 			if slices.Contains(shares[other.Name], g.Name) {
 				row.SharedBy = append(row.SharedBy, other.Name)

@@ -326,6 +326,10 @@ All Gorunfiles. **Check** has two: the Gorunfile ([Lint](#lint)) and the servers
 page; a dot shows whether live updates are on (hover it for the NATS address), and admins find
 **Users** on the right.
 
+Every date and time in the UI shows in your browser's time zone. **Times in**, at the top of every
+page, picks another one (or UTC) for all of them at once, the Stats page's charts and day buckets
+included; this browser remembers the choice, and **Browser** goes back to your own zone.
+
 Every task and bundle name in the UI is a link to its card. The link opens the card and scrolls to
 it, so you can click through from a schedule to its target, from a bundle to its tasks, or from a
 task to the bundles that include it.
@@ -555,8 +559,8 @@ to the task or bundle, to fix it.
 
 Each `[[schedule]]` with its target, timing, zone, status and next run.
 
-- Times are stored in UTC and shown in your browser's zone. The picker above the table changes the
-  zone for this browser session.
+- Times are stored in UTC and shown in the zone picked in **Times in** at the top of the page,
+  your browser's until you pick another.
 - **Pause**, **Resume** and **Skip next run** act on one schedule. A paused schedule's runs are
   reported as missed, and `missed = "run"` catches them up once when it resumes.
 - **Add a schedule**: pick a time zone, then either type a cron pattern or pick a one-off date and

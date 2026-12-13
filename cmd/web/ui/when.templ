@@ -1,0 +1,50 @@
+package ui
+
+import "time"
+
+// when shows an instant as a <time> that the page's time.js redraws in the time zone picked in the
+// header (the browser's by default). The server's local time is the text until it does.
+// format is "" (Mon 2 Jan 15:04), "date" (2 Jan 2026 15:04), "sec" (with seconds) or "zone"
+// (with the zone's name).
+templ when(t time.Time, format string) {
+	if t.IsZero() {
+		—
+	} else {
+		<time datetime={ t.UTC().Format(time.RFC3339) } data-fmt={ format } title={ t.UTC().Format("2006-01-02 15:04:05 UTC") }>{ t.Local().Format(whenLayout(format)) }</time>
+	}
+}
+
+func whenLayout(format string) string {
+	switch format {
+	case "date":
+		return "2 Jan 2006 15:04"
+	case "sec":
+		return "2 Jan 2006 15:04:05"
+	case "zone":
+		return "2 Jan 2006 15:04 MST"
+	}
+	return "Mon 2 Jan 15:04"
+}
+
+// zonePicker is the header's choice of time zone for every date and time on the page.
+templ zonePicker() {
+	<label class="flex items-center gap-1 text-xs text-zinc-400" title="Show every date and time in this time zone; it starts as your browser's">
+		<span>Times in</span>
+		<select id="zone-nav" aria-label="Time zone for dates and times" class="max-w-[10rem] rounded border border-zinc-700 bg-zinc-950 px-1.5 py-0.5 text-xs text-zinc-200 focus:border-accent focus:outline-none">
+			<option value="">Browser</option>
+		</select>
+	</label>
+}
+
+// stoppedNote says when and by whom a run was marked stopped, and when it last reported.
+templ stoppedNote(r RunRow) {
+	Marked stopped
+	if r.MarkedStoppedBy != "" {
+		<span>by { r.MarkedStoppedBy }</span>
+	}
+	on
+	@when(r.MarkedStoppedAt, "")
+	<span>because it stopped reporting without finishing. It last reported on</span>
+	@when(lastReported(r), "")
+	<span>and tasks shown as running or pending never finished.</span>
+}

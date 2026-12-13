@@ -105,8 +105,8 @@ The **Schedules** page lists each schedule with its status and next run, and has
 and skip buttons for the loaded file. Edit opens a form for the schedule's target, timing, zone,
 missed setting and description; saving writes the change to the file it came from straight away,
 without touching changes queued in Gorunfile → Servers and settings. A schedule with unsaved changes in Servers and settings must
-be saved or discarded there first. Next runs show in the browser's zone, with a picker to change
-it; the choice lasts for the browser session. The page refreshes every 30 seconds.
+be saved or discarded there first. Next runs show in the browser's zone, or the one picked in
+**Times in** at the top of the page. The page refreshes every 30 seconds.
 
 Any reload of the file, from Servers and settings or the schedules page, keeps the pauses and skips
 on schedules that still exist.

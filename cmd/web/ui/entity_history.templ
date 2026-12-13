@@ -1,12 +1,15 @@
 package ui
 
-import "strconv"
+import (
+	"strconv"
+	"time"
+)
 
 // EntityChange is one saved version of a Gorunfile that changed a task or bundle: when, whether it
 // was added, changed or removed, and the diff of that item alone from the version before.
 type EntityChange struct {
 	ID         int64
-	SavedAt    string
+	SavedAt    time.Time
 	State      string // added, changed or removed
 	Diff       []GorunfileDiffLine
 	Current    bool // the newest change, which is how it is now
@@ -36,7 +39,7 @@ templ entityHistoryPanel(gorunfile string, rows []EntityChange, action, name, ki
 								if c.Current {
 									<span class="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-violet-300">current</span>
 								}
-								<span class="text-zinc-500">saved { c.SavedAt }</span>
+								<span class="text-zinc-500">saved @when(c.SavedAt, "sec")</span>
 							</summary>
 							<div class="border-t border-zinc-800 px-3 py-2">
 								if c.Restorable {

@@ -506,7 +506,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p>On <a href=\"/schedules\">Schedules</a>, <strong>Add a schedule</strong>: a task or <code>&#64;bundle</code>, a time zone, and a cron pattern or one date and time. See the <a href=\"#cron\">cron cheat sheet</a>.</p><p><strong>Pause</strong>, <strong>Resume</strong> and <strong>Skip next run</strong> act on one schedule. Times are shown in your browser's zone.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p>On <a href=\"/schedules\">Schedules</a>, <strong>Add a schedule</strong>: a task or <code>&#64;bundle</code>, a time zone, and a cron pattern or one date and time. See the <a href=\"#cron\">cron cheat sheet</a>.</p><p><strong>Pause</strong>, <strong>Resume</strong> and <strong>Skip next run</strong> act on one schedule. Times are shown in your browser's zone, or the one picked in <strong>Times in</strong> at the top of the page.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

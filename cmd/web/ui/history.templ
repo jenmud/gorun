@@ -123,7 +123,7 @@ templ historyRow(r RunRow) {
 				<div class="font-mono text-xs text-zinc-500">{ r.Hostname }</div>
 			}
 		</td>
-		<td class="px-4 py-3 text-zinc-400">{ startedText(r) }</td>
+		<td class="px-4 py-3 text-zinc-400">@when(r.StartedAt, timeShort)</td>
 		<td class="px-4 py-3 text-right font-mono text-xs text-zinc-300">{ formatDuration(r.Duration) }</td>
 		<td class="px-4 py-3 text-right text-zinc-300">{ itoa(r.Servers) }</td>
 		<td class="px-4 py-3 text-right text-zinc-300">{ itoa(r.TotalTasks) }</td>
@@ -159,10 +159,10 @@ templ HistoryDetailPage(d RunDetailData) {
 				}
 			</div>
 			<p class="mt-1 font-mono text-xs text-zinc-500">{ d.Summary.ID }</p>
-			<p class="mt-1 text-sm text-zinc-400">Started { startedText(d.Summary) } { runWhere(d.Summary) }</p>
+			<p class="mt-1 text-sm text-zinc-400">{ "Started " }<span>@when(d.Summary.StartedAt, timeShort)</span>{ " " + runWhere(d.Summary) }</p>
 			@originLine(d.Summary.Origin)
 			if d.Summary.State == "stopped" {
-				<p class="mt-2 rounded-lg border border-orange-900/60 bg-orange-950/30 px-3 py-2 text-sm text-orange-200">{ stoppedNote(d.Summary) }</p>
+				<p class="mt-2 rounded-lg border border-orange-900/60 bg-orange-950/30 px-3 py-2 text-sm text-orange-200">@stoppedNote(d.Summary)</p>
 			}
 		</div>
 		<div class="flex gap-2">
@@ -432,4 +432,9 @@ templ scheduleBadgeLink(name string) {
 	<a href={ scheduleHref(name) } title={ "Started by the schedule " + name + ". Open it on the Schedules page." } class="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-300 ring-1 ring-sky-500/40 underline decoration-sky-500/40 underline-offset-2 transition hover:bg-sky-500/20 hover:text-sky-200" data-schedule={ name }>
 		<span aria-hidden="true">⏱</span> scheduled · { name }
 	</a>
+}
+
+// stoppedNote says when and by whom a run was marked stopped, and when it last reported.
+templ stoppedNote(r RunRow) {
+	{ "Marked stopped" + stoppedBy(r) + " on " }<span>@when(r.MarkedStoppedAt, timeShort)</span>{ ", because it stopped reporting without finishing. It last reported on " }<span>@when(lastReported(r), timeShort)</span>{ "; tasks shown as running or pending never finished." }
 }

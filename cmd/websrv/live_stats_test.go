@@ -3,6 +3,7 @@ package websrv
 import (
 	"context"
 	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -85,4 +86,17 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// The Stats page sends the header's time zone by name; an unknown name falls back to the offset.
+func TestStatsQueryZone(t *testing.T) {
+	now := time.Date(2026, 12, 13, 22, 0, 0, 0, time.UTC)
+	r := httptest.NewRequest("GET", "/stats/data?range=24h&tz=600&zone=Australia/Sydney", nil)
+	if q := parseStatsQuery(r, now); q.Zone.String() != "Australia/Sydney" {
+		t.Errorf("zone = %s, want Australia/Sydney", q.Zone)
+	}
+	r = httptest.NewRequest("GET", "/stats/data?range=24h&tz=600&zone=Nowhere/Land", nil)
+	if _, off := now.In(parseStatsQuery(r, now).Zone).Zone(); off != 600*60 {
+		t.Errorf("fallback offset = %d, want %d", off, 600*60)
+	}
 }

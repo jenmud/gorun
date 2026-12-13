@@ -31,11 +31,26 @@
 	}
 	function num(n) { return n == null ? '–' : n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : String(Math.round(n * 10) / 10); }
 	function pct(n) { return n == null ? '–' : (n >= 99.95 || n === 0 ? Math.round(n) : n.toFixed(1)) + '%'; }
+	// zone is the time zone picked in the header (the browser's by default); every time shows in it.
+	function zone() {
+		try { return window.gorunZone ? window.gorunZone() : undefined; } catch (e) { return undefined; }
+	}
+	// offset is the zone's minutes east of UTC now, for a server that can't read the zone's name.
+	function offset(z) {
+		var now = new Date();
+		now.setSeconds(0, 0); // the parts below have no seconds
+		try {
+			var p = {};
+			new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+				.formatToParts(now).forEach(function (x) { p[x.type] = +x.value; });
+			return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - now.getTime()) / 60000);
+		} catch (e) { return -now.getTimezoneOffset(); }
+	}
 	function when(ms, step) {
-		var d = new Date(ms);
-		if (step >= 86400000) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
-		var hm = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-		if (data && data.to - data.from > 86400000) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + hm; }
+		var d = new Date(ms), z = zone();
+		if (step >= 86400000) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: z }); }
+		var hm = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: z });
+		if (data && data.to - data.from > 86400000) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: z }) + ' ' + hm; }
 		return hm;
 	}
 	function ago(ms) {
@@ -90,7 +105,9 @@
 	function load() {
 		var q = query();
 		history.replaceState(null, '', location.pathname + '?' + q.toString());
-		q.set('tz', String(-new Date().getTimezoneOffset()));
+		var z = zone();
+		q.set('tz', String(z ? offset(z) : -new Date().getTimezoneOffset()));
+		if (z) { q.set('zone', z); }
 		fetch('/stats/data?' + q.toString(), { credentials: 'same-origin', cache: 'no-store' })
 			.then(function (r) { if (!r.ok) { throw new Error(r.status + ''); } return r.json(); })
 			.then(function (d) { data = d; draw(); })
@@ -117,6 +134,8 @@
 	});
 	root.querySelector('[data-refresh]').addEventListener('change', schedule);
 	root.querySelector('[data-reload]').addEventListener('click', load);
+	// a new time zone in the header moves the day buckets and the heatmap, so fetch again
+	window.addEventListener('gorun:timezone', load);
 	function setFilter(k, v) { state.filters[k] = state.filters[k] === v ? '' : v; load(); }
 
 	function drawToolbar() {
@@ -137,7 +156,7 @@
 		});
 		var c = root.querySelector('[data-clear-filters]');
 		c.classList.toggle('hidden', !any);
-		root.querySelector('[data-updated]').textContent = 'updated ' + new Date().toLocaleTimeString();
+		root.querySelector('[data-updated]').textContent = 'updated ' + new Date().toLocaleTimeString(undefined, { timeZone: zone() });
 	}
 
 	// ---- panels
@@ -442,7 +461,7 @@
 		}).join('') + '</div>';
 		el.querySelectorAll('.gs-bar').forEach(function (b) {
 			var r = data.slowest[+b.dataset.i];
-			hover(b, '<b>' + esc(r.title) + '</b>' + row(COLORS[r.state], 'State', r.state) + row('', 'Took', dur(r.duration)) + row('', 'Started', new Date(r.at).toLocaleString()) + row('', 'By', r.who) + '<div class="gs-dim" style="margin-top:4px">Click to open the run</div>');
+			hover(b, '<b>' + esc(r.title) + '</b>' + row(COLORS[r.state], 'State', r.state) + row('', 'Took', dur(r.duration)) + row('', 'Started', new Date(r.at).toLocaleString(undefined, { timeZone: zone() })) + row('', 'By', r.who) + '<div class="gs-dim" style="margin-top:4px">Click to open the run</div>');
 		});
 	}
 

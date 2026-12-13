@@ -4,14 +4,8 @@ templ SchedulesPage(d SchedulesPageData) {
 	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
 		<div class="max-w-2xl">
 			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Schedules @helpLink("schedules")</h1>
-			<p class="mt-1 text-sm text-zinc-400">Each schedule runs its target on every server when it comes due. Next runs show in the time zone picked here, which starts as your browser's. Skipped and missed runs are recorded in History.</p>
+			<p class="mt-1 text-sm text-zinc-400">Each schedule runs its target on every server when it comes due. Next runs show in the time zone picked at the top of the page, which starts as your browser's. Skipped and missed runs are recorded in History.</p>
 		</div>
-		if d.Loaded && len(d.Rows) > 0 {
-			<label class="flex items-center gap-2 text-sm text-zinc-400">
-				Show times in
-				<select id="tz-picker" class="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100 focus:border-accent focus:outline-none"></select>
-			</label>
-		}
 	</div>
 	if d.Error != "" {
 		<p class="mb-4 rounded-lg border border-red-900 bg-red-950/40 px-4 py-2 text-sm text-red-300">{ d.Error }</p>
@@ -72,7 +66,7 @@ templ SchedulesPage(d SchedulesPageData) {
 								</td>
 								<td class="px-4 py-2 whitespace-nowrap">
 									if r.NextUTC != "" {
-										<time data-utc={ r.NextUTC } datetime={ r.NextUTC } class="font-mono text-xs text-zinc-100">{ r.NextText }</time>
+										<time data-utc={ r.NextUTC } data-fmt="zone" datetime={ r.NextUTC } class="font-mono text-xs text-zinc-100">{ r.NextText }</time>
 									} else {
 										<span class="text-zinc-500">none left</span>
 									}
@@ -102,59 +96,21 @@ templ SchedulesPage(d SchedulesPageData) {
 			<p class="mt-2 text-xs text-zinc-600">Refreshes every 30 seconds.</p>
 		</div>
 		<script>
+// Refresh the table in place so the page position stays put; the header's time zone script
+// shows the new times in the zone picked there.
 (function () {
-	var sel = document.getElementById('tz-picker');
 	var body = document.getElementById('schedules-body');
-	if (!sel || !body) { return; }
-	var browser = 'UTC';
-	try { browser = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
-	var zones = (typeof Intl.supportedValuesOf === 'function') ? Intl.supportedValuesOf('timeZone').slice() : [];
-	if (zones.indexOf(browser) === -1) { zones.unshift(browser); }
-	if (zones.indexOf('UTC') === -1) { zones.push('UTC'); }
-	zones.forEach(function (z) {
-		var o = document.createElement('option');
-		o.value = z;
-		o.textContent = z;
-		sel.appendChild(o);
-	});
-
-	// The chosen zone lasts for the browser session, so an action's reload keeps it. Without
-	// storage it falls back to the browser's zone.
-	var key = 'gorunScheduleZone';
-	var saved = null;
-	try { saved = sessionStorage.getItem(key); } catch (e) {}
-	sel.value = (saved && zones.indexOf(saved) !== -1) ? saved : browser;
-
-	// render shows each instant in the zone, with its zone name; it keeps the UTC text if the zone is unknown
-	function render(zone) {
-		document.querySelectorAll('time[data-utc]').forEach(function (el) {
-			var when = new Date(el.getAttribute('data-utc'));
-			try {
-				el.textContent = new Intl.DateTimeFormat(undefined, {
-					timeZone: zone, year: 'numeric', month: 'short', day: '2-digit',
-					hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short'
-				}).format(when);
-			} catch (e) {}
-		});
-	}
-	sel.addEventListener('change', function () {
-		try { sessionStorage.setItem(key, sel.value); } catch (e) {}
-		render(sel.value);
-	});
-	render(sel.value);
-
-	// Refresh the table in place so the picker and the page position stay put.
-	function refresh() {
+	if (!body) { return; }
+	setInterval(function () {
 		fetch(location.pathname, { cache: 'no-store' })
 			.then(function (r) { return r.ok ? r.text() : null; })
 			.then(function (html) {
 				if (!html) { return; }
 				var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('schedules-body');
-				if (fresh) { body.innerHTML = fresh.innerHTML; render(sel.value); }
+				if (fresh) { body.innerHTML = fresh.innerHTML; }
 			})
 			.catch(function () {});
-	}
-	setInterval(refresh, 30000);
+	}, 30000);
 })();
 		</script>
 	}

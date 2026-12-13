@@ -103,7 +103,7 @@ func (a *app) versionsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for i, v := range list {
-		row := ui.GorunfileVersionRow{ID: v.ID, SavedAt: v.SavedAt.Local().Format("2006-01-02 15:04:05"), Newest: i == 0}
+		row := ui.GorunfileVersionRow{ID: v.ID, SavedAt: v.SavedAt, Newest: i == 0}
 		if i+1 < len(list) {
 			old := list[i+1].Content
 			row.Added, row.Removed = diffCounts(diffLines(old, v.Content))

@@ -1,5 +1,7 @@
 package ui
 
+import "time"
+
 // GorunfileVersionsData is the versions page of a stored Gorunfile: its saved versions, newest
 // first, and a diff between two of them when one is picked.
 type GorunfileVersionsData struct {
@@ -15,7 +17,7 @@ type GorunfileVersionsData struct {
 // links to see it.
 type GorunfileVersionRow struct {
 	ID             int64
-	SavedAt        string
+	SavedAt        time.Time
 	Added, Removed int
 	Newest         bool
 	ChangesURL     string

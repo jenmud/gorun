@@ -205,8 +205,9 @@ templ natsPanel(n NATSStatus) {
 templ zonePickerScript() {
 	<script>
 (function () {
+	// a new schedule starts in the zone the header shows times in (the browser's by default)
 	var browser = 'UTC';
-	try { browser = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
+	try { browser = window.gorunZone ? window.gorunZone() : (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'); } catch (e) {}
 	var zones = (typeof Intl.supportedValuesOf === 'function') ? Intl.supportedValuesOf('timeZone').slice() : [];
 	document.querySelectorAll('select[data-zone-picker]').forEach(function (sel) {
 		var current = sel.getAttribute('data-value') || browser;
@@ -223,10 +224,11 @@ templ zonePickerScript() {
 		sel.value = current;
 	});
 
-	// a new one-off schedule starts on the browser's current time
+	// a new one-off schedule starts on the current time, in the zone its dropdown starts on
 	var n = new Date();
 	var pad = function (x) { return (x < 10 ? '0' : '') + x; };
 	var now = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()) + 'T' + pad(n.getHours()) + ':' + pad(n.getMinutes());
+	try { if (window.gorunFormatTime) { now = window.gorunFormatTime(n, 'datetime', browser).replace(' ', 'T'); } } catch (e) {}
 	document.querySelectorAll('input[data-at-default]').forEach(function (inp) {
 		if (!inp.value) { inp.value = now; }
 	});

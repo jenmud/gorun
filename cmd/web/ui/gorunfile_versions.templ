@@ -33,7 +33,7 @@ templ GorunfileVersionsPage(d GorunfileVersionsData) {
 								}
 							</div>
 							<p class="mt-0.5 text-xs text-zinc-500">
-								saved { v.SavedAt }
+								{ "saved " }@when(v.SavedAt, timeSeconds)
 								if v.ChangesURL != "" {
 									· <span class="text-emerald-300">+{ strconv.Itoa(v.Added) }</span> <span class="text-red-300">−{ strconv.Itoa(v.Removed) }</span> lines
 								}

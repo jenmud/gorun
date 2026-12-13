@@ -1,5 +1,7 @@
 package ui
 
+import "time"
+
 // UsersPageData is the Users page.
 type UsersPageData struct {
 	Users         []UserRow
@@ -14,7 +16,7 @@ type UsersPageData struct {
 type UserRow struct {
 	Name    string
 	Admin   bool
-	Created string
+	Created time.Time
 	You     bool // the one looking, who can't delete themselves
 }
 
@@ -51,7 +53,7 @@ templ UsersPage(d UsersPageData) {
 										<span class="text-xs text-zinc-500">you</span>
 									}
 								</div>
-								<p class="mt-0.5 text-xs text-zinc-500">added { u.Created }</p>
+								<p class="mt-0.5 text-xs text-zinc-500">{ "added " }@when(u.Created, timeDateTime)</p>
 							</div>
 							<form method="post" action="/users/password" class="flex items-center gap-2">
 								<input type="hidden" name="name" value={ u.Name }/>

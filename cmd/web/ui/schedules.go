@@ -16,7 +16,7 @@ type ScheduleRow struct {
 	Status      string // scheduled, paused, running, next run skipped, finished or not running
 	Missed      int    // runs missed while paused, not yet resumed
 	NextUTC     string // the next run as an RFC 3339 instant; empty when none is left
-	NextText    string // the same instant as UTC text, shown before the picker's script runs
+	NextText    string // the same instant as UTC text, shown before the time zone script runs
 	Paused      bool
 	SkipPending bool   // the next run is already set to be skipped
 	CanSkip     bool   // a next run exists and is not already skipped

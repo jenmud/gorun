@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strings"
+	"time"
 
 	"github.com/jenmud/gorun/cmd/web/static"
 )
@@ -18,6 +19,7 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 			<script type="module" src={ static.DatastarSrc() }></script>
 			@templ.Raw(gorunfileKeysScript())
 			<script type="module" src={ static.EditorSrc() }></script>
+			@timeZoneScript()
 			<script>
 // A task picker shows its comma separated field as labels, with the tasks and bundles to pick
 // from below them; the field stays the one the form posts.
@@ -242,6 +244,7 @@ function gorunSelect(formId, on) {
 						<span class="ml-auto text-xs text-amber-400" title={ "NATS is off: " + nats.Reason }>runs and live updates are off ({ nats.Reason })</span>
 					}
 					@runIndicator()
+					@timeZonePicker()
 					if v := viewer(ctx); v.LoginOn && v.User != "" {
 						<span class="flex items-center gap-2 text-xs text-zinc-400">
 							signed in as <span class="font-mono text-zinc-200">{ v.User }</span>
@@ -384,6 +387,134 @@ templ lockScript() {
 	new MutationObserver(function (muts) {
 		muts.forEach(function (mu) { mu.addedNodes.forEach(gate); });
 	}).observe(b, { childList: true, subtree: true });
+})();
+	</script>
+}
+
+// when shows an instant as a <time> that timeZoneScript rewrites into the zone picked in the
+// header (the browser's by default). format is one of the time* constants in timezone.go.
+templ when(t time.Time, format string) {
+	if t.IsZero() {
+		<span>—</span>
+	} else {
+		<time data-utc={ timeUTC(t) } data-fmt={ format } datetime={ timeUTC(t) }>{ timeFallback(t, format) }</time>
+	}
+}
+
+// timeZonePicker is the header's time zone choice. Every date and time on every page shows in
+// it; the first choice follows the browser. timeZoneScript fills in the zones and keeps the pick.
+templ timeZonePicker() {
+	<label class="flex items-center gap-1 text-xs text-zinc-400" title="Dates and times on every page show in this time zone">
+		Times in
+		<select data-tz-picker aria-label="Time zone for dates and times" class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-200 focus:border-accent focus:outline-none" style="max-width: 12rem">
+			<option value="">browser time zone</option>
+		</select>
+	</label>
+}
+
+// timeZoneScript shows every date and time on the page in one time zone: the one picked in the
+// header, kept in localStorage, or else the browser's. Times are <time data-utc data-fmt>
+// elements (see when); it rewrites their text on load, when the zone changes and whenever live
+// updates add or change one. It only writes text that differs, so its own MutationObserver
+// doesn't loop. Other scripts use window.gorunZone() and window.gorunFormatTime(date, fmt), and
+// hear a change as the gorun:timezone event.
+templ timeZoneScript() {
+	<script>
+(function () {
+	var KEY = 'gorunTimeZone';
+	var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	var formats = {};
+	function browserZone() {
+		try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
+	}
+	function formatter(zone) {
+		if (!formats[zone]) {
+			formats[zone] = new Intl.DateTimeFormat('en-US', {
+				timeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
+				hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+			});
+			// the zone's short name in the browser's language, which knows AEDT where en-US says GMT+11
+			formats[zone].names = new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: 'short' });
+		}
+		return formats[zone];
+	}
+	function valid(zone) {
+		try { formatter(zone); return true; } catch (e) { return false; }
+	}
+	function saved() {
+		var z = '';
+		try { z = localStorage.getItem(KEY) || ''; } catch (e) {}
+		return z && valid(z) ? z : '';
+	}
+	// gorunZone is the zone times show in: the one picked, or the browser's.
+	window.gorunZone = function () { return saved() || browserZone(); };
+	// gorunFormatTime writes a Date in a zone (the picked one when left out), in one of the
+	// formats of timezone.go: short, datetime, seconds or zone.
+	window.gorunFormatTime = function (d, fmt, zone) {
+		var p = {};
+		var f = formatter(zone || window.gorunZone());
+		f.formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+		if (fmt === 'zone') { f.names.formatToParts(d).forEach(function (x) { if (x.type === 'timeZoneName') { p.timeZoneName = x.value; } }); }
+		var date = p.year + '-' + p.month + '-' + p.day, hm = p.hour + ':' + p.minute;
+		switch (fmt) {
+		case 'short': return p.weekday + ' ' + (+p.day) + ' ' + MONTHS[+p.month - 1] + ' ' + hm;
+		case 'seconds': return date + ' ' + hm + ':' + p.second;
+		case 'zone': return date + ' ' + hm + ' ' + p.timeZoneName;
+		}
+		return date + ' ' + hm;
+	};
+	function renderOne(el, zone) {
+		var d = new Date(el.getAttribute('data-utc'));
+		if (isNaN(d.getTime())) { return; }
+		var text = window.gorunFormatTime(d, el.getAttribute('data-fmt'), zone);
+		if (el.textContent !== text) { el.textContent = text; }
+		var title = window.gorunFormatTime(d, 'seconds', zone) + ' ' + zone;
+		if (el.title !== title) { el.title = title; }
+	}
+	// gorunRenderTimes rewrites the times in root (the whole page when left out).
+	window.gorunRenderTimes = function (root, zone) {
+		root = root || document;
+		zone = zone || window.gorunZone();
+		if (root.nodeType === 1 && root.matches('time[data-utc]')) { renderOne(root, zone); }
+		if (root.querySelectorAll) { root.querySelectorAll('time[data-utc]').forEach(function (el) { renderOne(el, zone); }); }
+	};
+	function changed() {
+		var zone = window.gorunZone();
+		window.gorunRenderTimes(document, zone);
+		document.querySelectorAll('select[data-tz-picker]').forEach(function (sel) { sel.value = saved(); });
+		window.dispatchEvent(new CustomEvent('gorun:timezone', { detail: zone }));
+	}
+	function fill(sel) {
+		var browser = browserZone(), cur = saved();
+		var zones = (typeof Intl.supportedValuesOf === 'function') ? Intl.supportedValuesOf('timeZone').slice() : [];
+		if (zones.indexOf('UTC') === -1) { zones.unshift('UTC'); }
+		if (cur && zones.indexOf(cur) === -1) { zones.unshift(cur); }
+		sel.replaceChildren(new Option('browser (' + browser + ')', ''));
+		zones.forEach(function (z) { sel.appendChild(new Option(z, z)); });
+		sel.value = cur;
+		sel.addEventListener('change', function () {
+			try {
+				if (sel.value) { localStorage.setItem(KEY, sel.value); } else { localStorage.removeItem(KEY); }
+			} catch (e) {}
+			changed();
+		});
+	}
+	// another tab picked a zone
+	window.addEventListener('storage', function (ev) { if (ev.key === KEY) { changed(); } });
+	document.addEventListener('DOMContentLoaded', function () {
+		document.querySelectorAll('select[data-tz-picker]').forEach(fill);
+		var zone = window.gorunZone();
+		window.gorunRenderTimes(document, zone);
+		new MutationObserver(function (muts) {
+			var zone = window.gorunZone();
+			muts.forEach(function (mu) {
+				var t = mu.target.nodeType === 1 ? mu.target : mu.target.parentElement;
+				var host = t && t.closest && t.closest('time[data-utc]');
+				if (host) { renderOne(host, zone); }
+				mu.addedNodes.forEach(function (n) { if (n.nodeType === 1) { window.gorunRenderTimes(n, zone); } });
+			});
+		}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-utc', 'data-fmt'] });
+	});
 })();
 	</script>
 }

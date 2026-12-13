@@ -52,7 +52,7 @@ func TestSchedulesPageShowsNextRunsInUTC(t *testing.T) {
 		t.Fatalf("status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"nightly", "one-off", "Every night at two", "tz-picker", "Australia/Sydney", "2099-12-01 02:00 UTC"} {
+	for _, want := range []string{"nightly", "one-off", "Every night at two", "data-tz-picker", "Australia/Sydney", "2099-12-01 02:00 UTC"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("schedules page missing %q", want)
 		}

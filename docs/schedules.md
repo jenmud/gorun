@@ -171,7 +171,8 @@ Loading fails with an error when:
 
 Gorunfile → Servers and settings adds, edits and removes schedules like the other kinds. The add dialog asks for
 the name, target, cron or once-at time, time zone, missed setting and description. Its time zone
-dropdown starts on the browser's zone. A schedule with both cron and once-at, or a target that
+dropdown starts on the zone the header's **Times in** picker shows times in, which is the
+browser's unless another is picked. A schedule with both cron and once-at, or a target that
 doesn't exist, is refused before it is queued. Saving writes the `[[schedule]]` table into its
 file and reloads the config.
 

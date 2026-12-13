@@ -38,7 +38,7 @@ type statsQuery struct {
 	From, To                   time.Time
 	Server, Task, Who, Trigger string
 	Title                      string
-	Zone                       *time.Location // the browser's zone, for the heatmap and day buckets
+	Zone                       *time.Location // the zone picked in the header, for the heatmap and day buckets
 }
 
 // parseStatsQuery reads the query from the URL. A from/to pair (a zoom) beats a named range.
@@ -48,8 +48,14 @@ func parseStatsQuery(r *http.Request, now time.Time) statsQuery {
 		Range: v.Get("range"), Server: v.Get("server"), Task: v.Get("task"),
 		Who: v.Get("who"), Trigger: v.Get("trigger"), Title: v.Get("title"), To: now,
 	}
-	off, _ := strconv.Atoi(v.Get("tz")) // minutes east of UTC
-	q.Zone = time.FixedZone("browser", off*60)
+	// the zone picked in the header, by name, so a range across a daylight saving change buckets
+	// right; tz (minutes east of UTC) is the fallback for a name this server doesn't know
+	if loc, err := time.LoadLocation(v.Get("zone")); v.Get("zone") != "" && err == nil {
+		q.Zone = loc
+	} else {
+		off, _ := strconv.Atoi(v.Get("tz"))
+		q.Zone = time.FixedZone("browser", off*60)
+	}
 	from, errF := strconv.ParseInt(v.Get("from"), 10, 64)
 	to, errT := strconv.ParseInt(v.Get("to"), 10, 64)
 	if errF == nil && errT == nil && to > from {
@@ -397,8 +403,9 @@ func (a *app) statsData(ctx context.Context, q statsQuery, now time.Time) (stats
 		}
 		return g
 	}
-	var failures []statsFailure
-	var slowest []statsRun
+	// empty, not nil, so the page gets [] and not null when nothing failed
+	failures := []statsFailure{}
+	slowest := []statsRun{}
 
 	for _, r := range cur {
 		b := bucket(r.StartedAt)

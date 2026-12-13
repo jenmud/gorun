@@ -110,6 +110,11 @@ While runs are going, the header of every page shows how many, with their tasks 
 that moves while they work, linking to **Live**; it hides when none are. On Live, an unfinished
 run's progress bar moves and its running tasks pulse, so a long task still shows it is working.
 
+Every date and time in the web UI (History, Stats, Schedules, saved Gorunfile versions, users,
+training data) shows in your browser's time zone. **Times in**, in the header, picks another zone
+for every page at once; hover a time to see it with seconds and the zone. The browser remembers
+the pick, and **browser** at the top of the list goes back to following the browser's zone.
+
 ## Signing in
 
 **Running tasks always needs a signed-in user**, so every run started from the web UI records who
@@ -555,8 +560,8 @@ to the task or bundle, to fix it.
 
 Each `[[schedule]]` with its target, timing, zone, status and next run.
 
-- Times are stored in UTC and shown in your browser's zone. The picker above the table changes the
-  zone for this browser session.
+- Times are stored in UTC and shown in the zone picked at the top of the page (**Times in**),
+  which starts as your browser's.
 - **Pause**, **Resume** and **Skip next run** act on one schedule. A paused schedule's runs are
   reported as missed, and `missed = "run"` catches them up once when it resumes.
 - **Add a schedule**: pick a time zone, then either type a cron pattern or pick a one-off date and

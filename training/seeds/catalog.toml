@@ -1,0 +1,139 @@
+# Requests that gorun's task catalog (catalog/*.toml) has a tested entry for. The assistant is
+# shown the entry, written for the servers' distribution, as a worked example; the answer is that
+# entry, filled in with the request's values, so the model learns to build on it. <<key>> is
+# filled in from each [[entry.params]] table, and those values are passed to the entry too. Every
+# request must find its entry (gorun.CatalogMatch), so the example is always in the prompt.
+
+[[entry]]
+id = "docker"
+request = [
+  "Install Docker",
+  "install docker on the servers",
+  "set up docker engine everywhere",
+  "Make sure docker is installed and running",
+  "I need Docker Engine on these servers",
+]
+
+[[entry]]
+id = "firewall-port"
+request = [
+  "Open port <<port>> in the firewall",
+  "allow port <<port>> through the firewall",
+  "a task that opens port <<port>> in the firewall",
+]
+[[entry.params]]
+port = "80"
+[[entry.params]]
+port = "443"
+[[entry.params]]
+port = "8080"
+[[entry.params]]
+port = "5432"
+
+[[entry]]
+id = "chrony"
+request = [
+  "Keep the clock in sync",
+  "set up ntp time sync with chrony",
+  "make sure the servers' clocks stay in sync",
+]
+
+[[entry]]
+id = "timezone"
+request = [
+  "Set the time zone to <<tz>>",
+  "write a task that sets the timezone to <<tz>>",
+  "change the servers' time zone to <<tz>>",
+]
+[[entry.params]]
+tz = "UTC"
+[[entry.params]]
+tz = "Europe/Prague"
+[[entry.params]]
+tz = "Australia/Sydney"
+[[entry.params]]
+tz = "America/New_York"
+
+[[entry]]
+id = "fail2ban"
+request = [
+  "Install fail2ban and ban IPs after <<n>> failed SSH logins",
+  "protect ssh from brute force with fail2ban, <<n>> tries",
+  "set up fail2ban so <<n>> failed logins get an address banned",
+]
+[[entry.params]]
+n = "3"
+[[entry.params]]
+n = "5"
+[[entry.params]]
+n = "10"
+
+[[entry]]
+id = "auto-updates"
+request = [
+  "Turn on automatic security updates",
+  "enable unattended-upgrades on the servers",
+  "apply updates automatically",
+]
+
+[[entry]]
+id = "disk-alert"
+request = [
+  "Fail when a disk is over <<max>>% full",
+  "alert me when any disk is nearly full, over <<max>>%",
+  "a task that checks disk space and fails above <<max>> percent",
+]
+[[entry.params]]
+max = "80"
+[[entry.params]]
+max = "90"
+[[entry.params]]
+max = "95"
+
+[[entry]]
+id = "facts"
+request = [
+  "Write a task that reports each server's facts",
+  "show me system info for every server: kernel, memory, disk",
+  "an inventory task that prints what each server is",
+]
+
+[[entry]]
+id = "package"
+request = [
+  "Install the <<pkg>> package",
+  "install package <<pkg>> on every server",
+  "write a task to install the <<pkg>> package",
+]
+[[entry.params]]
+pkg = "jq"
+name = "jq"
+[[entry.params]]
+pkg = "git"
+name = "git"
+[[entry.params]]
+pkg = "curl"
+name = "curl"
+[[entry.params]]
+pkg = "rsync"
+name = "rsync"
+
+[[entry]]
+id = "service"
+request = [
+  "Install <<pkg>> and keep it running",
+  "install <<pkg>>, then start it at boot",
+  "install <<pkg>> and make sure it's enabled and running",
+]
+[[entry.params]]
+pkg = "nginx"
+svc = "nginx"
+name = "nginx"
+[[entry.params]]
+pkg = "haproxy"
+svc = "haproxy"
+name = "haproxy"
+[[entry.params]]
+pkg = "memcached"
+svc = "memcached"
+name = "memcached"

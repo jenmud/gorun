@@ -1,6 +1,7 @@
 id = "disk-alert"
 title = "Fail when a disk is nearly full"
 description = "Checks every filesystem's usage with df and fails, naming each one over the limit. It works on every distribution, BusyBox's df included. It reports every run, so its check never passes."
+keywords = ["disk full", "disk space", "nearly full", "almost full", "out of space", "filesystem full", "disk alert", "disk over"]
 
 [variants]
 any = """

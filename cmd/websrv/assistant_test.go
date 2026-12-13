@@ -524,3 +524,18 @@ func TestCompactNotes(t *testing.T) {
 		t.Fatalf("notes are %d bytes, start %q", len(notes), notes[:40])
 	}
 }
+
+func TestChatShowsACatalogEntryForRequests(t *testing.T) {
+	a, _ := newTestApp(t)
+	t.Cleanup(a.stopScheduler)
+	e := &recordingEngine{reply: "ok"}
+	a.genp.Store(&generator{assistant: gorun.Assistant{Engine: e}})
+	postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "Open port 8080 in the firewall"}}})
+	if system := e.got[0].Content; !strings.Contains(system, "tested entry for this request") || !strings.Contains(system, "allow-8080") {
+		t.Errorf("a request for tasks has no catalog example:\n%s", system)
+	}
+	postJSON(t, a, "/assistant/chat", chatRequest{Messages: []gorun.ChatMessage{{Role: "user", Content: "Does the firewall slow runs down?"}}})
+	if strings.Contains(e.got[0].Content, "tested entry for this request") {
+		t.Error("a question was sent a catalog example")
+	}
+}

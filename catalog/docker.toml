@@ -1,6 +1,7 @@
 id = "docker"
 title = "Install Docker Engine"
 description = "Installs Docker and starts it at boot. Ubuntu and Debian use Docker's install script; RHEL, Rocky and Alma use Docker's dnf repository; Alpine and Arch use their own packages. The check skips it when docker already runs."
+keywords = ["install docker", "docker engine", "docker installed", "set up docker", "setup docker", "docker-ce"]
 
 [variants]
 debian = '''

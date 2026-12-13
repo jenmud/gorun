@@ -1,6 +1,7 @@
 id = "service"
 title = "Install a package and keep its service running"
 description = "Installs a package, then starts its service and starts it at boot: systemd, or OpenRC on Alpine. Package and service names can differ between distributions, such as redis-server on Debian and redis elsewhere."
+keywords = ["install keep running", "install start boot", "install starts boot", "install enabled running", "enabled and running"]
 
 [variants]
 debian = '''

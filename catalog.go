@@ -75,11 +75,15 @@ type CatalogParam struct {
 // <<name>> marks each Param's place. The same entry writes tasks of the same names for every
 // family, so a Gorunfile can switch distribution.
 type CatalogEntry struct {
-	ID          string            `toml:"id"`
-	Title       string            `toml:"title"`
-	Description string            `toml:"description"`
-	Params      []CatalogParam    `toml:"params"`
-	Variants    map[string]string `toml:"variants"`
+	ID          string `toml:"id"`
+	Title       string `toml:"title"`
+	Description string `toml:"description"`
+	// Keywords are words and phrases a request for these tasks holds, in order, with up to two
+	// other words between them, so the assistant can be shown the entry as a worked example
+	// (CatalogMatch).
+	Keywords []string          `toml:"keywords"`
+	Params   []CatalogParam    `toml:"params"`
+	Variants map[string]string `toml:"variants"`
 }
 
 // Families are the distribution families the entry has tasks for, in the order of Families.

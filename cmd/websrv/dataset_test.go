@@ -64,6 +64,13 @@ type taskSeed struct {
 	Params   []map[string]string `toml:"params"`
 }
 
+// catalogSeed is a request a catalog entry answers: catalog.toml.
+type catalogSeed struct {
+	ID      string              `toml:"id"`
+	Request []string            `toml:"request"`
+	Params  []map[string]string `toml:"params"`
+}
+
 type qaSeed struct {
 	Q    []string `toml:"q"`
 	A    string   `toml:"a"`
@@ -171,7 +178,10 @@ func TestBuildDataset(t *testing.T) {
 		Output []output `toml:"output"`
 	}
 	var scope scopeSeeds
-	for file, v := range map[string]any{"generate.toml": &gen, "qa.toml": &qa, "failures.toml": &fails, "outputs.toml": &outs, "scope.toml": &scope} {
+	var cat struct {
+		Entry []catalogSeed `toml:"entry"`
+	}
+	for file, v := range map[string]any{"catalog.toml": &cat, "generate.toml": &gen, "qa.toml": &qa, "failures.toml": &fails, "outputs.toml": &outs, "scope.toml": &scope} {
 		if _, err := toml.DecodeFile(filepath.Join(seedDir, file), v); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
@@ -184,6 +194,9 @@ func TestBuildDataset(t *testing.T) {
 	}
 	for _, q := range qa.QA {
 		b.qaExamples(q, "qa")
+	}
+	for _, s := range cat.Entry {
+		b.catalogExamples(s)
 	}
 	b.scopeExamples(scope, gen.Task)
 	for _, sc := range b.scenarios {
@@ -416,6 +429,70 @@ func (b *builder) taskExamples(s taskSeed) {
 			}
 		}
 	}
+}
+
+// catalogExamples are requests a catalog entry answers, through GenerateTasks and the chat: the
+// prompt shows the entry as a worked example, and the answer is the entry written for the
+// scenario's servers with the request's values.
+func (b *builder) catalogExamples(s catalogSeed) {
+	entry, ok := gorun.CatalogEntryByID(s.ID)
+	if !ok {
+		b.t.Fatalf("catalog seed %s: the catalog has no such entry", s.ID)
+	}
+	params := s.Params
+	if len(params) == 0 {
+		params = []map[string]string{{}}
+	}
+	for pi, p := range params {
+		for qi, q := range s.Request {
+			q = fill(q, p)
+			if got, _ := gorun.CatalogMatch(q); got.ID != s.ID {
+				b.t.Fatalf("catalog seed %s: %q finds %q", s.ID, q, got.ID)
+			}
+			id := fmt.Sprintf("catalog-%s/%d/%d", s.ID, pi, qi)
+			if sc, answer, ok := b.catalogAnswer(entry, q, p); ok {
+				b.genIn(sc, id, q, answer, nil)
+			}
+			if sc, answer, ok := b.catalogAnswer(entry, q, p); ok {
+				note := fmt.Sprintf("This is gorun's tested %q task from its catalog, written for these servers.", entry.Title)
+				b.add(dsExample{ID: id + "/chat", Kind: "chat-gen", Scenario: sc.name, Tasks: true,
+					Messages: b.chat(sc, b.withPrefix(q), "", chatTasks(note, answer))}, id+"/chat")
+			}
+		}
+	}
+}
+
+// catalogAnswer picks a scenario where entry has tasks for the servers and they are new, and
+// returns the entry written for it, as CatalogExample writes it, with values.
+func (b *builder) catalogAnswer(entry gorun.CatalogEntry, q string, values map[string]string) (*dsScenario, string, bool) {
+	for range 10 {
+		sc := b.pick()
+		family := gorun.FamilyDebian
+		switch known := scenarioFamilies(sc); len(known) {
+		case 1:
+			family = known[0]
+		case 0:
+		default:
+			family = ""
+		}
+		example := gorun.CatalogExample(q, sc.cfg)
+		if !entry.Supports(family) || example == "" {
+			continue
+		}
+		text, err := entry.Render(family, values)
+		if err != nil {
+			b.t.Fatalf("catalog seed %s: %v", entry.ID, err)
+		}
+		if !strings.Contains(example, strings.TrimSpace(text)) {
+			b.t.Logf("catalog seed %s: %q isn't shown these values; the answer changes them", entry.ID, q)
+		}
+		answer := localIn(sc, strings.TrimSpace(text))
+		if _, err := gorun.ExtractTasks(answer, sc.cfg); err != nil {
+			continue
+		}
+		return sc, answer, true
+	}
+	return nil, "", false
 }
 
 var taskHeader = regexp.MustCompile(`(?m)^\[tasks\.[^\]]+\]$`)

@@ -1,6 +1,7 @@
 id = "timezone"
 title = "Set the time zone"
 description = "Sets the time zone: with timedatectl where systemd runs, and through /etc/localtime on Alpine. The check skips it when it is already set."
+keywords = ["timezone", "time zone"]
 
 [variants]
 debian = '''

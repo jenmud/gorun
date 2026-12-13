@@ -1,6 +1,7 @@
 id = "package"
 title = "Install a package"
 description = "Installs one package with the distribution's package manager. The check skips it when the package is already installed."
+keywords = ["install package"]
 
 [variants]
 debian = '''

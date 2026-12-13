@@ -1,6 +1,7 @@
 id = "firewall-port"
 title = "Open a port in the firewall"
 description = "Allows one TCP port through the firewall: ufw on Ubuntu and Debian, firewalld on RHEL, Rocky, Alma and Fedora. The check looks for the rule first, so running it again changes nothing."
+keywords = ["firewall", "ufw", "firewalld", "open port", "allow port"]
 
 [variants]
 debian = '''

@@ -260,6 +260,10 @@ it when there is nothing to do and a verify that confirms the change:
 | `disk-alert` | fail when a filesystem is nearly full | ✓ | ✓ | ✓ | ✓ |
 | `facts` | report the distribution, kernel, CPUs, memory, disk, uptime and addresses | ✓ | ✓ | ✓ | ✓ |
 
+The web UI's assistant builds on the library too: when a request for tasks is one an entry does,
+such as "open port 8080 in the firewall", it is shown that entry, written for the servers'
+distribution with the request's port, package or time zone, and starts from it.
+
 **Supported releases.** The tasks are written and tested for these releases, and `gorun doctor` warns
 about any server running an older one or a distribution the library has no tasks for:
 

@@ -556,8 +556,16 @@ func (b *builder) genIn(sc *dsScenario, id, q, answer string, broken []string) {
 		Messages: append(sc.rec.got, gorun.ChatMessage{Role: "assistant", Content: answer})}, id)
 }
 
+// quotedLiteral is a one-line cmd, check or verify in '...' with a double quote in it.
+var quotedLiteral = regexp.MustCompile(`(?m)^(?:cmd|check|verify) = ('[^'\n]*"[^'\n]*')$`)
+
 // breakTasks makes a mistake a small model makes, for the examples that correct one.
 func breakTasks(answer string, rng *rand.Rand) (string, bool) {
+	// a command with double quotes in it, written in "..." as if TOML took it as written: the
+	// mistake small models make most, so it is the one these examples correct most
+	if loc := quotedLiteral.FindStringSubmatchIndex(answer); loc != nil && rng.IntN(2) == 0 {
+		return answer[:loc[2]] + "\"" + answer[loc[2]+1:loc[3]-1] + "\"" + answer[loc[3]:], true
+	}
 	switch rng.IntN(3) {
 	case 0:
 		if strings.Contains(answer, "\ncmd = ") {

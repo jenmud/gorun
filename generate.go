@@ -131,8 +131,11 @@ are written before cmd runs, as the login user, so write to /tmp and move it int
   mode = "0644"
 
 Keep each cmd to a few lines. Never write a program into cmd with python3 -c, node -e or a
-heredoc: put it in a copy table's content and run the file. A '''string''' ends at the next '''
-and a """string""" at the next """, so never put the same three quotes inside one.
+heredoc: put it in a copy table's content and run the file. A command with a double quote or a
+backslash in it (jq, awk, sed, test "$x") goes in single quotes, cmd = '...', or for a few lines
+'''...''': TOML takes those as written. Inside "..." every " and \ would need a backslash. A
+'''string''' ends at the next ''' and a """string""" at the next """, so never put the same three
+quotes inside one.
 
 Keep tasks small: each does one step, such as installing one package, writing one config file
 or starting one service. Split a bigger job into several small tasks, each depending on the step

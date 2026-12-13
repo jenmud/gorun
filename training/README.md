@@ -120,7 +120,9 @@ data** page (see [the web UI](../docs/web.md#training-data)), use the assistant 
 **Export JSONL**. Each line is a whole chat, every question and reply, or an answer asked on its
 own. It has `messages`, as `train.jsonl` does, and a `meta` saying what became of the answers,
 with each reply's in `meta.turns`: `loaded` and `task_error`, `repaired`, `saved`, `feedback` (1
-for 👍, -1 for 👎) and `runs_passed` and `runs_failed`, how the tasks it wrote ran once saved. For a
+for 👍, -1 for 👎), `runs_passed` and `runs_failed`, how the tasks it wrote ran once saved, and
+`tried`, when its tasks' checks were tried on a server before saving: each check's `result`
+(`done`, `would run`, `broken` or `not run`), exit code and stderr. For a
 chat, `meta.feedback` is its worst rating and the run counts are totals, so the filter below keeps
 only chats with nothing marked wrong.
 

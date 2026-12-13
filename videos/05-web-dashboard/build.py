@@ -82,12 +82,13 @@ SCENES = [
             ("", "Share tasks", 'include = ["stored::base"]'),
             ("", "Every save is a version", "see its diff, switch back, or export as zip"),
             ("", "Import a repository", "its scripts and files come too"),
-            ("", "Only watching?", "gorun web --live: Live, History and Assistant"),
+            ("", "Only watching?", "gorun web --live: Live, Stats, History and Assistant"),
         ])),
     ]),
     ("users", None, [
         (5, shot("users-first", "Users: add yourself before you run anything")),
         (7, shot("users", "Admins and users, kept in the history database")),
+        (5, shot("view-only", "Signed out: view only, with what needs a login disabled")),
         (6, slide("Who may do what", [
             ("", "Anyone", "looks at every page and asks the assistant"),
             ("", "A user", "also runs tasks, recorded on every run, and edits"),
@@ -95,12 +96,16 @@ SCENES = [
         ])),
     ]),
     ("run", None, [
-        (4, shot("live-empty", "Live: stats and recent runs")),
+        (4, shot("live-empty", "Live: what is running now")),
         (5, shot("run-picker", "Run: pick servers, then tasks or a bundle")),
-        (4, shot("live-run", "Live: each run starts collapsed")),
+        (5, shot("live-run", "Live: elapsed, usual time and time left")),
         (5, shot("live-srv", "Open a server to see its tasks")),
-        (6, shot("live-fail", "A failed task turns its server red")),
-        (4, shot("live-slowest", "Slowest tasks: click one to open it")),
+        (5, shot("live-attention", "Needs attention: every failure on the page")),
+        (5, shot("live-fail", "A failed task turns its server red")),
+    ]),
+    ("stats", None, [
+        (6, shot("stats", "Stats: runs, duration and success over time")),
+        (6, shot("stats-tables", "Servers and tasks: sort, and click to filter")),
     ]),
     ("history", None, [
         (4, shot("history", "History: every run, newest first")),
@@ -133,7 +138,7 @@ SCENES = [
     ]),
     ("outro", None, [(1, slide("Recap", [
         ("", "gorun web", "the dashboard, the scheduler and your Gorunfiles"),
-        ("", "Run, Live and History", "start, watch and look back"),
+        ("", "Run, Live, Stats and History", "start, watch, chart and look back"),
         ("", "Add users", "or keep it on a network you trust"),
     ]))]),
 ]
@@ -143,6 +148,7 @@ CHAPTERS = {
     "start": "Starting the dashboard",
     "gorunfiles": "Gorunfiles in the database",
     "run": "Running and watching",
+    "stats": "Stats",
     "history": "History",
     "terminal": "Runs from anywhere",
     "tasks": "Tasks and bundles",

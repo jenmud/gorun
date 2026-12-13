@@ -104,6 +104,7 @@ func (a *app) assistantPage(w http.ResponseWriter, r *http.Request) {
 	d.CanAdd = a.cfg != nil
 	if a.cfg != nil {
 		d.Files = configData(a.cfg, nil).Files
+		d.Servers = serverNames(a.cfg)
 	}
 	a.mu.Unlock()
 	if id := r.URL.Query().Get("run"); id != "" && a.store != nil {
@@ -124,6 +125,8 @@ type chatRequest struct {
 	Summarized int    `json:"summarized"`
 	// Conversation names the chat on the page, so the turns kept for training stay together.
 	Conversation string `json:"conversation"`
+	// Try names a server to try the checks of the reply's tasks on before offering them, or "".
+	Try string `json:"try"`
 	// Stream asks for the reply as it is made: one JSON object a line, each a status, a piece
 	// of the reply, or last, the whole chatReply. See chatEvent.
 	Stream bool `json:"stream"`
@@ -146,6 +149,10 @@ type chatReply struct {
 	TaskError string `json:"taskError,omitempty"`
 	Error     string `json:"error,omitempty"`
 	Capture   string `json:"capture,omitempty"` // the kept answer's id, to rate it and mark it saved
+	// Tried says how the tasks' checks went on the server the request named, and TriedBad that
+	// one is still broken after asking the model to fix it.
+	Tried    string `json:"tried,omitempty"`
+	TriedBad bool   `json:"triedBad,omitempty"`
 	// Summary and Summarized are what the next request sends back: see chatRequest.
 	Summary    string `json:"summary,omitempty"`
 	Summarized int    `json:"summarized,omitempty"`
@@ -214,16 +221,31 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	out := chatReply{Reply: reply, Summary: mem.summary, Summarized: mem.covered}
 	repaired := false
+	trial, note := a.trialFor(r, cfg, req.Try)
+	// load reads a reply's tasks and tries their checks; tasks that load come back even when
+	// a check is broken
+	load := func(text string) (string, error) {
+		tasks, err := extractChatTasks(text, cfg)
+		if err == nil && trial != nil {
+			err = trial.try(ctx, tasks)
+		}
+		return tasks, err
+	}
 	if hasTaskBlock(reply) {
-		tasks, err := extractChatTasks(reply, cfg)
+		tasks, err := load(reply)
 		if err != nil {
 			repaired = true
-			if fixed, ferr := a.repairTasks(ctx, messages, reply, err, cfg, send); ferr == nil {
-				out.Reply = fixed + "\n\n(The tasks didn't load the first time, so gorun asked the model to fix them.)"
-				tasks, err = extractChatTasks(fixed, cfg)
+			why := "The tasks didn't load the first time"
+			if errors.Is(err, gorun.ErrTryFailed) {
+				why = "Their checks failed on " + req.Try + " the first time"
+			}
+			if fixed, ftasks, ferr := a.repairTasks(ctx, messages, reply, err, load, send); fixed != "" {
+				out.Reply = fixed + "\n\n(" + why + ", so gorun asked the model to fix them.)"
+				tasks, err = ftasks, ferr
 			}
 		}
-		if err != nil {
+		broken := tasks != "" && errors.Is(err, gorun.ErrTryFailed)
+		if err != nil && !broken {
 			out.TaskError = err.Error()
 		} else {
 			names, scheds := editNames(tasks)
@@ -235,6 +257,10 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 				out.Replaces = strings.Join(append(names, labelSchedules(scheds)...), ", ")
 			}
 		}
+		out.Tried, out.TriedBad = trial.summary()
+		if note != "" {
+			out.Tried = note
+		}
 	}
 	// the whole conversation is kept, not only the turns the model was sent: what was asked
 	// first, and the corrections since, are what training learns from
@@ -243,7 +269,7 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 	})...)
 	out.Capture = a.capture(r, store.Capture{
 		Kind: "chat", Conversation: conversationID(req.Conversation), Messages: messagesJSON(whole), Reply: out.Reply, Tasks: out.Tasks,
-		TaskNames: out.TaskNames, TaskError: out.TaskError, Repaired: repaired,
+		TaskNames: out.TaskNames, TaskError: out.TaskError, Repaired: repaired, Trial: trial.json(),
 	})
 	finish(http.StatusOK, out)
 }
@@ -262,34 +288,44 @@ func conversationID(id string) string {
 // chatRepairs is how many times the chat asks the model to fix tasks that don't load.
 const chatRepairs = 2
 
-// repairTasks asks the model to fix the tasks in reply, which don't load with err, and returns
-// reply with its tasks replaced by ones that load. The model's corrections aren't streamed: the
-// page shows what it is doing, then the fixed reply.
-func (a *app) repairTasks(ctx context.Context, messages []gorun.ChatMessage, reply string, err error, cfg *gorun.Config, send func(chatEvent)) (string, error) {
+// repairTasks asks the model to fix the tasks in reply, which don't load (or whose checks are
+// broken) with err, and returns reply with its tasks replaced by ones that pass load, and those
+// tasks. When none pass, the last fix whose tasks loaded is returned with its error, or none.
+// The model's corrections aren't streamed: the page shows what it is doing, then the fixed reply.
+func (a *app) repairTasks(ctx context.Context, messages []gorun.ChatMessage, reply string, err error, load func(string) (string, error), send func(chatEvent)) (string, string, error) {
 	trace := gorun.ChatTraceFrom(ctx)
 	quiet := gorun.WithChatTrace(ctx, &gorun.ChatTrace{Status: trace.Status})
 	last := reply
+	keptReply, keptTasks := "", ""
 	for try := 1; try <= chatRepairs; try++ {
-		send(chatEvent{Status: fmt.Sprintf("The tasks don't load (%s). Asking the model to fix them, try %d of %d", shortError(err), try, chatRepairs)})
+		what, problem := "Those don't load: ", "The tasks don't load"
+		if errors.Is(err, gorun.ErrTryFailed) {
+			what, problem = "Those don't work: ", "A check fails on the server"
+		}
+		send(chatEvent{Status: fmt.Sprintf("%s (%s). Asking the model to fix them, try %d of %d", problem, shortError(err), try, chatRepairs)})
 		ask := append(slices.Clone(messages),
 			gorun.ChatMessage{Role: "assistant", Content: last},
-			gorun.ChatMessage{Role: "user", Content: "Those don't load: " + err.Error() + ". Write all the tasks and schedules again, corrected, in one ```toml block and nothing else. Use only the keys listed above. Put any program, page or config in a [[tasks.<name>.copy]] table's content and run the file from cmd, rather than writing it into cmd with python3 -c or a heredoc."},
+			gorun.ChatMessage{Role: "user", Content: what + err.Error() + ". Write all the tasks and schedules again, corrected, in one ```toml block and nothing else. Use only the keys listed above. Put any program, page or config in a [[tasks.<name>.copy]] table's content and run the file from cmd, rather than writing it into cmd with python3 -c or a heredoc."},
 		)
 		release, cerr := a.genQ.acquire(ctx, func(s string) { send(chatEvent{Status: s}) })
 		if cerr != nil {
-			return "", cerr
+			return keptReply, keptTasks, err
 		}
 		fix, cerr := a.gen().assistant.Chat(quiet, ask)
 		release()
 		if cerr != nil {
-			return "", cerr
+			return keptReply, keptTasks, err
 		}
-		if _, err = extractChatTasks(fix, cfg); err == nil {
-			return replaceTaskBlock(reply, fix), nil
+		var tasks string
+		if tasks, err = load(fix); err == nil {
+			return replaceTaskBlock(reply, fix), tasks, nil
+		}
+		if tasks != "" && errors.Is(err, gorun.ErrTryFailed) {
+			keptReply, keptTasks = replaceTaskBlock(reply, fix), tasks
 		}
 		last = fix
 	}
-	return "", err
+	return keptReply, keptTasks, err
 }
 
 // extractChatTasks is gorun.ExtractTaskEdits for a model's reply, which must also use the tools

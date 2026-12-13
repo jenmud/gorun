@@ -57,7 +57,6 @@ await run(["db-1", "web-4"], "input[name=task][value=disk]", 4000);
 await run(["db-1"], "input[name=task][value=update]", 9000);
 await p.click("button:has-text('Clear finished')").catch(() => {}); await p.waitForTimeout(800);
 await go("/"); await shot("live-empty");
-await p.locator("text=Slowest tasks").first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await shot("live-slowest");
 await go("/run");
 for (const s of ["web-1", "web-2", "web-3", "web-4"]) await p.check(`input[name=server][value=${s}]`);
 await p.check("input[name=bundle][value=webapp]");
@@ -68,7 +67,11 @@ await click("details.group\\/run > summary"); await shot("live-run");
 await click("details.group\\/srv:has-text('web-1') > summary"); await shot("live-srv");
 await p.waitForTimeout(16000);
 await top(); await shot("live-done");
+await shot("live-attention");
 await click("details.group\\/srv:has-text('web-3') > summary"); await p.locator("details.group\\/srv:has-text('web-3')").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -140)); await shot("live-fail");
+// Stats: the charts, then the server and task tables
+await go("/stats?range=1h", 2500); await shot("stats");
+await p.locator("text=Servers").last().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 200)); await p.waitForTimeout(500); await shot("stats-tables");
 await go("/history", 1500); await shot("history");
 // tick the two older runs: Delete selected (nothing is deleted here)
 const ticks = p.locator("input[name=run]:not(:disabled)");
@@ -101,6 +104,13 @@ await go("/help", 1500); await shot("help");
 await go("/bundles"); await shot("bundles");
 await go("/schedules"); await shot("schedules");
 await go("/assistant"); await shot("assistant");
+// signed out, every page is view only: what would change something is disabled
+const anon = await b.newContext({ viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
+const ap = await anon.newPage();
+await ap.goto(base + "/run"); await ap.waitForTimeout(1200);
+await ap.locator("button:has-text('Run selected')").first().hover().catch(() => {}); await ap.waitForTimeout(700);
+await ap.screenshot({ path: `${out}/view-only.png` });
+await anon.close();
 
 
 await b.close();

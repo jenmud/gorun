@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -568,4 +569,81 @@ func (s *Store) DeleteGorunfile(ctx context.Context, name string) error {
 		return err
 	}
 	return s.exec(ctx, `DELETE FROM gorunfiles WHERE `+gorunfileName+` = ?`, name)
+}
+
+// TaskRow is one task of a run, without its command or output, for stats over many runs.
+type TaskRow struct {
+	RunID    string
+	Server   string
+	Name     string
+	State    int
+	ExitCode int
+	Duration time.Duration
+}
+
+// ServerRow is one server of a run, with the error that stopped it, if any.
+type ServerRow struct {
+	RunID   string
+	Name    string
+	Address string
+	Error   string
+}
+
+// statsChunk is how many run ids one query asks about, well under every database's limit.
+const statsChunk = 500
+
+// RunRows returns the tasks and servers of the given runs, for stats: one query per chunk of
+// runs rather than one per run.
+func (s *Store) RunRows(ctx context.Context, ids []string) ([]TaskRow, []ServerRow, error) {
+	var tasks []TaskRow
+	var servers []ServerRow
+	for len(ids) > 0 {
+		n := min(len(ids), statsChunk)
+		chunk := ids[:n]
+		ids = ids[n:]
+		in := strings.TrimSuffix(strings.Repeat("?,", n), ",")
+		args := make([]any, n)
+		for i, id := range chunk {
+			args[i] = id
+		}
+
+		rows, err := s.query(ctx, `SELECT run_id,server,name,state,exit_code,duration_ns FROM tasks WHERE run_id IN (`+in+`)`, args...)
+		if err != nil {
+			return nil, nil, err
+		}
+		for rows.Next() {
+			var t TaskRow
+			var state, exit, duration sql.NullInt64
+			if err := rows.Scan(&t.RunID, &t.Server, &t.Name, &state, &exit, &duration); err != nil {
+				_ = rows.Close()
+				return nil, nil, err
+			}
+			t.State, t.ExitCode, t.Duration = int(state.Int64), int(exit.Int64), time.Duration(duration.Int64)
+			tasks = append(tasks, t)
+		}
+		_ = rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, nil, err
+		}
+
+		rows, err = s.query(ctx, `SELECT run_id,name,address,error FROM servers WHERE run_id IN (`+in+`)`, args...)
+		if err != nil {
+			return nil, nil, err
+		}
+		for rows.Next() {
+			var sv ServerRow
+			var address, serverErr sql.NullString
+			if err := rows.Scan(&sv.RunID, &sv.Name, &address, &serverErr); err != nil {
+				_ = rows.Close()
+				return nil, nil, err
+			}
+			sv.Address, sv.Error = address.String, serverErr.String
+			servers = append(servers, sv)
+		}
+		_ = rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, nil, err
+		}
+	}
+	return tasks, servers, nil
 }

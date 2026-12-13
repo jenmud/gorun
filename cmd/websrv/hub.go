@@ -14,13 +14,23 @@ import (
 type hub struct {
 	mu      sync.Mutex
 	clients map[chan string]struct{}
+	locked  map[chan string]bool // pages whose viewer may not change things, so they get the read-only dashboard
 }
 
 // add registers a new page and returns the channel its messages arrive on.
-func (h *hub) add() chan string {
+func (h *hub) add() chan string { return h.addAs(false) }
+
+// addAs is add for a page whose viewer may not change things when locked is set.
+func (h *hub) addAs(locked bool) chan string {
 	c := make(chan string, 32)
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
+	if locked {
+		if h.locked == nil {
+			h.locked = map[chan string]bool{}
+		}
+		h.locked[c] = true
+	}
 	h.mu.Unlock()
 	return c
 }
@@ -31,6 +41,7 @@ func (h *hub) remove(c chan string) {
 	defer h.mu.Unlock()
 	if _, ok := h.clients[c]; ok {
 		delete(h.clients, c)
+		delete(h.locked, c)
 		close(c)
 	}
 }
@@ -41,6 +52,22 @@ func (h *hub) broadcast(msg string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for c := range h.clients {
+		select {
+		case c <- msg:
+		default:
+		}
+	}
+}
+
+// broadcastSplit sends open to the pages that may change things and locked to the rest.
+func (h *hub) broadcastSplit(open, locked string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.clients {
+		msg := open
+		if h.locked[c] {
+			msg = locked
+		}
 		select {
 		case c <- msg:
 		default:
@@ -74,14 +101,14 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "no-cache")
 	h.Set("Connection", "keep-alive")
 
-	msgs := a.hub.add()
+	locked := !a.canChange(r)
+	msgs := a.hub.addAs(locked)
 	defer a.hub.remove(msgs)
 
 	a.mu.Lock()
-	dash := a.render(ui.Dashboard(a.dash))
+	dash := a.renderAs(ui.Dashboard(a.dash), locked)
 	a.mu.Unlock()
-	stats := a.render(ui.StatsPanel(a.stats(r.Context())))
-	if _, err := io.WriteString(w, patch("#dashboard", dash)+patch("#stats", stats)); err != nil {
+	if _, err := io.WriteString(w, patch("#dashboard", dash)); err != nil {
 		return
 	}
 	flusher.Flush()

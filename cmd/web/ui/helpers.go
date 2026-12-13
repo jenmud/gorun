@@ -118,40 +118,6 @@ func flashClass(bad bool) string {
 	return "mb-4 rounded-lg border border-emerald-900/60 bg-emerald-950/30 px-4 py-2 text-sm text-emerald-200"
 }
 
-// barRect is one bar in the 300x120 chart viewBox.
-type barRect struct {
-	X, Y, W, H int
-	Class, Tip string
-	Href       templ.SafeURL
-}
-
-// barRects lays bars out left to right in the chart, scaled to the largest one.
-func barRects(bars []Bar) []barRect {
-	n := len(bars)
-	if n == 0 {
-		return nil
-	}
-	slot := 300 / n
-	if slot < 1 {
-		slot = 1
-	}
-	width := slot - 3
-	if width < 2 {
-		width = 2
-	}
-	max := maxBar(bars)
-	rects := make([]barRect, 0, n)
-	for i, b := range bars {
-		h := barHeight(b.Value, max, 110)
-		class := "fill-accent/80"
-		if b.Bad {
-			class = "fill-red-500/80"
-		}
-		rects = append(rects, barRect{X: i * slot, Y: 120 - h, W: width, H: h, Class: class, Tip: b.Tip, Href: templ.SafeURL(runPath(b.ID))})
-	}
-	return rects
-}
-
 // runBadgeClass styles a run's status badge in the history list.
 func runBadgeClass(state string) string {
 	_, class := runBadge(state)

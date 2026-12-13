@@ -77,6 +77,11 @@ await ask("vague", "Set up my servers", false);
 await ask("write", "Write a task that installs redis and keeps it running", false);
 await ask("complex", "Set up postgres on db-1 with a backup of the app database to /srv/backups, and run the backup every night at 1am", false);
 await save("complex-saved");
+// db-1 runs Rocky: the assistant writes dnf for it, not apt-get
+await ask("distro", "Install chrony on db-1 and keep it running", false);
+// the picker that tries the new tasks' checks on a server before they are offered
+await p.locator("select[name=try]").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 160));
+await p.locator("select[name=try]").first().focus(); await shot("try-checks");
 await go("/tasks"); await shot("tasks-saved");
 await go("/assistant");
 await ask("sched", "Move nightly-disk to 4:30am, Sydney time", false);

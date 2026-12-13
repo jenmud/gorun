@@ -34,6 +34,7 @@ type TaskInfo struct {
 	Check       *store.Step
 	Verify      *store.Step
 	Copy        *CopyInfo // the file it is copying, while it copies one
+	Started     time.Time // when the dashboard first heard it running, for its elapsed time
 }
 
 // CopyInfo is how far a task's copy has got.
@@ -77,6 +78,8 @@ type ProcessState struct {
 type DashboardState struct {
 	Processes    map[string]*ProcessState
 	ProcessOrder []string
+	// Expect is how long runs and tasks usually take, from the history; nil without one.
+	Expect *Expected
 }
 
 // Newest lists the runs newest first, as History does: by start time, and in the order they
@@ -184,6 +187,9 @@ func (s *DashboardState) Apply(ev store.Event) {
 			t = &TaskInfo{Name: ev.Task}
 			srv.Tasks[ev.Task] = t
 			srv.Order = append(srv.Order, ev.Task)
+		}
+		if ev.State == store.StateRunning && t.State != store.StateRunning {
+			t.Started = time.Now()
 		}
 		t.State = ev.State
 		t.Copy = nil

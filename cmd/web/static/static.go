@@ -22,6 +22,8 @@ var (
 	appCSS []byte
 	//go:embed inter.woff2
 	interFont []byte
+	//go:embed stats.js
+	statsJS []byte
 )
 
 // asset is one embedded file, served at a URL that changes with its content so browsers can keep it.
@@ -43,6 +45,7 @@ var (
 	editor   = newAsset("/static/editor.js", "text/javascript; charset=utf-8", editorJS, true)
 	datastar = newAsset("/static/datastar.js", "text/javascript; charset=utf-8", datastarJS, true)
 	css      = newAsset("/static/app.css", "text/css; charset=utf-8", appCSS, true)
+	stats    = newAsset("/static/stats.js", "text/javascript; charset=utf-8", statsJS, true)
 	font     = newAsset("/static/inter.woff2", "font/woff2", interFont, false)
 )
 
@@ -50,6 +53,12 @@ var (
 func EditorSrc() string   { return editor.src() }
 func DatastarSrc() string { return datastar.src() }
 func CSSHref() string     { return css.src() }
+
+// StatsSrc is the URL of the Stats page's charts.
+func StatsSrc() string { return stats.src() }
+
+// Stats serves the Stats page's charts.
+func Stats(w http.ResponseWriter, r *http.Request) { stats.serve(w, r) }
 
 // Editor, Datastar, CSS and Font serve the assets.
 func Editor(w http.ResponseWriter, r *http.Request)   { editor.serve(w, r) }

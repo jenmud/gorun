@@ -234,26 +234,29 @@ func TestHistoryListsTasksSlowestFirst(t *testing.T) {
 	}
 }
 
-func TestSlowestTasksMarkOtherGorunfiles(t *testing.T) {
+func TestStatsTasksLinkOnlyToThisGorunfile(t *testing.T) {
 	a, _ := newTestApp(t)
 	ctx := context.Background()
 	st := a.store
 	_ = st.CreateRun(ctx, "run-o", "t", "box", 1, time.Now())
 	_ = st.AddServer(ctx, "run-o", "local-1", "")
 	_ = st.UpsertTask(ctx, "run-o", "local-1", "hello", 2, "", "", "", 0, time.Second)
-	_ = st.UpsertTask(ctx, "run-o", "local-1", "elsewhere", 2, "", "", "", 0, 9*time.Second)
-	_ = st.FinishRun(ctx, "run-o", true, 2, 0, 0, 10*time.Second, time.Now())
+	_ = st.UpsertTask(ctx, "run-o", "local-1", "elsewhere", 3, "", "", "", 2, 9*time.Second)
+	_ = st.FinishRun(ctx, "run-o", false, 2, 1, 0, 10*time.Second, time.Now())
 
-	slow := a.stats(ctx).Slowest
-	if len(slow) != 2 || slow[0].Name != "elsewhere" || !slow[0].Elsewhere || slow[1].Elsewhere {
-		t.Errorf("slowest = %+v, want elsewhere marked as from another Gorunfile and hello not", slow)
+	d, err := a.statsData(ctx, statsQuery{Range: "7d", From: time.Now().Add(-time.Hour), To: time.Now().Add(time.Minute), Zone: time.UTC}, time.Now())
+	if err != nil {
+		t.Fatal(err)
 	}
-	body := get(t, a, "/").Body.String()
-	if !strings.Contains(body, "not in this Gorunfile") || strings.Contains(body, `href="/tasks#task-elsewhere"`) {
-		t.Error("the run page should mark elsewhere and not link it to a card that doesn't exist")
+	link := map[string]bool{}
+	for _, tk := range d.Tasks {
+		link[tk.Name] = tk.Link
 	}
-	if !strings.Contains(body, `href="/tasks#task-hello"`) {
-		t.Error("hello should link to its card")
+	if !link["hello"] || link["elsewhere"] {
+		t.Errorf("task links = %v, want hello linked and elsewhere, from another Gorunfile, not", link)
+	}
+	if d.Tasks[0].Name != "elsewhere" || d.Tasks[0].Exit != "2" {
+		t.Errorf("the failing task should lead with its exit code: %+v", d.Tasks[0])
 	}
 }
 
@@ -393,21 +396,6 @@ func TestHistoryDeletesPickedRunsAndTrims(t *testing.T) {
 	}
 	if rec := post(t, a, "/runs/truncate", url.Values{"keep": {"-1"}}); !strings.Contains(rec.Header().Get("Location"), "whole+number") {
 		t.Errorf("keep -1 was accepted: %s", rec.Header().Get("Location"))
-	}
-}
-
-func TestRecentRunBarsNameTheRunAndLinkToIt(t *testing.T) {
-	a, _ := newTestApp(t)
-	ctx := context.Background()
-	_ = a.store.CreateRun(ctx, "run-bar", "deploy", "box", 1, time.Now())
-	_ = a.store.FinishRun(ctx, "run-bar", true, 1, 0, 0, time.Second, time.Now())
-
-	body := get(t, a, "/").Body.String()
-	// The stats stream in over SSE; the page itself carries them too.
-	for _, want := range []string{`href="/history/run-bar"`, "run run-bar"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("run page does not contain %q", want)
-		}
 	}
 }
 
@@ -569,7 +557,7 @@ func TestLiveAndRunPagesAreSeparate(t *testing.T) {
 	a, _ := newTestApp(t)
 
 	live := get(t, a, "/").Body.String()
-	for _, want := range []string{`id="dashboard"`, `id="stats"`, `href="/run"`, "Start a run"} {
+	for _, want := range []string{`id="dashboard"`, `href="/stats"`, "Start a run"} {
 		if !strings.Contains(live, want) {
 			t.Errorf("the live page does not contain %q", want)
 		}
@@ -614,8 +602,8 @@ func TestTaskEventPushesAreCoalesced(t *testing.T) {
 	}
 	send(`{"type":"process_finished","gorun_uuid":"r1","success":true}`)
 	time.Sleep(10 * time.Millisecond)
-	if n := len(c); n < 4 {
-		t.Errorf("the end of a run should push the stats and the dashboard at once, got %d pushes in all", n)
+	if n := len(c); n < 3 {
+		t.Errorf("the end of a run should push the dashboard at once, got %d pushes in all", n)
 	}
 }
 

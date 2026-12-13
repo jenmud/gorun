@@ -529,6 +529,10 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 	finish(err)
 }
 
+// quietRuns holds the configs whose runs aren't published to NATS: trial runs no one watches,
+// such as TryChecks'.
+var quietRuns sync.Map
+
 // emit sends an event to the OnEvent callback and the Recorder, if they are set, and publishes
 // it to NATS when a publisher is available.
 func (c *Config) emit(event any) {
@@ -538,7 +542,7 @@ func (c *Config) emit(event any) {
 	if c.Recorder != nil {
 		c.Recorder.Record(event)
 	}
-	if publisher != nil {
+	if _, quiet := quietRuns.Load(c); publisher != nil && !quiet {
 		if data, err := json.Marshal(event); err == nil {
 			_ = publisher.Publish(nats.Topic(), data)
 			_ = publisher.Flush()

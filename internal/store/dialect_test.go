@@ -201,7 +201,7 @@ func dropTables(t *testing.T, location string) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	for _, table := range []string{"tasks", "servers", "runs", "gorunfiles", "users", "settings", "assistant_captures", "gorunfile_files", "schema_migrations"} {
+	for _, table := range []string{"tasks", "servers", "runs", "gorunfiles", "users", "settings", "assistant_captures", "gorunfile_files", "hook_tokens", "hook_calls", "webhooks", "schema_migrations"} {
 		if _, err := db.Exec("DROP TABLE IF EXISTS " + table); err != nil {
 			t.Fatalf("drop %s: %v", table, err)
 		}
@@ -402,4 +402,48 @@ func exerciseStore(t *testing.T, location string) {
 	if _, err := st.GetRun(ctx, "run-3"); err != nil {
 		t.Errorf("after reopening: %v", err)
 	}
+	exerciseWebhooks(t, st)
+}
+
+// exerciseWebhooks keeps, finds and removes webhook tokens, calls and outbound webhooks.
+func exerciseWebhooks(t *testing.T, st *Store) {
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC)
+	id, err := st.AddHookToken(ctx, HookToken{Name: "deploy", Hash: "abc123", Prefix: "grh_abcd", Servers: []string{"web-1"}, Target: "bundle:deploy", CreatedBy: "jen", CreatedAt: at})
+	must(err)
+	tok, ok, err := st.HookTokenByHash(ctx, "abc123")
+	must(err)
+	if !ok || tok.ID != id || tok.Name != "deploy" || !slices.Equal(tok.Servers, []string{"web-1"}) || len(tok.Gorunfiles) != 0 || tok.Target != "bundle:deploy" || !tok.CreatedAt.Equal(at) {
+		t.Errorf("HookTokenByHash = %+v, %v", tok, ok)
+	}
+	if _, ok, _ := st.HookTokenByHash(ctx, "nope"); ok {
+		t.Error("found a token that isn't there")
+	}
+	must(st.TouchHookToken(ctx, id, at.Add(time.Hour)))
+	must(st.AddHookCall(ctx, HookCall{TokenID: id, TokenName: "deploy", CalledAt: at.Add(time.Hour), Client: "192.0.2.1", Status: 202, RunID: "run-9", Message: "Started"}))
+	calls, err := st.HookCalls(ctx, 10)
+	must(err)
+	if len(calls) != 1 || calls[0].RunID != "run-9" || calls[0].Status != 202 {
+		t.Errorf("HookCalls = %+v", calls)
+	}
+	must(st.DeleteHookToken(ctx, id))
+	if toks, _ := st.HookTokens(ctx); len(toks) != 0 {
+		t.Errorf("after DeleteHookToken: %+v", toks)
+	}
+
+	hid, err := st.AddWebhook(ctx, Webhook{Name: "ops", URL: "https://example.com/hook", Format: "slack", Events: []string{"failed"}, Secret: "s", CreatedAt: at})
+	must(err)
+	must(st.SetWebhookResult(ctx, hid, at, 500, "boom"))
+	hooks, err := st.Webhooks(ctx)
+	must(err)
+	if len(hooks) != 1 || hooks[0].LastStatus != 500 || hooks[0].LastError != "boom" || !slices.Equal(hooks[0].Events, []string{"failed"}) {
+		t.Errorf("Webhooks = %+v", hooks)
+	}
+	must(st.DeleteWebhook(ctx, hid))
 }

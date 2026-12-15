@@ -13,6 +13,7 @@ var helpSteps = []HelpPart{
 	{"bundles", "Group tasks into bundles"}, {"doctor", "Check servers and the file"}, {"run", "Run it"}, {"live", "Watch it live"},
 	{"stats", "Read the stats"},
 	{"history", "Look back in History"}, {"schedules", "Schedule it"}, {"assistant", "Ask the assistant"},
+	{"webhooks", "Start runs and hear about them with webhooks"},
 }
 
 var helpSheets = []HelpPart{

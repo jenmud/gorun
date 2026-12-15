@@ -62,6 +62,7 @@ type app struct {
 	topic    string
 	hub      *hub
 	auth     *auth
+	notifier notifier // posts runs to the outbound webhooks
 
 	// pushSoon is set while a coalesced dashboard push is waiting, so task events and copy
 	// progress from many servers at once cost one render per interval, not one per event.
@@ -239,6 +240,13 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("GET /static/stats.js", static.Stats)
 	mux.HandleFunc("GET /static/help/{name}", static.Help)
 	mux.HandleFunc("GET /help", a.helpPage)
+	mux.HandleFunc("POST /hooks/{token}", a.hookHandler)
+	mux.HandleFunc("GET /webhooks", a.webhooksPage)
+	mux.HandleFunc("POST /webhooks/tokens/add", a.addHookTokenHandler)
+	mux.HandleFunc("POST /webhooks/tokens/revoke", a.revokeHookTokenHandler)
+	mux.HandleFunc("POST /webhooks/add", a.addWebhookHandler)
+	mux.HandleFunc("POST /webhooks/delete", a.deleteWebhookHandler)
+	mux.HandleFunc("POST /webhooks/test", a.testWebhookHandler)
 	mux.HandleFunc("GET /events", a.events)
 	mux.HandleFunc("GET /runs/active", a.activeRunsHandler)
 	mux.HandleFunc("POST /clear", a.clearFinished)
@@ -398,6 +406,7 @@ func (a *app) applyEvent(data []byte) {
 	}
 
 	a.store.Apply(context.Background(), &ev)
+	a.notify(ev)
 	switch ev.Type {
 	case "process_started":
 		a.pushDashboard() // a new run shows at once

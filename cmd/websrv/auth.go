@@ -283,12 +283,17 @@ var adminPaths = []string{"/users", "/assistant/models/", "/assistant/provider",
 
 // runPaths start runs. Only a signed-in user may start one, login or not, so every run from the
 // web UI records who started it.
-var runPaths = []string{"/run"}
+// A webhook token starts runs too, so making one needs a signed-in user as well.
+var runPaths = []string{"/run", "/webhooks/tokens/add"}
 
 // guard lets anyone look, signed-in users change things, and only admins manage users and models.
 // Starting a run always needs a signed-in user.
 func (a *app) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/hooks/") {
+			next.ServeHTTP(w, r) // the token in the path is the call's sign in; hookHandler checks it
+			return
+		}
 		read := r.Method == http.MethodGet || r.Method == http.MethodHead
 		if !read && slices.Contains(runPaths, r.URL.Path) {
 			u := a.auth.user(r)
@@ -296,7 +301,11 @@ func (a *app) guard(next http.Handler) http.Handler {
 			case u.Name != "":
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), whoKey{}, u)))
 			case !a.auth.on():
-				redirectWith(w, r, "/run", "Running tasks needs a signed-in user. Add one on the Users page first: you are signed in as them.", true)
+				back := "/run"
+				if strings.HasPrefix(r.URL.Path, "/webhooks/") {
+					back = "/webhooks"
+				}
+				redirectWith(w, r, back, "Running tasks needs a signed-in user. Add one on the Users page first: you are signed in as them.", true)
 			default:
 				deny(w, r, "Sign in to run tasks.")
 			}

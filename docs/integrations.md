@@ -3,6 +3,7 @@
 **Contents**
 
 - [Web UI](#web-ui)
+- [Webhooks](#webhooks)
 - [Logs and OpenTelemetry](#logs-and-opentelemetry)
 - [Who ran it, and where](#who-ran-it-and-where)
 - [Events (NATS)](#events-nats)
@@ -20,6 +21,102 @@ runs and writes tasks. It starts its own NATS server when none is running, and i
 > **Set a login.** The web UI listens on all interfaces by default. Add users on its Users page,
 > or set `GORUN_ADMIN_PASSWORD`, so only they can change things (see [signing in](web.md#signing-in)), keep it on a trusted
 > network, or bind it to `127.0.0.1` and reach it over an SSH tunnel.
+
+## Webhooks
+
+The web UI's **Webhooks** page (`/webhooks`, linked in the header) has two kinds: tokens that
+start runs when something calls gorun, and URLs gorun posts to when runs start, fail, finish or
+change something. Both are kept in the history database.
+
+### Start a run with a token
+
+**Add a token** makes a token for `POST /hooks/<token>`. A git push, a CI pipeline or an alert
+can then start a run without anyone signing in. Making a token needs a signed-in user, as
+running tasks does. The token is shown once: gorun keeps only its SHA-256 hash, so copy it then.
+**Revoke** stops it at once.
+
+Each token is limited to what it was made for:
+
+- **Servers**: the servers it may run on. Empty means any. A call that names another server
+  gets `403`.
+- **Gorunfiles**, when the Gorunfiles are kept in the history database: the ones it may run.
+  None ticked means any.
+- **Runs**: tie it to tasks, a bundle or a schedule, and a call can't ask for anything else.
+  Left as **Runs what the call asks for**, the call picks, and with nothing picked each server
+  runs its own task list.
+
+```bash
+# the token's own target, on every server it may use
+curl -X POST https://gorun.example.com/hooks/gorun_xxxxxxxx
+
+# pick what to run, in the query string or a JSON body
+curl -X POST "https://gorun.example.com/hooks/gorun_xxxxxxxx?bundle=deploy&server=web-1&server=web-2"
+curl -X POST https://gorun.example.com/hooks/gorun_xxxxxxxx \
+  -H 'Content-Type: application/json' \
+  -d '{"schedule": "nightly", "servers": ["web-1"], "check": true}'
+```
+
+| Field | Query string | What it does |
+|---|---|---|
+| `gorunfile` | `gorunfile=` | the stored Gorunfile to run; default: the token's only one, else the open one |
+| `tasks` | `task=` (repeat) | run these tasks |
+| `bundle` | `bundle=` | run this bundle |
+| `schedule` | `schedule=` | run this schedule's target, as the schedule does when it fires |
+| `servers` | `server=` (repeat) | run on these servers; default: every server the token may use |
+| `check` | `check=1` | check only: nothing changes |
+| `force` | `force=1` | run every task, even when its check says there is nothing to do |
+
+Fields gorun doesn't know are ignored, so GitHub's or GitLab's own webhook payload can be posted
+as it is: point the repository's webhook at the URL and tie the token to the deploy bundle.
+
+The answer is `202` with the run's id, servers, tasks and a link to it, or an error:
+
+```json
+{"run_id": "hook-4242-1797372417987723168", "servers": ["web-1"], "tasks": ["deploy"],
+ "url": "https://gorun.example.com/history/hook-4242-1797372417987723168"}
+```
+
+Every call with a known token is listed under **Recent calls**, refused ones too, with where it
+came from and why. Its run shows in History and Stats as started by `webhook`, with a
+`webhook=<token name>` label. Runs started by a token reach the history even without NATS.
+
+### Post to Slack, Discord or any URL
+
+**Add a webhook** names a URL, a format and the events to post on:
+
+- **started**: a run started.
+- **finished**: any run ended.
+- **failed**: a run failed.
+- **changed**: a run's tasks changed something (not a check-only run).
+
+A finished run is posted once to each webhook that asked for any event that fits it, named for
+the most specific: `failed`, then `changed`, then `finished`. gorun posts about every run it
+sees, from the web UI, a token, a schedule, or the terminal over NATS. With several `gorun web`
+services on the same NATS, each one posts.
+
+The formats:
+
+- **JSON**, for any URL: `{"event", "text", "sent_at", "run": {...}}`, where `run` has the
+  run's `id`, `title`, `url`, `gorunfile`, `schedule`, `trigger`, `started_by`, `labels`,
+  `servers`, `check_only`, `finished`, `success`, `total_tasks`, `changed`, `unchanged`,
+  `failed`, `skipped`, `duration_seconds`, `started_at`, `finished_at` and up to ten
+  `failures` (`server`, `task`, `error`).
+- **Slack**: an incoming webhook's `{"text": ...}`, with a link to the run.
+- **Discord**: a webhook's `content` and an embed coloured by the event.
+
+Every post has `X-Gorun-Event`, and, when the webhook has a secret, `X-Gorun-Signature-256:
+sha256=<hex>`: the HMAC-SHA256 of the body with the secret, as GitHub signs its webhooks. Leave
+the secret empty to have one made; it is shown once. Check it before trusting a post:
+
+```python
+import hmac, hashlib
+expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+ok = hmac.compare_digest(expected, request.headers["X-Gorun-Signature-256"])
+```
+
+A post that gets no answer, a `5xx` or a `429` is tried again twice more; the page shows the last
+status. **Send a test** posts a sample run at once. Links to runs use `GORUN_PUBLIC_URL` when it
+is set, otherwise the address the webhook was added from.
 
 ## Logs and OpenTelemetry
 

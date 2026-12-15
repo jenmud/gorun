@@ -571,6 +571,13 @@ Each `[[schedule]]` with its target, timing, zone, status and next run.
   Servers and settings must be saved or discarded there first.
 - The page refreshes every 30 seconds, and a running schedule shows *running*.
 
+### Webhooks
+
+Tokens that start runs with `POST /hooks/<token>`, each limited to the servers and Gorunfiles it
+may run, and the calls they made; and the Slack, Discord or other URLs gorun posts to when a run
+starts, fails, finishes or changes something. Adding a token needs you signed in. See
+[webhooks](integrations.md#webhooks).
+
 ### History
 
 Every run, newest first, with its title, when it started, how long it took and the result. A run

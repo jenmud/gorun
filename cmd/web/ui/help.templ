@@ -138,6 +138,11 @@ templ HelpPage() {
 				<p>An admin picks who answers in the <strong>Provider</strong> panel on that page: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>
 				<p>Without picking one, <code>GORUN_LLM_URL</code>, <code>GORUN_LLM_MODEL</code> and <code>GORUN_LLM_API_KEY</code> decide, as when gorun starts with <code>GORUN_LLM_URL=https://api.anthropic.com</code>.</p>
 			}
+			@helpStep(18, "webhooks", "Start runs and hear about them with webhooks", "", "") {
+				<p>On <a href="/webhooks">Webhooks</a>, <strong>Add a token</strong> to let a git push, a CI pipeline or an alert start a run with <code>POST /hooks/&lt;token&gt;</code>, without signing in. Limit each token to the Gorunfiles and servers it may run, and tie it to tasks, a bundle or a schedule. The token is shown once; only its hash is kept. Making one needs you signed in.</p>
+				<p>A call can name what to run in a JSON body or the query string: <code>gorunfile</code>, <code>tasks</code> (or <code>task=</code>), <code>bundle</code>, <code>schedule</code>, <code>servers</code> (or <code>server=</code>), <code>check</code> and <code>force</code>. Each call is listed under <strong>Recent calls</strong>, and its run shows in History as started by <code>webhook</code>.</p>
+				<p><strong>Add a webhook</strong> to have gorun post to Slack, Discord or any URL when a run starts, fails, finishes or changes something. Each post has a summary and a link to the run; with a secret, the body is signed in the <code>X-Gorun-Signature-256</code> header. <strong>Send a test</strong> checks the URL.</p>
+			}
 			<h2 class="pt-4 text-sm font-semibold uppercase tracking-wider text-zinc-400">Cheat sheet</h2>
 			<div class="grid gap-4 xl:grid-cols-2">
 				@helpSheet("templates", "Templates", "Every setting is a Go template, filled in for each server.", helpTemplates, true)

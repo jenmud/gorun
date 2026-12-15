@@ -143,14 +143,21 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	uuid := fmt.Sprintf("web-%d-%d", os.Getpid(), time.Now().UnixNano())
-	cfg.GorunUUID = uuid
 	cfg.Origin = webOrigin(r)
 	cfg.Force, cfg.CheckOnly = r.PostFormValue("force") != "", r.PostFormValue("check") != ""
 	if cfg.Force && cfg.CheckOnly {
 		redirectWith(w, r, "/run", "Force and check only can't be used together.", true)
 		return
 	}
+	a.launch(cfg, "web", servers)
+	redirectWith(w, r, "/", fmt.Sprintf("Started on %d server(s).", len(servers)), false)
+}
+
+// launch starts cfg's run on servers in the background, where the Live page can cancel it, and
+// returns its UUID, which starts with prefix.
+func (a *app) launch(cfg *gorun.Config, prefix string, servers []gorun.Server) string {
+	uuid := fmt.Sprintf("%s-%d-%d", prefix, os.Getpid(), time.Now().UnixNano())
+	cfg.GorunUUID = uuid
 	ctx, cancel := context.WithCancel(context.Background())
 	a.mu.Lock()
 	a.runs[uuid] = cancel
@@ -167,7 +174,7 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 			log.Printf("gorun web: run %s: %v", uuid, err)
 		}
 	}()
-	redirectWith(w, r, "/", fmt.Sprintf("Started on %d server(s).", len(servers)), false)
+	return uuid
 }
 
 // webOrigin is the origin of a run started from the web UI: the browser's address, and the

@@ -76,6 +76,15 @@ at `GORUN_NATS_CLIENT_URL`; `GORUN_SKIP_NATS=1` turns it off. The instrumented b
 OpenTelemetry traces, metrics and logs to the `OTEL_*` endpoint you set. See
 [integrations](integrations.md) and [recording runs](history.md).
 
+## How do I start a run from a git push, CI or an alert, or get told in Slack when one fails?
+
+Use webhooks, on the web UI's **Webhooks** page. **Add a token**, limited to the servers (and
+stored Gorunfiles) it may run and tied to tasks, a bundle or a schedule, then call
+`curl -X POST https://<gorun>/hooks/<token>`; a GitHub or GitLab webhook can post to that URL as
+it is. **Add a webhook** to have gorun post to Slack, Discord or any URL when a run starts,
+fails, finishes or changes something, signed with HMAC-SHA256. See
+[webhooks](integrations.md#webhooks).
+
 ## Is the web UI safe to expose?
 
 Turn the login on: add the first user on the **Users** page (they are an admin), or set

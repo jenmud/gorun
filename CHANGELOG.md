@@ -4,6 +4,24 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased (since v0.64.0)
+
+### Webhooks
+
+- A new **Webhooks** page (`/webhooks`, in the header). **Add a token** and a git push, a CI
+  pipeline or an alert can start a run with `POST /hooks/<token>`, without signing in. Each token
+  is limited to the servers, and stored Gorunfiles, it may run, and can be tied to tasks, a bundle
+  or a schedule; a call can also pick them in a JSON body or the query string (`tasks`, `bundle`,
+  `schedule`, `servers`, `gorunfile`, `check`, `force`). Only the token's SHA-256 hash is kept,
+  and it is shown once. Making one needs a signed-in user. Every call is listed with its status
+  and run, and the run shows in History and Stats as started by `webhook`.
+- **Add a webhook** and gorun posts to Slack, Discord or any URL when a run starts, fails,
+  finishes or changes something, with a run summary, the failed tasks and a link to the run.
+  With a secret, the body is signed in `X-Gorun-Signature-256` (HMAC-SHA256, as GitHub signs).
+  Failed posts are tried again, the page shows the last answer, and **Send a test** checks a URL.
+- `GORUN_PUBLIC_URL` sets the address the run links point at.
+- The history database gains the `hook_tokens`, `hook_calls` and `webhooks` tables (migration 9).
+
 ## v0.64.0 (since v0.63.0)
 
 ### The assistant's model is v10

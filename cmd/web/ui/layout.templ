@@ -258,6 +258,9 @@ function gorunSelect(formId, on) {
 					} else {
 						<a href="/login" title="No login is set up yet: nobody can run tasks" class="rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-300 hover:bg-zinc-800">Set up login</a>
 					}
+					if viewer(ctx).Users {
+						<a href="/webhooks" class={ "text-xs underline underline-offset-2 hover:text-white " + map[bool]string{true: "text-zinc-100", false: "text-zinc-400"}[active == "webhooks"] }>Webhooks</a>
+					}
 					if v := viewer(ctx); v.Admin && v.Users {
 						<a href="/users" class={ "text-xs underline underline-offset-2 hover:text-white " + map[bool]string{true: "text-zinc-100", false: "text-zinc-400"}[active == "users"] }>Users</a>
 					}

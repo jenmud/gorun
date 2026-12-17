@@ -1,0 +1,60 @@
+# The webhooks demo: a small web fleet on local stand-ins (sleeps, no real hosts); the video labels it "Demo run".
+title = "Web fleet"
+
+[tasks.pull]
+description = "Pull the new release image"
+cmd = "sleep $((2 + RANDOM % 2))"
+local = true
+
+[tasks.migrate]
+description = "Run the database migrations"
+cmd = "sleep 2"
+depends_on = ["pull"]
+local = true
+
+[tasks.restart]
+description = "Restart the app on the new image"
+cmd = "sleep $((1 + RANDOM % 2))"
+depends_on = ["migrate"]
+local = true
+
+[tasks.smoke]
+description = "Check the site answers"
+cmd = "sleep 1"
+timeout = "30s"
+depends_on = ["restart"]
+local = true
+
+[tasks.disk]
+description = "Report disk usage"
+cmd = "sleep 1; echo '/dev/sda1  40G  12G  26G  32% /'"
+local = true
+
+[bundles.deploy]
+description = "Pull, migrate, restart and test the app"
+tasks = ["pull", "migrate", "restart", "smoke"]
+
+[server_groups.web]
+tags = ["web"]
+
+[server_groups.prod]
+tags = ["prod"]
+
+[server_groups.staging]
+tags = ["staging"]
+
+[servers.hosts.web-1]
+hostname = "10.0.0.11"
+groups = ["web", "prod"]
+
+[servers.hosts.web-2]
+hostname = "10.0.0.12"
+groups = ["web", "prod"]
+
+[servers.hosts.web-3]
+hostname = "10.0.0.13"
+groups = ["web", "prod"]
+
+[servers.hosts.staging-1]
+hostname = "10.0.1.11"
+groups = ["web", "staging"]

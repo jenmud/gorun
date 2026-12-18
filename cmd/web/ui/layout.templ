@@ -216,9 +216,14 @@ function gorunSelect(formId, on) {
 		</head>
 		<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-accent/30" data-can-change={ boolAttr(canChange(ctx)) } data-can-run={ boolAttr(viewer(ctx).CanRun) } data-admin={ boolAttr(viewer(ctx).Admin) } data-login={ boolAttr(viewer(ctx).LoginOn) } data-open-posts={ strings.Join(viewer(ctx).OpenPosts, ",") } data-run-paths={ strings.Join(viewer(ctx).RunPaths, ",") } data-admin-paths={ strings.Join(viewer(ctx).AdminPaths, ",") }>
 			<header class="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur">
-				<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-6 py-3">
-					<span class="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white">gorun</span>
-					<nav class="flex flex-wrap gap-1 text-sm">
+				<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:gap-4 md:px-6">
+					<a href="/" class="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white">gorun</a>
+					<button type="button" data-menu-button aria-expanded="false" aria-controls="gorun-menu" class="gorun-menu-button order-1 ml-auto flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
+						<svg aria-hidden="true" viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M3 5h14v1.5H3zM3 9.25h14v1.5H3zM3 13.5h14V15H3z"></path></svg>
+						<span data-menu-label>Menu</span>
+					</button>
+					<div id="gorun-menu" class="gorun-menu">
+					<nav aria-label="Pages" class="flex flex-wrap gap-1 text-sm">
 						@navLink("/", "Live", active == "live")
 						if !noGorunfile(ctx) {
 							@navLink("/run", "Run", active == "run")
@@ -235,15 +240,17 @@ function gorunSelect(formId, on) {
 							<a href="/gorunfiles" title="The open Gorunfile, kept in the history database: open the list to switch" class="self-center rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-300 hover:bg-zinc-700">{ name }</a>
 						}
 					</nav>
+					</div>
 					if nats.Mode != "off" {
-						<span class="ml-auto flex items-center gap-2 text-xs text-emerald-400" title={ "Live updates on: NATS is " + natsModeLabel(nats.Mode) + " at " + nats.URL }>
+						<span class="flex items-center gap-2 text-xs text-emerald-400 md:ml-auto" title={ "Live updates on: NATS is " + natsModeLabel(nats.Mode) + " at " + nats.URL }>
 							<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
-							live
+							<span class="max-sm:sr-only">live</span>
 						</span>
 					} else {
-						<span class="ml-auto text-xs text-amber-400" title={ "NATS is off: " + nats.Reason }>runs and live updates are off ({ nats.Reason })</span>
+						<span class="text-xs text-amber-400 md:ml-auto" title={ "NATS is off: " + nats.Reason }><span class="md:hidden">live updates off</span><span class="hidden md:inline">runs and live updates are off ({ nats.Reason })</span></span>
 					}
 					@runIndicator()
+					<div class="gorun-menu gorun-menu-extras">
 					@timeZonePicker()
 					if v := viewer(ctx); v.LoginOn && v.User != "" {
 						<span class="flex items-center gap-2 text-xs text-zinc-400">
@@ -265,10 +272,12 @@ function gorunSelect(formId, on) {
 						<a href="/users" class={ "text-xs underline underline-offset-2 hover:text-white " + map[bool]string{true: "text-zinc-100", false: "text-zinc-400"}[active == "users"] }>Users</a>
 					}
 					<a href="https://github.com/jenmud/gorun" target="_blank" rel="noopener noreferrer" class="text-xs text-zinc-400 underline underline-offset-2 hover:text-white">GitHub</a>
+					</div>
 				</div>
 			</header>
 			@sectionNav(active)
-			<main class="mx-auto max-w-7xl px-6 py-6">
+			@menuScript()
+			<main class="mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6">
 				@body
 			</main>
 			@lockScript()
@@ -280,16 +289,42 @@ function gorunSelect(formId, on) {
 // Gorunfile's parts, or the two checks.
 templ sectionNav(active string) {
 	if tabs := sectionTabs(ctx, active); len(tabs) > 0 {
-		<nav class="mx-auto flex max-w-7xl flex-wrap gap-1 border-b border-zinc-800 px-6 pt-3 text-sm">
+		<nav aria-label="Section" data-section-tabs class="gorun-tabs mx-auto flex max-w-7xl gap-1 border-b border-zinc-800 px-4 pt-3 text-sm max-md:overflow-x-auto md:flex-wrap md:px-6">
 			for _, t := range tabs {
-				<a href={ templ.SafeURL(t.Href) } class={ sectionTabClass(t.Key == active) }>{ t.Label }</a>
+				<a href={ templ.SafeURL(t.Href) } class={ sectionTabClass(t.Key == active) } if t.Key == active { aria-current="page" }>{ t.Label }</a>
 			}
 		</nav>
 	}
 }
 
+// menuScript opens and closes the header's menu on a phone, where the pages, the time zone and
+// signing in fold behind one button. On a wider screen the menu is always shown and the button
+// hidden (see .gorun-menu in app.css). It also scrolls the section tabs to the one shown.
+templ menuScript() {
+	<script>
+(function () {
+	var btn = document.querySelector('[data-menu-button]');
+	var header = btn && btn.closest('header');
+	if (!btn) { return; }
+	var label = btn.querySelector('[data-menu-label]');
+	function set(open) {
+		header.toggleAttribute('data-menu-open', open);
+		btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+		label.textContent = open ? 'Close' : 'Menu';
+	}
+	btn.addEventListener('click', function () { set(!header.hasAttribute('data-menu-open')); });
+	document.addEventListener('keydown', function (ev) {
+		if (ev.key === 'Escape' && header.hasAttribute('data-menu-open')) { set(false); btn.focus(); }
+	});
+	var tabs = document.querySelector('[data-section-tabs]');
+	var on = tabs && tabs.querySelector('[aria-current]');
+	if (on && tabs.scrollWidth > tabs.clientWidth) { tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 16; }
+})();
+	</script>
+}
+
 templ navLink(href string, label string, on bool) {
-	<a href={ href } class={ navClass(on) }>{ label }</a>
+	<a href={ href } class={ navClass(on) } if on { aria-current="page" }>{ label }</a>
 }
 
 // runIndicator shows, on every page, that runs are going: how many, their tasks done, and a bar
@@ -297,7 +332,7 @@ templ navLink(href string, label string, on bool) {
 templ runIndicator() {
 	<a id="run-indicator" href="/" title="Runs in progress: open Live" class="hidden relative items-center gap-2 overflow-hidden rounded border border-violet-800/60 px-2 py-0.5 text-xs text-violet-200 hover:bg-zinc-800">
 		<span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
-		<span data-run-text>running</span>
+		<span><span data-run-count></span><span class="max-sm:hidden"> running</span><span data-run-tasks></span><span class="max-sm:hidden"> tasks</span></span>
 		<span class="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-zinc-800">
 			<span data-run-bar class="block h-full bg-accent transition-all" style="width: 0%"></span>
 			<span class="gorun-working"></span>
@@ -308,7 +343,8 @@ templ runIndicator() {
 	var el = document.getElementById('run-indicator');
 	if (!el || el.dataset.started) return;
 	el.dataset.started = '1';
-	var text = el.querySelector('[data-run-text]');
+	var count = el.querySelector('[data-run-count]');
+	var tasks = el.querySelector('[data-run-tasks]');
 	var bar = el.querySelector('[data-run-bar]');
 	function update() {
 		if (document.hidden) return;
@@ -317,7 +353,9 @@ templ runIndicator() {
 			el.classList.toggle('hidden', !a.runs);
 			el.classList.toggle('flex', !!a.runs);
 			if (!a.runs) return;
-			text.textContent = (a.runs === 1 ? '1 run' : a.runs + ' runs') + ' running · ' + a.done + '/' + a.total + ' tasks';
+			// a phone shows "1 run · 2/4", a wider screen "1 run running · 2/4 tasks"
+			count.textContent = a.runs === 1 ? '1 run' : a.runs + ' runs';
+			tasks.textContent = ' · ' + a.done + '/' + a.total;
 			bar.style.width = (a.total ? Math.round(a.done * 100 / a.total) : 0) + '%';
 		}, function () {});
 	}

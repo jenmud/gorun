@@ -76,9 +76,9 @@ func originRows(o *store.Origin) []originRow {
 // originTagClass styles the origin line's tags: the first (user@host) stands out.
 func originTagClass(i int) string {
 	if i == 0 {
-		return "rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-zinc-200"
+		return "max-sm:max-w-full max-sm:truncate max-sm:whitespace-nowrap rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-zinc-200"
 	}
-	return "rounded-full px-2 py-0.5 font-mono text-zinc-400 ring-1 ring-zinc-800"
+	return "max-sm:max-w-full max-sm:truncate max-sm:whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-zinc-400 ring-1 ring-zinc-800"
 }
 
 // runWhere finishes "Started …" with who and where: "by jen@laptop", or "on laptop" for a

@@ -228,9 +228,9 @@ func sectionTabs(ctx context.Context, active string) []navTab {
 // sectionTabClass styles a tab under the header, underlined when it is the page shown.
 func sectionTabClass(on bool) string {
 	if on {
-		return "-mb-px border-b-2 border-accent px-3 pb-2 font-medium text-zinc-100"
+		return "-mb-px shrink-0 whitespace-nowrap border-b-2 border-accent px-3 pb-2 font-medium text-zinc-100"
 	}
-	return "-mb-px border-b-2 border-transparent px-3 pb-2 text-zinc-400 hover:text-zinc-100"
+	return "-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent px-3 pb-2 text-zinc-400 hover:text-zinc-100"
 }
 
 func navClass(on bool) string {

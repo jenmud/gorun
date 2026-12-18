@@ -26,3 +26,29 @@
 @media (prefers-reduced-motion: reduce) {
 	.gorun-working { animation: none; opacity: 0.5; width: 100%; }
 }
+
+/* The header on a phone: the logo, the live dot, the run indicator and a Menu button on one row;
+   the pages, the time zone and signing in fold behind the button (layout.templ's menuScript).
+   From md up the menu's wrappers are display: contents, so the header is one wrapping row. */
+@media (max-width: 767px) {
+	.gorun-menu { display: none; order: 2; width: 100%; }
+	header[data-menu-open] .gorun-menu { display: flex; flex-direction: column; gap: 0.75rem; }
+	header[data-menu-open] #gorun-menu { border-top: 1px solid #27272a; padding-top: 0.75rem; }
+	.gorun-menu nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
+	.gorun-menu nav > a { text-align: center; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+	.gorun-menu-extras { padding-bottom: 0.25rem; }
+	header[data-menu-open] .gorun-menu-extras { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
+	/* section tabs scroll sideways in one row */
+	.gorun-tabs { scrollbar-width: none; }
+	.gorun-tabs > a { margin-bottom: 0; }
+	.gorun-tabs::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 768px) {
+	.gorun-menu { display: contents; }
+	.gorun-menu-button { display: none; }
+}
+/* A phone zooms into a form field whose text is under 16px when it is tapped, and stays zoomed. */
+@media (max-width: 767px) and (pointer: coarse) {
+	input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+	select { max-width: 100%; }
+}

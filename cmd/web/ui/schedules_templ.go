@@ -116,7 +116,7 @@ func SchedulesPage(d SchedulesPageData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"overflow-x-auto rounded-lg border border-zinc-800\"><table class=\"w-full text-left text-sm\"><thead class=\"bg-zinc-900 text-xs uppercase tracking-wide text-zinc-500\"><tr><th class=\"px-4 py-2 font-medium\">Schedule</th><th class=\"px-4 py-2 font-medium\">Target</th><th class=\"px-4 py-2 font-medium\">Timing</th><th class=\"px-4 py-2 font-medium\">Status</th><th class=\"px-4 py-2 font-medium\">Next run</th><th class=\"px-4 py-2 font-medium\">Actions</th></tr></thead> <tbody class=\"divide-y divide-zinc-800\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"overflow-x-auto rounded-lg border border-zinc-800\"><table class=\"w-full min-w-[44rem] text-left text-sm\"><thead class=\"bg-zinc-900 text-xs uppercase tracking-wide text-zinc-500\"><tr><th class=\"px-4 py-2 font-medium\">Schedule</th><th class=\"px-4 py-2 font-medium\">Target</th><th class=\"px-4 py-2 font-medium\">Timing</th><th class=\"px-4 py-2 font-medium\">Status</th><th class=\"px-4 py-2 font-medium\">Next run</th><th class=\"px-4 py-2 font-medium\">Actions</th></tr></thead> <tbody class=\"divide-y divide-zinc-800\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

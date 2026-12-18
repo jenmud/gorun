@@ -110,6 +110,7 @@ type RunPageData struct {
 // LivePageData is what the live page shows: the recent runs and what is running now.
 type LivePageData struct {
 	Dashboard DashboardState
+	SetupHint bool // the Gorunfile has no SSH server yet, so offer the Get started wizard
 	Flash     string
 	FlashBad  bool
 }

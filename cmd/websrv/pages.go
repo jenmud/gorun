@@ -52,9 +52,9 @@ func redirectWith(w http.ResponseWriter, r *http.Request, to, msg string, bad bo
 func (a *app) livePage(w http.ResponseWriter, r *http.Request) {
 	msg, bad := flashFrom(r)
 	a.mu.Lock()
-	dash := a.dash
+	dash, hint := a.dash, !a.noFile && needsSetup(a.cfg)
 	a.mu.Unlock()
-	d := ui.LivePageData{Dashboard: dash, Flash: msg, FlashBad: bad}
+	d := ui.LivePageData{Dashboard: dash, Flash: msg, FlashBad: bad, SetupHint: hint}
 	a.page(w, r, "Live", "live", ui.LivePage(d))
 }
 

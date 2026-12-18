@@ -283,8 +283,9 @@ var adminPaths = []string{"/users", "/assistant/models/", "/assistant/provider",
 
 // runPaths start runs. Only a signed-in user may start one, login or not, so every run from the
 // web UI records who started it.
-// A webhook token starts runs too, so making one needs a signed-in user as well.
-var runPaths = []string{"/run", "/webhooks/tokens/add"}
+// A webhook token starts runs too, so making one needs a signed-in user as well, and so does
+// the setup wizard's sample run.
+var runPaths = []string{"/run", "/webhooks/tokens/add", "/setup/run"}
 
 // guard lets anyone look, signed-in users change things, and only admins manage users and models.
 // Starting a run always needs a signed-in user.
@@ -302,8 +303,11 @@ func (a *app) guard(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), whoKey{}, u)))
 			case !a.auth.on():
 				back := "/run"
-				if strings.HasPrefix(r.URL.Path, "/webhooks/") {
+				switch {
+				case strings.HasPrefix(r.URL.Path, "/webhooks/"):
 					back = "/webhooks"
+				case r.URL.Path == "/setup/run":
+					back = "/setup"
 				}
 				redirectWith(w, r, back, "Running tasks needs a signed-in user. Add one on the Users page first: you are signed in as them.", true)
 			default:

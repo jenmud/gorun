@@ -351,7 +351,21 @@ typed, so `cron weekdays` finds the pattern for weekdays. The **?** next to each
 an edit form's Form/Raw switch and on each editor's bar opens that part of the Help page. The
 help is built into gorun and works offline.
 
-### Live
+### Get started
+
+**Gorunfile → Get started** (`/setup`) walks someone new through their first run in three steps.
+Live offers it while the open Gorunfile has no server reached over SSH.
+
+1. **Add your first server**: its address (`host` or `host:port`), a name, the SSH user and the
+   private key, filled in with who gorun runs as and the first of `~/.ssh/id_ed25519`,
+   `id_ecdsa` or `id_rsa` that exists. It is saved to the Gorunfile at once. A server already in
+   the Gorunfile can be picked instead.
+2. **Check gorun can reach it**: runs [Doctor](#doctor) on that server and shows each check, with
+   how to fix what failed.
+3. **Run a sample task**: adds a `hello-gorun` task that prints the server's hostname, `uname -srm`
+   and `uptime`, runs it on that server alone, and shows what it printed, with a link to the run
+   in History. Like any run, it needs a signed-in user.
+
 
 The front page (`/`) shows what is running now: runs started from the Run page, from the
 terminal, or by a schedule. A strip of numbers at the top counts what is going on: runs going,

@@ -7,7 +7,7 @@ type HelpRow struct{ Code, Text string }
 type HelpPart struct{ ID, Title string }
 
 var helpSteps = []HelpPart{
-	{"gorunfiles", "Open a Gorunfile"}, {"init", "Or set one up with questions"}, {"users", "Add yourself as a user"},
+	{"setup", "Get started in three steps"}, {"gorunfiles", "Open a Gorunfile"}, {"init", "Or set one up with questions"}, {"users", "Add yourself as a user"},
 	{"servers", "Add servers"}, {"tasks", "Add a task"}, {"library", "Use the task library"},
 	{"editor", "Write it in the editor"}, {"vim", "Vim keys"}, {"raw", "Raw mode"},
 	{"bundles", "Group tasks into bundles"}, {"doctor", "Check servers and the file"}, {"run", "Run it"}, {"live", "Watch it live"},

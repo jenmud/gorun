@@ -37,6 +37,7 @@ type DoctorReport struct {
 	Server   string
 	Address  string
 	Family   string // the distribution family, as DistroFamily names it; empty when unknown
+	OS       OS     // what the server's /etc/os-release says; zero when it couldn't be read
 	Checks   []DoctorCheck
 	Duration time.Duration
 }
@@ -144,7 +145,8 @@ func inspectServer(ctx context.Context, s Server, tasks []Task) DoctorReport {
 		add("user", DoctorOK, "logs in as "+user, "")
 	}
 
-	r.Family = systemCheck(ctx, run, add)
+	r.OS = systemCheck(ctx, run, add)
+	r.Family = r.OS.Family
 	if f, ok := DistroFamily(s.Distro); ok {
 		// a run goes by distro, so a server that runs another family would get the wrong part
 		if r.Family != "" && r.Family != f {
@@ -200,20 +202,17 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-// systemCheck reads the server's distribution and returns its family, or "" when the catalog
-// has no tasks for it.
-func systemCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) string {
-	out, code, err := run(ctx, `. /etc/os-release && echo "$PRETTY_NAME|$ID|$ID_LIKE|$VERSION_ID"`)
-	if err != nil || code != 0 {
-		add("system", DoctorWarn, "can't read /etc/os-release: "+probeFailure(out, code, err), "")
-		return ""
+// systemCheck reads the server's distribution and returns it. Its Family is "" when the
+// catalog has no tasks for it.
+func systemCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) OS {
+	sys, err := readOS(ctx, run)
+	if err != nil {
+		add("system", DoctorWarn, err.Error(), "")
+		return OS{}
 	}
-	parts := strings.SplitN(strings.TrimSpace(out), "|", 4)
-	for len(parts) < 4 {
-		parts = append(parts, "")
-	}
-	pretty, id, like, version := parts[0], parts[1], parts[2], parts[3]
-	family, ok, reason := SupportedRelease(id, version, strings.Fields(like)...)
+	pretty := sys.Name
+	family, ok, reason := SupportedRelease(sys.ID, sys.Version, sys.Like...)
+	sys.Family = family
 	switch {
 	case ok:
 		add("system", DoctorOK, fmt.Sprintf("%s: the library's %s tasks fit it", pretty, FamilyLabel(family)), "")
@@ -222,7 +221,7 @@ func systemCheck(ctx context.Context, run probe, add func(name string, st Doctor
 	default:
 		add("system", DoctorWarn, pretty+": "+reason, "The library has tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch; write this server's tasks for its own package manager.")
 	}
-	return family
+	return sys
 }
 
 func sudoCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string), user string, needsSudo bool, family string) {

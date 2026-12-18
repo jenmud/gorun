@@ -153,6 +153,9 @@ type chatReply struct {
 	// one is still broken after asking the model to fix it.
 	Tried    string `json:"tried,omitempty"`
 	TriedBad bool   `json:"triedBad,omitempty"`
+	// Distros names the servers gorun couldn't tell the distribution of, whose tasks assume
+	// Ubuntu or Debian.
+	Distros string `json:"distros,omitempty"`
 	// Summary and Summarized are what the next request sends back: see chatRequest.
 	Summary    string `json:"summary,omitempty"`
 	Summarized int    `json:"summarized,omitempty"`
@@ -189,9 +192,8 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	cfg := a.cfg
 	a.mu.Unlock()
-	cfg = a.withDistros(ctx, cfg)
-
 	status := func(s string) { send(chatEvent{Status: s}) }
+	cfg = a.withDistros(ctx, cfg, status)
 	release, err := a.genQ.acquire(ctx, status)
 	if err != nil {
 		finish(http.StatusServiceUnavailable, chatReply{Error: err.Error()})
@@ -250,6 +252,7 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			names, scheds := editNames(tasks)
 			out.Tasks = tasks
+			out.Distros = distroNotice(cfg)
 			out.TaskNames = strings.Join(append(slices.Clone(names), labelSchedules(scheds)...), ", ")
 			if cfg != nil {
 				names = slices.DeleteFunc(names, func(n string) bool { _, ok := cfg.Tasks[n]; return !ok })

@@ -85,7 +85,7 @@ func (a *app) doctorHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	reports := cfg.Doctor(r.Context(), servers, nil)
-	a.noteDoctorDistros(reports)
+	a.noteDoctorDistros(r.Context(), reports)
 	a.renderDoctor(w, r, &reports, "")
 }
 

@@ -119,7 +119,7 @@ func (a *app) setupServerHandler(w http.ResponseWriter, r *http.Request) {
 		d.Flash, d.FlashBad = msg, true
 		d.Form = ui.SetupServerForm{
 			Name: r.PostFormValue("name"), Address: r.PostFormValue("address"),
-			User: r.PostFormValue("user"), Key: r.PostFormValue("key"),
+			User: r.PostFormValue("user"), Key: r.PostFormValue("key"), Distro: r.PostFormValue("distro"),
 		}
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		a.page(w, r, "Get started", "setup", ui.SetupPage(d))
@@ -156,6 +156,11 @@ func (a *app) setupServerHandler(w http.ResponseWriter, r *http.Request) {
 		ssh["port"] = 22
 	}
 	body["ssh"] = ssh
+	if err := checkDistro(r.PostFormValue("distro")); err != nil {
+		again(capitalize(err.Error()) + ".")
+		return
+	}
+	setIf(body, "distro", r.PostFormValue("distro"))
 
 	a.saveMu.Lock()
 	defer a.saveMu.Unlock()
@@ -231,7 +236,7 @@ func (a *app) setupTestHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reports := cfg.Doctor(r.Context(), []gorun.Server{cfg.Servers[i]}, nil)
-	a.noteDoctorDistros(reports)
+	a.noteDoctorDistros(r.Context(), reports)
 	d := a.setupData(r.Context(), name, "")
 	if len(reports) == 1 {
 		rep := reports[0]
@@ -246,8 +251,58 @@ func (a *app) setupTestHandler(w http.ResponseWriter, r *http.Request) {
 			v.Checks = append(v.Checks, ui.DoctorCheckView{Name: c.Name, Status: string(c.Status), Detail: c.Detail, Fix: c.Fix})
 		}
 		d.Report = &v
+		d.Distro = cfg.Servers[i].Distro
+		if o := rep.OS; o.ID != "" || o.Name != "" {
+			d.ReadOS, d.ReadID, d.ReadKnown = gorun.DescribeOS(o), o.ID, o.Family != ""
+		}
 	}
 	a.page(w, r, "Get started", "setup", ui.SetupPage(d))
+}
+
+// setupDistroHandler keeps the distribution the wizard's check read, or the one picked when it
+// couldn't read it, as the server's distro in the Gorunfile.
+func (a *app) setupDistroHandler(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		redirectWith(w, r, "/setup", "Could not read the form.", true)
+		return
+	}
+	name, distro := r.PostFormValue("server"), formText(r.PostFormValue("distro"))
+	back := setupURL(name, "")
+	if distro == "" {
+		redirectWith(w, r, back, "Pick the distribution "+name+" runs.", true)
+		return
+	}
+	if err := checkDistro(distro); err != nil {
+		redirectWith(w, r, back, capitalize(err.Error())+".", true)
+		return
+	}
+
+	a.saveMu.Lock()
+	defer a.saveMu.Unlock()
+	a.mu.Lock()
+	cfg, pending := a.cfg, slices.Clone(a.pending)
+	a.mu.Unlock()
+	if cfg == nil {
+		redirectWith(w, r, "/setup", "Open a Gorunfile first.", true)
+		return
+	}
+	if msg := pendingConflict(pending, kindHost, name); msg != "" {
+		redirectWith(w, r, back, msg, true)
+		return
+	}
+	body, err := currentBody(cfg, pending, kindHost, name)
+	if err != nil {
+		redirectWith(w, r, back, err.Error(), true)
+		return
+	}
+	body["distro"] = distro
+	file := sourceOf(cfg, pending, kindHost, name)
+	changes := []gorun.Change{{Kind: kindHost, Name: name, File: file, Remove: true}, {Kind: kindHost, Name: name, File: file, Body: body}}
+	if err := a.saveDirect(file, changes); err != nil {
+		redirectWith(w, r, back, "Could not save it: "+err.Error(), true)
+		return
+	}
+	redirectWith(w, r, back, fmt.Sprintf("Saved distro = %q for %s in the Gorunfile.", distro, name), false)
 }
 
 // setupRunHandler adds the sample task when the Gorunfile lacks it, runs it on the picked

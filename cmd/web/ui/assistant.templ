@@ -234,6 +234,12 @@ templ assistantScript() {
 			t.textContent = reply.tried + (reply.triedBad ? '. Fix that before you save them.' : '.');
 			b.appendChild(t);
 		}
+		if (reply.distros && reply.tasks) {
+			var d = document.createElement('p');
+			d.className = 'mt-2 text-xs text-amber-300';
+			d.textContent = reply.distros + '.';
+			b.appendChild(d);
+		}
 		if (reply.taskError) {
 			var n = document.createElement('p');
 			n.className = 'mt-2 text-xs text-amber-300';

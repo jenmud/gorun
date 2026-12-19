@@ -6,6 +6,9 @@ templ LivePage(d LivePageData) {
 	if d.Flash != "" {
 		@flash(d.Flash, d.FlashBad)
 	}
+	if d.SetupHint {
+		@setupHint()
+	}
 	<div class="space-y-4">
 		<div class="flex flex-wrap items-center gap-2">
 			<h2 class="mr-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-400">Live @helpLink("live")</h2>

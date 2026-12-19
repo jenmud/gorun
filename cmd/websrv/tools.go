@@ -2,9 +2,11 @@ package websrv
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -71,11 +73,9 @@ func (a *app) doctorHandler(w http.ResponseWriter, r *http.Request) {
 		a.renderDoctor(w, r, nil, "Tick at least one server.")
 		return
 	}
-	a.mu.Lock()
-	cfg := a.cfg
-	a.mu.Unlock()
-	if cfg == nil {
-		a.renderDoctor(w, r, nil, "")
+	cfg, err := a.resolvedConfig()
+	if err != nil {
+		a.renderDoctor(w, r, nil, err.Error())
 		return
 	}
 	var servers []gorun.Server
@@ -87,6 +87,24 @@ func (a *app) doctorHandler(w http.ResponseWriter, r *http.Request) {
 	reports := cfg.Doctor(r.Context(), servers, nil)
 	a.noteDoctorDistros(reports)
 	a.renderDoctor(w, r, &reports, "")
+}
+
+// resolvedConfig loads the saved Gorunfile again with its paths resolved, as a run does, so a
+// check reads the same key files a run would: the editor's copy keeps ~/ and relative paths as
+// written.
+func (a *app) resolvedConfig() (*gorun.Config, error) {
+	a.mu.Lock()
+	path := a.cfgPath
+	a.mu.Unlock()
+	if path == "" {
+		return nil, errors.New("Open a Gorunfile first.")
+	}
+	cfg := a.newConfig()
+	if err := cfg.LoadFile(path); err != nil {
+		return nil, err
+	}
+	cfg.ResolvePaths(filepath.Dir(cfg.Path))
+	return cfg, nil
 }
 
 func (a *app) renderDoctor(w http.ResponseWriter, r *http.Request, reports *[]gorun.DoctorReport, errMsg string) {

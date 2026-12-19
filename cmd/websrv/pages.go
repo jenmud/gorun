@@ -37,6 +37,11 @@ func flashFrom(r *http.Request) (string, bool) {
 // redirectWith sends the browser to to, carrying a message for the page it lands on.
 func redirectWith(w http.ResponseWriter, r *http.Request, to, msg string, bad bool) {
 	q := url.Values{}
+	if to == "/config" {
+		if tab := configTabOf(r); tab != "" {
+			q.Set("tab", tab)
+		}
+	}
 	q.Set("flash", msg)
 	if bad {
 		q.Set("bad", "1")
@@ -46,6 +51,20 @@ func redirectWith(w http.ResponseWriter, r *http.Request, to, msg string, bad bo
 		sep = "&"
 	}
 	http.Redirect(w, r, to+sep+q.Encode(), http.StatusSeeOther)
+}
+
+// configTabOf is the Servers and settings tab a request came from, so a redirect back opens
+// on it: the form's tab, else the tab of the kind it changed. A multipart form is read only if
+// the handler already parsed it.
+func configTabOf(r *http.Request) string {
+	if r.Form == nil {
+		_ = r.ParseForm()
+	}
+	vals := r.Form
+	if tab := vals.Get("tab"); slices.Contains(ui.ConfigTabs, tab) {
+		return tab
+	}
+	return ui.ConfigTabFor(vals.Get("kind"))
 }
 
 // livePage shows what is running now and the runs that finished since.

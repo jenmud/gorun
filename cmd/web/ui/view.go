@@ -221,6 +221,9 @@ type ConfigPageData struct {
 	EditingName string // name of entity being edited
 	Edit        EditFields
 	Model       string // the model the task generator asks, as the page names it; empty hides it
+	// Tab is the part of the page shown first: servers, groups, tasks, bundles, schedules,
+	// gorunfile or nats. Empty picks one (see configTab).
+	Tab string
 	// Stored is set when the Gorunfile is kept in the history database, not as a file: it is
 	// then named StoredName, has StoredVersions saved versions, and is imported into, not loaded
 	Stored         bool

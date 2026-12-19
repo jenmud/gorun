@@ -29,7 +29,7 @@ func notLoaded() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm\"><p class=\"text-zinc-200\">No Gorunfile loaded.</p><p class=\"mt-1 text-zinc-500\">Load one on the <a href=\"/config\" class=\"text-accent hover:underline\">Config</a> page.</p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm\"><p class=\"text-zinc-200\">No Gorunfile loaded.</p><p class=\"mt-1 text-zinc-500\">Load one on <a href=\"/config?tab=gorunfile\" class=\"text-accent hover:underline\">Servers and settings</a>.</p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

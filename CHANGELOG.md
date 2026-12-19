@@ -6,6 +6,11 @@ the release notes when a version is cut.
 
 ## v0.66.1 (since v0.66.0)
 
+- **Servers and settings** shows its parts as tabs instead of a side column: Servers, Server
+  groups, Tasks, Bundles, Schedules, Gorunfile (import, export and the files) and NATS, each with
+  its add form above its list and a count. Unsaved changes sit in a bar above the tabs with
+  **Save** and **Discard**. Switching is instant, the address keeps the tab (`/config?tab=nats`),
+  and a change made on a tab comes back to it.
 - The header's run indicator reads "1 run running · 2/4 tasks" again on a wider screen. Since
   v0.66.0 it lost two spaces and read "1 runrunning · 2/4tasks".
 

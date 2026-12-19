@@ -57,7 +57,7 @@ templ HelpPage() {
 			}
 			@helpStep(5, "servers", "Add servers", "config.webp", "Servers and settings, listing servers, groups and tasks") {
 				<p>Under <strong>Gorunfile</strong>, on <a href="/config">Servers and settings</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
-				<p>Changes on Config wait until <strong>Save</strong>, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
+				<p>The page has a tab for each part: Servers, Server groups, Tasks, Bundles, Schedules, Gorunfile (import and export) and NATS. Changes on Config wait until <strong>Save</strong>, in the bar above the tabs, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
 			@helpStep(6, "tasks", "Add a task", "add-task.webp", "Adding a task with a command, check and verify, then saving it") {
 				<p>On <a href="/tasks">Tasks</a>, open <strong>Add a task</strong>. Give it a name, a description and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p>

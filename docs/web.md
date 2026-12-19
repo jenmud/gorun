@@ -647,7 +647,11 @@ replaces the mark. A run this server started and is still going is cancelled ins
 
 ### Config
 
-Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Adding a
+Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Its parts are
+tabs: **Servers**, **Server groups**, **Tasks**, **Bundles**, **Schedules**, **Gorunfile** (import,
+export and the files) and **NATS**, each with its add form above its list. Unsaved changes sit in a
+bar above the tabs with **Save** and **Discard**. The address keeps the tab (`/config?tab=nats`),
+and a change made on a tab comes back to it. Adding a
 server, and a server's Edit form, ask for its **Distribution**: pick one to write it as the
 server's `distro`, or leave it on *Detect it* and gorun reads `/etc/os-release` when it needs to
 (a run with parts per distribution, Doctor, or the assistant before it writes tasks) and keeps what
@@ -679,7 +683,7 @@ the zip loads anywhere. Git includes are kept, with `Gorunfile.lock`, and so are
 an imported Gorunfile (see Import), so an import exports as it came in. Unsaved changes, comments,
 and other files tasks copy or run aren't in the zip.
 
-**Import**, shown when the open Gorunfile is one kept in the history database, replaces it with an
+**Import**, on the Gorunfile tab and shown when the open Gorunfile is one kept in the history database, replaces it with an
 uploaded Gorunfile, a zip holding one and the files it includes, such as an export or a repository
 from GitHub's **Code → Download ZIP**, or a checked-out folder: pick the folder and then the
 Gorunfile in it. The folder's tasks, includes, scripts and files all come in, but git's files and

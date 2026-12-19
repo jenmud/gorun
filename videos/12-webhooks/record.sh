@@ -7,9 +7,10 @@
 # Needs Go, unshare, chromium and node with playwright-core.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../stop.sh"
 src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
-work=/tmp/gorun-demo-12; rm -rf "$work"; mkdir -p "$work"; trap 'pgrep -x gorun | xargs -r kill 2>/dev/null || true; rm -rf "$work"' EXIT
+work=/tmp/gorun-demo-12; rm -rf "$work"; mkdir -p "$work"; trap 'stop_ours "$work"; rm -rf "$work"' EXIT
 (cd "$src" && go build -ldflags "-X main.version=${VERSION:-v0.65.0}" -o "$work/gorun" ./cmd)
 cp "$here/record/Gorunfile" "$work/Gorunfile"
 port=$((20000 + RANDOM % 20000))

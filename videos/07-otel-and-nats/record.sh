@@ -8,10 +8,11 @@
 # with `make build-otel` (or set GORUN_OTEL_BIN).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../stop.sh"
 src=$here/../..
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d); web=$work/web; mkdir -p "$web" "$work/bin"
-cleanup() { pkill -x gorun-otel 2>/dev/null || true; pkill -x gorun 2>/dev/null || true; pkill -x natssub 2>/dev/null || true
+cleanup() { stop_ours "$work"
   docker rm -f gorun-lgtm gorun-nats >/dev/null 2>&1 || true; rm -rf "$work"; }
 trap cleanup EXIT
 otel_bin=${GORUN_OTEL_BIN:-$src/builds/gorun-otel-CTI}
@@ -32,7 +33,7 @@ as_dev() {
 }
 wait_http() { for _ in $(seq 60); do curl -fsS "$1" >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
 pw() { cp "$here/$1" "$PW/$1"; (cd "$PW" && node "$@"); }
-stop_serve() { pkill -INT -x gorun-otel 2>/dev/null || true; pkill -INT -x gorun 2>/dev/null || true; sleep 3; }
+stop_serve() { stop_ours "$work" INT; sleep 3; }
 
 # --- OpenTelemetry: gorun -serve sends traces, metrics and logs to Grafana's collector -----------------
 docker rm -f gorun-lgtm >/dev/null 2>&1 || true
@@ -62,7 +63,7 @@ as_dev "$work/bin/gorun" run disk --plain -s 'web-*' > "$out/cli-run.txt" 2>&1 |
 sleep 1
 pw natsweb.mjs "http://127.0.0.1:$port" "$out" embedded
 cp "$work/embedded.log" "$out/serve-embedded.txt"
-pkill -x natssub || true; stop_serve
+stop_ours "$work/bin/natssub"; stop_serve
 
 # --- NATS, external: gorun -serve joins a server that is already running ----------------------------
 docker rm -f gorun-nats >/dev/null 2>&1 || true

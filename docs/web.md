@@ -16,9 +16,9 @@ database (`GORUN_DB_PATH`: SQLite, Postgres or MySQL, see [storage](storage.md))
 across restarts, every save is a version, and every gorun on a shared database sees them. It can
 keep several, each with a name:
 
-- **The first start** saves a starter Gorunfile called `default`, with only a title. Add servers,
-  tasks, bundles and schedules in Gorunfile → Servers and settings, or have the [assistant](#assistant) write and
-  change tasks.
+- **The first start** saves a starter Gorunfile called `default`, with only a title. Add servers
+  in Gorunfile → Servers and settings, and tasks, bundles and schedules on their own tabs, or have
+  the [assistant](#assistant) write and change tasks.
 - **Gorunfile → All Gorunfiles** lists them. **Open** one, and the Run, Tasks, Bundles, Schedules,
   Config and Assistant pages show it; the menu names the open one. **Create and open** adds a new
   one, and **Delete** removes one that isn't open and no other includes. Gorun starts on the one
@@ -457,6 +457,11 @@ it, with what each does; a task without them says so. The `check` and
   sections, open when the task has some. **Depends on** is a dropdown of the other tasks: pick
   one and it becomes a chip (and leaves the list); its × takes it off. It is written to the file
   straight away.
+- **Generate tasks** (experimental, shown when the web service has a model) writes tasks from a
+  description; see [Generate tasks](#config). They wait unsaved at the top of the page until you
+  press **Save**.
+- **Remove** on a task takes it out of its file straight away, after asking. A task a server,
+  group, bundle or schedule still uses is kept: remove it from those first.
 - **Edit** on a task: change any of those. Clear a field to remove it. **Per distribution** has
   a part for each family (Ubuntu and Debian, RHEL and its rebuilds, Alpine, Arch) with its own
   command, check and verify: the task's `[tasks.<name>.<family>]` tables. A server runs the part
@@ -542,6 +547,8 @@ and the bundles that use it, with the same word matching and count as the Tasks 
 
 - **Add a bundle**: name, tasks, description, file.
 - **Edit** on a bundle: change its tasks and description.
+- **Remove** on a bundle takes it out of its file straight away, after asking, unless something
+  still uses it.
 
 Tasks are picked from a list of the Gorunfile's tasks and `@bundles`, and shown as labels in the
 order picked, which is the order they run. **×** on a label removes it; the filter box above the
@@ -595,8 +602,8 @@ Each `[[schedule]]` with its target, timing, zone, status and next run.
 - **Add a schedule**: pick a time zone, then either type a cron pattern or pick a one-off date and
   time. The picker starts on the browser's current time and is saved in UTC. Typing a cron pattern
   clears the picker, and picking a time clears the cron field.
-- **Edit** changes the schedule in its file straight away. A schedule with unsaved changes on the
-  Servers and settings must be saved or discarded there first.
+- **Edit** changes the schedule in its file straight away, and **Remove** takes it out, after
+  asking. A schedule with unsaved changes must be saved or discarded first.
 - The page refreshes every 30 seconds, and a running schedule shows *running*.
 
 ### Webhooks
@@ -647,10 +654,12 @@ replaces the mark. A run this server started and is still going is cancelled ins
 
 ### Config
 
-Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Its parts are
-tabs: **Servers**, **Server groups**, **Tasks**, **Bundles**, **Schedules**, **Gorunfile** (import,
-export and the files) and **NATS**, each with its add form above its list. Unsaved changes sit in a
-bar above the tabs with **Save** and **Discard**. The address keeps the tab (`/config?tab=nats`),
+Add, edit and remove servers and server groups in the loaded file, and load, import or export it.
+Its parts are tabs: **Servers**, **Server groups**, **Gorunfile** (import, export and the files)
+and **NATS**, each with its add form above its list. Tasks, bundles and schedules aren't here:
+they have the [Tasks](#tasks), [Bundles](#bundles) and [Schedules](#schedules) tabs of their own,
+which add, edit and remove them. Unsaved changes sit in a bar above the tabs with **Save** and
+**Discard**. The address keeps the tab (`/config?tab=nats`),
 and a change made on a tab comes back to it. Adding a
 server, and a server's Edit form, ask for its **Distribution**: pick one to write it as the
 server's `distro`, or leave it on *Detect it* and gorun reads `/etc/os-release` when it needs to
@@ -716,10 +725,11 @@ an older version: its text is saved as the newest version, so every version stay
 be undone the same way. Switching the open Gorunfile reloads it at once. The scripts and files kept
 with a Gorunfile are the same for every version; only its text is versioned.
 
-**Generate tasks** (experimental) asks a language model to write tasks from a description, such
-as "install postgres and back it up every night". The tasks it writes are checked so they load,
-then queued as unsaved changes: read and fix each one before you save, because the model gets
-commands wrong. The model is Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, run inside `gorun web` on the GPU
+**Generate tasks** (experimental), on the [Tasks](#tasks) page, asks a language model to write
+tasks from a description, such as "install postgres and back it up every night". The tasks it
+writes are checked so they load, then wait at the top of the Tasks page, not saved, each shown as
+the TOML it will be saved as, with **Save** and **Discard**: read each one before you save,
+because the model gets commands wrong. The model is Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, run inside `gorun web` on the GPU
 when one is found. A virtual or software GPU counts as one but is slower than the CPU. An admin can keep the built-in model on the CPU with **Run on the CPU only** on the Assistant page, which applies from the next answer and is kept across restarts; `GORUN_LLM_CPU=1` does the same from the environment and can't be switched off on the page. It needs about 5 GB of GPU memory, more with a bigger `GORUN_LLM_CONTEXT`; when there isn't that much free, such as
 when another program or another `gorun web` is using it, the model runs on the CPU instead,
 which is slower, and the chat says so. The first use downloads llama.cpp (about 36 MB) and the model (2.5 GB) into

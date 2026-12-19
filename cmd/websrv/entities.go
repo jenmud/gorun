@@ -122,6 +122,43 @@ func (a *app) editEntity(kind, back string) http.HandlerFunc {
 	}
 }
 
+// removeEntity handles a page's Remove button: the item is taken out of the file that defines it
+// at once. The file is put back when the Gorunfile no longer loads without it, such as a task a
+// bundle still lists.
+func (a *app) removeEntity(kind, back string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			redirectWith(w, r, back, "Could not read the form.", true)
+			return
+		}
+		a.saveMu.Lock()
+		defer a.saveMu.Unlock()
+
+		name := r.PostFormValue("name")
+		a.mu.Lock()
+		cfg, pending := a.cfg, slices.Clone(a.pending)
+		a.mu.Unlock()
+		fail := func(msg string) { redirectWith(w, r, back, msg, true) }
+		switch {
+		case cfg == nil:
+			fail("Load a Gorunfile first.")
+			return
+		case pendingConflict(pending, kind, name) != "":
+			fail(pendingConflict(pending, kind, name))
+			return
+		case !inFile(cfg, kind, name):
+			fail(fmt.Sprintf("No %s named %s to remove.", kindNames[kind], name))
+			return
+		}
+		file := sourceOf(cfg, pending, kind, name)
+		if err := a.saveDirect(file, []gorun.Change{{Kind: kind, Name: name, File: file, Remove: true}}); err != nil {
+			fail(fmt.Sprintf("Could not remove %s %s: %v", kindNames[kind], name, err))
+			return
+		}
+		redirectWith(w, r, back, fmt.Sprintf("Removed %s %s.", kindNames[kind], name), false)
+	}
+}
+
 // saveDirect writes changes into file and reloads the Gorunfile. If the result no longer loads,
 // the file is put back as it was, so a bad edit never leaves the Gorunfile broken. The caller
 // holds a.saveMu.

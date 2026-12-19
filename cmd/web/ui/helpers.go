@@ -714,17 +714,16 @@ type configTabInfo struct {
 }
 
 // ConfigTabs are the keys of the Servers and settings page's tabs, in order.
-var ConfigTabs = []string{"servers", "groups", "tasks", "bundles", "schedules", "gorunfile", "nats"}
+var ConfigTabs = []string{"servers", "groups", "gorunfile", "nats"}
 
-// ConfigTabFor is the tab that lists things of kind (host, group, task, bundle, schedule), or "".
+// ConfigTabFor is the tab that lists things of kind (host or group), or "". Tasks, bundles and
+// schedules have pages of their own.
 func ConfigTabFor(kind string) string {
 	switch kind {
 	case "host":
 		return "servers"
 	case "group":
 		return "groups"
-	case "task", "bundle", "schedule":
-		return kind + "s"
 	}
 	return ""
 }
@@ -737,9 +736,6 @@ func configTabs(d ConfigPageData) []configTabInfo {
 	return []configTabInfo{
 		ent("servers", "Servers", d.Servers),
 		ent("groups", "Server groups", d.Groups),
-		ent("tasks", "Tasks", d.Tasks),
-		ent("bundles", "Bundles", d.Bundles),
-		ent("schedules", "Schedules", d.Schedules),
 		{"gorunfile", "Gorunfile", -1, false},
 		{"nats", "NATS", -1, false},
 	}

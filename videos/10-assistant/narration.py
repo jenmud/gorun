@@ -66,9 +66,9 @@ NARRATION = {
         "It asks which servers, which distribution and release, and what they should run, before it writes a single task."
     ),
     "generate": (
-        "The Config page has the same thing as a form. Open Generate tasks, describe what you need, "
+        "The Tasks page has the same thing as a form. Open Generate tasks, describe what you need, "
         "like backing up a folder every night, and press Generate. "
-        "The tasks it writes are checked, and land in your unsaved changes, for you to review before you save."
+        "The tasks it writes are checked, and wait at the top of the page, not saved, for you to read before you save."
     ),
     "experimental": (
         "So, how good is it? This is version eight of the model. On almost a thousand held-out tests, it gets eighty seven percent right. "

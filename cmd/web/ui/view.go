@@ -220,9 +220,8 @@ type ConfigPageData struct {
 	EditingKind string // kind of entity being edited (e.g. "task")
 	EditingName string // name of entity being edited
 	Edit        EditFields
-	Model       string // the model the task generator asks, as the page names it; empty hides it
-	// Tab is the part of the page shown first: servers, groups, tasks, bundles, schedules,
-	// gorunfile or nats. Empty picks one (see configTab).
+	// Tab is the part of the page shown first: servers, groups, gorunfile or nats. Empty picks
+	// one (see configTab).
 	Tab string
 	// Stored is set when the Gorunfile is kept in the history database, not as a file: it is
 	// then named StoredName, has StoredVersions saved versions, and is imported into, not loaded
@@ -545,6 +544,20 @@ type TasksPageData struct {
 	// the edited one's changes across its stored Gorunfile's versions, newest first
 	HistoryOf string
 	History   []EntityChange
+
+	// Model is the model Generate tasks asks, as the page names it; empty hides the form.
+	// Servers are where it can try the new tasks' checks.
+	Model   string
+	Servers []string
+	// Pending lists the unsaved changes, such as generated tasks; Unsaved holds the tasks among
+	// them, to read before saving.
+	Pending []string
+	Unsaved []UnsavedTask
+}
+
+// UnsavedTask is a task added but not saved yet, as the TOML it will be saved as.
+type UnsavedTask struct {
+	Name, File, TOML string
 }
 
 // BundleItem is one entry of a bundle: a task, or another bundle.

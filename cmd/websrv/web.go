@@ -313,6 +313,10 @@ func (a *app) routes() *http.ServeMux {
 	withFile("POST /tasks/edit", a.editEntity(kindTask, "/tasks"))
 	withFile("POST /bundles/add", a.addEntity(kindBundle, "/bundles"))
 	withFile("POST /bundles/edit", a.editEntity(kindBundle, "/bundles"))
+	withFile("POST /tasks/remove", a.removeEntity(kindTask, "/tasks"))
+	withFile("POST /bundles/remove", a.removeEntity(kindBundle, "/bundles"))
+	withFile("POST /schedules/remove", a.removeEntity(kindSchedule, "/schedules"))
+	withFile("POST /tasks/generate", a.generateHandler)
 	withFile("POST /tasks/restore", a.restoreEntity(kindTask, "/tasks"))
 	withFile("POST /bundles/restore", a.restoreEntity(kindBundle, "/bundles"))
 	withFile("GET /setup", a.setupPage)
@@ -337,7 +341,6 @@ func (a *app) routes() *http.ServeMux {
 	withFile("POST /config/remove", a.removeHandler)
 	withFile("POST /config/save", a.saveHandler)
 	withFile("POST /config/discard", a.discardHandler)
-	withFile("POST /config/generate", a.generateHandler)
 	withFile("POST /config/import", a.importHandler)
 	if a.keepsStored {
 		mux.HandleFunc("GET /gorunfiles", a.gorunfilesPage)

@@ -199,7 +199,7 @@ func scheduleZone(sc gorun.Schedule) string {
 func pendingConflict(pending []gorun.Change, kind, name string) string {
 	for _, p := range pending {
 		if p.Kind == kind && p.Name == name {
-			return "Save or discard the unsaved changes to " + name + " in Gorunfile → Servers and settings first."
+			return "Save or discard the unsaved changes to " + name + " first."
 		}
 	}
 	return ""

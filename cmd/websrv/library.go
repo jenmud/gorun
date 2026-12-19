@@ -28,10 +28,15 @@ func (a *app) tasksPage(w http.ResponseWriter, r *http.Request) {
 		d.Loaded, d.Path = true, cfg.Path
 		d.Tasks = taskCards(cfg, a.taskAverages(r.Context()))
 		d.Files = fileOptions(cfg)
+		a.mu.Lock()
+		pending := slices.Clone(a.pending)
+		a.mu.Unlock()
+		d.Pending, d.Unsaved = configData(nil, pending).Pending, unsavedTasks(cfg.Path, pending)
+		d.Model = a.gen().describe()
+		for _, h := range hostRows(cfg, cfg.Path) {
+			d.Servers = append(d.Servers, h.Name)
+		}
 		if name := r.URL.Query().Get("edit"); name != "" {
-			a.mu.Lock()
-			pending := slices.Clone(a.pending)
-			a.mu.Unlock()
 			if fields, msg := editPanel(cfg, pending, kindTask, name); msg != "" {
 				d.Error = msg
 			} else {
@@ -41,6 +46,17 @@ func (a *app) tasksPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	a.page(w, r, "Tasks", "tasks", ui.TasksPage(d))
+}
+
+// unsavedTasks are the tasks the unsaved changes add, as the TOML they will be saved as.
+func unsavedTasks(root string, pending []gorun.Change) []ui.UnsavedTask {
+	var out []ui.UnsavedTask
+	for _, p := range pending {
+		if p.Kind == kindTask && !p.Remove {
+			out = append(out, ui.UnsavedTask{Name: p.Name, File: rel(root, p.File), TOML: rawText(kindTask, p.Name, p.Body)})
+		}
+	}
+	return out
 }
 
 // notes reads the message a form action left on the page: an error, or a confirmation.

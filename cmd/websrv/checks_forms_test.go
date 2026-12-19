@@ -61,14 +61,14 @@ func TestTasksPageAddsAndEditsCheckAndVerify(t *testing.T) {
 	}
 }
 
-// The Config page's add form and edit dialog carry the check and verify too, and editing a task
-// keeps its check_copies.
+// The Tasks page's add form, and Config's add and edit, carry the check and verify too, and
+// editing a task keeps its check_copies.
 func TestConfigPageAddsAndEditsCheckAndVerify(t *testing.T) {
 	a, path := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
 
-	if page := get(t, a, "/config").Body.String(); !strings.Contains(page, `name="check"`) || !strings.Contains(page, `name="verify"`) {
-		t.Error("the Config page's add task form has no check or verify")
+	if page := get(t, a, "/tasks").Body.String(); !strings.Contains(page, `name="check"`) || !strings.Contains(page, `name="verify"`) {
+		t.Error("the Tasks page's add task form has no check or verify")
 	}
 	rec := post(t, a, "/config/add", url.Values{"kind": {"task"}, "name": {"nginx"}, "cmd": {"apt-get install -y nginx"},
 		"check": {"dpkg -s nginx"}, "verify": {"nginx -v"}, "file": {path}})

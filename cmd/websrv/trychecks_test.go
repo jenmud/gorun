@@ -78,17 +78,17 @@ func TestChatTriesChecks(t *testing.T) {
 	}
 }
 
-// The Config page's generated tasks are tried too, and queued even when a check stays broken.
+// The Tasks page's generated tasks are tried too, and queued even when a check stays broken.
 func TestGenerateTriesChecks(t *testing.T) {
 	a, path := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
 	a.auth = newAuth(context.Background(), "", "", "alice", a.store)
 	withModel(a, "[tasks.web]\nlocal = true\ncheck = \"no-such-command-gorun-test\"\ncmd = \"true\"\nverify = \"true\"\n")
-	if page := get(t, a, "/config").Body.String(); !strings.Contains(page, `name="try" id="try" class=`) || !strings.Contains(page, "Sign in to try their checks") {
+	if page := get(t, a, "/tasks").Body.String(); !strings.Contains(page, `name="try" id="try" class=`) || !strings.Contains(page, "Sign in to try their checks") {
 		t.Error("the try select isn't there, disabled, for someone not signed in")
 	}
 	form := url.Values{"request": {"a web task"}, "file": {path}, "try": {"local-1"}}
-	rec := tryRequest(t, a, "/config/generate", []byte(form.Encode()), "application/x-www-form-urlencoded", true)
+	rec := tryRequest(t, a, "/tasks/generate", []byte(form.Encode()), "application/x-www-form-urlencoded", true)
 	msg, bad := flashOf(t, rec.Header().Get("Location"))
 	if !bad || !strings.Contains(msg, "1 broken") || len(a.pending) != 1 {
 		t.Errorf("flash %q (bad %v), pending %d", msg, bad, len(a.pending))

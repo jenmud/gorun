@@ -4,6 +4,15 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased (since v0.66.1)
+
+- Tasks, bundles and schedules live only on their own tabs, Gorunfile → **Tasks**, **Bundles**
+  and **Schedules**: Servers and settings no longer repeats them, and keeps the Servers, Server
+  groups, Gorunfile and NATS tabs. **Generate tasks** moved to the Tasks page, where the tasks it
+  writes wait unsaved, shown as TOML, with **Save** and **Discard**. Tasks, bundles and schedules
+  each have a **Remove** button, which takes one out of its file after asking and refuses when
+  something still uses it.
+
 ## v0.66.1 (since v0.66.0)
 
 - **Servers and settings** shows its parts as tabs instead of a side column: Servers, Server

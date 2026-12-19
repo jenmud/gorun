@@ -175,7 +175,6 @@ func (a *app) configPage(w http.ResponseWriter, r *http.Request) {
 	d.NATS = a.natsStatus()
 	d.Flash, d.FlashBad = msg, bad
 	d.Tab = r.URL.Query().Get("tab")
-	d.Model = a.gen().describe()
 	if !a.storedPage(r.Context(), &d) {
 		d.Browser = browse(pickerDir(r.URL.Query().Get("dir"), d.Path))
 	}
@@ -203,7 +202,6 @@ func (a *app) editPage(w http.ResponseWriter, r *http.Request) {
 	d := configData(cfg, pending)
 	d.NATS = a.natsStatus()
 	d.EditingKind, d.EditingName = kind, name
-	d.Model = a.gen().describe()
 	if !a.storedPage(r.Context(), &d) {
 		d.Browser = browse(pickerDir("", d.Path))
 	}
@@ -842,40 +840,51 @@ func (a *app) removeHandler(w http.ResponseWriter, r *http.Request) {
 
 // saveHandler writes the unsaved changes into their files, then reloads the file to check it.
 func (a *app) saveHandler(w http.ResponseWriter, r *http.Request) {
+	back := pendingBack(r)
 	a.mu.Lock()
 	pending, path := slices.Clone(a.pending), a.cfgPath
 	a.mu.Unlock()
 	if len(pending) == 0 {
-		redirectWith(w, r, "/config", "Nothing to save.", true)
+		redirectWith(w, r, back, "Nothing to save.", true)
 		return
 	}
 	if err := a.saveChanges(pending); err != nil {
-		redirectWith(w, r, "/config", "Could not save: "+err.Error(), true)
+		redirectWith(w, r, back, "Could not save: "+err.Error(), true)
 		return
 	}
 	a.mu.Lock()
 	a.pending = nil
 	a.mu.Unlock()
 	if err := a.loadConfig(path); err != nil {
-		redirectWith(w, r, "/config", "Saved, but the file no longer loads: "+err.Error(), true)
+		redirectWith(w, r, back, "Saved, but the file no longer loads: "+err.Error(), true)
 		return
 	}
 	a.saveMu.Lock()
 	note, err := a.addLocalServerIfNeeded(pending)
 	a.saveMu.Unlock()
 	if err != nil {
-		redirectWith(w, r, "/config", fmt.Sprintf("Saved %d change(s), but %v", len(pending), err), true)
+		redirectWith(w, r, back, fmt.Sprintf("Saved %d change(s), but %v", len(pending), err), true)
 		return
 	}
-	redirectWith(w, r, "/config", fmt.Sprintf("Saved %d change(s).", len(pending))+note, false)
+	redirectWith(w, r, back, fmt.Sprintf("Saved %d change(s).", len(pending))+note, false)
 }
 
 // discardHandler drops the unsaved changes.
 func (a *app) discardHandler(w http.ResponseWriter, r *http.Request) {
+	back := pendingBack(r)
 	a.mu.Lock()
 	a.pending = nil
 	a.mu.Unlock()
-	redirectWith(w, r, "/config", "Discarded the unsaved changes.", false)
+	redirectWith(w, r, back, "Discarded the unsaved changes.", false)
+}
+
+// pendingBack is the page Save and Discard come back to: the Tasks page when pressed there, else
+// Servers and settings.
+func pendingBack(r *http.Request) string {
+	if r.PostFormValue("back") == "/tasks" {
+		return "/tasks"
+	}
+	return "/config"
 }
 
 // loadHandler loads another Gorunfile into the editor.

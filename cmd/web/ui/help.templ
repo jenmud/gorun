@@ -55,9 +55,9 @@ templ HelpPage() {
 				<p>Running tasks needs a signed-in user, recorded on every run. Until there is one, the header shows <strong>Set up login</strong>. Open <a href="/users">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p>
 				<p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>
 			}
-			@helpStep(5, "servers", "Add servers", "config.webp", "Servers and settings, listing servers, groups and tasks") {
+			@helpStep(5, "servers", "Add servers", "config.webp", "Servers and settings, with a tab for servers, groups, the Gorunfile and NATS") {
 				<p>Under <strong>Gorunfile</strong>, on <a href="/config">Servers and settings</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
-				<p>The page has a tab for each part: Servers, Server groups, Tasks, Bundles, Schedules, Gorunfile (import and export) and NATS. Changes on Config wait until <strong>Save</strong>, in the bar above the tabs, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
+				<p>The page has a tab for each part: Servers, Server groups, Gorunfile (import and export) and NATS. Tasks, bundles and schedules have the <a href="/tasks">Tasks</a>, <a href="/bundles">Bundles</a> and <a href="/schedules">Schedules</a> tabs of their own. Changes on Servers and settings wait until <strong>Save</strong>, in the bar above the tabs, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
 			@helpStep(6, "tasks", "Add a task", "add-task.webp", "Adding a task with a command, check and verify, then saving it") {
 				<p>On <a href="/tasks">Tasks</a>, open <strong>Add a task</strong>. Give it a name, a description and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p>
@@ -69,6 +69,7 @@ templ HelpPage() {
 				</ul>
 				<p>Editing a task that has parts per distribution shows them under <strong>Per distribution</strong>: each family's own command, check and verify. A family with no part, when the task has no command of its own, is marked as failing there.</p>
 				<p>The editor's <strong>Normal</strong> or <strong>Vim</strong> keys and line numbers are set once, beside <strong>Save</strong>.</p>
+				<p><strong>Remove</strong> on a task, bundle or schedule takes it out of the Gorunfile, after asking. With a model set up, <strong>Generate tasks</strong> writes tasks from a description; they wait at the top of the page, not saved, until you read them and press <strong>Save</strong>.</p>
 				<p>Editing a task or bundle shows its <strong>history</strong> below the form: each saved version that changed it, with the diff of that item alone. <strong>Restore this version</strong> puts it back, saved as a new version.</p>
 			}
 			@helpStep(7, "library", "Use the task library", "library.webp", "The Library tab with tasks for Ubuntu and Debian") {

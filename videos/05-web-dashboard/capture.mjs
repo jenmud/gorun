@@ -112,5 +112,31 @@ await ap.locator("button:has-text('Run selected')").first().hover().catch(() => 
 await ap.screenshot({ path: `${out}/view-only.png` });
 await anon.close();
 
+// on a phone, signed in: Live, the Menu open, History, and a tap on a Stats chart
+const phone = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: "UTC", storageState: await ctx.storageState() });
+const m = await phone.newPage();
+const mshot = (name) => m.screenshot({ path: `${out}/${name}.png` });
+await m.goto(base + "/"); await m.waitForTimeout(1500); await mshot("phone-live");
+await m.locator("button:has-text('Menu')").first().tap(); await m.waitForTimeout(600); await mshot("phone-menu");
+await m.goto(base + "/history"); await m.waitForTimeout(1500); await mshot("phone-history");
+await m.goto(base + "/stats?range=1h"); await m.waitForTimeout(2500);
+// the first time chart: the first svg taller than the tiles' sparklines
+const i = await m.locator("svg").evaluateAll((all) => all.findIndex((s) => s.getBoundingClientRect().height > 120));
+const chart = m.locator("svg").nth(Math.max(0, i));
+await chart.scrollIntoViewIfNeeded(); await m.evaluate(() => scrollBy(0, 200)); await m.waitForTimeout(300);
+// tap on its tallest bar
+const bar = await chart.evaluate((svg) => {
+  const hit = svg.querySelector("[data-hit]").getBoundingClientRect();
+  const r = [...svg.querySelectorAll("rect:not([data-hit]):not([data-sel])")].map((e) => e.getBoundingClientRect())
+    .filter((b) => b.height > 4 && b.width < 40 && b.x > hit.x).sort((a, b) => b.height - a.height)[0];
+  return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+});
+const box = await chart.boundingBox().catch(() => null);
+const at = bar || (box && { x: box.x + box.width * 0.93, y: box.y + box.height * 0.5 });
+if (at) {
+  await m.touchscreen.tap(at.x, at.y); await m.waitForTimeout(500);
+}
+await mshot("phone-stats");
+await phone.close();
 
 await b.close();

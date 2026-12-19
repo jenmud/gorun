@@ -57,6 +57,12 @@ NARRATION = {
         "To tidy up, tick the runs you don't need, and press Delete selected. "
         "Or trim the history to the newest runs, as many as you want to keep. Both ask first, and never touch a run that's still going."
     ),
+    "phone": (
+        "And it all works on a phone. The header folds into a menu button, so the live dot and the run in progress stay in view, "
+        "and the menu opens every page, the time zone, signing in, and users. The header stays at the top while you scroll.\n"
+        "History puts each run's time, servers and tasks under its title. And on Stats, tap a chart to see its numbers. "
+        "On a wider screen, it all looks just as before."
+    ),
     "terminal": (
         "And runs from other places show up here too. Start a run from a terminal on the same machine, "
         "or from a C I job that can reach the same NATS server, and it appears on the Live page, and in the history. "

@@ -4,7 +4,8 @@ NARRATION = {
     "intro": (
         "Welcome back! In this video, we'll start a Gorunfile without writing it by hand, "
         "run one task on servers with different Linux distributions, and check everything before the first real run.\n"
-        "We'll use four commands: gorun init, gorun add for the task library, gorun doctor, and gorun why, for when a run fails.\n"
+        "We'll use four commands: gorun init, gorun add for the task library, gorun doctor, and gorun why, for when a run fails. "
+        "And for your very first server, the Get started wizard in the browser.\n"
         "Same synthetic voice as before. The servers are stand-ins on one machine that only echo what they'd run, "
         "but every command and every page is the real thing."
     ),
@@ -21,6 +22,15 @@ NARRATION = {
         "And each task has a part for each distribution: one for Ubuntu and Debian, one for Red Hat and its rebuilds, "
         "one for Alpine, and one for Arch. It doesn't ask which distribution you run, because it doesn't need to.\n"
         "In the web dashboard, the Gorunfiles page has the same thing, as a guided form."
+    ),
+    "setup": (
+        "Brand new to gorun, with just one server? In the browser, Gorunfile, Get started, takes you through your first run in three steps. "
+        "Give the server's address, a name, the S S H user and the key, and pick its distribution, so its tasks use the right package manager. "
+        "Not sure which? Leave it on detect, and gorun reads it from the server.\n"
+        "Step two connects over S S H and runs the same checks as doctor: who it logs in as, the distribution, sudo, disk space and the clock, "
+        "with how to fix anything that failed. When it read the distribution, one click keeps it in the Gorunfile.\n"
+        "Step three runs a small sample task that only reads, the hostname, the system and the uptime, and shows what it printed, "
+        "with a link to the run in History. The Live page offers this until gorun has reached a server."
     ),
     "library": (
         "Those tasks came from the task library, which is built into gorun. Gorun add, on its own, lists it: "

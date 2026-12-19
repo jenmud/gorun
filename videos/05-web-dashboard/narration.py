@@ -20,7 +20,7 @@ NARRATION = {
         "Or bind it to localhost with G O R U N address, and reach it through an S S H tunnel."
     ),
     "gorunfiles": (
-        "Let's fill it in. Everything about the open Gorunfile is under Gorunfile in the menu, with a tab for each part. On Servers and settings, Import takes a Gorunfile from your computer, or a zip. "
+        "Let's fill it in. Everything about the open Gorunfile is under Gorunfile in the menu, with a tab for each part. On Settings, Import takes a Gorunfile from your computer, or a zip. "
         "It's checked to load before anything changes, and the one before is kept as an earlier version.\n"
         "The All Gorunfiles tab lists every one kept here. We've got two: web, our fleet, and base, with shared tasks. "
         "Web uses base's tasks with an include line, stored, colon colon, base. "

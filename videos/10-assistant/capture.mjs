@@ -88,7 +88,7 @@ await ask("sched", "Move nightly-disk to 4:30am, Sydney time", false);
 await save("sched-saved");
 await go("/schedules"); await shot("schedules");
 
-await go("/config");
+await go("/tasks");
 await p.click("summary:has-text('Generate tasks')");
 await p.fill("textarea[name=request]", "back up /var/www to /srv/backups every night, keeping 7 days");
 await p.locator("textarea[name=request]").scrollIntoViewIfNeeded(); await shot("generate-form");

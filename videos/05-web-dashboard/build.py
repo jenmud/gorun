@@ -89,7 +89,7 @@ SCENES = [
         ])),
     ]),
     ("gorunfiles", None, [
-        (6, shot("config-imported", "Config: Import a Gorunfile or a zip")),
+        (6, shot("config-imported", "Settings: Import a Gorunfile or a zip")),
         (9, shot("gorunfiles", "Gorunfiles: several, kept in the database")),
         (5, shot("versions", "Versions: every save, with its diff")),
         (6, slide("Kept in the database", [

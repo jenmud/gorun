@@ -17,7 +17,7 @@ across restarts, every save is a version, and every gorun on a shared database s
 keep several, each with a name:
 
 - **The first start** saves a starter Gorunfile called `default`, with only a title. Add servers,
-  tasks, bundles and schedules in Gorunfile → Servers and settings, or have the [assistant](#assistant) write and
+  tasks, bundles and schedules on their tabs under Gorunfile, or have the [assistant](#assistant) write and
   change tasks.
 - **Gorunfile → All Gorunfiles** lists them. **Open** one, and the Run, Tasks, Bundles, Schedules,
   Config and Assistant pages show it; the menu names the open one. **Create and open** adds a new
@@ -38,11 +38,11 @@ keep several, each with a name:
   other files, its scripts and config files, are kept with it, and its tasks run in a folder that
   holds them (see [Config](#config)); without them, relative paths such as a copy's `src` are
   relative to the folder gorun was started in, so use absolute paths.
-- **Import and export**: Gorunfile → Servers and settings imports a Gorunfile into the open one, a checked-out folder
+- **Import and export**: Gorunfile → Settings imports a Gorunfile into the open one, a checked-out folder
   of one (pick the folder, then its Gorunfile), or a zip, and exports it as a zip with each task
   and bundle in a file of its own; see [Config](#config). Each Gorunfile's saved versions, with
   what changed between two of them, are on the **Gorunfiles** page under **Versions**.
-- **Gorunfile → Servers and settings** names the open one, with **Switch or create**, **Export as zip** and
+- **Gorunfile → Settings** names the open one, with **Switch or create**, **Export as zip** and
   **Import**. It has no file browser: to use a Gorunfile file as it is, start
   `gorun web` in its folder (or `gorun web -f FILE`); to bring one into the database, import it.
 
@@ -92,7 +92,7 @@ hover it for how NATS is reached:
 - `off`: no connection, with the reason (for example `GORUN_SKIP_NATS` is set). Runs and live
   updates are off.
 
-**Gorunfile → Servers and settings** has a NATS panel with the same facts: the mode, the address, the config file
+**Gorunfile → Settings** has a NATS panel with the same facts: the mode, the address, the config file
 the embedded server was started with (or the defaults), and how many clients are connected to it.
 
 ```bash
@@ -324,9 +324,9 @@ docker push youruser/gorun:0.34.0
 ## The pages
 
 The menu holds **Live**, **Run**, **Stats**, **History**, **Gorunfile**, **Check**, **Assistant** and **Help**.
-**Gorunfile** has tabs for its parts: Servers and settings ([Config](#config)), [Tasks](#tasks),
-[Bundles](#bundles), [Schedules](#schedules), the [Library](#library) and, for stored Gorunfiles,
-All Gorunfiles. **Check** has two: the Gorunfile ([Lint](#lint)) and the servers
+**Gorunfile** has a tab for each of its parts: [Get started](#get-started), Servers ([Config](#config)),
+[Tasks](#tasks), [Bundles](#bundles), [Schedules](#schedules), the [Library](#library), Settings
+([Config](#config)) and, for stored Gorunfiles, All Gorunfiles. **Check** has two: the Gorunfile ([Lint](#lint)) and the servers
 ([Doctor](#doctor)). The open stored Gorunfile's name sits after Help and opens the Gorunfiles
 page; a dot shows whether live updates are on (hover it for the NATS address), and admins find
 **Users** on the right.
@@ -476,8 +476,7 @@ it, with what each does; a task without them says so. The `check` and
   Copies of inline text (`content = ...`) can't be written this way, so the form says how many
   there are and keeps them.
 
-Servers and settings' **Add a task** form and **Edit** dialog have the same check, verify, vars and env
-vars fields.
+The **Edit** dialog for an unsaved task has the same check, verify, vars and env vars fields.
 
 #### The editor
 
@@ -522,7 +521,7 @@ them anywhere. The Help page lists every key under **Every Gorunfile option**.
 
 #### Raw mode
 
-Every edit form, for tasks, bundles, schedules, and in Servers and settings, servers and groups too, has
+Every edit form, for tasks, bundles, schedules, and on Servers, servers and groups too, has
 **Form** and **Raw** above it. **Raw** shows the item as it is written in the Gorunfile, under its
 own header (`[tasks.deploy]`, `[[schedule]]`), with every setting, including the ones the form
 has no field for. Saving replaces the item with that TOML. It must be the one item, by the same
@@ -545,7 +544,7 @@ and the bundles that use it, with the same word matching and count as the Tasks 
 
 Tasks are picked from a list of the Gorunfile's tasks and `@bundles`, and shown as labels in the
 order picked, which is the order they run. **×** on a label removes it; the filter box above the
-list narrows it, and enter picks the first match. Servers and settings' bundle and server group forms
+list narrows it, and enter picks the first match. Servers' server group forms
 pick tasks the same way. Without JavaScript the field is a comma separated list.
 
 ### Library
@@ -595,8 +594,8 @@ Each `[[schedule]]` with its target, timing, zone, status and next run.
 - **Add a schedule**: pick a time zone, then either type a cron pattern or pick a one-off date and
   time. The picker starts on the browser's current time and is saved in UTC. Typing a cron pattern
   clears the picker, and picking a time clears the cron field.
-- **Edit** changes the schedule in its file straight away. A schedule with unsaved changes on the
-  Servers and settings must be saved or discarded there first.
+- **Edit** changes the schedule in its file straight away. A schedule with unsaved changes must be
+  saved or discarded first.
 - The page refreshes every 30 seconds, and a running schedule shows *running*.
 
 ### Webhooks
@@ -647,11 +646,12 @@ replaces the mark. A run this server started and is still going is cancelled ins
 
 ### Config
 
-Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Its parts are
-tabs: **Servers**, **Server groups**, **Tasks**, **Bundles**, **Schedules**, **Gorunfile** (import,
-export and the files) and **NATS**, each with its add form above its list. Unsaved changes sit in a
-bar above the tabs with **Save** and **Discard**. The address keeps the tab (`/config?tab=nats`),
-and a change made on a tab comes back to it. Adding a
+**Gorunfile → Servers** (`/config`) adds, edits and removes servers and server groups. Tasks,
+bundles and schedules are on their own tabs, each with its add form above its list and **Remove**
+on each one, saved at once; **Generate tasks** is on Tasks. **Gorunfile → Settings**
+(`/config/settings`) has the files, loading, import and export, and NATS. Changes on Servers, and
+tasks the model wrote, wait as unsaved changes, shown in a bar with **Save** and **Discard** on
+every Gorunfile tab; Tasks lists the unsaved tasks to review. Adding a
 server, and a server's Edit form, ask for its **Distribution**: pick one to write it as the
 server's `distro`, or leave it on *Detect it* and gorun reads `/etc/os-release` when it needs to
 (a run with parts per distribution, Doctor, or the assistant before it writes tasks) and keeps what
@@ -665,7 +665,7 @@ or any of its local or stored includes, picked from **File** (git includes are l
 replaces their checkout). Template completion there reads the vars of the task the cursor is in.
 **Save** checks the Gorunfile still loads with the new text first: a file is put back as it was
 when it doesn't, a stored Gorunfile is saved as a new version only when it does, and the page
-comes back with your text and the error. Save or discard the unsaved changes in Servers and settings first,
+comes back with your text and the error. Save or discard the unsaved changes first,
 so neither overwrites the other.
 
 **Export as zip**, next to the list of files, downloads the saved Gorunfile, such as the one kept
@@ -718,7 +718,7 @@ with a Gorunfile are the same for every version; only its text is versioned.
 
 **Generate tasks** (experimental) asks a language model to write tasks from a description, such
 as "install postgres and back it up every night". The tasks it writes are checked so they load,
-then queued as unsaved changes: read and fix each one before you save, because the model gets
+then listed on the Tasks page as unsaved changes: read and fix each one before you save, because the model gets
 commands wrong. The model is Qwen3 4B Instruct (Apache 2.0) fine-tuned on gorun, run inside `gorun web` on the GPU
 when one is found. A virtual or software GPU counts as one but is slower than the CPU. An admin can keep the built-in model on the CPU with **Run on the CPU only** on the Assistant page, which applies from the next answer and is kept across restarts; `GORUN_LLM_CPU=1` does the same from the environment and can't be switched off on the page. It needs about 5 GB of GPU memory, more with a bigger `GORUN_LLM_CONTEXT`; when there isn't that much free, such as
 when another program or another `gorun web` is using it, the model runs on the CPU instead,
@@ -840,8 +840,7 @@ didn't work). A reply with a task missing either is sent back to the model to fi
 offered.
 
 When a reply holds tasks that load, the chat offers **Save these tasks**, which saves them into
-the Gorunfile straight away, as an edit on the Tasks page does; there is nothing more to save on
-Gorunfile → Servers and settings. A task with unsaved changes in Gorunfile → Servers and settings is left alone until you save or
+the Gorunfile straight away, as an edit on the Tasks page does; there is nothing more to save. A task with unsaved changes is left alone until you save or
 discard them. Tasks that don't load are reported, so you can ask it to fix them.
 
 #### Trying the checks before you save

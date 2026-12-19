@@ -18,6 +18,7 @@ async function create(name, file) {
   await go("/gorunfiles");
   await p.fill("form[action='/gorunfiles/new'] input[name=name]", name);
   await p.click("button:has-text('Create and open')"); await p.waitForURL(/\/config/, { waitUntil: "domcontentloaded" });
+  await go("/config?tab=gorunfile", 600); // Import is on the Gorunfile tab
   await p.setInputFiles("form[action='/config/import'] input[type=file]", `${rec}/${file}`);
   await p.click("form[action='/config/import'] button:has-text('Import')"); await p.waitForURL(/flash=Imported/, { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(800);
@@ -30,7 +31,7 @@ await top(); await shot("config-imported");
 await go("/gorunfiles");
 await p.click("form[action='/gorunfiles/delete']:has(input[value=default]) button", { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1000);
 await go("/gorunfiles"); await shot("gorunfiles");
-await go("/config");
+await go("/config?tab=gorunfile");
 await p.locator("text=Switch or create").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 160)); await p.waitForTimeout(300);
 await shot("config-gorunfile");
 

@@ -109,7 +109,7 @@ SCENES = [
         (9, shot("vague", "Too vague: it asks first")),
     ]),
     ("generate", None, [
-        (6, shot("generate-form", "Config: Generate tasks")),
+        (6, shot("generate-form", "Tasks: Generate tasks")),
         (6, shot("generate-done", "Review, edit what's wrong, then save")),
     ]),
     ("experimental", None, [(1, slide("Experimental", [

@@ -3,7 +3,7 @@
 A 3-minute tutorial: the Assistant tab in `gorun web` (what it downloads on first use, and that it is
 private), asking why a run failed from a run's History page, summaries and questions about the Gorunfile,
 having it write tasks and schedules (model v8, whose real mistakes the video points out), writing each server's distribution's commands and trying the new tasks' checks, declining
-what isn't about servers and asking before a vague request, the Config page's Generate tasks form, the
+what isn't about servers and asking before a vague request, the Tasks page's Generate tasks form, the
 Provider panel (built in, Claude or an OpenAI-compatible API), Run on the CPU only, and other models with
 `GORUN_LLM_MODEL` and `GORUN_LLM_URL`. Same synthetic voice, pace and look as
 videos [1](../01-what-is-gorun/) to [9](../09-copies/) and [11](../11-start-and-check/).

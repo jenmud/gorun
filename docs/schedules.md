@@ -9,7 +9,7 @@ the schedule sits next to the tasks it runs.
 Parsing, validation, next-run times and the scheduler are built. The library's
 `gorun.NewScheduler` has start, stop, pause, resume, skip and status. `gorun web` starts one
 for the loaded Gorunfile, with pause, resume and skip on the Schedules page. Skipped and missed
-runs appear in History. Schedules can be added, edited and removed in Gorunfile → Servers and settings.
+runs appear in History. Schedules can be added, edited and removed in Gorunfile → Schedules.
 
 ## Syntax
 
@@ -104,11 +104,11 @@ due while the process was down are not caught up.
 The **Schedules** page lists each schedule with its status and next run, and has pause, resume
 and skip buttons for the loaded file. Edit opens a form for the schedule's target, timing, zone,
 missed setting and description; saving writes the change to the file it came from straight away,
-without touching changes queued in Gorunfile → Servers and settings. A schedule with unsaved changes in Servers and settings must
+without touching other unsaved changes. A schedule with unsaved changes must
 be saved or discarded there first. Next runs show in the browser's zone, with a picker to change
 it; the choice lasts for the browser session. The page refreshes every 30 seconds.
 
-Any reload of the file, from Servers and settings or the schedules page, keeps the pauses and skips
+Any reload of the file, from Settings or the schedules page, keeps the pauses and skips
 on schedules that still exist.
 
 **Who a scheduled run runs as.** It has no web user, as nobody started it: History shows its
@@ -167,9 +167,9 @@ Loading fails with an error when:
 - `missed` is not `skip` or `run`;
 - `target` is missing, or names a task or bundle that does not exist.
 
-## Servers and settings
+## Adding and removing
 
-Gorunfile → Servers and settings adds, edits and removes schedules like the other kinds. The add dialog asks for
+Gorunfile → Schedules adds, edits and removes schedules. The add dialog asks for
 the name, target, cron or once-at time, time zone, missed setting and description. Its time zone
 dropdown starts on the zone the header's **Times in** picker shows times in, which is the
 browser's unless another is picked. A schedule with both cron and once-at, or a target that

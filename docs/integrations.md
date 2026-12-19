@@ -217,7 +217,7 @@ names this machine (`localhost` or a loopback address) and nothing answers there
 server starts at that address. A server on another machine that doesn't answer is reported, and
 NATS is off until it does. The
 embedded server stops when `gorun web` exits, so other gorun processes that use it stop with it.
-In the web UI, the **live** dot in the header shows whether it is connected (hover it for the mode and address), and **Gorunfile → Servers and settings** has the details.
+In the web UI, the **live** dot in the header shows whether it is connected (hover it for the mode and address), and **Gorunfile → Settings** has the details.
 
 ```bash
 make up    # starts the example lab, including a NATS server (see ../recipes/docker-compose.yml)

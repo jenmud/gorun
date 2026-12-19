@@ -34,18 +34,18 @@ templ HistoryPage(d HistoryPageData) {
 			<button type="submit" disabled data-delete-picked class="rounded-lg border border-red-900/60 px-3 py-1.5 text-red-300 transition hover:bg-red-950/40 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent">Delete selected</button>
 			<span data-picked-count>Tick runs to delete them.</span>
 		</div>
-		<div class="overflow-hidden rounded-2xl border border-zinc-800">
+		<div class="overflow-x-auto rounded-2xl border border-zinc-800">
 			<table class="w-full text-left text-sm">
 				<thead class="bg-zinc-900/60 text-xs uppercase tracking-wider text-zinc-500">
 					<tr>
-						<th class="w-8 py-2 pl-4"><input type="checkbox" aria-label="Select every finished run" data-pick-all onchange="gorunPickAll(this)" class="accent-violet-600"/></th>
-						<th class="px-4 py-2 font-medium">Status</th>
-						<th class="px-4 py-2 font-medium">Run</th>
-						<th class="px-4 py-2 font-medium">Started</th>
-						<th class="px-4 py-2 text-right font-medium">Took</th>
-						<th class="px-4 py-2 text-right font-medium">Servers</th>
-						<th class="px-4 py-2 text-right font-medium">Tasks</th>
-						<th class="px-4 py-2 text-right font-medium">Failed</th>
+						<th class="w-8 py-2 pl-3 sm:pl-4"><input type="checkbox" aria-label="Select every finished run" data-pick-all onchange="gorunPickAll(this)" class="accent-violet-600"/></th>
+						<th class="px-2 py-2 font-medium sm:px-4">Status</th>
+						<th class="px-2 py-2 font-medium sm:px-4">Run</th>
+						<th class="hidden px-4 py-2 font-medium sm:table-cell">Started</th>
+						<th class="px-2 py-2 text-right font-medium sm:px-4">Took</th>
+						<th class="hidden px-4 py-2 text-right font-medium sm:table-cell">Servers</th>
+						<th class="hidden px-4 py-2 text-right font-medium sm:table-cell">Tasks</th>
+						<th class="px-2 py-2 text-right font-medium sm:px-4">Failed</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-zinc-800">
@@ -96,16 +96,16 @@ document.addEventListener('change', function (ev) { if (ev.target.name === 'run'
 
 templ historyRow(r RunRow) {
 	<tr class="transition hover:bg-zinc-900/60">
-		<td class="py-3 pl-4 align-top">
+		<td class="py-3 pl-3 align-top sm:pl-4">
 			<input type="checkbox" name="run" value={ r.ID } disabled?={ r.State == "running" } title={ pickTitle(r) } aria-label={ "Select " + r.Title } class="accent-violet-600 disabled:opacity-30"/>
 		</td>
-		<td class="px-4 py-3">
+		<td class="px-2 py-3 sm:px-4">
 			<span class={ runBadgeClass(r.State) }>{ runBadgeLabel(r.State) }</span>
 			if canMarkStopped(r) {
 				<button type="submit" form={ "stop-" + r.ID } title="Its program has stopped but never said so: mark the run stopped" class="mt-1 block text-xs text-orange-300 underline-offset-2 hover:underline">Mark stopped</button>
 			}
 		</td>
-		<td class="px-4 py-3">
+		<td class="px-2 py-3 max-sm:w-full max-sm:max-w-0 sm:px-4">
 			<a href={ runPath(r.ID) } class="font-medium text-zinc-100 hover:text-accent">{ r.Title }</a>
 			if r.Schedule != "" || r.CheckOnly {
 				<div class="mt-1 flex flex-wrap gap-1">
@@ -122,12 +122,16 @@ templ historyRow(r RunRow) {
 			} else {
 				<div class="font-mono text-xs text-zinc-500">{ r.Hostname }</div>
 			}
+			<div class="mt-1 text-xs text-zinc-400 sm:hidden">
+				<span>@when(r.StartedAt, timeShort)</span>
+				<span class="text-zinc-500">{ " · " + plural(r.Servers, "server") + " · " + plural(r.TotalTasks, "task") }</span>
+			</div>
 		</td>
-		<td class="px-4 py-3 text-zinc-400">@when(r.StartedAt, timeShort)</td>
-		<td class="px-4 py-3 text-right font-mono text-xs text-zinc-300">{ formatDuration(r.Duration) }</td>
-		<td class="px-4 py-3 text-right text-zinc-300">{ itoa(r.Servers) }</td>
-		<td class="px-4 py-3 text-right text-zinc-300">{ itoa(r.TotalTasks) }</td>
-		<td class="px-4 py-3 text-right">
+		<td class="hidden px-4 py-3 text-zinc-400 sm:table-cell">@when(r.StartedAt, timeShort)</td>
+		<td class="px-2 py-3 text-right font-mono text-xs text-zinc-300 sm:px-4">{ formatDuration(r.Duration) }</td>
+		<td class="hidden px-4 py-3 text-right text-zinc-300 sm:table-cell">{ itoa(r.Servers) }</td>
+		<td class="hidden px-4 py-3 text-right text-zinc-300 sm:table-cell">{ itoa(r.TotalTasks) }</td>
+		<td class="px-2 py-3 text-right sm:px-4">
 			if r.Failed > 0 {
 				<span class="text-red-400">{ itoa(r.Failed) }</span>
 			} else {

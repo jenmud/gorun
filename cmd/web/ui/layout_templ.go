@@ -196,7 +196,7 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\"><header class=\"border-b border-zinc-800 bg-zinc-900/80 backdrop-blur\"><div class=\"mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-6 py-3\"><span class=\"rounded bg-accent px-2 py-0.5 text-sm font-bold text-white\">gorun</span><nav class=\"flex flex-wrap gap-1 text-sm\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\"><header class=\"border-b border-zinc-800 bg-zinc-900/80 backdrop-blur\"><div class=\"mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:gap-4 md:px-6\"><a href=\"/\" class=\"rounded bg-accent px-2 py-0.5 text-sm font-bold text-white\">gorun</a> <button type=\"button\" data-menu-button aria-expanded=\"false\" aria-controls=\"gorun-menu\" class=\"gorun-menu-button order-1 ml-auto flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800\"><svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" class=\"h-4 w-4\" fill=\"currentColor\"><path d=\"M3 5h14v1.5H3zM3 9.25h14v1.5H3zM3 13.5h14V15H3z\"></path></svg> <span data-menu-label>Menu</span></button><div id=\"gorun-menu\" class=\"gorun-menu\"><nav aria-label=\"Pages\" class=\"flex flex-wrap gap-1 text-sm\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -244,7 +244,7 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 235, Col: 219}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 240, Col: 219}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 			if templ_7745c5c3_Err != nil {
@@ -255,56 +255,56 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</nav>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</nav></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if nats.Mode != "off" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"ml-auto flex items-center gap-2 text-xs text-emerald-400\" title=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"flex items-center gap-2 text-xs text-emerald-400 md:ml-auto\" title=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var14 string
 			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.ResolveAttributeValue("Live updates on: NATS is " + natsModeLabel(nats.Mode) + " at " + nats.URL)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 239, Col: 159}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 245, Col: 162}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-emerald-400\"></span> live</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-emerald-400\"></span> <span class=\"max-sm:sr-only\">live</span></span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<span class=\"ml-auto text-xs text-amber-400\" title=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<span class=\"text-xs text-amber-400 md:ml-auto\" title=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.ResolveAttributeValue("NATS is off: " + nats.Reason)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 244, Col: 88}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 250, Col: 91}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\">runs and live updates are off (")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\"><span class=\"md:hidden\">live updates off</span><span class=\"hidden md:inline\">runs and live updates are off (")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var16 string
 			templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(nats.Reason)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 244, Col: 135}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 250, Col: 216}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, ")</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, ")</span></span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -313,58 +313,62 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"gorun-menu gorun-menu-extras\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		templ_7745c5c3_Err = timeZonePicker().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if v := viewer(ctx); v.LoginOn && v.User != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<span class=\"flex items-center gap-2 text-xs text-zinc-400\">signed in as <span class=\"font-mono text-zinc-200\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<span class=\"flex items-center gap-2 text-xs text-zinc-400\">signed in as <span class=\"font-mono text-zinc-200\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var17 string
 			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(v.User)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 250, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 257, Col: 66}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if !v.Proxy {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<form method=\"post\" action=\"/logout\"><button class=\"underline underline-offset-2 hover:text-white\">Sign out</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<form method=\"post\" action=\"/logout\"><button class=\"underline underline-offset-2 hover:text-white\">Sign out</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else if v.LoginOn {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<span class=\"text-xs text-zinc-500\" title=\"You can look at everything; changing anything needs you signed in\">view only</span> <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"text-xs text-zinc-500\" title=\"You can look at everything; changing anything needs you signed in\">view only</span> <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var18 templ.SafeURL
 			templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL("/login?" + loginQuery(v.Path)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 257, Col: 61}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 264, Col: 61}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-200 hover:bg-zinc-800\">Sign in</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" class=\"rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-200 hover:bg-zinc-800\">Sign in</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<a href=\"/login\" title=\"No login is set up yet: nobody can run tasks\" class=\"rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-300 hover:bg-zinc-800\">Set up login</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<a href=\"/login\" title=\"No login is set up yet: nobody can run tasks\" class=\"rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-300 hover:bg-zinc-800\">Set up login</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -375,7 +379,7 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<a href=\"/webhooks\" class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<a href=\"/webhooks\" class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -388,7 +392,7 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\">Webhooks</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\">Webhooks</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -399,7 +403,7 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<a href=\"/users\" class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<a href=\"/users\" class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -412,12 +416,12 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\">Users</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "\">Users</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<a href=\"https://github.com/jenmud/gorun\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-xs text-zinc-400 underline underline-offset-2 hover:text-white\">GitHub</a></div></header>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<a href=\"https://github.com/jenmud/gorun\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-xs text-zinc-400 underline underline-offset-2 hover:text-white\">GitHub</a></div></div></header>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -425,7 +429,11 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<main class=\"mx-auto max-w-7xl px-6 py-6\">")
+		templ_7745c5c3_Err = menuScript().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<main class=\"mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -433,7 +441,7 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</main>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</main>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -441,7 +449,7 @@ func Layout(title string, active string, nats NATSStatus, body templ.Component) 
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</body></html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "</body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -473,7 +481,7 @@ func sectionNav(active string) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if tabs := sectionTabs(ctx, active); len(tabs) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<nav class=\"mx-auto flex max-w-7xl flex-wrap gap-1 border-b border-zinc-800 px-6 pt-3 text-sm\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<nav aria-label=\"Section\" data-section-tabs class=\"gorun-tabs mx-auto flex max-w-7xl gap-1 border-b border-zinc-800 px-4 pt-3 text-sm max-md:overflow-x-auto md:flex-wrap md:px-6\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -483,20 +491,20 @@ func sectionNav(active string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<a href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var25 templ.SafeURL
 				templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(t.Href))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 285, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 294, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "\" class=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\" class=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -509,28 +517,70 @@ func sectionNav(active string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				if t.Key == active {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, " aria-current=\"page\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, ">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var27 string
 				templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(t.Label)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 285, Col: 90}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 294, Col: 133}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 43, "</nav>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "</nav>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+		}
+		return nil
+	})
+}
+
+// menuScript opens and closes the header's menu on a phone, where the pages, the time zone and
+// signing in fold behind one button. On a wider screen the menu is always shown and the button
+// hidden (see .gorun-menu in app.css). It also scrolls the section tabs to the one shown.
+func menuScript() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var28 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var28 == nil {
+			templ_7745c5c3_Var28 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<script>\n(function () {\n\tvar btn = document.querySelector('[data-menu-button]');\n\tvar header = btn && btn.closest('header');\n\tif (!btn) { return; }\n\tvar label = btn.querySelector('[data-menu-label]');\n\tfunction set(open) {\n\t\theader.toggleAttribute('data-menu-open', open);\n\t\tbtn.setAttribute('aria-expanded', open ? 'true' : 'false');\n\t\tlabel.textContent = open ? 'Close' : 'Menu';\n\t}\n\tbtn.addEventListener('click', function () { set(!header.hasAttribute('data-menu-open')); });\n\tdocument.addEventListener('keydown', function (ev) {\n\t\tif (ev.key === 'Escape' && header.hasAttribute('data-menu-open')) { set(false); btn.focus(); }\n\t});\n\tvar tabs = document.querySelector('[data-section-tabs]');\n\tvar on = tabs && tabs.querySelector('[aria-current]');\n\tif (on && tabs.scrollWidth > tabs.clientWidth) { tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 16; }\n})();\n\t</script>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
 		}
 		return nil
 	})
@@ -552,56 +602,66 @@ func navLink(href string, label string, on bool) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var28 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var28 == nil {
-			templ_7745c5c3_Var28 = templ.NopComponent
+		templ_7745c5c3_Var29 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var29 == nil {
+			templ_7745c5c3_Var29 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var29 = []any{navClass(on)}
-		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var29...)
+		var templ_7745c5c3_Var30 = []any{navClass(on)}
+		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var30...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<a href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var30 templ.SafeURL
-		templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinURLErrs(href)
+		var templ_7745c5c3_Var31 templ.SafeURL
+		templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinURLErrs(href)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 292, Col: 15}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 327, Col: 15}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "\" class=\"")
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var31 string
-		templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var29).String())
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 1, Col: 0}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var31)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "\" class=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var32 string
-		templ_7745c5c3_Var32, templ_7745c5c3_Err = templ.JoinStringErrs(label)
+		templ_7745c5c3_Var32, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var30).String())
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 292, Col: 48}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 1, Col: 0}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var32))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var32)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "</a>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if on {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, " aria-current=\"page\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, ">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var33 string
+		templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(label)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 327, Col: 78}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "</a>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -627,12 +687,12 @@ func runIndicator() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var33 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var33 == nil {
-			templ_7745c5c3_Var33 = templ.NopComponent
+		templ_7745c5c3_Var34 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var34 == nil {
+			templ_7745c5c3_Var34 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<a id=\"run-indicator\" href=\"/\" title=\"Runs in progress: open Live\" class=\"hidden relative items-center gap-2 overflow-hidden rounded border border-violet-800/60 px-2 py-0.5 text-xs text-violet-200 hover:bg-zinc-800\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-accent\"></span> <span data-run-text>running</span> <span class=\"absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-zinc-800\"><span data-run-bar class=\"block h-full bg-accent transition-all\" style=\"width: 0%\"></span> <span class=\"gorun-working\"></span></span></a><script>\n(function () {\n\tvar el = document.getElementById('run-indicator');\n\tif (!el || el.dataset.started) return;\n\tel.dataset.started = '1';\n\tvar text = el.querySelector('[data-run-text]');\n\tvar bar = el.querySelector('[data-run-bar]');\n\tfunction update() {\n\t\tif (document.hidden) return;\n\t\tfetch('/runs/active', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (a) {\n\t\t\t// a class, not the hidden attribute, which Tailwind's display classes override\n\t\t\tel.classList.toggle('hidden', !a.runs);\n\t\t\tel.classList.toggle('flex', !!a.runs);\n\t\t\tif (!a.runs) return;\n\t\t\ttext.textContent = (a.runs === 1 ? '1 run' : a.runs + ' runs') + ' running · ' + a.done + '/' + a.total + ' tasks';\n\t\t\tbar.style.width = (a.total ? Math.round(a.done * 100 / a.total) : 0) + '%';\n\t\t}, function () {});\n\t}\n\tupdate();\n\tsetInterval(update, 2000);\n\tdocument.addEventListener('visibilitychange', update);\n})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<a id=\"run-indicator\" href=\"/\" title=\"Runs in progress: open Live\" class=\"hidden relative items-center gap-2 overflow-hidden rounded border border-violet-800/60 px-2 py-0.5 text-xs text-violet-200 hover:bg-zinc-800\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-accent\"></span> <span><span data-run-count></span><span class=\"max-sm:hidden\">running</span><span data-run-tasks></span><span class=\"max-sm:hidden\">tasks</span></span> <span class=\"absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-zinc-800\"><span data-run-bar class=\"block h-full bg-accent transition-all\" style=\"width: 0%\"></span> <span class=\"gorun-working\"></span></span></a><script>\n(function () {\n\tvar el = document.getElementById('run-indicator');\n\tif (!el || el.dataset.started) return;\n\tel.dataset.started = '1';\n\tvar count = el.querySelector('[data-run-count]');\n\tvar tasks = el.querySelector('[data-run-tasks]');\n\tvar bar = el.querySelector('[data-run-bar]');\n\tfunction update() {\n\t\tif (document.hidden) return;\n\t\tfetch('/runs/active', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (a) {\n\t\t\t// a class, not the hidden attribute, which Tailwind's display classes override\n\t\t\tel.classList.toggle('hidden', !a.runs);\n\t\t\tel.classList.toggle('flex', !!a.runs);\n\t\t\tif (!a.runs) return;\n\t\t\t// a phone shows \"1 run · 2/4\", a wider screen \"1 run running · 2/4 tasks\"\n\t\t\tcount.textContent = a.runs === 1 ? '1 run' : a.runs + ' runs';\n\t\t\ttasks.textContent = ' · ' + a.done + '/' + a.total;\n\t\t\tbar.style.width = (a.total ? Math.round(a.done * 100 / a.total) : 0) + '%';\n\t\t}, function () {});\n\t}\n\tupdate();\n\tsetInterval(update, 2000);\n\tdocument.addEventListener('visibilitychange', update);\n})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -659,12 +719,12 @@ func lockScript() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var34 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var34 == nil {
-			templ_7745c5c3_Var34 = templ.NopComponent
+		templ_7745c5c3_Var35 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var35 == nil {
+			templ_7745c5c3_Var35 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<style>[data-locked] { opacity: .4; cursor: not-allowed !important; } a[data-locked] { pointer-events: none; }</style><script>\n(function () {\n\tvar b = document.body, d = b.dataset;\n\tvar can = d.canChange === 'true', run = d.canRun === 'true', admin = d.admin === 'true', login = d.login === 'true';\n\tif (can && run && admin) { return; }\n\tfunction list(s) { return (s || '').split(',').filter(Boolean); }\n\tvar open = list(d.openPosts), runs = list(d.runPaths), admins = list(d.adminPaths);\n\t// why a path is off limits, or '' when the viewer may post to it\n\tfunction why(path) {\n\t\tif (open.indexOf(path) !== -1) { return ''; }\n\t\tif (runs.indexOf(path) !== -1) { return run ? '' : login ? 'Sign in to run tasks' : 'Add a user and sign in to run tasks'; }\n\t\tvar adm = admins.some(function (p) { p = p.replace(/\\/$/, ''); return path === p || path.indexOf(p + '/') === 0; });\n\t\tif (adm) { return admin ? '' : can ? 'Only an admin can do this' : 'Sign in as an admin to do this'; }\n\t\treturn can ? '' : 'Sign in to do this';\n\t}\n\tfunction pathOf(u) { try { return new URL(u, location.href).pathname; } catch (e) { return ''; } }\n\tfunction lock(el, msg) {\n\t\tif (el.dataset.locked) { return; }\n\t\tel.dataset.locked = '1';\n\t\tif ('disabled' in el) { el.disabled = true; }\n\t\tel.setAttribute('aria-disabled', 'true');\n\t\tif (!el.title) { el.title = msg; }\n\t}\n\tvar action = /@(post|put|patch|delete)\\(\\s*['\"`]([^'\"`]+)/;\n\tfunction gate(root) {\n\t\tif (root.nodeType !== 1) { return; }\n\t\tvar els = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));\n\t\tels.forEach(function (el) {\n\t\t\tif (el.tagName === 'FORM' && (el.getAttribute('method') || '').toLowerCase() === 'post') {\n\t\t\t\tvar msg = why(pathOf(el.getAttribute('action') || location.href));\n\t\t\t\tif (!msg) { return; }\n\t\t\t\tArray.prototype.forEach.call(el.elements, function (c) { if (c.type !== 'hidden') { lock(c, msg); } });\n\t\t\t\tif (!el.dataset.lockedForm) {\n\t\t\t\t\tel.dataset.lockedForm = '1';\n\t\t\t\t\tel.addEventListener('submit', function (ev) { ev.preventDefault(); }, true);\n\t\t\t\t}\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tif (el.dataset.post) {\n\t\t\t\tvar m0 = why(pathOf(el.dataset.post));\n\t\t\t\tif (m0) { lock(el, m0); }\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tfor (var i = 0; i < el.attributes.length; i++) {\n\t\t\t\tvar a = el.attributes[i];\n\t\t\t\tif (a.name.indexOf('data-on') !== 0) { continue; }\n\t\t\t\tvar m = action.exec(a.value);\n\t\t\t\tif (!m) { continue; }\n\t\t\t\tvar msg2 = why(pathOf(m[2]));\n\t\t\t\tif (msg2) { lock(el, msg2); }\n\t\t\t}\n\t\t});\n\t}\n\tgate(b);\n\tnew MutationObserver(function (muts) {\n\t\tmuts.forEach(function (mu) { mu.addedNodes.forEach(gate); });\n\t}).observe(b, { childList: true, subtree: true });\n})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "<style>[data-locked] { opacity: .4; cursor: not-allowed !important; } a[data-locked] { pointer-events: none; }</style><script>\n(function () {\n\tvar b = document.body, d = b.dataset;\n\tvar can = d.canChange === 'true', run = d.canRun === 'true', admin = d.admin === 'true', login = d.login === 'true';\n\tif (can && run && admin) { return; }\n\tfunction list(s) { return (s || '').split(',').filter(Boolean); }\n\tvar open = list(d.openPosts), runs = list(d.runPaths), admins = list(d.adminPaths);\n\t// why a path is off limits, or '' when the viewer may post to it\n\tfunction why(path) {\n\t\tif (open.indexOf(path) !== -1) { return ''; }\n\t\tif (runs.indexOf(path) !== -1) { return run ? '' : login ? 'Sign in to run tasks' : 'Add a user and sign in to run tasks'; }\n\t\tvar adm = admins.some(function (p) { p = p.replace(/\\/$/, ''); return path === p || path.indexOf(p + '/') === 0; });\n\t\tif (adm) { return admin ? '' : can ? 'Only an admin can do this' : 'Sign in as an admin to do this'; }\n\t\treturn can ? '' : 'Sign in to do this';\n\t}\n\tfunction pathOf(u) { try { return new URL(u, location.href).pathname; } catch (e) { return ''; } }\n\tfunction lock(el, msg) {\n\t\tif (el.dataset.locked) { return; }\n\t\tel.dataset.locked = '1';\n\t\tif ('disabled' in el) { el.disabled = true; }\n\t\tel.setAttribute('aria-disabled', 'true');\n\t\tif (!el.title) { el.title = msg; }\n\t}\n\tvar action = /@(post|put|patch|delete)\\(\\s*['\"`]([^'\"`]+)/;\n\tfunction gate(root) {\n\t\tif (root.nodeType !== 1) { return; }\n\t\tvar els = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));\n\t\tels.forEach(function (el) {\n\t\t\tif (el.tagName === 'FORM' && (el.getAttribute('method') || '').toLowerCase() === 'post') {\n\t\t\t\tvar msg = why(pathOf(el.getAttribute('action') || location.href));\n\t\t\t\tif (!msg) { return; }\n\t\t\t\tArray.prototype.forEach.call(el.elements, function (c) { if (c.type !== 'hidden') { lock(c, msg); } });\n\t\t\t\tif (!el.dataset.lockedForm) {\n\t\t\t\t\tel.dataset.lockedForm = '1';\n\t\t\t\t\tel.addEventListener('submit', function (ev) { ev.preventDefault(); }, true);\n\t\t\t\t}\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tif (el.dataset.post) {\n\t\t\t\tvar m0 = why(pathOf(el.dataset.post));\n\t\t\t\tif (m0) { lock(el, m0); }\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tfor (var i = 0; i < el.attributes.length; i++) {\n\t\t\t\tvar a = el.attributes[i];\n\t\t\t\tif (a.name.indexOf('data-on') !== 0) { continue; }\n\t\t\t\tvar m = action.exec(a.value);\n\t\t\t\tif (!m) { continue; }\n\t\t\t\tvar msg2 = why(pathOf(m[2]));\n\t\t\t\tif (msg2) { lock(el, msg2); }\n\t\t\t}\n\t\t});\n\t}\n\tgate(b);\n\tnew MutationObserver(function (muts) {\n\t\tmuts.forEach(function (mu) { mu.addedNodes.forEach(gate); });\n\t}).observe(b, { childList: true, subtree: true });\n})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -690,70 +750,70 @@ func when(t time.Time, format string) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var35 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var35 == nil {
-			templ_7745c5c3_Var35 = templ.NopComponent
+		templ_7745c5c3_Var36 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var36 == nil {
+			templ_7745c5c3_Var36 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
 		if t.IsZero() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "<span>—</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<span>—</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<time data-utc=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var36 string
-			templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.ResolveAttributeValue(timeUTC(t))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 403, Col: 29}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "\" data-fmt=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<time data-utc=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var37 string
-			templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.ResolveAttributeValue(format)
+			templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.ResolveAttributeValue(timeUTC(t))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 403, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 441, Col: 29}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var37)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "\" datetime=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "\" data-fmt=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var38 string
-			templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.ResolveAttributeValue(timeUTC(t))
+			templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.ResolveAttributeValue(format)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 403, Col: 73}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 441, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var38)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "\" datetime=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var39 string
-			templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(timeFallback(t, format))
+			templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.ResolveAttributeValue(timeUTC(t))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 403, Col: 101}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 441, Col: 73}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var39))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var39)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "</time>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var40 string
+			templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(timeFallback(t, format))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/layout.templ`, Line: 441, Col: 101}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "</time>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -780,12 +840,12 @@ func timeZonePicker() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var40 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var40 == nil {
-			templ_7745c5c3_Var40 = templ.NopComponent
+		templ_7745c5c3_Var41 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var41 == nil {
+			templ_7745c5c3_Var41 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<label class=\"flex items-center gap-1 text-xs text-zinc-400\" title=\"Dates and times on every page show in this time zone\">Times in <select data-tz-picker aria-label=\"Time zone for dates and times\" class=\"rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-200 focus:border-accent focus:outline-none\" style=\"max-width: 12rem\"><option value=\"\">browser time zone</option></select></label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, "<label class=\"flex items-center gap-1 text-xs text-zinc-400\" title=\"Dates and times on every page show in this time zone\">Times in <select data-tz-picker aria-label=\"Time zone for dates and times\" class=\"rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-200 focus:border-accent focus:outline-none\" style=\"max-width: 12rem\"><option value=\"\">browser time zone</option></select></label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -815,12 +875,12 @@ func timeZoneScript() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var41 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var41 == nil {
-			templ_7745c5c3_Var41 = templ.NopComponent
+		templ_7745c5c3_Var42 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var42 == nil {
+			templ_7745c5c3_Var42 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<script>\n(function () {\n\tvar KEY = 'gorunTimeZone';\n\tvar MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\tvar formats = {};\n\tfunction browserZone() {\n\t\ttry { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }\n\t}\n\tfunction formatter(zone) {\n\t\tif (!formats[zone]) {\n\t\t\tformats[zone] = new Intl.DateTimeFormat('en-US', {\n\t\t\t\ttimeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',\n\t\t\t\thour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'\n\t\t\t});\n\t\t\t// the zone's short name in the browser's language, which knows AEDT where en-US says GMT+11\n\t\t\tformats[zone].names = new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: 'short' });\n\t\t}\n\t\treturn formats[zone];\n\t}\n\tfunction valid(zone) {\n\t\ttry { formatter(zone); return true; } catch (e) { return false; }\n\t}\n\tfunction saved() {\n\t\tvar z = '';\n\t\ttry { z = localStorage.getItem(KEY) || ''; } catch (e) {}\n\t\treturn z && valid(z) ? z : '';\n\t}\n\t// gorunZone is the zone times show in: the one picked, or the browser's.\n\twindow.gorunZone = function () { return saved() || browserZone(); };\n\t// gorunFormatTime writes a Date in a zone (the picked one when left out), in one of the\n\t// formats of timezone.go: short, datetime, seconds or zone.\n\twindow.gorunFormatTime = function (d, fmt, zone) {\n\t\tvar p = {};\n\t\tvar f = formatter(zone || window.gorunZone());\n\t\tf.formatToParts(d).forEach(function (x) { p[x.type] = x.value; });\n\t\tif (fmt === 'zone') { f.names.formatToParts(d).forEach(function (x) { if (x.type === 'timeZoneName') { p.timeZoneName = x.value; } }); }\n\t\tvar date = p.year + '-' + p.month + '-' + p.day, hm = p.hour + ':' + p.minute;\n\t\tswitch (fmt) {\n\t\tcase 'short': return p.weekday + ' ' + (+p.day) + ' ' + MONTHS[+p.month - 1] + ' ' + hm;\n\t\tcase 'seconds': return date + ' ' + hm + ':' + p.second;\n\t\tcase 'zone': return date + ' ' + hm + ' ' + p.timeZoneName;\n\t\t}\n\t\treturn date + ' ' + hm;\n\t};\n\tfunction renderOne(el, zone) {\n\t\tvar d = new Date(el.getAttribute('data-utc'));\n\t\tif (isNaN(d.getTime())) { return; }\n\t\tvar text = window.gorunFormatTime(d, el.getAttribute('data-fmt'), zone);\n\t\tif (el.textContent !== text) { el.textContent = text; }\n\t\tvar title = window.gorunFormatTime(d, 'seconds', zone) + ' ' + zone;\n\t\tif (el.title !== title) { el.title = title; }\n\t}\n\t// gorunRenderTimes rewrites the times in root (the whole page when left out).\n\twindow.gorunRenderTimes = function (root, zone) {\n\t\troot = root || document;\n\t\tzone = zone || window.gorunZone();\n\t\tif (root.nodeType === 1 && root.matches('time[data-utc]')) { renderOne(root, zone); }\n\t\tif (root.querySelectorAll) { root.querySelectorAll('time[data-utc]').forEach(function (el) { renderOne(el, zone); }); }\n\t};\n\tfunction changed() {\n\t\tvar zone = window.gorunZone();\n\t\twindow.gorunRenderTimes(document, zone);\n\t\tdocument.querySelectorAll('select[data-tz-picker]').forEach(function (sel) { sel.value = saved(); });\n\t\twindow.dispatchEvent(new CustomEvent('gorun:timezone', { detail: zone }));\n\t}\n\tfunction fill(sel) {\n\t\tvar browser = browserZone(), cur = saved();\n\t\tvar zones = (typeof Intl.supportedValuesOf === 'function') ? Intl.supportedValuesOf('timeZone').slice() : [];\n\t\tif (zones.indexOf('UTC') === -1) { zones.unshift('UTC'); }\n\t\tif (cur && zones.indexOf(cur) === -1) { zones.unshift(cur); }\n\t\tsel.replaceChildren(new Option('browser (' + browser + ')', ''));\n\t\tzones.forEach(function (z) { sel.appendChild(new Option(z, z)); });\n\t\tsel.value = cur;\n\t\tsel.addEventListener('change', function () {\n\t\t\ttry {\n\t\t\t\tif (sel.value) { localStorage.setItem(KEY, sel.value); } else { localStorage.removeItem(KEY); }\n\t\t\t} catch (e) {}\n\t\t\tchanged();\n\t\t});\n\t}\n\t// another tab picked a zone\n\twindow.addEventListener('storage', function (ev) { if (ev.key === KEY) { changed(); } });\n\tdocument.addEventListener('DOMContentLoaded', function () {\n\t\tdocument.querySelectorAll('select[data-tz-picker]').forEach(fill);\n\t\tvar zone = window.gorunZone();\n\t\twindow.gorunRenderTimes(document, zone);\n\t\tnew MutationObserver(function (muts) {\n\t\t\tvar zone = window.gorunZone();\n\t\t\tmuts.forEach(function (mu) {\n\t\t\t\tvar t = mu.target.nodeType === 1 ? mu.target : mu.target.parentElement;\n\t\t\t\tvar host = t && t.closest && t.closest('time[data-utc]');\n\t\t\t\tif (host) { renderOne(host, zone); }\n\t\t\t\tmu.addedNodes.forEach(function (n) { if (n.nodeType === 1) { window.gorunRenderTimes(n, zone); } });\n\t\t\t});\n\t\t}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-utc', 'data-fmt'] });\n\t});\n})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<script>\n(function () {\n\tvar KEY = 'gorunTimeZone';\n\tvar MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\n\tvar formats = {};\n\tfunction browserZone() {\n\t\ttry { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }\n\t}\n\tfunction formatter(zone) {\n\t\tif (!formats[zone]) {\n\t\t\tformats[zone] = new Intl.DateTimeFormat('en-US', {\n\t\t\t\ttimeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',\n\t\t\t\thour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'\n\t\t\t});\n\t\t\t// the zone's short name in the browser's language, which knows AEDT where en-US says GMT+11\n\t\t\tformats[zone].names = new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: 'short' });\n\t\t}\n\t\treturn formats[zone];\n\t}\n\tfunction valid(zone) {\n\t\ttry { formatter(zone); return true; } catch (e) { return false; }\n\t}\n\tfunction saved() {\n\t\tvar z = '';\n\t\ttry { z = localStorage.getItem(KEY) || ''; } catch (e) {}\n\t\treturn z && valid(z) ? z : '';\n\t}\n\t// gorunZone is the zone times show in: the one picked, or the browser's.\n\twindow.gorunZone = function () { return saved() || browserZone(); };\n\t// gorunFormatTime writes a Date in a zone (the picked one when left out), in one of the\n\t// formats of timezone.go: short, datetime, seconds or zone.\n\twindow.gorunFormatTime = function (d, fmt, zone) {\n\t\tvar p = {};\n\t\tvar f = formatter(zone || window.gorunZone());\n\t\tf.formatToParts(d).forEach(function (x) { p[x.type] = x.value; });\n\t\tif (fmt === 'zone') { f.names.formatToParts(d).forEach(function (x) { if (x.type === 'timeZoneName') { p.timeZoneName = x.value; } }); }\n\t\tvar date = p.year + '-' + p.month + '-' + p.day, hm = p.hour + ':' + p.minute;\n\t\tswitch (fmt) {\n\t\tcase 'short': return p.weekday + ' ' + (+p.day) + ' ' + MONTHS[+p.month - 1] + ' ' + hm;\n\t\tcase 'seconds': return date + ' ' + hm + ':' + p.second;\n\t\tcase 'zone': return date + ' ' + hm + ' ' + p.timeZoneName;\n\t\t}\n\t\treturn date + ' ' + hm;\n\t};\n\tfunction renderOne(el, zone) {\n\t\tvar d = new Date(el.getAttribute('data-utc'));\n\t\tif (isNaN(d.getTime())) { return; }\n\t\tvar text = window.gorunFormatTime(d, el.getAttribute('data-fmt'), zone);\n\t\tif (el.textContent !== text) { el.textContent = text; }\n\t\tvar title = window.gorunFormatTime(d, 'seconds', zone) + ' ' + zone;\n\t\tif (el.title !== title) { el.title = title; }\n\t}\n\t// gorunRenderTimes rewrites the times in root (the whole page when left out).\n\twindow.gorunRenderTimes = function (root, zone) {\n\t\troot = root || document;\n\t\tzone = zone || window.gorunZone();\n\t\tif (root.nodeType === 1 && root.matches('time[data-utc]')) { renderOne(root, zone); }\n\t\tif (root.querySelectorAll) { root.querySelectorAll('time[data-utc]').forEach(function (el) { renderOne(el, zone); }); }\n\t};\n\tfunction changed() {\n\t\tvar zone = window.gorunZone();\n\t\twindow.gorunRenderTimes(document, zone);\n\t\tdocument.querySelectorAll('select[data-tz-picker]').forEach(function (sel) { sel.value = saved(); });\n\t\twindow.dispatchEvent(new CustomEvent('gorun:timezone', { detail: zone }));\n\t}\n\tfunction fill(sel) {\n\t\tvar browser = browserZone(), cur = saved();\n\t\tvar zones = (typeof Intl.supportedValuesOf === 'function') ? Intl.supportedValuesOf('timeZone').slice() : [];\n\t\tif (zones.indexOf('UTC') === -1) { zones.unshift('UTC'); }\n\t\tif (cur && zones.indexOf(cur) === -1) { zones.unshift(cur); }\n\t\tsel.replaceChildren(new Option('browser (' + browser + ')', ''));\n\t\tzones.forEach(function (z) { sel.appendChild(new Option(z, z)); });\n\t\tsel.value = cur;\n\t\tsel.addEventListener('change', function () {\n\t\t\ttry {\n\t\t\t\tif (sel.value) { localStorage.setItem(KEY, sel.value); } else { localStorage.removeItem(KEY); }\n\t\t\t} catch (e) {}\n\t\t\tchanged();\n\t\t});\n\t}\n\t// another tab picked a zone\n\twindow.addEventListener('storage', function (ev) { if (ev.key === KEY) { changed(); } });\n\tdocument.addEventListener('DOMContentLoaded', function () {\n\t\tdocument.querySelectorAll('select[data-tz-picker]').forEach(fill);\n\t\tvar zone = window.gorunZone();\n\t\twindow.gorunRenderTimes(document, zone);\n\t\tnew MutationObserver(function (muts) {\n\t\t\tvar zone = window.gorunZone();\n\t\t\tmuts.forEach(function (mu) {\n\t\t\t\tvar t = mu.target.nodeType === 1 ? mu.target : mu.target.parentElement;\n\t\t\t\tvar host = t && t.closest && t.closest('time[data-utc]');\n\t\t\t\tif (host) { renderOne(host, zone); }\n\t\t\t\tmu.addedNodes.forEach(function (n) { if (n.nodeType === 1) { window.gorunRenderTimes(n, zone); } });\n\t\t\t});\n\t\t}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-utc', 'data-fmt'] });\n\t});\n})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

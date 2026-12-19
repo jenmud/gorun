@@ -86,7 +86,17 @@
 		tip.style.top = Math.max(8, y) + 'px';
 	}
 	function hideTip() { tip.hidden = true; }
+	// On a phone a tap shows a chart's numbers (the browser sends it as a mouse move), but there is
+	// no mouse to leave the chart, so a tap outside a chart or a scroll hides them again.
+	function dismiss(ev) {
+		if (tip.hidden || (ev.type === 'touchstart' && ev.target.closest && ev.target.closest('#gs svg, #gs [data-tip]'))) { return; }
+		charts.forEach(function (o) { o.cross(null); });
+		hideTip();
+	}
+	document.addEventListener('touchstart', dismiss, { passive: true });
+	window.addEventListener('scroll', dismiss, { passive: true });
 	function hover(el, html) {
+		el.setAttribute('data-tip', '');
 		el.addEventListener('mousemove', function (ev) { showTip(typeof html === 'function' ? html() : html, ev); });
 		el.addEventListener('mouseleave', hideTip);
 	}

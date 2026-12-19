@@ -38,8 +38,8 @@ NARRATION = {
         "For something bigger, like postgres with a nightly backup at one a.m., it splits the job into an install task and a backup task, and adds the schedule. "
         "gorun checks that every task loads, and sends a reply back to the model if a task is missing its check or verify.\n"
         "Press Save, and they're in your Gorunfile straight away, ready on the Tasks page.\n"
-        "But read them first. The backup copies postgres's data files, instead of running p g dump. "
-        "And its check skips the backup whenever the backup folder exists, so after the first night, it would never run again. "
+        "But read them first. The backup's check skips it whenever last night's dump file is there, "
+        "so after the first night, it would never run again. "
         "That's exactly the kind of mistake a small model still makes."
     ),
     "distro": (

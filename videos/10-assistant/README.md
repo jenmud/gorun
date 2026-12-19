@@ -1,6 +1,6 @@
 # Video 10: The built-in assistant
 
-A 3-minute tutorial: the Assistant tab in `gorun web` (what it downloads on first use, and that it is
+A 7-minute tutorial: the Assistant tab in `gorun web` (what it downloads on first use, and that it is
 private), asking why a run failed from a run's History page, summaries and questions about the Gorunfile,
 having it write tasks and schedules (model v8, whose real mistakes the video points out), writing each server's distribution's commands and trying the new tasks' checks, declining
 what isn't about servers and asking before a vague request, the Tasks page's Generate tasks form, the

@@ -1,0 +1,284 @@
+1
+00:00:00,000 --> 00:00:00,699
+Welcome back!
+
+2
+00:00:00,699 --> 00:00:10,049
+In this video, we'll start a Gorunfile without writing it by hand, run one task on servers with different Linux distributions, and check everything before the first real run.
+
+3
+00:00:10,049 --> 00:00:16,443
+We'll use four commands: gorun init, gorun add for the task library, gorun doctor, and gorun why, for when a run fails.
+
+4
+00:00:16,443 --> 00:00:20,205
+And for your very first server, the Get started wizard in the browser.
+
+5
+00:00:20,205 --> 00:00:21,871
+Same synthetic voice as before.
+
+6
+00:00:21,871 --> 00:00:28,534
+The servers are stand-ins on one machine that only echo what they'd run, but every command and every page is the real thing.
+
+7
+00:00:29,502 --> 00:00:30,852
+Let's start from nothing.
+
+8
+00:00:30,852 --> 00:00:32,688
+Gorun init writes a new Gorunfile.
+
+9
+00:00:32,688 --> 00:00:39,168
+In a terminal, it asks for your servers and the login, then logs in to each one to check it, before it offers any tasks.
+
+10
+00:00:39,168 --> 00:00:43,218
+These addresses can't be reached from here, so it says so, and what to try.
+
+11
+00:00:43,218 --> 00:00:46,080
+Fix it and check again, change the servers, or go on.
+
+12
+00:00:46,080 --> 00:00:50,778
+When every server runs the same distribution, it offers only that distribution's tasks.
+
+13
+00:00:50,778 --> 00:00:58,392
+And once it has written the file, it offers a dry run, and tells you what to run next: in the terminal, in the browser, and why a run failed.
+
+14
+00:00:58,392 --> 00:01:06,330
+You can answer with options instead: three servers, the deploy user, and three tasks from the library: nginx as a service, fail two ban, and facts.
+
+15
+00:01:06,330 --> 00:01:09,948
+It never overwrites a file, and it checks that what it wrote loads.
+
+16
+00:01:09,948 --> 00:01:11,136
+Look at what it wrote.
+
+17
+00:01:11,136 --> 00:01:15,348
+A setup bundle with the tasks, a server group with the login, and the servers.
+
+18
+00:01:15,348 --> 00:01:23,016
+And each task has a part for each distribution: one for Ubuntu and Debian, one for Red Hat and its rebuilds, one for Alpine, and one for Arch.
+
+19
+00:01:23,016 --> 00:01:26,796
+It doesn't ask which distribution you run, because it doesn't need to.
+
+20
+00:01:26,796 --> 00:01:31,062
+In the web dashboard, the Gorunfiles page has the same thing, as a guided form.
+
+21
+00:01:32,464 --> 00:01:34,669
+Brand new to gorun, with just one server?
+
+22
+00:01:34,669 --> 00:01:39,401
+In the browser, Gorunfile, Get started, takes you through your first run in three steps.
+
+23
+00:01:39,401 --> 00:01:46,553
+Give the server's address, a name, the S S H user and the key, and pick its distribution, so its tasks use the right package manager.
+
+24
+00:01:46,553 --> 00:01:47,360
+Not sure which?
+
+25
+00:01:47,360 --> 00:01:50,317
+Leave it on detect, and gorun reads it from the server.
+
+26
+00:01:50,317 --> 00:01:59,513
+Step two connects over S S H and runs the same checks as doctor: who it logs in as, the distribution, sudo, disk space and the clock, with how to fix anything that failed.
+
+27
+00:01:59,513 --> 00:02:03,116
+When it read the distribution, one click keeps it in the Gorunfile.
+
+28
+00:02:03,116 --> 00:02:11,451
+Step three runs a small sample task that only reads, the hostname, the system and the uptime, and shows what it printed, with a link to the run in History.
+
+29
+00:02:11,451 --> 00:02:14,623
+The Live page offers this until gorun has reached a server.
+
+30
+00:02:15,754 --> 00:02:19,179
+Those tasks came from the task library, which is built into gorun.
+
+31
+00:02:19,179 --> 00:02:32,879
+Gorun add, on its own, lists it: packages and services, Docker, fail two ban, a firewall port, automatic updates, chrony, the time zone, a disk alert, and facts, which reports what each server is: its distribution, kernel, CPUs, memory, disk, uptime and addresses.
+
+32
+00:02:32,879 --> 00:02:39,159
+Every entry has a check, so it's skipped when there's nothing to do, and a verify, so it fails if the change didn't take.
+
+33
+00:02:39,159 --> 00:02:46,061
+Gorun add with a name puts an entry into the Gorunfile you already have, with its values, like port four four three for the firewall.
+
+34
+00:02:46,061 --> 00:02:50,213
+And the Library page in the dashboard does the same, with a form for each entry.
+
+35
+00:02:51,120 --> 00:02:54,149
+So how does one task run on different distributions?
+
+36
+00:02:54,149 --> 00:02:59,099
+Here's our fleet: web one runs Ubuntu, app one runs Rocky, and cache one runs Alpine.
+
+37
+00:02:59,099 --> 00:03:04,632
+The agent task has a part for each family: apt for Debian, dnf for Red Hat, and apk for Alpine.
+
+38
+00:03:04,632 --> 00:03:11,155
+After connecting, gorun reads each server's slash etc slash O S release, once, and runs the part for its family.
+
+39
+00:03:11,155 --> 00:03:13,485
+Derivatives match too, through I D like.
+
+40
+00:03:13,485 --> 00:03:17,154
+And a distro setting on a server, or a group, names it instead.
+
+41
+00:03:17,154 --> 00:03:19,892
+Run it, and each server says which part it ran.
+
+42
+00:03:19,892 --> 00:03:23,910
+Templates can read it too, as dot O S dot I D and dot O S dot family.
+
+43
+00:03:23,910 --> 00:03:26,065
+Older Gorunfiles don't change at all.
+
+44
+00:03:26,065 --> 00:03:30,724
+A task without parts runs its own command everywhere, and nothing extra is read.
+
+45
+00:03:30,724 --> 00:03:36,083
+In the dashboard, editing the task shows every part, with its own command, check and verify.
+
+46
+00:03:36,083 --> 00:03:40,334
+And on Live, each task says which distribution it ran on, and which part.
+
+47
+00:03:41,675 --> 00:03:43,779
+Before you run anything, check the file.
+
+48
+00:03:43,779 --> 00:03:58,401
+Gorun doctor, with dash dash no S S H, finds mistakes that loading it doesn't: an apt get or a pacman that would wait for an answer, a secret written into the file, a command that needs sudo without it, a task that uses another distribution's tools, and tasks that nothing runs.
+
+49
+00:03:58,401 --> 00:04:01,768
+Each finding says why it matters, and shows the line it's about.
+
+50
+00:04:01,768 --> 00:04:06,501
+Here, piping a download straight into a shell runs whatever that U R L serves, every time.
+
+51
+00:04:06,501 --> 00:04:09,026
+So download it, check its checksum, then run it.
+
+52
+00:04:09,026 --> 00:04:12,024
+It exits with one on an error, so it fits a C I pipeline.
+
+53
+00:04:12,024 --> 00:04:14,181
+And in the browser, Check shows the same.
+
+54
+00:04:15,196 --> 00:04:18,824
+Without that option, doctor checks the servers too, and changes nothing.
+
+55
+00:04:18,824 --> 00:04:28,295
+It starts with the file's errors and warnings, then connects to each server, and checks who it logs in as, which distribution and release it runs, and whether every task has a part for it.
+
+56
+00:04:28,295 --> 00:04:32,678
+Then passwordless sudo, free disk space, the clock, and systemd, or open R C on Alpine.
+
+57
+00:04:32,678 --> 00:04:35,045
+Every problem comes with what to run to fix it.
+
+58
+00:04:35,045 --> 00:04:38,068
+Here, sudo asks for a password, and the disk is nearly full.
+
+59
+00:04:38,068 --> 00:04:46,683
+It warns about a release older than the library supports, and about a distro setting that doesn't match what the server really runs, because then the wrong part would run.
+
+60
+00:04:46,683 --> 00:04:48,547
+Check, in the browser, does the same.
+
+61
+00:04:49,549 --> 00:04:50,620
+And when a run fails?
+
+62
+00:04:50,620 --> 00:04:54,753
+Here, two servers can't install nginx, and the run ends by saying how to see why.
+
+63
+00:04:54,753 --> 00:04:56,845
+Gorun why reads the run from the history.
+
+64
+00:04:56,845 --> 00:05:03,528
+It lists each failed task, with the servers where it failed the same way, the command, the last lines it printed, and a likely fix.
+
+65
+00:05:03,528 --> 00:05:08,733
+Here, it's the package manager's lock: on a new server, the automatic updates are often still running.
+
+66
+00:05:08,733 --> 00:05:13,579
+Then what was skipped because of it, and the command that runs it again, on just those servers.
+
+67
+00:05:13,579 --> 00:05:18,018
+When it doesn't recognise the error, it shows what the task printed, and doesn't guess.
+
+68
+00:05:19,024 --> 00:05:20,763
+So that's how to start and check.
+
+69
+00:05:20,763 --> 00:05:27,298
+Gorun init writes a Gorunfile, the library gives you tested tasks for every distribution, and each server runs its own part.
+
+70
+00:05:27,298 --> 00:05:31,620
+Gorun doctor checks the file and the servers, and gorun why explains a failed run.
+
+71
+00:05:31,620 --> 00:05:34,571
+Thanks so much for watching, and I'll see you next time!
+

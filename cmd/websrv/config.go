@@ -174,12 +174,16 @@ func (a *app) configPage(w http.ResponseWriter, r *http.Request) {
 	d := configData(cfg, pending)
 	d.NATS = a.natsStatus()
 	d.Flash, d.FlashBad = msg, bad
-	d.Tab = r.URL.Query().Get("tab")
+	d.Settings = r.URL.Path == "/config/settings"
 	d.Model = a.gen().describe()
 	if !a.storedPage(r.Context(), &d) {
 		d.Browser = browse(pickerDir(r.URL.Query().Get("dir"), d.Path))
 	}
-	a.page(w, r, "Config", "config", ui.ConfigPage(d))
+	if d.Settings {
+		a.page(w, r, "Settings", "settings", ui.ConfigPage(d))
+		return
+	}
+	a.page(w, r, "Servers", "config", ui.ConfigPage(d))
 }
 
 // editPage shows the config page with the edit form for one entity, filled with its current values.
@@ -208,7 +212,7 @@ func (a *app) editPage(w http.ResponseWriter, r *http.Request) {
 		d.Browser = browse(pickerDir("", d.Path))
 	}
 	d.Edit = entityFields(kind, name, body)
-	a.page(w, r, "Config", "config", ui.ConfigPage(d))
+	a.page(w, r, "Edit "+kindNames[kind], ui.PageKey(kind), ui.ConfigPage(d))
 }
 
 // entityPath is where each kind's tables live in a Gorunfile.

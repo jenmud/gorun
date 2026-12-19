@@ -221,14 +221,23 @@ type ConfigPageData struct {
 	EditingName string // name of entity being edited
 	Edit        EditFields
 	Model       string // the model the task generator asks, as the page names it; empty hides it
-	// Tab is the part of the page shown first: servers, groups, tasks, bundles, schedules,
-	// gorunfile or nats. Empty picks one (see configTab).
-	Tab string
+	// Settings shows the Gorunfile's files, loading and importing, and NATS instead of the servers.
+	Settings bool
 	// Stored is set when the Gorunfile is kept in the history database, not as a file: it is
 	// then named StoredName, has StoredVersions saved versions, and is imported into, not loaded
 	Stored         bool
 	StoredName     string
 	StoredVersions int
+}
+
+// Unsaved is the changes made on the Servers page that are not saved yet, such as tasks the model
+// wrote, shown on every page of the Gorunfile with Save and Discard. Rows are the page's own
+// kind's, to review: Edit and Remove act on the unsaved version.
+type Unsaved struct {
+	Changes []string
+	Rows    []EntityRow
+	Kind    string // host, task, bundle or schedule: what Rows are
+	Back    string // the page, to come back to after Save or Discard
 }
 
 // GorunfilesPageData is the list of Gorunfiles kept in the history database.
@@ -531,11 +540,14 @@ type TaskCard struct {
 
 // TasksPageData is everything the Tasks page shows.
 type TasksPageData struct {
-	Tasks  []TaskCard
-	Path   string
-	Loaded bool
-	Notice string
-	Error  string
+	Unsaved Unsaved
+	Model   string   // the model that writes tasks, as the page names it; empty hides Generate
+	Servers []string // to try generated tasks' checks on
+	Tasks   []TaskCard
+	Path    string
+	Loaded  bool
+	Notice  string
+	Error   string
 
 	// the add form's file choices, and the task being edited, if any
 	Files       []FileOption
@@ -567,6 +579,7 @@ type BundleCard struct {
 
 // BundlesPageData is everything the Bundles page shows.
 type BundlesPageData struct {
+	Unsaved Unsaved
 	Bundles []BundleCard
 	Path    string
 	Loaded  bool

@@ -26,6 +26,7 @@ type ScheduleRow struct {
 
 // SchedulesPageData is what the schedules page shows.
 type SchedulesPageData struct {
+	Unsaved Unsaved
 	Loaded  bool
 	Path    string
 	Running bool   // whether this web server's scheduler is running

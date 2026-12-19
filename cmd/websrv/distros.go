@@ -246,7 +246,7 @@ func distroNotice(cfg *gorun.Config) string {
 	if len(names) > 6 {
 		names = append(names[:6:6], fmt.Sprintf("%d more", len(names)-6))
 	}
-	return fmt.Sprintf("gorun couldn't tell which distribution %s %s, so these tasks assume Ubuntu or Debian there. Pick it as the server's Distribution on the Config page, or run Doctor once it can be reached", strings.Join(names, ", "), verb)
+	return fmt.Sprintf("gorun couldn't tell which distribution %s %s, so these tasks assume Ubuntu or Debian there. Pick it as the server's Distribution on the Servers page, or run Doctor once it can be reached", strings.Join(names, ", "), verb)
 }
 
 // runDistros returns, by server name, the distribution the newest runs read from each server.

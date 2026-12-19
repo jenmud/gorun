@@ -8,55 +8,35 @@ templ ConfigPage(d ConfigPageData) {
 	}
 	if d.EditingKind != "" && d.EditingName != "" {
 		@editModal(d)
+		if PageKey(d.EditingKind) != "config" {
+			// a task, bundle or schedule not saved yet: its page has the rest
+			@zonePickerScript()
+			return
+		}
 	}
 	<div class="mb-6 max-w-3xl">
-		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Config @helpLink("servers")</h1>
-		if d.Stored {
-			<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers, groups, tasks, bundles and schedules in the Gorunfile <span class="font-semibold text-zinc-200">{ d.StoredName }</span>. It is kept in gorun's history database, not in a file. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which saves them as a new version. Runs use the saved version.</p>
+		if d.Settings {
+			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Settings @helpLink("servers")</h1>
+			if d.Stored {
+				<p class="mt-1 text-sm text-zinc-400">The Gorunfile <span class="font-semibold text-zinc-200">{ d.StoredName }</span> is kept in gorun's history database, not in a file. Switch to another, export it, or bring one in here, and see how gorun reaches NATS.</p>
+			} else {
+				<p class="mt-1 text-sm text-zinc-400">The files of your Gorunfile, and loading another one, and how gorun reaches NATS.</p>
+			}
 		} else {
-			<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers, groups, tasks, bundles and schedules in your Gorunfile. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which writes each one back to the file it came from. Comments and layout elsewhere in each file are kept. Runs use the saved file.</p>
+			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Servers @helpLink("servers")</h1>
+			if d.Stored {
+				<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers and server groups in the Gorunfile <span class="font-semibold text-zinc-200">{ d.StoredName }</span>. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which saves them as a new version. Runs use the saved version.</p>
+			} else {
+				<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers and server groups in your Gorunfile. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which writes each one back to the file it came from. Comments and layout elsewhere in each file are kept. Runs use the saved file.</p>
+			}
 		}
 		if d.Loaded {
 			<a href="/config/source" class="mt-3 inline-block rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Edit as text</a>
 		}
 	</div>
-	@pendingBar(d)
-	@configTabsNav(d)
-	<div class="min-w-0">
-		@configPanel(d, "servers") {
-			if d.Loaded {
-				@addServerForm(d.Files)
-			}
-			@entityTable("Servers", "host", "name", d.Servers)
-		}
-		@configPanel(d, "groups") {
-			if d.Loaded {
-				@addGroupForm(d.Files, d.Targets)
-			}
-			@entityTable("Server groups", "group", "name", d.Groups)
-		}
-		@configPanel(d, "tasks") {
-			if d.Loaded {
-				@addTaskForm(d.Files, taskTargets(d.Targets))
-				if d.Model != "" {
-					@generateTasksForm(d.Files, d.Model, entityNames(d.Servers))
-				}
-			}
-			@entityTable("Tasks", "task", "name", d.Tasks)
-		}
-		@configPanel(d, "bundles") {
-			if d.Loaded {
-				@addBundleForm(d.Files, d.Targets)
-			}
-			@entityTable("Bundles", "bundle", "name", d.Bundles)
-		}
-		@configPanel(d, "schedules") {
-			if d.Loaded {
-				@addScheduleForm("/config/add", d.Files, d.Targets)
-			}
-			@entityTable("Schedules", "schedule", "name", d.Schedules)
-		}
-		@configPanel(d, "gorunfile") {
+	@unsavedPanel(Unsaved{Changes: d.Pending, Back: settingsBack(d.Settings)})
+	<div class="min-w-0 space-y-4">
+		if d.Settings {
 			if d.Stored {
 				@storedPanel(d)
 			} else {
@@ -79,12 +59,21 @@ templ ConfigPage(d ConfigPageData) {
 				</section>
 				@filePicker(d.Browser, d.Path)
 			}
-		}
-		@configPanel(d, "nats") {
 			@natsPanel(d.NATS)
+		} else {
+			if !d.Loaded && !d.Stored {
+				<p class="rounded-lg border border-amber-900 bg-amber-950/30 px-4 py-2 text-sm text-amber-300">No Gorunfile loaded yet. <a href="/config/settings#load" class="underline">Load one in Settings</a>.</p>
+			}
+			if d.Loaded {
+				@addServerForm(d.Files)
+			}
+			@entityTable("Servers", "host", "name", d.Servers)
+			if d.Loaded {
+				@addGroupForm(d.Files, d.Targets)
+			}
+			@entityTable("Server groups", "group", "name", d.Groups)
 		}
 	</div>
-	@configTabsScript()
 	@zonePickerScript()
 }
 
@@ -113,7 +102,7 @@ templ storedPanel(d ConfigPageData) {
 			</p>
 		}
 		<form method="post" action="/config/import" enctype="multipart/form-data" class="mt-4 border-t border-zinc-800 pt-3" onsubmit="return confirm('Replace this Gorunfile with the one you picked? The current one is kept as an earlier version, and unsaved changes are dropped.')">
-			<input type="hidden" name="tab" value="gorunfile"/>
+			<input type="hidden" name="back" value="/config/settings"/>
 			<p class="text-xs text-zinc-500">Bring in a Gorunfile from your computer, or a zip of one with the files it includes (such as an export). It replaces this one; the current one is kept as an earlier version.</p>
 			<div class="mt-2 flex flex-wrap items-center gap-2">
 				<input type="file" name="file" required accept=".zip,.toml,text/plain,application/zip" class="min-w-0 flex-1 text-xs text-zinc-300 file:mr-2 file:rounded-lg file:border file:border-zinc-700 file:bg-transparent file:px-3 file:py-1 file:text-xs file:text-zinc-300"/>
@@ -180,7 +169,7 @@ templ folderImportScript() {
 		files.forEach(function (f) { fd.append('file', f, f.name); paths.push(f.webkitRelativePath); });
 		fd.append('paths', JSON.stringify(paths));
 		fd.append('root', root.value);
-		fd.append('tab', 'gorunfile');
+		fd.append('back', '/config/settings');
 		go.disabled = true;
 		status.textContent = 'Sending ' + files.length + ' files...';
 		fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (res) {
@@ -349,102 +338,38 @@ templ entityTable(title string, kind string, key string, rows []EntityRow) {
 	</section>
 }
 
-// pendingBar lists the unsaved changes above the tabs, with Save and Discard, while there are any.
-templ pendingBar(d ConfigPageData) {
-	if len(d.Pending) > 0 {
+// unsavedPanel lists the changes not saved yet, with Save and Discard, while there are any, and
+// the page's own kind's, to review.
+templ unsavedPanel(u Unsaved) {
+	if len(u.Changes) > 0 {
 		<section class="mb-4 rounded-2xl border border-amber-900/60 bg-amber-950/20 p-4">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="min-w-0">
-					<h2 class="text-sm font-semibold text-zinc-100">{ plural(len(d.Pending), "unsaved change") }</h2>
+					<h2 class="text-sm font-semibold text-zinc-100">{ plural(len(u.Changes), "unsaved change") }</h2>
 					<ul class="mt-1 space-y-0.5 text-xs text-zinc-300">
-						for _, p := range d.Pending {
+						for _, p := range u.Changes {
 							<li>• { p }</li>
 						}
 					</ul>
 				</div>
 				<div class="flex gap-2">
 					<form method="post" action="/config/save">
-						@configTabInput(d)
+						<input type="hidden" name="back" value={ u.Back }/>
 						<button class="rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save</button>
 					</form>
 					<form method="post" action="/config/discard">
-						@configTabInput(d)
+						<input type="hidden" name="back" value={ u.Back }/>
 						<button class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Discard</button>
 					</form>
 				</div>
 			</div>
 		</section>
-	}
-}
-
-// configTabInput sends the tab shown with a form, so the page comes back on it. The tabs'
-// script keeps it on the tab picked.
-templ configTabInput(d ConfigPageData) {
-	<input type="hidden" name="tab" value={ configTab(d) } data-config-tab-input/>
-}
-
-// configTabsNav is the row of tabs, one for each part of the page, styled like the tabs above it.
-templ configTabsNav(d ConfigPageData) {
-	<nav aria-label="Servers and settings" data-config-tabs data-on={ sectionTabClass(true) } data-off={ sectionTabClass(false) } class="mb-4 flex gap-1 border-b border-zinc-800 text-sm max-md:overflow-x-auto md:flex-wrap">
-		for _, t := range configTabs(d) {
-			<a href={ configTabHref(t.Key) } data-config-tab={ t.Key } class={ sectionTabClass(t.Key == configTab(d)) } if t.Key == configTab(d) { aria-current="page" }>
-				{ t.Label }
-				if t.Count >= 0 {
-					<span class="ml-1 rounded-full bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">{ itoa(t.Count) }</span>
-				}
-				if t.Pending {
-					<span class="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-400 align-middle" title="Unsaved changes"></span>
-				}
-			</a>
+		if len(u.Rows) > 0 {
+			<div class="mb-4">
+				@entityTable("Not saved yet: review, then Save", u.Kind, "name", u.Rows)
+			</div>
 		}
-	</nav>
-}
-
-// configPanel is one tab's content, hidden unless it is the tab shown. Every tab is on the page,
-// so switching is instant.
-templ configPanel(d ConfigPageData, key string) {
-	<div data-config-panel={ key } class="space-y-4" hidden?={ key != configTab(d) }>
-		{ children... }
-	</div>
-}
-
-// configTabsScript switches tabs without loading the page again, and keeps the address and the
-// forms' tab on the one shown, so reloading or saving comes back to it.
-templ configTabsScript() {
-	<script>
-(function () {
-	var nav = document.querySelector('[data-config-tabs]');
-	if (!nav) return;
-	var on = nav.getAttribute('data-on'), off = nav.getAttribute('data-off');
-	// on a phone the tabs scroll sideways: bring the one shown into view
-	var cur = nav.querySelector('[aria-current]');
-	if (cur && nav.scrollWidth > nav.clientWidth) { nav.scrollLeft += cur.getBoundingClientRect().left - nav.getBoundingClientRect().left - 16; }
-	function show(key) {
-		nav.querySelectorAll('[data-config-tab]').forEach(function (a) {
-			var here = a.getAttribute('data-config-tab') === key;
-			a.className = here ? on : off;
-			if (here) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
-		});
-		document.querySelectorAll('[data-config-panel]').forEach(function (p) {
-			p.hidden = p.getAttribute('data-config-panel') !== key;
-		});
-		document.querySelectorAll('[data-config-tab-input]').forEach(function (i) { i.value = key; });
 	}
-	nav.addEventListener('click', function (e) {
-		var a = e.target.closest('[data-config-tab]');
-		if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-		e.preventDefault();
-		var key = a.getAttribute('data-config-tab');
-		show(key);
-		var u = new URL(window.location.href);
-		u.searchParams.set('tab', key);
-		u.searchParams.delete('flash');
-		u.searchParams.delete('bad');
-		u.hash = '';
-		history.replaceState(null, '', u.pathname + u.search);
-	});
-})();
-	</script>
 }
 
 templ addServerForm(files []FileOption) {
@@ -469,33 +394,12 @@ templ addServerForm(files []FileOption) {
 	</details>
 }
 
-templ addTaskForm(files []FileOption, tasks []string) {
-	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a task</summary>
-		<form method="post" action="/config/add" class="mt-4 space-y-4">
-			<input type="hidden" name="kind" value="task"/>
-			<div class="grid gap-4 sm:grid-cols-[1fr_2fr]">
-				@fieldLabel("Name", "") {
-					<input name="name" required placeholder="e.g. restart-nginx" class={ inputClass() + " font-mono" }/>
-				}
-				@fieldLabel("Description", "") {
-					<input name="description" placeholder="What the task does" class={ inputClass() }/>
-				}
-			</div>
-			@taskFields(EditFields{}, true, tasks, "")
-			@fileSelect(files)
-			@formFooter("Add task", "")
-		</form>
-	</details>
-}
-
 // generateTasksForm asks a language model for tasks; they arrive as unsaved changes to review.
 templ generateTasksForm(files []FileOption, model string, servers []string) {
 	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
 		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Generate tasks <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wider text-zinc-400">experimental</span></summary>
 		<p class="mt-1 text-xs text-zinc-500">Describe what the tasks should do and a language model writes them: { model }. They are added as unsaved changes. Read every one before you save; the model gets things wrong.</p>
 		<form method="post" action="/config/generate" class="mt-3 space-y-2" onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Generating…';">
-			<input type="hidden" name="tab" value="tasks"/>
 			<textarea name="request" required rows="3" placeholder="e.g. install postgres and back it up every night" class={ inputClass() }></textarea>
 			@fileSelect(files)
 			@trySelect("try", servers)
@@ -517,21 +421,6 @@ templ addGroupForm(files []FileOption, targets []string) {
 			<input name="identityfile" placeholder="identity file" class={ inputClass() }/>
 			@fileSelect(files)
 			<button class={ addButtonClass() }>Add group</button>
-		</form>
-	</details>
-}
-
-templ addBundleForm(files []FileOption, targets []string) {
-	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a bundle</summary>
-		<p class="mt-1 text-xs text-zinc-500">A named list of tasks. Use it as <span class="font-mono">{ "@name" }</span> anywhere a task list goes.</p>
-		<form method="post" action="/config/add" class="mt-3 space-y-2">
-			<input type="hidden" name="kind" value="bundle"/>
-			<input name="name" required placeholder="name, e.g. baseline" class={ inputClass() }/>
-			@taskPicker("Tasks", "tasks", "", targets, true)
-			<input name="description" placeholder="description" class={ inputClass() }/>
-			@fileSelect(files)
-			<button class={ addButtonClass() }>Add bundle</button>
 		</form>
 	</details>
 }
@@ -596,7 +485,7 @@ templ filePicker(b Browser, current string) {
 						</a>
 					} else {
 						<form method="post" action="/config/load">
-							<input type="hidden" name="tab" value="gorunfile"/>
+							<input type="hidden" name="back" value="/config/settings"/>
 							<input type="hidden" name="path" value={ e.Path }/>
 							<button class={ pickerFileClass(e.Likely, e.Path == current) } title={ "Load " + e.Path }>
 								<span class={ pickerIconClass(e.Likely) }>≡</span>
@@ -613,7 +502,7 @@ templ filePicker(b Browser, current string) {
 		<details class="mt-3">
 			<summary class="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">Type a path instead</summary>
 			<form method="post" action="/config/load" class="mt-2 space-y-2">
-				<input type="hidden" name="tab" value="gorunfile"/>
+				<input type="hidden" name="back" value="/config/settings"/>
 				<input name="path" required value={ current } placeholder="/path/to/Gorunfile" class={ inputClass() }/>
 				<button class={ addButtonClass() }>Load</button>
 			</form>
@@ -669,7 +558,7 @@ templ editModal(d ConfigPageData) {
 							@editField("Description", "description", d.Edit.Description, "")
 					}
 				}
-				@formFooter("Update", string(configTabHref(ConfigTabFor(d.EditingKind))))
+				@formFooter("Update", PageForKind(d.EditingKind))
 			</form>
 		</div>
 	</div>

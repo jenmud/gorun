@@ -176,3 +176,64 @@ func editPanel(cfg *gorun.Config, pending []gorun.Change, kind, name string) (ui
 	}
 	return entityFields(kind, name, body), ""
 }
+
+// unsaved is the changes made on the Servers page that are not saved yet, for the page that lists
+// kind and is at back: all of them, and the rows of kind among them, to review.
+func (a *app) unsaved(kind, back string) ui.Unsaved {
+	a.mu.Lock()
+	cfg, pending := a.cfg, slices.Clone(a.pending)
+	a.mu.Unlock()
+	d := configData(cfg, pending)
+	u := ui.Unsaved{Changes: d.Pending, Kind: kind, Back: back}
+	var rows []ui.EntityRow
+	switch kind {
+	case kindTask:
+		rows = d.Tasks
+	case kindBundle:
+		rows = d.Bundles
+	case kindSchedule:
+		rows = d.Schedules
+	}
+	for _, r := range rows {
+		if r.Pending != "" {
+			u.Rows = append(u.Rows, r)
+		}
+	}
+	return u
+}
+
+// removeEntity takes a task, bundle or schedule out of the file it is defined in and saves it
+// at once, as adding and editing on those pages do.
+func (a *app) removeEntity(kind, back string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			redirectWith(w, r, back, "Could not read the form.", true)
+			return
+		}
+		a.saveMu.Lock()
+		defer a.saveMu.Unlock()
+
+		name := r.PostFormValue("name")
+		fail := func(msg string) { redirectWith(w, r, back, msg, true) }
+		a.mu.Lock()
+		cfg, pending := a.cfg, slices.Clone(a.pending)
+		a.mu.Unlock()
+		switch {
+		case cfg == nil:
+			fail("Load a Gorunfile first.")
+			return
+		case pendingConflict(pending, kind, name) != "":
+			fail(pendingConflict(pending, kind, name))
+			return
+		case !present(cfg, nil, kind, name):
+			fail(fmt.Sprintf("No %s named %s to remove.", kindNames[kind], name))
+			return
+		}
+		file := sourceOf(cfg, nil, kind, name)
+		if err := a.saveDirect(file, []gorun.Change{{Kind: kind, Name: name, File: file, Remove: true}}); err != nil {
+			fail("Could not remove " + kindNames[kind] + " " + name + ": " + err.Error())
+			return
+		}
+		redirectWith(w, r, back, fmt.Sprintf("Removed %s %s.", kindNames[kind], name), false)
+	}
+}

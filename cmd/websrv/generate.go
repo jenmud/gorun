@@ -87,13 +87,13 @@ func (g *generator) close() {
 // unsaved changes, to be reviewed and saved like any other.
 func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		redirectWith(w, r, "/config", "Could not read the form.", true)
+		redirectWith(w, r, "/tasks", "Could not read the form.", true)
 		return
 	}
 	request := strings.TrimSpace(r.PostFormValue("request"))
 	file := r.PostFormValue("file")
 	if request == "" {
-		redirectWith(w, r, "/config", "Describe the tasks you want.", true)
+		redirectWith(w, r, "/tasks", "Describe the tasks you want.", true)
 		return
 	}
 
@@ -101,16 +101,16 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 	cfg := a.cfg
 	a.mu.Unlock()
 	if cfg == nil {
-		redirectWith(w, r, "/config", "Load a Gorunfile first.", true)
+		redirectWith(w, r, "/tasks", "Load a Gorunfile first.", true)
 		return
 	}
 	if !slices.Contains(cfg.Files, file) {
-		redirectWith(w, r, "/config", "Pick the file to save into.", true)
+		redirectWith(w, r, "/tasks", "Pick the file to save into.", true)
 		return
 	}
 
 	if a.gen() == nil {
-		redirectWith(w, r, "/config", "Task generation is off.", true)
+		redirectWith(w, r, "/tasks", "Task generation is off.", true)
 		return
 	}
 	trial, note := a.trialFor(r, cfg, r.PostFormValue("try"))
@@ -121,7 +121,7 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 	// the model is slow and its state global, so requests wait their turn
 	release, err := a.genQ.acquire(r.Context(), nil)
 	if err != nil {
-		redirectWith(w, r, "/config", "Could not generate tasks: "+err.Error(), true)
+		redirectWith(w, r, "/tasks", "Could not generate tasks: "+err.Error(), true)
 		return
 	}
 	known := a.withDistros(r.Context(), cfg, nil)
@@ -134,19 +134,19 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil && !broken {
 		slog.ErrorContext(r.Context(), "generate tasks", "error", err)
-		redirectWith(w, r, "/config", "Could not generate tasks: "+err.Error(), true)
+		redirectWith(w, r, "/tasks", "Could not generate tasks: "+err.Error(), true)
 		return
 	}
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.cfg != cfg {
-		redirectWith(w, r, "/config", "Another Gorunfile was loaded meanwhile; generate again.", true)
+		redirectWith(w, r, "/tasks", "Another Gorunfile was loaded meanwhile; generate again.", true)
 		return
 	}
 	names, err := a.queueTasks(text, file, false)
 	if err != nil {
-		redirectWith(w, r, "/config", "The model's tasks can't be added: "+err.Error()+". Try again.", true)
+		redirectWith(w, r, "/tasks", "The model's tasks can't be added: "+err.Error()+". Try again.", true)
 		return
 	}
 	msg := fmt.Sprintf("Generated %d task(s): %s. Review them, edit what's wrong, then save.", len(names), strings.Join(names, ", "))
@@ -159,5 +159,5 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 	if notice := distroNotice(known); notice != "" {
 		msg += " " + notice + "."
 	}
-	redirectWith(w, r, "/config", msg, broken)
+	redirectWith(w, r, "/tasks", msg, broken)
 }

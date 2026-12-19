@@ -67,7 +67,7 @@ func TestConfigPageAddsAndEditsCheckAndVerify(t *testing.T) {
 	a, path := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
 
-	if page := get(t, a, "/config").Body.String(); !strings.Contains(page, `name="check"`) || !strings.Contains(page, `name="verify"`) {
+	if page := get(t, a, "/tasks").Body.String(); !strings.Contains(page, `name="check"`) || !strings.Contains(page, `name="verify"`) {
 		t.Error("the Config page's add task form has no check or verify")
 	}
 	rec := post(t, a, "/config/add", url.Values{"kind": {"task"}, "name": {"nginx"}, "cmd": {"apt-get install -y nginx"},

@@ -185,7 +185,7 @@ func TestConfigPickerListsFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := get(t, a, "/config?dir="+url.QueryEscape(dir)).Body.String()
+	body := get(t, a, "/config/settings?dir="+url.QueryEscape(dir)).Body.String()
 	for _, want := range []string{"inventory/", "Gorunfile", "gorun.db"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("picker does not list %q", want)

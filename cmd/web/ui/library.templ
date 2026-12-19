@@ -3,7 +3,7 @@ package ui
 templ notLoaded() {
 	<div class="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm">
 		<p class="text-zinc-200">No Gorunfile loaded.</p>
-		<p class="mt-1 text-zinc-500">Load one on <a href="/config?tab=gorunfile" class="text-accent hover:underline">Servers and settings</a>.</p>
+		<p class="mt-1 text-zinc-500">Load one in <a href="/config/settings#load" class="text-accent hover:underline">Settings</a>.</p>
 	</div>
 }
 
@@ -21,6 +21,7 @@ templ TasksPage(d TasksPageData) {
 		}
 	</div>
 	@pageNotes(d.Notice, d.Error)
+	@unsavedPanel(d.Unsaved)
 	if d.EditingName != "" {
 		@taskEditPanel(d)
 		@entityHistoryPanel(d.HistoryOf, d.History, "/tasks/restore", d.EditingName, "task")
@@ -29,6 +30,11 @@ templ TasksPage(d TasksPageData) {
 		@notLoaded()
 	} else {
 		@taskAddForm(d.Files, cardNames(d.Tasks))
+		if d.Model != "" {
+			<div class="mb-4">
+				@generateTasksForm(d.Files, d.Model, d.Servers)
+			</div>
+		}
 		if len(d.Tasks) == 0 {
 			<p class="text-sm text-zinc-500">This Gorunfile defines no tasks.</p>
 		} else {
@@ -237,6 +243,14 @@ templ pageEditLink(page string, name string) {
 	<a href={ pageEditPath(page, name) } class="rounded-lg px-2.5 py-1 text-xs text-accent transition hover:bg-violet-950/40">Edit</a>
 }
 
+// removeButton takes an item out of the Gorunfile, saved at once, after the browser asks.
+templ removeButton(action string, kind string, name string) {
+	<form method="post" action={ templ.SafeURL(action) } class="inline" data-confirm={ "Remove " + kind + " " + name + " from the Gorunfile? It is saved at once." } onsubmit="return confirm(this.dataset.confirm)">
+		<input type="hidden" name="name" value={ name }/>
+		<button type="submit" class="rounded-lg px-2.5 py-1 text-xs text-red-300 transition hover:bg-red-950/40">Remove</button>
+	</form>
+}
+
 templ taskCard(t TaskCard) {
 	<li id={ "task-" + t.Name } data-filter={ taskFilter(t) } class="rounded-xl border border-zinc-800 bg-zinc-900/40">
 		<details class="group/task">
@@ -257,7 +271,10 @@ templ taskCard(t TaskCard) {
 				if t.Details != "" {
 					<p class="text-sm text-zinc-300">{ t.Details }</p>
 				}
-				@pageEditLink("/tasks", t.Name)
+				<div class="flex gap-1">
+					@pageEditLink("/tasks", t.Name)
+					@removeButton("/tasks/remove", "task", t.Name)
+				</div>
 				<details class="group/cmd">
 					<summary class="flex cursor-pointer list-none items-center gap-2">
 						<span class="inline-block text-zinc-500 transition group-open/cmd:rotate-90">▸</span>
@@ -386,6 +403,7 @@ templ BundlesPage(d BundlesPageData) {
 		}
 	</div>
 	@pageNotes(d.Notice, d.Error)
+	@unsavedPanel(d.Unsaved)
 	if d.EditingName != "" {
 		@bundleEditPanel(d)
 		@entityHistoryPanel(d.HistoryOf, d.History, "/bundles/restore", d.EditingName, "bundle")
@@ -477,7 +495,10 @@ templ bundleCard(b BundleCard) {
 				<span class="ml-auto text-xs text-zinc-400">{ itoa(len(b.Expanded)) } tasks</span>
 			</summary>
 			<div class="space-y-4 border-t border-zinc-800 px-4 py-4 text-xs">
-				@pageEditLink("/bundles", b.Name)
+				<div class="flex gap-1">
+					@pageEditLink("/bundles", b.Name)
+					@removeButton("/bundles/remove", "bundle", b.Name)
+				</div>
 				<details class="group/items">
 					<summary class="flex cursor-pointer list-none items-center gap-2">
 						<span class="inline-block text-zinc-500 transition group-open/items:rotate-90">▸</span>

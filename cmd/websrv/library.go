@@ -22,10 +22,13 @@ func (a *app) tasksPage(w http.ResponseWriter, r *http.Request) {
 	cfg := a.cfg
 	a.mu.Unlock()
 
-	d := ui.TasksPageData{}
+	d := ui.TasksPageData{Unsaved: a.unsaved(kindTask, "/tasks"), Model: a.gen().describe()}
 	d.Notice, d.Error = notes(r)
 	if cfg != nil {
 		d.Loaded, d.Path = true, cfg.Path
+		for _, h := range hostRows(cfg, cfg.Path) {
+			d.Servers = append(d.Servers, h.Name)
+		}
 		d.Tasks = taskCards(cfg, a.taskAverages(r.Context()))
 		d.Files = fileOptions(cfg)
 		if name := r.URL.Query().Get("edit"); name != "" {
@@ -58,7 +61,7 @@ func (a *app) bundlesPage(w http.ResponseWriter, r *http.Request) {
 	cfg := a.cfg
 	a.mu.Unlock()
 
-	d := ui.BundlesPageData{}
+	d := ui.BundlesPageData{Unsaved: a.unsaved(kindBundle, "/bundles")}
 	d.Notice, d.Error = notes(r)
 	if cfg != nil {
 		d.Loaded, d.Path = true, cfg.Path

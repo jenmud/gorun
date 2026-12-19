@@ -1,0 +1,404 @@
+1
+00:00:00,000 --> 00:00:00,661
+Welcome back!
+
+2
+00:00:00,661 --> 00:00:03,407
+Today, we're going to meet gorun's built-in assistant.
+
+3
+00:00:03,407 --> 00:00:09,001
+It's a small language model, trained on gorun itself, that runs inside the web dashboard, on your own machine.
+
+4
+00:00:09,001 --> 00:00:14,747
+It's set up as a Linux systems administrator: it answers from what it's shown, and asks when something's missing.
+
+5
+00:00:14,747 --> 00:00:21,917
+It can explain why a run failed, summarise your runs, answer questions about your Gorunfile, write small tasks for you, and set up schedules.
+
+6
+00:00:21,917 --> 00:00:24,713
+Before we start, the important part: it's experimental.
+
+7
+00:00:24,713 --> 00:00:29,138
+It's an early version, it needs a lot more training, and it can still get things wrong.
+
+8
+00:00:29,138 --> 00:00:30,612
+So read everything it writes.
+
+9
+00:00:30,612 --> 00:00:32,189
+Same synthetic voice as before.
+
+10
+00:00:32,189 --> 00:00:36,918
+The servers are stand-ins that only sleep, but every answer in this video is the model's own.
+
+11
+00:00:38,075 --> 00:00:39,474
+There's nothing to install.
+
+12
+00:00:39,474 --> 00:00:43,257
+Start the dashboard with gorun web, as usual, and open the Assistant tab.
+
+13
+00:00:43,257 --> 00:00:53,982
+The first question downloads what it needs: llama dot c p p, which runs the model, and the model itself, gorun's own fine-tune of Qwen three, four B, about two and a half gigabytes, under the Apache license.
+
+14
+00:00:53,982 --> 00:00:57,143
+It's kept in gorun's cache folder, so that only happens once.
+
+15
+00:00:57,143 --> 00:01:02,583
+It uses your graphics card when there's room, and the Model panel shows where it's running, and how fast.
+
+16
+00:01:02,583 --> 00:01:07,557
+Here, the graphics card was busy, so it says, in amber, that it's on the C P U, which is slower.
+
+17
+00:01:07,557 --> 00:01:13,827
+And in a virtual machine, whose emulated graphics card is often slower still, an admin can turn on Run on the C P U only.
+
+18
+00:01:13,827 --> 00:01:14,707
+And it's private.
+
+19
+00:01:14,707 --> 00:01:19,163
+The model runs on this machine, so your Gorunfile and your run history never leave it.
+
+20
+00:01:19,163 --> 00:01:23,567
+Your environment variables and template variables are never sent to the model at all.
+
+21
+00:01:24,734 --> 00:01:25,941
+Let's break something.
+
+22
+00:01:25,941 --> 00:01:29,948
+Here, nginx failed on web three, so its site and smoke test were skipped.
+
+23
+00:01:29,948 --> 00:01:33,736
+On the Live page, or the run's History page, press Ask the assistant.
+
+24
+00:01:33,736 --> 00:01:42,024
+It reads the failed task's command, its exit code and the end of its output, and tells you what went wrong: port eighty is already in use on web three.
+
+25
+00:01:42,024 --> 00:01:43,726
+Then it suggests how to fix it.
+
+26
+00:01:44,646 --> 00:01:45,807
+It can summarise, too.
+
+27
+00:01:45,807 --> 00:01:54,306
+Ask it to sum up the recent runs, and you get each one, newest first, with how many tasks failed, were skipped and passed, instead of clicking through every run.
+
+28
+00:01:54,306 --> 00:01:56,154
+Then ask about the one that failed.
+
+29
+00:01:56,154 --> 00:01:57,632
+And it knows your Gorunfile.
+
+30
+00:01:57,632 --> 00:02:02,594
+Ask which tasks run on which servers, and it lists each server's tasks, in the order they run.
+
+31
+00:02:03,505 --> 00:02:05,331
+Now let's have it write some tasks.
+
+32
+00:02:05,331 --> 00:02:07,313
+This is what we trained it hardest on.
+
+33
+00:02:07,313 --> 00:02:13,677
+Ask for redis, installed and kept running, and it writes small tasks, one step each: install it, then enable and start it.
+
+34
+00:02:13,677 --> 00:02:20,041
+Every task gets a check, so it's skipped when the step is already done, and a verify, so it fails if the step didn't work.
+
+35
+00:02:20,041 --> 00:02:27,917
+For something bigger, like postgres with a nightly backup at one a.m., it splits the job into an install task and a backup task, and adds the schedule.
+
+36
+00:02:27,917 --> 00:02:33,812
+gorun checks that every task loads, and sends a reply back to the model if a task is missing its check or verify.
+
+37
+00:02:33,812 --> 00:02:38,037
+Press Save, and they're in your Gorunfile straight away, ready on the Tasks page.
+
+38
+00:02:38,037 --> 00:02:39,080
+But read them first.
+
+39
+00:02:39,080 --> 00:02:45,392
+The backup's check skips it whenever last night's dump file is there, so after the first night, it would never run again.
+
+40
+00:02:45,392 --> 00:02:48,574
+That's exactly the kind of mistake a small model still makes.
+
+41
+00:02:49,743 --> 00:02:56,616
+It also knows which distribution each server runs, from the server's distro setting, from what the latest runs read, or from Doctor.
+
+42
+00:02:56,616 --> 00:03:00,938
+Here, db one runs Rocky, so when we ask for chrony on it, it uses dnf, not apt get.
+
+43
+00:03:00,938 --> 00:03:03,698
+On a mixed fleet, a task gets a part for each family.
+
+44
+00:03:03,698 --> 00:03:08,696
+And a task that uses a package manager none of your servers has goes straight back to the model.
+
+45
+00:03:08,696 --> 00:03:11,248
+Every task it writes is tested before you see it.
+
+46
+00:03:11,248 --> 00:03:15,049
+Each command is parsed, and one that doesn't parse goes back to be fixed.
+
+47
+00:03:15,049 --> 00:03:17,757
+To go further, pick a server in Try their checks on.
+
+48
+00:03:17,757 --> 00:03:24,369
+gorun runs only the new tasks' checks there, which change nothing, and a check the server can't run goes back to the model too.
+
+49
+00:03:24,369 --> 00:03:27,389
+If it's still broken, you get it in amber, to fix by hand.
+
+50
+00:03:28,506 --> 00:03:31,637
+It sets up schedules too, and it can change the ones you have.
+
+51
+00:03:31,637 --> 00:03:39,059
+Ask it to move nightly disk to half past four, Sydney time, and it rewrites that schedule under the same name, with only the time and zone changed.
+
+52
+00:03:39,059 --> 00:03:45,674
+gorun checks every schedule the way it checks the Gorunfile: the target has to exist, and the timing and time zone have to be real.
+
+53
+00:03:45,674 --> 00:03:50,269
+Save, and it's on the Schedules page, where you can still pause it, skip a run, or edit it.
+
+54
+00:03:50,269 --> 00:03:54,459
+And the postgres backup's schedule is right too: zero one, star star star, one a.m.
+
+55
+00:03:54,459 --> 00:03:55,065
+every night.
+
+56
+00:03:55,065 --> 00:04:03,851
+The model now works out each cron field from what you asked, minute, hour, day, month and weekday, before it writes the pattern, and it got every schedule in our tests right.
+
+57
+00:04:04,854 --> 00:04:06,041
+It knows what it's for.
+
+58
+00:04:06,041 --> 00:04:12,231
+Ask it for a banana bread recipe, and it politely declines: it's here for gorun, your tasks and runs, and Linux servers.
+
+59
+00:04:12,231 --> 00:04:16,564
+And when a request is too vague to act on, like set up my servers, it doesn't guess.
+
+60
+00:04:16,564 --> 00:04:22,342
+It asks which servers, which distribution and release, and what they should run, before it writes a single task.
+
+61
+00:04:23,197 --> 00:04:25,448
+The Tasks page has the same thing as a form.
+
+62
+00:04:25,448 --> 00:04:30,666
+Open Generate tasks, describe what you need, like backing up a folder every night, and press Generate.
+
+63
+00:04:30,666 --> 00:04:36,089
+The tasks it writes are checked, and listed right there, not saved yet, for you to review before you save.
+
+64
+00:04:36,891 --> 00:04:37,905
+So, how good is it?
+
+65
+00:04:37,905 --> 00:04:39,772
+This is version eight of the model.
+
+66
+00:04:39,772 --> 00:04:43,614
+On almost a thousand held-out tests, it gets eighty seven percent right.
+
+67
+00:04:43,614 --> 00:04:51,030
+It writes working tasks about nine times in ten, gets every schedule right, and explains failed runs and summarises them almost every time.
+
+68
+00:04:51,030 --> 00:04:53,857
+But it's still weak on general questions about gorun.
+
+69
+00:04:53,857 --> 00:04:59,726
+gorun hands it the matching sections of its docs, and it still makes up options and settings that don't exist.
+
+70
+00:04:59,726 --> 00:05:02,554
+Check those against the docs, on go dash run dot dev.
+
+71
+00:05:02,554 --> 00:05:06,235
+It needs much more training, and it'll get better with every version.
+
+72
+00:05:06,235 --> 00:05:09,276
+It never runs anything or changes your servers by itself.
+
+73
+00:05:10,403 --> 00:05:12,539
+You can also have someone else answer.
+
+74
+00:05:12,539 --> 00:05:21,028
+In the Provider panel, an admin picks the built-in model, Claude with an Anthropic A P I key, or OpenAI or any OpenAI compatible A P I, such as Ollama.
+
+75
+00:05:21,028 --> 00:05:23,670
+It switches at once, and lasts across restarts.
+
+76
+00:05:23,670 --> 00:05:29,742
+With a hosted A P I, your Gorunfile and run output are sent there, and the page says the chat isn't private.
+
+77
+00:05:29,742 --> 00:05:31,260
+Or use another local model.
+
+78
+00:05:31,260 --> 00:05:34,127
+The Models panel lists every model on this machine.
+
+79
+00:05:34,127 --> 00:05:39,580
+Open switches to one and loads it, Close frees its memory, and Delete removes one you don't need.
+
+80
+00:05:39,580 --> 00:05:42,447
+Once you've added users, only an admin can do this.
+
+81
+00:05:42,447 --> 00:05:48,294
+And since everyone shares the model, it won't switch while someone is still chatting, unless you say so.
+
+82
+00:05:48,294 --> 00:05:53,409
+Search finds models on Hugging Face, any GGUF model llama.cpp can run, with their licences.
+
+83
+00:05:53,409 --> 00:05:56,782
+Open one to see its sizes, smallest first, and Download one.
+
+84
+00:05:56,782 --> 00:06:03,079
+It downloads in the background, and is checked against the digest Hugging Face publishes before you can open it.
+
+85
+00:06:03,079 --> 00:06:08,195
+Just remember: gorun's prompts are tuned for its own model, so others usually answer worse.
+
+86
+00:06:08,195 --> 00:06:12,411
+You can also point G O R U N L L M model at a model file, or a link to one.
+
+87
+00:06:12,411 --> 00:06:17,414
+Or set G O R U N L L M U R L to a model server, like Ollama, L M Studio, or a hosted one.
+
+88
+00:06:17,414 --> 00:06:24,048
+If that server isn't on your machine, the page warns you, in amber, that your Gorunfile and run output are sent there.
+
+89
+00:06:24,048 --> 00:06:25,734
+And one model serves everyone.
+
+90
+00:06:25,734 --> 00:06:30,513
+Questions wait in a queue, so more people never costs more memory, just a short wait.
+
+91
+00:06:32,168 --> 00:06:34,326
+And here's how you can help it get better.
+
+92
+00:06:34,326 --> 00:06:38,229
+On the Assistant page, an admin can open Training data, and turn on capture.
+
+93
+00:06:38,229 --> 00:06:42,235
+It's off until you do, and while it's on, the page tells everyone who uses it.
+
+94
+00:06:42,235 --> 00:06:52,815
+Every answer is then kept in your history database, rated or not: the whole conversation, the context the model saw, the reply, whether its tasks loaded, whether you saved them, and how they ran afterwards.
+
+95
+00:06:52,815 --> 00:06:57,129
+Each answer gets a thumbs up and a thumbs down, so you can say whether it was right.
+
+96
+00:06:57,129 --> 00:07:03,189
+Export J S O N L downloads it all, a line for each conversation, ready for training, with addresses and keys replaced.
+
+97
+00:07:03,189 --> 00:07:05,449
+Nothing is sent anywhere unless you send it.
+
+98
+00:07:06,457 --> 00:07:07,691
+So that's the assistant.
+
+99
+00:07:07,691 --> 00:07:14,475
+It explains failures, summarises runs, writes small tasks with a check and a verify, and sets up schedules, all on your own machine.
+
+100
+00:07:14,475 --> 00:07:17,971
+Remember, it's experimental, so review every task before you run it.
+
+101
+00:07:17,971 --> 00:07:20,849
+Thanks so much for watching, and I'll see you next time!
+

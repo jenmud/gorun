@@ -6,6 +6,19 @@ the release notes when a version is cut.
 
 ## Unreleased (since v0.65.0)
 
+### The web UI on a phone
+
+- Every page fits a phone. Below 768px wide the header is one row (the logo, the live dot, the
+  run indicator and a **Menu** button) and the pages, the time zone, signing in, Webhooks, Users
+  and GitHub fold behind the button. The Gorunfile and Check tabs scroll sideways in one row and
+  start at the page shown.
+- History shows the status, run, time taken and failures on a phone, with the start time,
+  servers and tasks under each run's title; Schedules scrolls sideways instead of squeezing its
+  columns. Live run cards and Users rows no longer crush their names into a narrow column.
+- On Stats a tap on a chart shows its numbers, and a tap elsewhere or a scroll hides them.
+- Form fields use 16px text on a touch screen, so a phone no longer zooms in when one is tapped.
+  Wider screens look as before.
+
 ### Servers whose distribution gorun doesn't know
 
 - Before the assistant writes tasks, in chat or with **Generate tasks** on the Config page, gorun

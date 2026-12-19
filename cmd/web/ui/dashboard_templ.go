@@ -601,7 +601,7 @@ func processCard(p *ProcessState, e *Expected) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "\"><summary class=\"flex cursor-pointer list-none flex-wrap items-center gap-3 p-4\"><span class=\"inline-block text-zinc-500 transition group-open/run:rotate-90\">▸</span><div class=\"min-w-0 flex-1\"><div class=\"flex items-center gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "\"><summary class=\"flex cursor-pointer list-none flex-wrap items-center gap-3 p-4\"><span class=\"inline-block text-zinc-500 transition group-open/run:rotate-90\">▸</span><div class=\"min-w-[12rem] flex-1\"><div class=\"flex items-center gap-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

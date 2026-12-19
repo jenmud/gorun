@@ -273,7 +273,7 @@ templ setupDistro(d SetupPageData) {
 			<input type="hidden" name="server" value={ d.Server }/>
 			<p class="text-sm text-amber-200">gorun couldn't read which distribution { d.Server } runs. Pick it, so its tasks use the right package manager.</p>
 			<div class="flex flex-wrap items-end gap-2">
-				<div class="min-w-0 flex-1">@distroSelect("distro", "")</div>
+				<div class="min-w-0 flex-1">@distroPick("distro")</div>
 				<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-sm text-zinc-200 transition hover:bg-zinc-700">Keep it</button>
 			</div>
 		</form>

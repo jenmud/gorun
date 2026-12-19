@@ -685,7 +685,7 @@ func distroChoices(current string) []string {
 func distroChoiceLabel(d string) string {
 	switch d {
 	case "":
-		return "Detect it: read /etc/os-release when gorun connects"
+		return "Detect it from the server"
 	case "ubuntu":
 		return "Ubuntu"
 	case "debian":

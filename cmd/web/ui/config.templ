@@ -586,6 +586,17 @@ templ distroSelect(name, value string) {
 	</select>
 }
 
+// distroPick picks a server's distribution, with no option to detect it: for when it couldn't
+// be read.
+templ distroPick(name string) {
+	<select name={ name } required class={ inputClass() }>
+		<option value="" disabled selected>Pick its distribution</option>
+		for _, v := range distroChoices("")[1:] {
+			<option value={ v }>{ distroChoiceLabel(v) }</option>
+		}
+	</select>
+}
+
 templ editField(label, name, value, placeholder string) {
 	<label class="block text-xs text-zinc-400">
 		{ label }

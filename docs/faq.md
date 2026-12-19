@@ -49,6 +49,16 @@ fails before anything runs if there is none; `gorun doctor` warns first. Templat
 write their tasks this way. Gorunfiles without parts run exactly as before. See
 [servers with different distributions](gorunfile.md#servers-with-different-distributions).
 
+## What if gorun doesn't know which distribution a server runs?
+
+A run reads `/etc/os-release` only when a task has per-distribution parts, so a server can go
+unplaced. Before the assistant writes tasks, `gorun web` reads that file over SSH on any server
+whose distribution it doesn't know yet, and keeps what it read, so it survives a restart. Doctor
+and the **Get started** wizard's check keep it too. A server it still can't read, such as one
+that is down, is named under the assistant's tasks, which then assume Ubuntu or Debian there. Set
+`distro = "rocky"` on the server, or pick its **Distribution** when you add or edit it in
+`gorun web`, to say it yourself.
+
 ## How do I install gorun?
 
 ```bash

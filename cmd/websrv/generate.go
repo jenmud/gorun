@@ -124,7 +124,8 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/config", "Could not generate tasks: "+err.Error(), true)
 		return
 	}
-	text, err := assistant.GenerateTasks(r.Context(), request, cfg)
+	known := a.withDistros(r.Context(), cfg, nil)
+	text, err := assistant.GenerateTasks(r.Context(), request, known)
 	release()
 	// tasks that load but whose checks still fail are queued anyway, for a person to fix
 	broken := text != "" && errors.Is(err, gorun.ErrTryFailed)
@@ -154,6 +155,9 @@ func (a *app) generateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if note != "" {
 		msg += " " + note + "."
+	}
+	if notice := distroNotice(known); notice != "" {
+		msg += " " + notice + "."
 	}
 	redirectWith(w, r, "/config", msg, broken)
 }

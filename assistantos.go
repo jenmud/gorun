@@ -67,19 +67,49 @@ func serverFamilies(cfg *Config) (families []string, servers map[string][]string
 	return families, servers
 }
 
+// UnknownDistros names cfg's servers whose distribution family gorun doesn't know: no distro
+// setting, no family tag, and no OS read from them.
+func UnknownDistros(cfg *Config) []string {
+	if cfg == nil {
+		return nil
+	}
+	var names []string
+	for _, s := range cfg.Servers {
+		if o, ok := ServerDistro(s); !ok || o.Family == "" {
+			names = append(names, s.Name)
+		}
+	}
+	return names
+}
+
+// nameList joins up to six names, with how many more there are.
+func nameList(names []string) string {
+	if len(names) > 6 {
+		return strings.Join(names[:6], ", ") + fmt.Sprintf(" and %d more", len(names)-6)
+	}
+	return strings.Join(names, ", ")
+}
+
 // DistroNote tells a model which distributions cfg's servers run, so the tasks it writes use
 // their tools: one family's commands when they all run one family, or a part per family when
-// they run several. It is empty when no server's family is known; TaskFormat's Ubuntu and
-// Debian commands are the default then.
+// they run several. It names the servers whose distribution gorun can't tell; when it knows
+// none, TaskFormat's Ubuntu and Debian commands are the default. It is empty for no servers.
 func DistroNote(cfg *Config) string {
 	families, servers := serverFamilies(cfg)
+	unknown := ""
+	if names := UnknownDistros(cfg); len(names) > 0 {
+		unknown = fmt.Sprintf(" gorun can't tell which distribution %s %s.", nameList(names), plural(len(names), "runs", "run"))
+	}
 	switch len(families) {
 	case 0:
-		return ""
+		if unknown == "" {
+			return ""
+		}
+		return "\n" + strings.TrimSpace(unknown) + " Write commands for Ubuntu and Debian.\n"
 	case 1:
 		f := families[0]
-		return fmt.Sprintf("\nThe servers whose distribution gorun knows all run %s: write that family's commands (%s) as the task's own cmd, check and verify, with no per-distribution parts.\n",
-			FamilyLabel(f), familyTools[f])
+		return fmt.Sprintf("\nThe servers whose distribution gorun knows all run %s: write that family's commands (%s) as the task's own cmd, check and verify, with no per-distribution parts.%s\n",
+			FamilyLabel(f), familyTools[f], unknown)
 	}
 	var b strings.Builder
 	b.WriteString("\nThe servers run more than one distribution family: ")
@@ -87,15 +117,10 @@ func DistroNote(cfg *Config) string {
 		if i > 0 {
 			b.WriteString("; ")
 		}
-		names := servers[f]
-		more := ""
-		if len(names) > 6 {
-			names, more = names[:6], fmt.Sprintf(" and %d more", len(servers[f])-6)
-		}
-		fmt.Fprintf(&b, "%s (%s) on %s%s", f, FamilyLabel(f), strings.Join(names, ", "), more)
+		fmt.Fprintf(&b, "%s (%s) on %s", f, FamilyLabel(f), nameList(servers[f]))
 	}
-	fmt.Fprintf(&b, ". When a task's commands differ between them, such as installing a package, give it a [tasks.<name>.<family>] part for each of %s, as shown above; keep what they share, such as a service command, on the task itself.\n",
-		strings.Join(families, " and "))
+	fmt.Fprintf(&b, ". When a task's commands differ between them, such as installing a package, give it a [tasks.<name>.<family>] part for each of %s, as shown above; keep what they share, such as a service command, on the task itself.%s\n",
+		strings.Join(families, " and "), unknown)
 	return b.String()
 }
 

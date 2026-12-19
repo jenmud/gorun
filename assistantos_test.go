@@ -2,6 +2,7 @@ package gorun
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 )
@@ -31,11 +32,15 @@ func TestServerDistro(t *testing.T) {
 }
 
 func TestDistroNote(t *testing.T) {
-	if got := DistroNote(&Config{Servers: []Server{{Name: "web"}}}); got != "" {
-		t.Errorf("DistroNote() with no family known = %q", got)
+	if got := DistroNote(&Config{}); got != "" {
+		t.Errorf("DistroNote() with no servers = %q", got)
+	}
+	none := DistroNote(&Config{Servers: []Server{{Name: "web"}, {Name: "db"}}})
+	if !strings.Contains(none, "can't tell which distribution web, db run") || !strings.Contains(none, "Ubuntu and Debian") {
+		t.Errorf("DistroNote() with no family known = %q", none)
 	}
 	one := DistroNote(&Config{Servers: []Server{{Name: "db", Distro: "rocky"}, {Name: "web"}}})
-	if !strings.Contains(one, "all run RHEL, Rocky, Alma, Fedora") || !strings.Contains(one, "dnf install") || !strings.Contains(one, "no per-distribution parts") {
+	if !strings.Contains(one, "all run RHEL, Rocky, Alma, Fedora") || !strings.Contains(one, "dnf install") || !strings.Contains(one, "no per-distribution parts") || !strings.Contains(one, "can't tell which distribution web runs") {
 		t.Errorf("DistroNote() for one family = %q", one)
 	}
 	mixed := DistroNote(&Config{Servers: []Server{{Name: "web-1", Distro: "ubuntu"}, {Name: "db-1", Distro: "rocky"}, {Name: "web-2", Tags: []string{"debian"}}}})
@@ -103,5 +108,15 @@ func TestTaskFormatPartsExample(t *testing.T) {
 	mixed := &Config{Servers: []Server{{Name: "db", Distro: "rocky"}, {Name: "web", Distro: "ubuntu"}}}
 	if err := CheckDistros(text, mixed); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestReadServerOSLocal(t *testing.T) {
+	if _, err := os.Stat("/etc/os-release"); err != nil {
+		t.Skip("this machine has no /etc/os-release")
+	}
+	o, err := ReadServerOS(context.Background(), Server{Name: "here"})
+	if err != nil || o.ID == "" {
+		t.Fatalf("ReadServerOS() = %+v, %v", o, err)
 	}
 }

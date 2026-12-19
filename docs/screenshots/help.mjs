@@ -133,6 +133,56 @@ await clip("run", "/run", async () => {
   await p.locator("details.group\\/srv:has-text('web-3')").first().scrollIntoViewIfNeeded().catch(() => {}); await wait(3500);
 });
 
+// Get started, when help.sh started an SSH server for it (SETUP_SSH=host:port): add it with its
+// distribution left on Detect, check it, keep the distribution it read, and run the sample task.
+if (process.env.SETUP_SSH) {
+  await clip("setup", "/setup", async () => {
+    const f = "form[action='/setup/server']";
+    await p.click(`${f} input[name=address]`); await type(process.env.SETUP_SSH, 60);
+    await p.click(`${f} input[name=name]`); await type("web-4");
+    await p.fill(`${f} input[name=user]`, ""); await p.click(`${f} input[name=user]`); await type(process.env.SETUP_SSH_USER || "deploy");
+    await p.click(`${f} select[name=distro]`).catch(() => {}); await wait(900); await p.keyboard.press("Escape"); await wait(400);
+    await Promise.all([p.waitForNavigation(), p.click(`${f} button`)]); await wait(1200);
+    await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("form[action='/setup/test'] button")]); await wait(600);
+    await p.locator("form[action='/setup/distro']").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 120)); await wait(2500);
+    await Promise.all([p.waitForNavigation(), p.click("form[action='/setup/distro'] button")]); await wait(800);
+    await p.locator("form[action='/setup/run']").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 160)); await wait(1200);
+    await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("form[action='/setup/run'] button")]); await wait(800);
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await wait(3500);
+  });
+}
+
+// Webhooks: a token, a call with it and a webhook that posts to a team channel
+p = await ctx.newPage();
+p.on("dialog", (d) => d.accept());
+await go("/webhooks");
+await p.fill("form[action='/webhooks/tokens/add'] input[name=name]", "github-deploy");
+await p.fill("form[action='/webhooks/tokens/add'] input[name=servers]", "web-1,web-2,web-3");
+await p.selectOption("form[action='/webhooks/tokens/add'] select[name=target_kind]", "bundle");
+await p.fill("form[action='/webhooks/tokens/add'] input[name=target]", "webapp");
+await Promise.all([p.waitForNavigation(), p.click("form[action='/webhooks/tokens/add'] button")]);
+const token = (await p.locator("[data-new-token]").textContent()).trim();
+await fetch(base + "/hooks/" + token, { method: "POST" });
+await go("/webhooks");
+await p.fill("form[action='/webhooks/add'] input[name=name]", "ops-slack");
+await p.fill("form[action='/webhooks/add'] input[name=url]", "https://hooks.slack.example/services/T000/B000/XXXX");
+await Promise.all([p.waitForNavigation(), p.click("form[action='/webhooks/add'] button")]);
+await wait(14000); // the call's run finishes
+await go("/webhooks", 1200);
+await p.getByText("Recent calls").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 260)); await wait(400);
+await shot("webhooks");
+
+// on a phone: Live, the Menu open and History, side by side (help.sh puts them together)
+{
+  const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: "UTC", storageState: state });
+  const m = await c.newPage();
+  mkdirSync(`${out}/phone`, { recursive: true });
+  await m.goto(base + "/history"); await m.waitForTimeout(1200); await m.screenshot({ path: `${out}/phone/3.png` });
+  await m.goto(base + "/"); await m.waitForTimeout(1200); await m.screenshot({ path: `${out}/phone/1.png` });
+  await m.locator("button:has-text('Menu')").first().click(); await m.waitForTimeout(600); await m.screenshot({ path: `${out}/phone/2.png` });
+  await c.close();
+}
+
 // Live while a second run is going, then Stats and History once it has finished
 p = await ctx.newPage();
 p.on("dialog", (d) => d.accept());

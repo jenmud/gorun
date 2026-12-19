@@ -37,8 +37,8 @@ templ HelpPage() {
 		</nav>
 		<div class="min-w-0 space-y-6">
 			<h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400">Tutorial</h2>
-			@helpStep(1, "setup", "Get started in three steps", "", "") {
-				<p>New to gorun? <a href="/setup">Get started</a>, under Gorunfile, walks you through your first run. Give a server's address, the SSH user and the private key to log in with, and it is added to the open Gorunfile. <strong>Check</strong> connects over SSH and says what works and how to fix what doesn't, as Check → the servers does. <strong>Run it</strong> adds a <code>hello-gorun</code> task that prints the server's hostname, system and uptime, runs it on that server alone, and shows what it printed.</p>
+			@helpStep(1, "setup", "Get started in three steps", "setup.webp", "Get started: adding a server with its distribution, checking it over SSH and running the sample task") {
+				<p>New to gorun? <a href="/setup">Get started</a>, under Gorunfile, walks you through your first run. Give a server's address, the SSH user, the private key to log in with and its <strong>Distribution</strong>, and it is added to the open Gorunfile. Not sure which distribution? Leave it on <em>Detect</em>. <strong>Check</strong> connects over SSH and says what works and how to fix what doesn't, as Check → the servers does, then shows the distribution it read: <strong>Keep it in the Gorunfile</strong>. <strong>Run it</strong> adds a <code>hello-gorun</code> task that prints the server's hostname, system and uptime, runs it on that server alone, and shows what it printed.</p>
 				<p>Live offers it while the Gorunfile has no server reached over SSH. Running needs a signed-in user, so add yourself on <a href="/users">Users</a> first.</p>
 			}
 			@helpStep(2, "gorunfiles", "Open a Gorunfile", "gorunfiles.webp", "The All Gorunfiles tab, with a Gorunfile kept in the database") {
@@ -56,7 +56,7 @@ templ HelpPage() {
 				<p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>
 			}
 			@helpStep(5, "servers", "Add servers", "config.webp", "Servers and settings, listing servers, groups and tasks") {
-				<p>Under <strong>Gorunfile</strong>, on <a href="/config">Servers and settings</a>, <strong>Add</strong> a server: its name, address and SSH user. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
+				<p>Under <strong>Gorunfile</strong>, on <a href="/config">Servers and settings</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
 				<p>Changes on Config wait until <strong>Save</strong>, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
 			@helpStep(6, "tasks", "Add a task", "add-task.webp", "Adding a task with a command, check and verify, then saving it") {
@@ -142,10 +142,14 @@ templ HelpPage() {
 				<p>An admin picks who answers in the <strong>Provider</strong> panel on that page: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>
 				<p>Without picking one, <code>GORUN_LLM_URL</code>, <code>GORUN_LLM_MODEL</code> and <code>GORUN_LLM_API_KEY</code> decide, as when gorun starts with <code>GORUN_LLM_URL=https://api.anthropic.com</code>.</p>
 			}
-			@helpStep(19, "webhooks", "Start runs and hear about them with webhooks", "", "") {
+			@helpStep(19, "webhooks", "Start runs and hear about them with webhooks", "webhooks.webp", "The Webhooks page: a token, its recent calls and an outbound webhook") {
 				<p>On <a href="/webhooks">Webhooks</a>, <strong>Add a token</strong> to let a git push, a CI pipeline or an alert start a run with <code>POST /hooks/&lt;token&gt;</code>, without signing in. Limit each token to the Gorunfiles and servers it may run, and tie it to tasks, a bundle or a schedule. The token is shown once; only its hash is kept. Making one needs you signed in.</p>
 				<p>A call can name what to run in a JSON body or the query string: <code>gorunfile</code>, <code>tasks</code> (or <code>task=</code>), <code>bundle</code>, <code>schedule</code>, <code>servers</code> (or <code>server=</code>), <code>check</code> and <code>force</code>. Each call is listed under <strong>Recent calls</strong>, and its run shows in History as started by <code>webhook</code>.</p>
 				<p><strong>Add a webhook</strong> to have gorun post to Slack, Discord or any URL when a run starts, fails, finishes or changes something. Each post has a summary and a link to the run; with a secret, the body is signed in the <code>X-Gorun-Signature-256</code> header. <strong>Send a test</strong> checks the URL.</p>
+			}
+			@helpStep(20, "phone", "Use it on a phone", "phone.webp", "Live, the Menu and History on a phone") {
+				<p>Every page works on a phone. The header folds into a <strong>Menu</strong> button, which opens the pages, the time zone, signing in, Webhooks, Users and GitHub; the logo, the live dot and the run indicator stay in view. The Gorunfile and Check tabs scroll sideways in one row.</p>
+				<p>History shows each run's start time, servers and tasks under its title, and Schedules scrolls sideways. On <a href="/stats">Stats</a>, tap a chart to see its numbers; tap elsewhere or scroll to hide them. Form fields don't make the phone zoom in. Wider screens look as before.</p>
 			}
 			<h2 class="pt-4 text-sm font-semibold uppercase tracking-wider text-zinc-400">Cheat sheet</h2>
 			<div class="grid gap-4 xl:grid-cols-2">

@@ -54,7 +54,7 @@ func HelpPage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"> <span id=\"help-count\" class=\"mt-1 block h-4\"></span></label></div><div class=\"grid gap-8 lg:grid-cols-[13rem_1fr]\"><nav class=\"hidden text-sm lg:block\"><div class=\"sticky top-4 space-y-4\"><div><p class=\"mb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500\">Tutorial</p><ol class=\"space-y-0.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"> <span id=\"help-count\" class=\"mt-1 block h-4\"></span></label></div><div class=\"grid gap-8 lg:grid-cols-[13rem_1fr]\"><nav class=\"hidden text-sm lg:block\"><div class=\"sticky top-[calc(var(--gorun-header,0px)+1rem)] space-y-4\"><div><p class=\"mb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500\">Tutorial</p><ol class=\"space-y-0.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

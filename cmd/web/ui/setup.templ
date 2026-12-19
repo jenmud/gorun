@@ -263,7 +263,7 @@ templ setupDistro(d SetupPageData) {
 		<form method="post" action="/setup/distro" class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/40 px-3 py-2">
 			<input type="hidden" name="server" value={ d.Server }/>
 			<input type="hidden" name="distro" value={ d.ReadID }/>
-			<p class="min-w-0 flex-1 text-sm text-zinc-300">{ d.Server } runs <strong class="text-zinc-100">{ d.ReadOS }</strong>. gorun remembers it, and the Assistant writes tasks for it.</p>
+			<p class="min-w-[12rem] flex-1 text-sm text-zinc-300">{ d.Server } runs <strong class="text-zinc-100">{ d.ReadOS }</strong>. gorun remembers it, and the Assistant writes tasks for it.</p>
 			if d.ReadKnown {
 				<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 transition hover:bg-zinc-700">Right: keep it in the Gorunfile</button>
 			}

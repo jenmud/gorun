@@ -1,6 +1,7 @@
 package websrv
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -37,14 +38,12 @@ func flashFrom(r *http.Request) (string, bool) {
 // redirectWith sends the browser to to, carrying a message for the page it lands on.
 func redirectWith(w http.ResponseWriter, r *http.Request, to, msg string, bad bool) {
 	q := url.Values{}
-	if to == "/config" {
-		if tab := configTabOf(r); tab != "" {
-			q.Set("tab", tab)
-		}
-	}
 	q.Set("flash", msg)
 	if bad {
 		q.Set("bad", "1")
+	}
+	if to == "/config" {
+		to = configBack(r)
 	}
 	sep := "?"
 	if strings.Contains(to, "?") {
@@ -53,18 +52,19 @@ func redirectWith(w http.ResponseWriter, r *http.Request, to, msg string, bad bo
 	http.Redirect(w, r, to+sep+q.Encode(), http.StatusSeeOther)
 }
 
-// configTabOf is the Servers and settings tab a request came from, so a redirect back opens
-// on it: the form's tab, else the tab of the kind it changed. A multipart form is read only if
-// the handler already parsed it.
-func configTabOf(r *http.Request) string {
+// backPages are the pages a change to the Gorunfile can come back to.
+var backPages = []string{"/config", "/config/settings", "/tasks", "/bundles", "/schedules"}
+
+// configBack is the page a change to the Gorunfile goes back to: the form's back, else the page
+// of the kind it changed, else Servers. A multipart form is read only if the handler parsed it.
+func configBack(r *http.Request) string {
 	if r.Form == nil {
 		_ = r.ParseForm()
 	}
-	vals := r.Form
-	if tab := vals.Get("tab"); slices.Contains(ui.ConfigTabs, tab) {
-		return tab
+	if back := r.Form.Get("back"); slices.Contains(backPages, back) {
+		return back
 	}
-	return ui.ConfigTabFor(vals.Get("kind"))
+	return cmp.Or(ui.PageForKind(r.Form.Get("kind")), "/config")
 }
 
 // livePage shows what is running now and the runs that finished since.
@@ -96,7 +96,7 @@ func (a *app) runPage(w http.ResponseWriter, r *http.Request) {
 		d.Tasks = taskOptions(cfg)
 		d.Bundles = bundleOptions(cfg, r.URL.Query().Get("bundle"))
 	case msg == "":
-		d.Flash, d.FlashBad = "No Gorunfile loaded. Load one in Gorunfile → Servers and settings to pick servers and tasks.", true
+		d.Flash, d.FlashBad = "No Gorunfile loaded. Load one in Gorunfile → Settings to pick servers and tasks.", true
 	}
 	if d.Flash == "" && !d.NATSOK {
 		d.Flash, d.FlashBad = "NATS is not running, so runs can't start from here.", true
@@ -153,7 +153,7 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 	path := a.cfgPath
 	a.mu.Unlock()
 	if path == "" {
-		redirectWith(w, r, "/run", "Load a Gorunfile in Gorunfile → Servers and settings first.", true)
+		redirectWith(w, r, "/run", "Load a Gorunfile in Gorunfile → Settings first.", true)
 		return
 	}
 	cfg, servers, err := planRun(a.newConfig(), path, r.Form["server"], r.Form["task"], r.Form["bundle"])

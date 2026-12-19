@@ -191,12 +191,13 @@ type navTab struct{ Key, Href, Label string }
 
 // gorunfileTabs are the parts of the open Gorunfile, under the Gorunfile menu item.
 var gorunfileTabs = []navTab{
-	{"config", "/config", "Servers and settings"},
+	{"setup", "/setup", "Get started"},
+	{"config", "/config", "Servers"},
 	{"tasks", "/tasks", "Tasks"},
 	{"bundles", "/bundles", "Bundles"},
 	{"schedules", "/schedules", "Schedules"},
 	{"catalog", "/catalog", "Library"},
-	{"setup", "/setup", "Get started"},
+	{"settings", "/config/settings", "Settings"},
 	{"gorunfiles", "/gorunfiles", "All Gorunfiles"},
 }
 
@@ -290,7 +291,7 @@ func exitClass(code int) string {
 
 // browsePath opens the Gorunfile picker at dir.
 func browsePath(dir string) templ.SafeURL {
-	return templ.SafeURL("/config?" + url.Values{"tab": {"gorunfile"}, "dir": {dir}}.Encode() + "#load")
+	return templ.SafeURL("/config/settings?" + url.Values{"dir": {dir}}.Encode() + "#load")
 }
 
 // pageEditPath opens a page with one of its items in its edit panel.
@@ -706,60 +707,41 @@ func stoppedBy(r RunRow) string {
 	return " by " + r.MarkedStoppedBy
 }
 
-// configTabInfo is one tab of the Servers and settings page.
-type configTabInfo struct {
-	Key, Label string
-	Count      int  // how many it lists; -1 shows no count
-	Pending    bool // it has unsaved changes
-}
-
-// ConfigTabs are the keys of the Servers and settings page's tabs, in order.
-var ConfigTabs = []string{"servers", "groups", "tasks", "bundles", "schedules", "gorunfile", "nats"}
-
-// ConfigTabFor is the tab that lists things of kind (host, group, task, bundle, schedule), or "".
-func ConfigTabFor(kind string) string {
+// PageForKind is the page that lists things of kind (host, group, task, bundle, schedule), or "".
+// Servers and server groups share the Servers page.
+func PageForKind(kind string) string {
 	switch kind {
-	case "host":
-		return "servers"
-	case "group":
-		return "groups"
+	case "host", "group":
+		return "/config"
 	case "task", "bundle", "schedule":
-		return kind + "s"
+		return "/" + kind + "s"
 	}
 	return ""
 }
 
-// configTabs are the page's tabs, with what each lists.
-func configTabs(d ConfigPageData) []configTabInfo {
-	ent := func(key, label string, rows []EntityRow) configTabInfo {
-		return configTabInfo{key, label, len(rows), slices.ContainsFunc(rows, func(r EntityRow) bool { return r.Pending != "" })}
+// PageKey is the section tab of the page that lists things of kind.
+func PageKey(kind string) string {
+	if p := PageForKind(kind); p != "" && p != "/config" {
+		return p[1:]
 	}
-	return []configTabInfo{
-		ent("servers", "Servers", d.Servers),
-		ent("groups", "Server groups", d.Groups),
-		ent("tasks", "Tasks", d.Tasks),
-		ent("bundles", "Bundles", d.Bundles),
-		ent("schedules", "Schedules", d.Schedules),
-		{"gorunfile", "Gorunfile", -1, false},
-		{"nats", "NATS", -1, false},
-	}
+	return "config"
 }
 
-// configTab is the tab to show: the one asked for, else Servers, or Gorunfile while none is loaded.
-func configTab(d ConfigPageData) string {
-	if slices.Contains(ConfigTabs, d.Tab) {
-		return d.Tab
+// unsavedOf is the rows with unsaved changes.
+func unsavedOf(rows []EntityRow) []EntityRow {
+	var out []EntityRow
+	for _, r := range rows {
+		if r.Pending != "" {
+			out = append(out, r)
+		}
 	}
-	if t := ConfigTabFor(d.EditingKind); t != "" {
-		return t
-	}
-	if !d.Loaded {
-		return "gorunfile"
-	}
-	return "servers"
+	return out
 }
 
-// configTabHref opens the Servers and settings page on tab.
-func configTabHref(tab string) templ.SafeURL {
-	return templ.SafeURL("/config?tab=" + url.QueryEscape(tab))
+// settingsBack is the page to come back to after Save or Discard on the Servers or Settings page.
+func settingsBack(settings bool) string {
+	if settings {
+		return "/config/settings"
+	}
+	return "/config"
 }

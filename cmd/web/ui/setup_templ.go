@@ -730,7 +730,7 @@ func setupTestStep(d SetupPageData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if r.State == "failing" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "<p class=\"mt-3 text-sm text-zinc-400\">Fix what failed, then <strong class=\"text-zinc-200\">Check again</strong>. A wrong address, user or key is changed in <a href=\"/config\" class=\"text-accent hover:underline\">Gorunfile → Servers and settings</a>. You can still try the sample run below: its output shows the same error.</p>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "<p class=\"mt-3 text-sm text-zinc-400\">Fix what failed, then <strong class=\"text-zinc-200\">Check again</strong>. A wrong address, user or key is changed in <a href=\"/config\" class=\"text-accent hover:underline\">Gorunfile → Servers</a>. You can still try the sample run below: its output shows the same error.</p>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

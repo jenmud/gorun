@@ -13,6 +13,7 @@ templ SchedulesPage(d SchedulesPageData) {
 	if d.Notice != "" {
 		<p class="mb-4 rounded-lg border border-emerald-900 bg-emerald-950/40 px-4 py-2 text-sm text-emerald-300">{ d.Notice }</p>
 	}
+	@unsavedPanel(d.Unsaved)
 	if d.EditingName != "" {
 		@scheduleEditPanel(d)
 	}
@@ -74,6 +75,7 @@ templ SchedulesPage(d SchedulesPageData) {
 								<td class="px-4 py-2 whitespace-nowrap">
 									<div class="flex flex-wrap gap-2">
 										<a href={ scheduleEditPath(r.Name) } class="rounded-md border border-zinc-700 px-2 py-1 text-xs text-accent hover:border-accent hover:text-white">Edit</a>
+										@removeButton("/schedules/remove", "schedule", r.Name)
 										if d.Running && !r.Finished {
 											if r.Paused {
 												@scheduleButton("/schedules/resume", r.Name, "Resume")

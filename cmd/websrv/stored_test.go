@@ -190,7 +190,7 @@ func upload(t *testing.T, a *app, data []byte) string {
 func TestImportReplacesTheStoredGorunfile(t *testing.T) {
 	a, st := newStoredApp(t)
 	ctx := context.Background()
-	if !strings.Contains(get(t, a, "/config").Body.String(), `action="/config/import"`) {
+	if !strings.Contains(get(t, a, "/config/settings").Body.String(), `action="/config/import"`) {
 		t.Error("the Config page has no Import form")
 	}
 
@@ -249,7 +249,7 @@ func TestStoredGorunfileEntitiesOpenForEditing(t *testing.T) {
 // The Config page names the stored Gorunfile and offers import, not a file to load.
 func TestConfigPageShowsTheStoredGorunfile(t *testing.T) {
 	a, _ := newStoredApp(t)
-	page := get(t, a, "/config").Body.String()
+	page := get(t, a, "/config/settings").Body.String()
 	for _, want := range []string{"history database, not in a file", `href="/gorunfiles"`, `action="/config/import"`, "1 saved version"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the Config page is missing %q", want)
@@ -304,7 +304,7 @@ func TestAGivenGorunfileSkipsTheDatabase(t *testing.T) {
 func TestImportNeedsTheStoredGorunfile(t *testing.T) {
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
-	if strings.Contains(get(t, a, "/config").Body.String(), `action="/config/import"`) {
+	if strings.Contains(get(t, a, "/config/settings").Body.String(), `action="/config/import"`) {
 		t.Error("the Import form shows for a Gorunfile given on the command line")
 	}
 	if msg := upload(t, a, []byte("[tasks.c]\ncmd = \"true\"\n")); !strings.Contains(msg, "Import is for the Gorunfiles kept in the history database") {

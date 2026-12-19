@@ -24,12 +24,12 @@ func withModel(a *app, reply string) {
 func TestGenerateQueuesTasks(t *testing.T) {
 	a, path := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
-	if strings.Contains(get(t, a, "/config").Body.String(), "/config/generate") {
+	if strings.Contains(get(t, a, "/tasks").Body.String(), "/config/generate") {
 		t.Error("the generate form shows without a model")
 	}
 
 	withModel(a, "[tasks.nginx]\ndescription = \"Install nginx\"\ncmd = \"apt-get install -y nginx\"\ncheck = \"false\"\nverify = \"true\"\nsudo = true\ndepends_on = [\"hello\"]\n")
-	if !strings.Contains(get(t, a, "/config").Body.String(), "/config/generate") {
+	if !strings.Contains(get(t, a, "/tasks").Body.String(), "/config/generate") {
 		t.Fatal("the generate form is missing")
 	}
 	rec := post(t, a, "/config/generate", url.Values{"request": {"install nginx"}, "file": {path}})

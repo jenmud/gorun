@@ -84,7 +84,7 @@ func TestGenerateTriesChecks(t *testing.T) {
 	t.Cleanup(a.stopScheduler)
 	a.auth = newAuth(context.Background(), "", "", "alice", a.store)
 	withModel(a, "[tasks.web]\nlocal = true\ncheck = \"no-such-command-gorun-test\"\ncmd = \"true\"\nverify = \"true\"\n")
-	if page := get(t, a, "/config").Body.String(); !strings.Contains(page, `name="try" id="try" class=`) || !strings.Contains(page, "Sign in to try their checks") {
+	if page := get(t, a, "/tasks").Body.String(); !strings.Contains(page, `name="try" id="try" class=`) || !strings.Contains(page, "Sign in to try their checks") {
 		t.Error("the try select isn't there, disabled, for someone not signed in")
 	}
 	form := url.Values{"request": {"a web task"}, "file": {path}, "try": {"local-1"}}

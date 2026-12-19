@@ -112,7 +112,7 @@ cron = "0 3 * * *"
 func TestExportButtonDownloadsAZip(t *testing.T) {
 	a, _ := newTestApp(t)
 	t.Cleanup(a.stopScheduler)
-	if !strings.Contains(get(t, a, "/config").Body.String(), `href="/config/export"`) {
+	if !strings.Contains(get(t, a, "/config/settings").Body.String(), `href="/config/export"`) {
 		t.Error("the Config page has no Export button")
 	}
 	rec := httptest.NewRecorder()

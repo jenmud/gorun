@@ -18,6 +18,9 @@ the release notes when a version is cut.
 - On Stats a tap on a chart shows its numbers, and a tap elsewhere or a scroll hides them.
 - Form fields use 16px text on a touch screen, so a phone no longer zooms in when one is tapped.
   Wider screens look as before.
+- The header and the Gorunfile and Check tabs stay at the top of the screen while a page scrolls,
+  on a phone too; a link to part of a page lands below them, and an open phone menu taller than
+  the screen scrolls inside itself.
 
 ### Servers whose distribution gorun doesn't know
 

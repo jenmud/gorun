@@ -52,3 +52,9 @@
 	input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
 	select { max-width: 100%; }
 }
+
+/* The header and the section tabs stick to the top of every page (layout.templ). menuScript keeps
+   their height in --gorun-header, so a jump to a part of a page lands below them. */
+html { scroll-padding-top: calc(var(--gorun-header, 0px) + 0.75rem); }
+/* An open phone menu taller than the screen scrolls inside itself. */
+.gorun-topbar:has(header[data-menu-open]) { max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }

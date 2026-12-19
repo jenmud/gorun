@@ -215,6 +215,7 @@ function gorunSelect(formId, on) {
 			</script>
 		</head>
 		<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-accent/30" data-can-change={ boolAttr(canChange(ctx)) } data-can-run={ boolAttr(viewer(ctx).CanRun) } data-admin={ boolAttr(viewer(ctx).Admin) } data-login={ boolAttr(viewer(ctx).LoginOn) } data-open-posts={ strings.Join(viewer(ctx).OpenPosts, ",") } data-run-paths={ strings.Join(viewer(ctx).RunPaths, ",") } data-admin-paths={ strings.Join(viewer(ctx).AdminPaths, ",") }>
+			<div data-topbar class="gorun-topbar sticky top-0 z-40 bg-zinc-950/90 backdrop-blur">
 			<header class="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur">
 				<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:gap-4 md:px-6">
 					<a href="/" class="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white">gorun</a>
@@ -276,6 +277,7 @@ function gorunSelect(formId, on) {
 				</div>
 			</header>
 			@sectionNav(active)
+			</div>
 			@menuScript()
 			<main class="mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6">
 				@body
@@ -316,6 +318,12 @@ templ menuScript() {
 	document.addEventListener('keydown', function (ev) {
 		if (ev.key === 'Escape' && header.hasAttribute('data-menu-open')) { set(false); btn.focus(); }
 	});
+	// The header and tabs stick to the top: keep their height in --gorun-header, so a link to a
+	// part of a page (scroll-padding-top in app.css) and sticky side panels stop below them.
+	var bar = document.querySelector('[data-topbar]');
+	function measure() { document.documentElement.style.setProperty('--gorun-header', bar.offsetHeight + 'px'); }
+	measure();
+	if (window.ResizeObserver) { new ResizeObserver(measure).observe(bar); } else { window.addEventListener('resize', measure); }
 	var tabs = document.querySelector('[data-section-tabs]');
 	var on = tabs && tabs.querySelector('[aria-current]');
 	if (on && tabs.scrollWidth > tabs.clientWidth) { tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 16; }

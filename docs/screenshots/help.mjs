@@ -18,6 +18,7 @@ const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
 await go("/gorunfiles");
 await p.fill("form[action='/gorunfiles/new'] input[name=name]", "web");
 await p.click("button:has-text('Create and open')"); await p.waitForURL(/\/config/, { waitUntil: "domcontentloaded" });
+await go("/config?tab=gorunfile", 600); // Import is on the Gorunfile tab
 await p.setInputFiles("form[action='/config/import'] input[type=file]", gorunfile);
 await p.click("form[action='/config/import'] button:has-text('Import')"); await p.waitForURL(/flash=Imported/, { waitUntil: "domcontentloaded" });
 await go("/gorunfiles");

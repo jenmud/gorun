@@ -256,7 +256,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p>Under <strong>Gorunfile</strong>, on <a href=\"/config\">Servers and settings</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p><p>Changes on Config wait until <strong>Save</strong>, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p>Under <strong>Gorunfile</strong>, on <a href=\"/config\">Servers and settings</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p><p>The page has a tab for each part: Servers, Server groups, Tasks, Bundles, Schedules, Gorunfile (import and export) and NATS. Changes on Config wait until <strong>Save</strong>, in the bar above the tabs, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

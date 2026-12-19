@@ -76,7 +76,14 @@ type app struct {
 	runs    map[string]context.CancelFunc // runs started from this page, by UUID
 	sched   *gorun.Scheduler              // fires the loaded Gorunfile's schedules, if any
 	nats    natsState                     // how this service reaches NATS; set once at startup
-	seenOS  map[string]gorun.OS           // the distributions gorun doctor read, by server name
+	// seenOS is the distributions read from servers by gorun doctor or before the assistant
+	// wrote tasks, by server name, kept in the history database; seenLoaded is set once it was
+	// read from there. probeFailed is when a server last couldn't be read, so it waits a while.
+	seenOS      map[string]seenDistro
+	seenLoaded  bool
+	probeFailed map[string]time.Time
+	// probeOS reads a server's distribution; nil leaves servers gorun can't place unread
+	probeOS func(context.Context, gorun.Server) (gorun.OS, error)
 
 	// noFile is set when the service has no Gorunfile, given or stored: it then shows only the
 	// Live and History pages, for runs started elsewhere.
@@ -148,6 +155,8 @@ func run(configPath, logPath string, live bool) error {
 		runs:  map[string]context.CancelFunc{},
 		nats:  natsStartState(emb, nc, err, envvars.Get("GORUN_SKIP_NATS") != ""),
 		auth:  newAuth(context.Background(), envvars.Get("GORUN_ADMIN_PASSWORD"), envvars.Get("GORUN_ADMINS"), envvars.Get("GORUN_PROXY_USERS"), st),
+
+		probeOS: gorun.ReadServerOS,
 
 		noFile:      configPath == "",
 		keepsStored: stored,
@@ -309,6 +318,7 @@ func (a *app) routes() *http.ServeMux {
 	withFile("GET /setup", a.setupPage)
 	withFile("POST /setup/server", a.setupServerHandler)
 	withFile("POST /setup/test", a.setupTestHandler)
+	withFile("POST /setup/distro", a.setupDistroHandler)
 	withFile("POST /setup/run", a.setupRunHandler)
 	withFile("GET /lint", a.lintPage)
 	withFile("GET /doctor", a.doctorPage)

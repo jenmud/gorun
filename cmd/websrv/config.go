@@ -314,6 +314,7 @@ func editFields(body map[string]any) ui.EditFields {
 		Groups:       list("groups"),
 		Tags:         list("tags"),
 		SSHUser:      str(ssh, "username"),
+		Distro:       str(body, "distro"),
 		IdentityFile: str(ssh, "identityfile"),
 		Cmd:          str(body, "cmd"),
 		Check:        str(body, "check"),
@@ -434,6 +435,10 @@ func applyEdit(kind string, body map[string]any, form url.Values) error {
 		putList("groups")
 		putList("tags")
 		putSSH()
+		if err := checkDistro(form.Get("distro")); err != nil {
+			return err
+		}
+		put(body, "distro", form.Get("distro"))
 	case kindGroup:
 		putList("tags")
 		putList("tasks")
@@ -921,6 +926,10 @@ func newChange(kind, name, file string, form url.Values) (gorun.Change, error) {
 		setList(body, "groups", form.Get("groups"))
 		setList(body, "tags", form.Get("tags"))
 		setSSH(body, form)
+		if err := checkDistro(form.Get("distro")); err != nil {
+			return gorun.Change{}, err
+		}
+		setIf(body, "distro", form.Get("distro"))
 	case kindGroup:
 		setList(body, "tags", form.Get("tags"))
 		setList(body, "tasks", form.Get("tasks"))
@@ -968,6 +977,18 @@ func newChange(kind, name, file string, form url.Values) (gorun.Change, error) {
 		return gorun.Change{}, fmt.Errorf("unknown kind %q", kind)
 	}
 	return gorun.Change{Kind: kind, Name: name, File: file, Body: body}, nil
+}
+
+// checkDistro refuses a server's distro that gorun has no family for; "" leaves gorun to read
+// /etc/os-release.
+func checkDistro(distro string) error {
+	if distro = formText(distro); distro == "" {
+		return nil
+	}
+	if _, ok := gorun.DistroFamily(distro); !ok {
+		return fmt.Errorf("%q isn't a distribution gorun knows: use one of %s, or a distribution such as ubuntu or rocky", distro, strings.Join(gorun.Families, ", "))
+	}
+	return nil
 }
 
 // setSSH adds the SSH settings a form gave, if any.

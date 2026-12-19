@@ -68,6 +68,10 @@ templ setupServerStep(d SetupPageData) {
 					<input name="key" value={ d.Form.Key } placeholder="e.g. ~/.ssh/id_ed25519" autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() }/>
 					<span class="text-[11px] text-zinc-500">A path on the machine gorun runs on. Empty: the IdentityFile ~/.ssh/config names.</span>
 				</label>
+				<label class="block text-sm text-zinc-300">Distribution
+					@distroSelect("distro", d.Form.Distro)
+					<span class="text-[11px] text-zinc-500">Which Linux it runs, so tasks use its package manager: apt-get, dnf, apk or pacman. Not sure? Leave it on Detect, and the next step reads it from the server.</span>
+				</label>
 				<button class="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-600 sm:w-auto">Add the server</button>
 			</form>
 			if servers := d.Servers; len(servers) > 0 {
@@ -124,6 +128,7 @@ templ setupTestStep(d SetupPageData) {
 						}
 					</ul>
 				</section>
+				@setupDistro(d)
 				if r.State == "failing" {
 					<p class="mt-3 text-sm text-zinc-400">Fix what failed, then <strong class="text-zinc-200">Check again</strong>. A wrong address, user or key is changed in <a href="/config" class="text-accent hover:underline">Gorunfile → Servers and settings</a>. You can still try the sample run below: its output shows the same error.</p>
 				} else {
@@ -247,4 +252,30 @@ templ setupHint() {
 		</div>
 		<a href="/setup" class="w-full rounded-lg bg-accent px-3 py-1.5 text-center text-xs font-semibold text-white transition hover:bg-violet-600 sm:w-auto">Get started</a>
 	</div>
+}
+
+// setupDistro says which distribution the check read, and offers to keep it in the Gorunfile,
+// or to pick it when the server's /etc/os-release couldn't be read.
+templ setupDistro(d SetupPageData) {
+	if d.Distro != "" {
+		<p class="mt-3 text-sm text-zinc-400">The Gorunfile says { d.Server } runs <span class="font-mono text-zinc-200">{ d.Distro }</span>, so its tasks use that distribution's commands.</p>
+	} else if d.ReadOS != "" {
+		<form method="post" action="/setup/distro" class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/40 px-3 py-2">
+			<input type="hidden" name="server" value={ d.Server }/>
+			<input type="hidden" name="distro" value={ d.ReadID }/>
+			<p class="min-w-0 flex-1 text-sm text-zinc-300">{ d.Server } runs <strong class="text-zinc-100">{ d.ReadOS }</strong>. gorun remembers it, and the Assistant writes tasks for it.</p>
+			if d.ReadKnown {
+				<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 transition hover:bg-zinc-700">Right: keep it in the Gorunfile</button>
+			}
+		</form>
+	} else {
+		<form method="post" action="/setup/distro" class="mt-3 space-y-2 rounded-xl border border-amber-900/60 bg-amber-950/20 px-3 py-2">
+			<input type="hidden" name="server" value={ d.Server }/>
+			<p class="text-sm text-amber-200">gorun couldn't read which distribution { d.Server } runs. Pick it, so its tasks use the right package manager.</p>
+			<div class="flex flex-wrap items-end gap-2">
+				<div class="min-w-0 flex-1">@distroPick("distro")</div>
+				<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-sm text-zinc-200 transition hover:bg-zinc-700">Keep it</button>
+			</div>
+		</form>
+	}
 }

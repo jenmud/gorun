@@ -364,6 +364,10 @@ templ addServerForm(files []FileOption) {
 			<input name="tags" placeholder="tags, comma separated" class={ inputClass() }/>
 			<input name="ssh_user" placeholder="SSH user" class={ inputClass() }/>
 			<input name="identityfile" placeholder="identity file, e.g. ~/.ssh/id_ed25519" class={ inputClass() }/>
+			<label class="block text-xs text-zinc-400">
+				Distribution
+				@distroSelect("distro", "")
+			</label>
 			@fileSelect(files)
 			<button class={ addButtonClass() }>Add server</button>
 		</form>
@@ -535,6 +539,10 @@ templ editModal(d ConfigPageData) {
 							@editField("Tags", "tags", d.Edit.Tags, "comma separated")
 							@editField("SSH user", "ssh_user", d.Edit.SSHUser, "")
 							@editField("Identity file", "identityfile", d.Edit.IdentityFile, "e.g. ~/.ssh/id_ed25519")
+							<label class="block text-xs text-zinc-400">
+								Distribution
+								@distroSelect("distro", d.Edit.Distro)
+							</label>
 						case "task":
 							@fieldLabel("Description", "") {
 								<input name="description" value={ d.Edit.Description } placeholder="What the task does" class={ inputClass() }/>
@@ -567,6 +575,26 @@ templ editModal(d ConfigPageData) {
 			</form>
 		</div>
 	</div>
+}
+
+// distroSelect picks a server's distribution, or leaves gorun to read it from the server.
+templ distroSelect(name, value string) {
+	<select name={ name } class={ inputClass() }>
+		for _, v := range distroChoices(value) {
+			<option value={ v } selected?={ v == value }>{ distroChoiceLabel(v) }</option>
+		}
+	</select>
+}
+
+// distroPick picks a server's distribution, with no option to detect it: for when it couldn't
+// be read.
+templ distroPick(name string) {
+	<select name={ name } required class={ inputClass() }>
+		<option value="" disabled selected>Pick its distribution</option>
+		for _, v := range distroChoices("")[1:] {
+			<option value={ v }>{ distroChoiceLabel(v) }</option>
+		}
+	</select>
 }
 
 templ editField(label, name, value, placeholder string) {

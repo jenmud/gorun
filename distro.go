@@ -231,6 +231,25 @@ func readOS(ctx context.Context, run probe) (OS, error) {
 	return parseOS(out), nil
 }
 
+// ReadServerOS connects to s, or runs on this machine for a local server, and reads which
+// distribution it runs from its /etc/os-release. It ignores s.Distro and changes nothing on the
+// server; each step is bounded by the same timeout Doctor uses.
+func ReadServerOS(ctx context.Context, s Server) (OS, error) {
+	if s.IsLocal() {
+		return readOS(ctx, runLocalProbe)
+	}
+	cctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	client, err := NewSSHClient(cctx, s)
+	cancel()
+	if err != nil {
+		return OS{}, err
+	}
+	defer func() { _ = closeSSHClient(client) }()
+	return readOS(ctx, func(ctx context.Context, command string) (string, int, error) {
+		return runRemoteProbe(ctx, client, command)
+	})
+}
+
 // parseOS reads osReleaseCommand's output.
 func parseOS(out string) OS {
 	parts := strings.SplitN(strings.TrimSpace(out), "|", 4)

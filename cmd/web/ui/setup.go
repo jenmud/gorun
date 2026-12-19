@@ -7,7 +7,7 @@ import "time"
 type SetupServerOption struct{ Name, Address string }
 
 // SetupServerForm is what was typed into the wizard's server form, kept when it is refused.
-type SetupServerForm struct{ Name, Address, User, Key string }
+type SetupServerForm struct{ Name, Address, User, Key, Distro string }
 
 // SetupRunView is the run of the wizard's sample task.
 type SetupRunView struct {
@@ -35,8 +35,14 @@ type SetupPageData struct {
 	Server   string // the server the later steps use, or "" before one is picked
 	Address  string
 	Report   *DoctorReportView // what the SSH check found, once it ran
-	Task     string            // the sample task's name
-	Run      *SetupRunView
+	Distro   string            // the server's distro setting in the Gorunfile
+	// ReadOS is the distribution the check read, such as "Ubuntu 24.04.1 LTS (Debian family)",
+	// and ReadID its os-release ID; ReadKnown is set when gorun has a family for it.
+	ReadOS    string
+	ReadID    string
+	ReadKnown bool
+	Task      string // the sample task's name
+	Run       *SetupRunView
 }
 
 // stepState is how far a wizard step is: done, current or todo.

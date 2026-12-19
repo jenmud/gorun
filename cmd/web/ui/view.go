@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jenmud/gorun/internal/store"
@@ -340,6 +341,7 @@ type StatRow struct {
 // EditFields are the current values the edit form starts from.
 type EditFields struct {
 	Hostname, Groups, Tags, SSHUser, IdentityFile string
+	Distro                                        string // a server's distro setting
 	Cmd, Description, Tasks                       string
 	Check, Verify                                 string
 	Vars, EnvVars                                 string // TOML, one name = value per line
@@ -668,3 +670,38 @@ type DistroPart struct {
 
 // Has reports whether the part sets anything the form shows.
 func (p DistroPart) Has() bool { return p.Cmd != "" || p.Check != "" || p.Verify != "" }
+
+// distroChoices are the distributions a server's form offers, after "" for reading it from the
+// server; current is added when it is another spelling gorun accepts, such as "centos".
+func distroChoices(current string) []string {
+	out := []string{"", "ubuntu", "debian", "rhel", "rocky", "almalinux", "fedora", "alpine", "arch"}
+	if current != "" && !slices.Contains(out, current) {
+		out = append(out, current)
+	}
+	return out
+}
+
+// distroChoiceLabel names a distribution in the server form's list.
+func distroChoiceLabel(d string) string {
+	switch d {
+	case "":
+		return "Detect it from the server"
+	case "ubuntu":
+		return "Ubuntu"
+	case "debian":
+		return "Debian"
+	case "rhel":
+		return "Red Hat Enterprise Linux"
+	case "rocky":
+		return "Rocky Linux"
+	case "almalinux":
+		return "AlmaLinux"
+	case "fedora":
+		return "Fedora"
+	case "alpine":
+		return "Alpine"
+	case "arch":
+		return "Arch"
+	}
+	return d
+}

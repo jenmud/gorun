@@ -19,6 +19,23 @@ the release notes when a version is cut.
 - Form fields use 16px text on a touch screen, so a phone no longer zooms in when one is tapped.
   Wider screens look as before.
 
+### Servers whose distribution gorun doesn't know
+
+- Before the assistant writes tasks, in chat or with **Generate tasks** on the Config page, gorun
+  reads `/etc/os-release` on each server it can't place yet (no `distro`, no family tag, nothing
+  read by a run or Doctor): up to 16 at once, 8 seconds in all, and a server that can't be read
+  waits 10 minutes before it is tried again. Chat shows "Reading which distribution … runs" meanwhile.
+- What Doctor, the setup wizard's check or that read finds is kept in the history database (the
+  `server_distros` setting), so it outlasts a restart. It is dropped once the server's address changes.
+- The assistant is told by name which servers gorun still can't place, and the reply says so under
+  the tasks: they assume Ubuntu or Debian there, with how to set it. Generate tasks says it too.
+- Adding a server, on the Config page or in the **Get started** wizard, asks for its
+  **Distribution** (or *Detect it*), and the server's Edit form has it too. After the wizard's
+  SSH check, it shows the distribution it read with **Keep it in the Gorunfile**, or a list to
+  pick from when it couldn't read it.
+- The model was trained without the new sentence about unknown servers; it agrees with the old
+  default, so no retraining is needed, but the next model's data includes it.
+
 ## v0.65.0 (since v0.64.0)
 
 ### Webhooks

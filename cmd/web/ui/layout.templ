@@ -340,7 +340,7 @@ templ navLink(href string, label string, on bool) {
 templ runIndicator() {
 	<a id="run-indicator" href="/" title="Runs in progress: open Live" class="hidden relative items-center gap-2 overflow-hidden rounded border border-violet-800/60 px-2 py-0.5 text-xs text-violet-200 hover:bg-zinc-800">
 		<span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
-		<span><span data-run-count></span><span class="max-sm:hidden"> running</span><span data-run-tasks></span><span class="max-sm:hidden"> tasks</span></span>
+		<span><span data-run-count></span><span class="max-sm:hidden">{ " running" }</span><span data-run-tasks></span><span class="max-sm:hidden">{ " tasks" }</span></span>
 		<span class="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-zinc-800">
 			<span data-run-bar class="block h-full bg-accent transition-all" style="width: 0%"></span>
 			<span class="gorun-working"></span>

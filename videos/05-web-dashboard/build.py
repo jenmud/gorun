@@ -49,6 +49,20 @@ def shot(name, caption="", badge=True):
     )
 
 
+def phones(names, caption):
+    """Phone screenshots side by side."""
+    imgs = "".join(
+        f'<img style="height:860px;border-radius:28px;border:2px solid var(--line)" '
+        f'src="data:image/png;base64,{base64.b64encode((CAP / f"{n}.png").read_bytes()).decode()}">'
+        for n in names)
+    return page(
+        '<div class="wrap" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px">'
+        f'<div style="display:flex;gap:44px">{imgs}</div>'
+        f'<div class="sub" style="margin-top:18px;font-size:28px">{caption}</div>'
+        f'</div><div class="badge">{BADGE}</div>'
+    )
+
+
 def start_output():
     # the demo's port and temp folder are replaced with the defaults a reader would see
     lines = [
@@ -113,6 +127,10 @@ SCENES = [
         (5, shot("run-page", "A run: every server's tasks")),
         (7, shot("run-fail", "The failed task: exit code, error and command")),
     ]),
+    ("phone", None, [
+        (6, phones(["phone-live", "phone-menu", "phone-history"], "On a phone: one row of header, and a Menu button")),
+        (5, phones(["phone-stats"], "Stats: tap a chart to see its numbers")),
+    ]),
     ("terminal", None, [(1, slide("One place to look", [
         ("", "Runs from the web", "started on the Run page"),
         ("", "Runs from a terminal", "gorun run, on the same NATS server"),
@@ -152,6 +170,7 @@ CHAPTERS = {
     "history": "History",
     "terminal": "Runs from anywhere",
     "tasks": "Tasks and bundles",
+    "phone": "On a phone",
     "schedules": "Schedules",
     "assistant": "The assistant (experimental)",
     "users": "Users and sign in",

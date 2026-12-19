@@ -5,6 +5,9 @@
 # gorun -serve on the same files.
 #   PW=/path/with/playwright-core ./record.sh
 # Needs Go, unshare, chromium and node with playwright-core.
+# Get started's screenshots need a real SSH server: SETUP_SSH_USER=deploy (run as root, with that
+# user able to sudo without a password) starts sshd on a spare port and records them into setup/,
+# which is committed. Without it, the committed ones in setup/ are used.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 src=$here/../..
@@ -23,6 +26,7 @@ as_dev() {
     printf "dev:x:0:0::/home/dev:/bin/bash\n" > /tmp/passwd.dev && mount --bind /tmp/passwd.dev /etc/passwd
     mount --bind "$OSR" /etc/os-release
     mount -t tmpfs tmpfs /home && mkdir -p /home/dev/deploys && mount --bind "$WEB" /home/dev/deploys
+    [ -z "$KEYS" ] || { mkdir -p /home/dev/.ssh && cp "$KEYS"/id_ed25519* /home/dev/.ssh/; }
     cd /home/dev/deploys && export HOME=/home/dev USER=dev LOGNAME=dev GORUN_DB_PATH=/home/dev/deploys/h.db GORUN_LOG_FILE=/home/dev/deploys/gorun.log
     [ -n "$KEEP_NATS" ] || export GORUN_SKIP_NATS=1
     exec -a gorun "$@"' _ "$@"
@@ -94,6 +98,19 @@ ffmpeg -loglevel error -y -i "$src/cmd/web/static/help/init.webp" "$out/web-init
 
 # the same in the web UI
 port=$((20000 + RANDOM % 20000))
+# an SSH server for Get started, with a key gorun finds as ~/.ssh/id_ed25519
+export KEYS=
+if [ -n "${SETUP_SSH_USER:-}" ] && sshd=$(command -v sshd || ls /usr/sbin/sshd 2>/dev/null); then
+  KEYS=$work/ssh; mkdir -p "$KEYS"; chmod a+x "$work" "$KEYS" # sshd reads authorized_keys as that user
+  ssh-keygen -q -t ed25519 -N '' -f "$KEYS/host" && ssh-keygen -q -t ed25519 -N '' -C dev@laptop -f "$KEYS/id_ed25519"
+  cp "$KEYS/id_ed25519.pub" "$KEYS/authorized_keys"; chmod 644 "$KEYS/authorized_keys"
+  "$sshd" -D -e -p $((port + 1)) -h "$KEYS/host" -o ListenAddress=127.0.0.1 -o StrictModes=no -o UsePAM=no \
+    -o AuthorizedKeysFile="$KEYS/authorized_keys" -o PidFile=none > "$work/sshd.log" 2>&1 &
+  sshd_pid=$!
+  trap 'kill $sshd_pid 2>/dev/null; pkill -x gorun 2>/dev/null || true; rm -rf "$work"' EXIT
+  setup_ssh=127.0.0.1:$((port + 1))
+fi
 (KEEP_NATS=1 GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" web > "$work/serve.log" 2>&1 &)
 for _ in $(seq 60); do curl -fsS "http://127.0.0.1:$port/" >/dev/null 2>&1 && break; sleep 0.5; done
-cp "$here/capture.mjs" "$PW/capture-11.mjs"; (cd "$PW" && node capture-11.mjs "http://127.0.0.1:$port" "$out")
+cp "$here/capture.mjs" "$PW/capture-11.mjs"; (cd "$PW" && SETUP_SSH=${setup_ssh:-} SETUP_SSH_USER=${SETUP_SSH_USER:-} node capture-11.mjs "http://127.0.0.1:$port" "$out")
+if [ -n "${setup_ssh:-}" ]; then cp "$out"/web-setup-*.png "$here/setup/"; else cp "$here"/setup/web-setup-*.png "$out/"; fi

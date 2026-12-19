@@ -110,6 +110,11 @@ SCENES = [
         (8, code(INIT, n0, n1, "prod/Gorunfile", window_lines=22, font=28)),
         (4, shot("web-init", "Gorunfiles: New Gorunfile, a guided form", width=1500)),
     ]),
+    ("setup", None, [
+        (6, shot("web-setup-add", "Get started: add a server, with its distribution", width=1500)),
+        (6, shot("web-setup-check", "Check it over SSH, as doctor does", DEMO_BADGE, width=1500)),
+        (5, shot("web-setup-run", "Run a sample task, and see what it printed", DEMO_BADGE, width=1500)),
+    ]),
     ("library", None, [
         (8, out("gorun add", "library", exit_code=False, font=26, keep=lambda t: " — " in t or t.strip().startswith("for:"))),
         (4, out("gorun add firewall-port:port=443 -f prod/Gorunfile", "add")),
@@ -141,6 +146,7 @@ SCENES = [
     ]),
     ("outro", None, [(1, slide("Recap", [
         ("", "gorun init", "a new Gorunfile, with tasks from the library"),
+        ("", "Get started", "your first server, checked and run, in the browser"),
         ("", "gorun add", "tested tasks for every distribution"),
         ("", "A part per distribution", "each server runs its own"),
         ("", "gorun doctor", "check the file and the servers first"),
@@ -151,6 +157,7 @@ SCENES = [
 CHAPTERS = {
     "intro": "Welcome",
     "init": "gorun init",
+    "setup": "Get started in the browser",
     "library": "The task library",
     "parts": "One task, every distribution",
     "lint": "Lint",

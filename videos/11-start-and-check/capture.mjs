@@ -1,5 +1,5 @@
 // Drives gorun's web UI with Playwright and screenshots the library, a task's parts per
-// distribution, a run of the mixed fleet, Lint and Doctor, for record.sh.
+// distribution, a run of the mixed fleet, Lint, Doctor and Get started, for record.sh.
 //   node capture-11.mjs <base url> <out dir>
 import { chromium } from "playwright-core";
 const [base, out] = process.argv.slice(2);
@@ -41,5 +41,26 @@ await p.click("form[action='/doctor'] button");
 await p.waitForTimeout(3000);
 await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(300);
 await shot("web-doctor");
+
+// Get started, last, since its sample run adds a hello-gorun task to the Gorunfile: add the SSH
+// server record.sh started (SETUP_SSH=host:port, as SETUP_SSH_USER) with its distribution on
+// Detect, check it, keep the distribution it read and run the sample
+if (process.env.SETUP_SSH) {
+  await go("/setup");
+  const add = "form[action='/setup/server']";
+  await p.fill(`${add} input[name=address]`, process.env.SETUP_SSH);
+  await p.fill(`${add} input[name=name]`, "db-1");
+  await p.fill(`${add} input[name=user]`, process.env.SETUP_SSH_USER);
+  await p.evaluate(() => scrollBy(0, 70)); await p.waitForTimeout(300);
+  await shot("web-setup-add");
+  await Promise.all([p.waitForNavigation(), p.click(`${add} button`)]);
+  await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("form[action='/setup/test'] button")]); await p.waitForTimeout(500);
+  await p.locator("form[action='/setup/test']").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 120)); await p.waitForTimeout(300);
+  await shot("web-setup-check");
+  await Promise.all([p.waitForNavigation(), p.click("form[action='/setup/distro'] button")]);
+  await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("form[action='/setup/run'] button")]); await p.waitForTimeout(6000);
+  await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(400);
+  await shot("web-setup-run");
+}
 
 await b.close();

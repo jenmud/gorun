@@ -335,12 +335,23 @@ Every task and bundle name in the UI is a link to its card. The link opens the c
 it, so you can click through from a schedule to its target, from a bundle to its tasks, or from a
 task to the bundles that include it.
 
+### On a phone
+
+The header and a page's section tabs stay at the top while the page scrolls, on any screen.
+Every page works on a phone, and wider screens look as before. Below 768px wide the header is one
+row: the logo, the live dot, the run indicator and a **Menu** button, which opens the pages, the
+time zone picker, signing in, Webhooks, Users and GitHub. The Gorunfile and Check tabs scroll
+sideways in one row. History puts each run's start time, servers and tasks under its title,
+Schedules scrolls sideways, and on Stats a tap on a chart shows its numbers (a tap elsewhere or a
+scroll hides them). Form fields use 16px text on a touch screen, so the phone doesn't zoom in when
+one is tapped.
+
 ### Help
 
-**Help**, the last item in the menu, teaches the web UI step by step: open a Gorunfile, add a
+**Help**, the last item in the menu, teaches the web UI step by step: get started with the wizard, open a Gorunfile, add a
 user, servers and a task, write it in the editor (with vim keys and template completion), raw
 mode, bundles, the guided New Gorunfile form, the task library, Doctor and Lint, running and
-watching a run, History, schedules and the assistant. Each step has a
+watching a run, History, schedules, the assistant, webhooks and using it on a phone. Each step has a
 screenshot or a short animated clip of the real page; click one to enlarge it. Below the steps
 are cheat sheets to keep coming back to: templates, task settings, servers, groups and bundles,
 files to copy, cron patterns, starting `gorun web` and secrets, and the editor's keys in normal
@@ -358,10 +369,13 @@ Live offers it while the open Gorunfile has no server reached over SSH.
 
 1. **Add your first server**: its address (`host` or `host:port`), a name, the SSH user and the
    private key, filled in with who gorun runs as and the first of `~/.ssh/id_ed25519`,
-   `id_ecdsa` or `id_rsa` that exists. It is saved to the Gorunfile at once. A server already in
-   the Gorunfile can be picked instead.
+   `id_ecdsa` or `id_rsa` that exists, and its **Distribution** (Ubuntu, Rocky, Alpine, ...), so
+   tasks use its package manager; leave it on *Detect* and the next step reads it. It is saved to
+   the Gorunfile at once. A server already in the Gorunfile can be picked instead.
 2. **Check gorun can reach it**: runs [Doctor](#doctor) on that server and shows each check, with
-   how to fix what failed.
+   how to fix what failed. With *Detect*, it then shows the distribution it read, with **Keep it in
+   the Gorunfile** to write it as the server's `distro`, or a list to pick from when it couldn't
+   read it.
 3. **Run a sample task**: adds a `hello-gorun` task that prints the server's hostname, `uname -srm`
    and `uptime`, runs it on that server alone, and shows what it printed, with a link to the run
    in History. Like any run, it needs a signed-in user.
@@ -633,7 +647,11 @@ replaces the mark. A run this server started and is still going is cancelled ins
 
 ### Config
 
-Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Load a
+Add, edit and remove servers, groups, tasks, bundles and schedules in the loaded file. Adding a
+server, and a server's Edit form, ask for its **Distribution**: pick one to write it as the
+server's `distro`, or leave it on *Detect it* and gorun reads `/etc/os-release` when it needs to
+(a run with parts per distribution, Doctor, or the assistant before it writes tasks) and keeps what
+it read in the history database, so it outlasts a restart. Load a
 Gorunfile by browsing folders on the machine running gorun, or by typing its path. Changes queue
 until **Save**, which writes each one into the file it came from and reloads the file. Comments and
 layout elsewhere in the file are kept.

@@ -2,7 +2,7 @@
 
 A 5-minute tutorial: writing a new Gorunfile with `gorun init`, the built-in task library (`gorun add`,
 and the Library page), one task with a part for each distribution run on a mixed fleet,
-`gorun doctor --no-ssh` and its reasons, and `gorun doctor`. Same synthetic voice, pace and look as videos
+`gorun doctor --no-ssh` and its reasons, `gorun doctor`, and the web UI's Get started wizard. Same synthetic voice, pace and look as videos
 [1](../01-what-is-gorun/) to [10](../10-assistant/).
 
 | File | What |
@@ -11,6 +11,7 @@ and the Library page), one task with a part for each distribution run on a mixed
 | `build.py` | scenes and slides; the shared rendering, voice and assembly code is in `../common.py` |
 | `record.sh` | runs gorun as a made-up user and host: `gorun init`, `gorun add`, `gorun add`, `gorun doctor --no-ssh`, a run of `demo/` and `gorun doctor`, then the web UI |
 | `capture.mjs` | Playwright script run by `record.sh`: the Library, a task's parts, a run on Live, Lint and Doctor |
+| `setup/` | the Get started screenshots, committed: they need a real SSH server (`SETUP_SSH_USER=deploy ./record.sh`, as root, records them again) |
 | `demo/` | the mixed fleet: local stand-ins named Ubuntu, Rocky and Alpine with `distro`, whose tasks only echo what they would run |
 
 The commands, their output and the pages are real. The servers are stand-ins on one machine, so the

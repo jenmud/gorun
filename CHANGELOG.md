@@ -4,7 +4,20 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased (since v0.65.0)
+## v0.66.0 (since v0.65.0)
+
+### Get started
+
+- A **Get started** wizard (**Gorunfile → Get started**, `/setup`) walks someone new through
+  their first run in three steps: add a server (its address, name, SSH user, private key and
+  **Distribution**, filled in with who gorun runs as and the first usual key found), check gorun
+  reaches it over SSH (Doctor on that server, with how to fix what failed), and run a sample
+  `hello-gorun` task that prints the server's hostname, system and uptime, with a link to the run.
+  Each step saves straight to the open Gorunfile. Live offers it while the Gorunfile has no server
+  reached over SSH. Running the sample needs a signed-in user, and the page's controls are
+  disabled when signed out.
+- Doctor reads the same resolved key paths a run does: a `~/` identityfile failed the check but
+  worked in a run. A failing server shows in red.
 
 ### The web UI on a phone
 

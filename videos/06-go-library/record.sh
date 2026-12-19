@@ -6,9 +6,10 @@
 # Needs Go, tmux, unshare, chromium and node with playwright-core.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../stop.sh"
 src=$here/../..
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
-work=$(mktemp -d); trap 'tmux kill-session -t vid6 2>/dev/null || true; pgrep -x servicedeck | xargs -r kill 2>/dev/null || true; rm -rf "$work"' EXIT
+work=$(mktemp -d); trap 'tmux kill-session -t vid6 2>/dev/null || true; stop_ours "$work"; rm -rf "$work"' EXIT
 (cd "$here/demo" && for p in hello events pick hist encode; do go build -o "$work/$p" "./$p"; done)
 (cd "$src/examples/rollout" && go build -o "$work/rollout" .)
 (cd "$src/examples/servicedeck" && go build -o "$work/servicedeck" .)

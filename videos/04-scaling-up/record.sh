@@ -7,10 +7,11 @@
 # Needs Go, git, unshare and chromium.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../stop.sh"
 src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d)
-trap 'pgrep -x gorun | xargs -r kill 2>/dev/null || true; rm -rf "$work" /tmp/gorun-v4; rm -f "$here"/steps/gitinc/Gorunfile.lock' EXIT
+trap 'stop_ours "$work"; rm -rf "$work" /tmp/gorun-v4; rm -f "$here"/steps/gitinc/Gorunfile.lock' EXIT
 (cd "$src" && go build -o "$work/gorun" ./cmd)
 export GORUN_CACHE_DIR="$work/cache"
 rm -rf /tmp/gorun-v4; mkdir -p /tmp/gorun-v4

@@ -10,10 +10,11 @@
 # which is committed. Without it, the committed ones in setup/ are used.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../stop.sh"
 src=$here/../..
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d); web=$work/web; mkdir -p "$web" "$work/bin"
-trap 'pkill -x gorun 2>/dev/null || true; rm -rf "$work"' EXIT
+trap 'stop_ours "$work"; rm -rf "$work"' EXIT
 (cd "$src" && go build -ldflags "-X main.version=${VERSION:-v0.57.0}" -o "$work/bin/gorun" ./cmd)
 cp "$here/demo/Gorunfile" "$web/"; mkdir -p "$web/prod"
 # an Ubuntu os-release, so facts and doctor describe a demo machine, not this one
@@ -107,7 +108,7 @@ if [ -n "${SETUP_SSH_USER:-}" ] && sshd=$(command -v sshd || ls /usr/sbin/sshd 2
   "$sshd" -D -e -p $((port + 1)) -h "$KEYS/host" -o ListenAddress=127.0.0.1 -o StrictModes=no -o UsePAM=no \
     -o AuthorizedKeysFile="$KEYS/authorized_keys" -o PidFile=none > "$work/sshd.log" 2>&1 &
   sshd_pid=$!
-  trap 'kill $sshd_pid 2>/dev/null; pkill -x gorun 2>/dev/null || true; rm -rf "$work"' EXIT
+  trap 'kill $sshd_pid 2>/dev/null; stop_ours "$work"; rm -rf "$work"' EXIT
   setup_ssh=127.0.0.1:$((port + 1))
 fi
 (KEEP_NATS=1 GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" web > "$work/serve.log" 2>&1 &)

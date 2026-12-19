@@ -7,10 +7,11 @@
 # Needs Go, unshare (with mount namespaces), chromium, node with playwright-core and, for speed, a GPU.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../stop.sh"
 src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 cache=${GORUN_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/gorun}
-work=/tmp/gorun-demo; mkdir -p "$work"; trap 'pgrep -x gorun | xargs -r kill 2>/dev/null || true; rm -rf "$work"' EXIT
+work=/tmp/gorun-demo; mkdir -p "$work"; trap 'stop_ours "$work"; rm -rf "$work"' EXIT
 (cd "$src" && go build -o "$work/gorun" ./cmd)
 cp "$here/record/Gorunfile" "$work/"
 port=$((20000 + RANDOM % 20000))

@@ -81,7 +81,7 @@ type InitPageData struct {
 // severityClass colours a finding's severity or a doctor status.
 func severityClass(s string) string {
 	switch s {
-	case "error", "fail", "FAILING":
+	case "error", "fail", "failing", "FAILING":
 		return "text-red-300"
 	case "warning", "warn", "warnings":
 		return "text-amber-300"

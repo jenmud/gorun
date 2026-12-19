@@ -196,6 +196,7 @@ var gorunfileTabs = []navTab{
 	{"bundles", "/bundles", "Bundles"},
 	{"schedules", "/schedules", "Schedules"},
 	{"catalog", "/catalog", "Library"},
+	{"setup", "/setup", "Get started"},
 	{"gorunfiles", "/gorunfiles", "All Gorunfiles"},
 }
 

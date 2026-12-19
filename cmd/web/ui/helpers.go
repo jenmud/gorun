@@ -290,7 +290,7 @@ func exitClass(code int) string {
 
 // browsePath opens the Gorunfile picker at dir.
 func browsePath(dir string) templ.SafeURL {
-	return templ.SafeURL("/config?" + url.Values{"dir": {dir}}.Encode() + "#load")
+	return templ.SafeURL("/config?" + url.Values{"tab": {"gorunfile"}, "dir": {dir}}.Encode() + "#load")
 }
 
 // pageEditPath opens a page with one of its items in its edit panel.
@@ -704,4 +704,62 @@ func stoppedBy(r RunRow) string {
 		return ""
 	}
 	return " by " + r.MarkedStoppedBy
+}
+
+// configTabInfo is one tab of the Servers and settings page.
+type configTabInfo struct {
+	Key, Label string
+	Count      int  // how many it lists; -1 shows no count
+	Pending    bool // it has unsaved changes
+}
+
+// ConfigTabs are the keys of the Servers and settings page's tabs, in order.
+var ConfigTabs = []string{"servers", "groups", "tasks", "bundles", "schedules", "gorunfile", "nats"}
+
+// ConfigTabFor is the tab that lists things of kind (host, group, task, bundle, schedule), or "".
+func ConfigTabFor(kind string) string {
+	switch kind {
+	case "host":
+		return "servers"
+	case "group":
+		return "groups"
+	case "task", "bundle", "schedule":
+		return kind + "s"
+	}
+	return ""
+}
+
+// configTabs are the page's tabs, with what each lists.
+func configTabs(d ConfigPageData) []configTabInfo {
+	ent := func(key, label string, rows []EntityRow) configTabInfo {
+		return configTabInfo{key, label, len(rows), slices.ContainsFunc(rows, func(r EntityRow) bool { return r.Pending != "" })}
+	}
+	return []configTabInfo{
+		ent("servers", "Servers", d.Servers),
+		ent("groups", "Server groups", d.Groups),
+		ent("tasks", "Tasks", d.Tasks),
+		ent("bundles", "Bundles", d.Bundles),
+		ent("schedules", "Schedules", d.Schedules),
+		{"gorunfile", "Gorunfile", -1, false},
+		{"nats", "NATS", -1, false},
+	}
+}
+
+// configTab is the tab to show: the one asked for, else Servers, or Gorunfile while none is loaded.
+func configTab(d ConfigPageData) string {
+	if slices.Contains(ConfigTabs, d.Tab) {
+		return d.Tab
+	}
+	if t := ConfigTabFor(d.EditingKind); t != "" {
+		return t
+	}
+	if !d.Loaded {
+		return "gorunfile"
+	}
+	return "servers"
+}
+
+// configTabHref opens the Servers and settings page on tab.
+func configTabHref(tab string) templ.SafeURL {
+	return templ.SafeURL("/config?tab=" + url.QueryEscape(tab))
 }

@@ -4,6 +4,11 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.66.1 (since v0.66.0)
+
+- The header's run indicator reads "1 run running · 2/4 tasks" again on a wider screen. Since
+  v0.66.0 it lost two spaces and read "1 runrunning · 2/4tasks".
+
 ## v0.66.0 (since v0.65.0)
 
 ### Get started

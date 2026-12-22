@@ -5,7 +5,6 @@ import (
 	"io"
 	"maps"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/jenmud/gorun"
@@ -15,19 +14,22 @@ import (
 // given servers count, so the server filters apply. Unless filtered, tags set on a group
 // that no server joins are listed too.
 func printTags(w io.Writer, cfg *gorun.Config, servers []gorun.Server, filtered bool) {
-	members := tagMembers(cfg, servers, filtered)
+	printMembers(w, "tags", tagMembers(cfg, servers, filtered))
+}
+
+// printMembers writes each of kind, sorted, with the servers it has.
+func printMembers(w io.Writer, kind string, members map[string][]string) {
 	if len(members) == 0 {
-		fmt.Fprintln(w, "no tags")
+		fmt.Fprintln(w, "no "+kind)
 		return
 	}
-
-	for _, tag := range slices.Sorted(maps.Keys(members)) {
-		names := members[tag]
-		if len(names) == 0 {
-			fmt.Fprintf(w, "%s (no servers)\n", tag)
+	for _, name := range slices.Sorted(maps.Keys(members)) {
+		servers := members[name]
+		if len(servers) == 0 {
+			fmt.Fprintf(w, "%s (no servers)\n", name)
 			continue
 		}
-		fmt.Fprintf(w, "%s (%d): %s\n", tag, len(names), strings.Join(names, ", "))
+		fmt.Fprintf(w, "%s (%d): %s\n", name, len(servers), strings.Join(servers, ", "))
 	}
 }
 
@@ -77,20 +79,7 @@ func groupMembers(cfg *gorun.Config, servers []gorun.Server, filtered bool) map[
 // given servers count, so the server filters apply. Unless filtered, groups that no
 // server joins are listed too.
 func printGroups(w io.Writer, cfg *gorun.Config, servers []gorun.Server, filtered bool) {
-	members := groupMembers(cfg, servers, filtered)
-	if len(members) == 0 {
-		fmt.Fprintln(w, "no groups")
-		return
-	}
-
-	for _, group := range slices.Sorted(maps.Keys(members)) {
-		names := members[group]
-		if len(names) == 0 {
-			fmt.Fprintf(w, "%s (no servers)\n", group)
-			continue
-		}
-		fmt.Fprintf(w, "%s (%d): %s\n", group, len(names), strings.Join(names, ", "))
-	}
+	printMembers(w, "groups", groupMembers(cfg, servers, filtered))
 }
 
 // printBundles writes every bundle as a tree, for gorun list bundles: its tasks in order, with
@@ -173,9 +162,9 @@ func taskDependents(cfg *gorun.Config, shown map[string]bool) ([]string, map[str
 			roots = append(roots, name)
 		}
 	}
-	sort.Strings(roots)
+	slices.Sort(roots)
 	for _, kids := range children {
-		sort.Strings(kids)
+		slices.Sort(kids)
 	}
 	return roots, children
 }
@@ -205,31 +194,21 @@ func printTasks(w io.Writer, cfg *gorun.Config, shown map[string]bool) {
 	visited := map[string]bool{}
 	var printNode func(name, prefix string, last, root bool)
 	printNode = func(name, prefix string, last, root bool) {
-		connector := "├── "
+		connector, childPrefix := "├── ", prefix+"│   "
 		if last {
-			connector = "└── "
+			connector, childPrefix = "└── ", prefix+"    "
+		}
+		line := taskLabel(cfg, name)
+		if !root {
+			line = prefix + connector + line
 		}
 		if visited[name] {
-			if root {
-				fmt.Fprintf(w, "%s (already shown)\n", taskLabel(cfg, name))
-			} else {
-				fmt.Fprintf(w, "%s%s%s (already shown)\n", prefix, connector, taskLabel(cfg, name))
-			}
+			fmt.Fprintln(w, line+" (already shown)")
 			return
 		}
-		if root {
-			fmt.Fprintln(w, taskLabel(cfg, name))
-		} else {
-			fmt.Fprintf(w, "%s%s%s\n", prefix, connector, taskLabel(cfg, name))
-		}
+		fmt.Fprintln(w, line)
 		visited[name] = true
 		kids := children[name]
-		childPrefix := prefix
-		if last {
-			childPrefix += "    "
-		} else {
-			childPrefix += "│   "
-		}
 		for i, child := range kids {
 			printNode(child, childPrefix, i == len(kids)-1, false)
 		}

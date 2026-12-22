@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -9,10 +10,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/jenmud/gorun"
+	"github.com/jenmud/gorun/internal/typo"
 )
 
 // command is one of gorun's subcommands. The picker, a bare gorun, has the name "".
@@ -455,7 +456,7 @@ func suggest(name string, candidates []string) []string {
 	var found []scored
 	for _, c := range candidates {
 		lc := strings.ToLower(c)
-		d := editDistance(lower, lc)
+		d := typo.Distance(lower, lc)
 		switch {
 		case d <= limit:
 		case len(lower) >= 3 && (strings.HasPrefix(lc, lower) || strings.Contains(lc, lower)):
@@ -465,44 +466,14 @@ func suggest(name string, candidates []string) []string {
 		}
 		found = append(found, scored{c, d})
 	}
-	sort.SliceStable(found, func(i, j int) bool {
-		if found[i].d != found[j].d {
-			return found[i].d < found[j].d
-		}
-		return found[i].name < found[j].name
+	slices.SortFunc(found, func(a, b scored) int {
+		return cmp.Or(cmp.Compare(a.d, b.d), strings.Compare(a.name, b.name))
 	})
 	var out []string
-	for i := 0; i < len(found) && i < 3; i++ {
-		out = append(out, found[i].name)
+	for _, f := range found[:min(3, len(found))] {
+		out = append(out, f.name)
 	}
 	return out
-}
-
-// editDistance is the Levenshtein distance between a and b, counting a swap of two neighbours
-// as one edit.
-func editDistance(a, b string) int {
-	ra, rb := []rune(a), []rune(b)
-	prev2 := make([]int, len(rb)+1)
-	prev := make([]int, len(rb)+1)
-	cur := make([]int, len(rb)+1)
-	for j := range prev {
-		prev[j] = j
-	}
-	for i := 1; i <= len(ra); i++ {
-		cur[0] = i
-		for j := 1; j <= len(rb); j++ {
-			cost := 1
-			if ra[i-1] == rb[j-1] {
-				cost = 0
-			}
-			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
-			if i > 1 && j > 1 && ra[i-1] == rb[j-2] && ra[i-2] == rb[j-1] {
-				cur[j] = min(cur[j], prev2[j-2]+1)
-			}
-		}
-		prev2, prev, cur = prev, cur, prev2
-	}
-	return prev[len(rb)]
 }
 
 // shortUsage is gorun help: the commands for everyday use.

@@ -90,9 +90,6 @@ func (a *app) currentStored() string {
 	return name
 }
 
-// usingStored reports whether the open Gorunfile is one kept in the history database.
-func (a *app) usingStored() bool { return a.currentStored() != "" }
-
 // storedText is the latest version of the stored Gorunfile called name.
 func (a *app) storedText(name string) (string, error) {
 	if !storedNamePattern.MatchString(name) {

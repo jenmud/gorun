@@ -16,13 +16,13 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/cmd/web/ui"
 	"github.com/jenmud/gorun/docs"
 	"github.com/jenmud/gorun/internal/store"
-	"unicode/utf8"
 )
 
 // Budgets that keep a chat inside the built-in model's context (16384 tokens by default, about 4
@@ -222,44 +222,10 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := chatReply{Reply: reply, Summary: mem.summary, Summarized: mem.covered}
-	repaired := false
 	trial, note := a.trialFor(r, cfg, req.Try)
-	// load reads a reply's tasks and tries their checks; tasks that load come back even when
-	// a check is broken
-	load := func(text string) (string, error) {
-		tasks, err := extractChatTasks(text, cfg)
-		if err == nil && trial != nil {
-			err = trial.try(ctx, tasks)
-		}
-		return tasks, err
-	}
+	repaired := false
 	if hasTaskBlock(reply) {
-		tasks, err := load(reply)
-		if err != nil {
-			repaired = true
-			why := "The tasks didn't load the first time"
-			if errors.Is(err, gorun.ErrTryFailed) {
-				why = "Their checks failed on " + req.Try + " the first time"
-			}
-			if fixed, ftasks, ferr := a.repairTasks(ctx, messages, reply, err, load, send); fixed != "" {
-				out.Reply = fixed + "\n\n(" + why + ", so gorun asked the model to fix them.)"
-				tasks, err = ftasks, ferr
-			}
-		}
-		broken := tasks != "" && errors.Is(err, gorun.ErrTryFailed)
-		if err != nil && !broken {
-			out.TaskError = err.Error()
-		} else {
-			names, scheds := editNames(tasks)
-			out.Tasks = tasks
-			out.Distros = distroNotice(cfg)
-			out.TaskNames = strings.Join(append(slices.Clone(names), labelSchedules(scheds)...), ", ")
-			if cfg != nil {
-				names = slices.DeleteFunc(names, func(n string) bool { _, ok := cfg.Tasks[n]; return !ok })
-				scheds = slices.DeleteFunc(scheds, func(n string) bool { return !inFile(cfg, kindSchedule, n) })
-				out.Replaces = strings.Join(append(names, labelSchedules(scheds)...), ", ")
-			}
-		}
+		repaired = a.chatTasks(ctx, &out, cfg, messages, trial, req.Try, send)
 		out.Tried, out.TriedBad = trial.summary()
 		if note != "" {
 			out.Tried = note
@@ -275,6 +241,46 @@ func (a *app) chatHandler(w http.ResponseWriter, r *http.Request) {
 		TaskNames: out.TaskNames, TaskError: out.TaskError, Repaired: repaired, Trial: trial.json(),
 	})
 	finish(http.StatusOK, out)
+}
+
+// chatTasks fills in out from the tasks and schedules in its reply, tried on the server tryOn when
+// trial is set. It asks the model to fix ones that don't load or whose checks fail, and reports
+// whether it had to.
+func (a *app) chatTasks(ctx context.Context, out *chatReply, cfg *gorun.Config, messages []gorun.ChatMessage, trial *trialRun, tryOn string, send func(chatEvent)) (repaired bool) {
+	// tasks that load come back even when a check is broken
+	load := func(text string) (string, error) {
+		tasks, err := extractChatTasks(text, cfg)
+		if err == nil && trial != nil {
+			err = trial.try(ctx, tasks)
+		}
+		return tasks, err
+	}
+	tasks, err := load(out.Reply)
+	if err != nil {
+		repaired = true
+		why := "The tasks didn't load the first time"
+		if errors.Is(err, gorun.ErrTryFailed) {
+			why = "Their checks failed on " + tryOn + " the first time"
+		}
+		if fixed, ftasks, ferr := a.repairTasks(ctx, messages, out.Reply, err, load, send); fixed != "" {
+			out.Reply = fixed + "\n\n(" + why + ", so gorun asked the model to fix them.)"
+			tasks, err = ftasks, ferr
+		}
+	}
+	if err != nil && (tasks == "" || !errors.Is(err, gorun.ErrTryFailed)) {
+		out.TaskError = err.Error()
+		return repaired
+	}
+	names, scheds := editNames(tasks)
+	out.Tasks = tasks
+	out.Distros = distroNotice(cfg)
+	out.TaskNames = strings.Join(append(slices.Clone(names), labelSchedules(scheds)...), ", ")
+	if cfg != nil {
+		names = slices.DeleteFunc(names, func(n string) bool { _, ok := cfg.Tasks[n]; return !ok })
+		scheds = slices.DeleteFunc(scheds, func(n string) bool { return !inFile(cfg, kindSchedule, n) })
+		out.Replaces = strings.Join(append(names, labelSchedules(scheds)...), ", ")
+	}
+	return repaired
 }
 
 // conversationPattern is what a chat's id may be.

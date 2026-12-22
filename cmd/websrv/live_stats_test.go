@@ -30,7 +30,7 @@ func TestSignedOutPagesAreViewOnly(t *testing.T) {
 	}
 
 	// the dashboard pushed to pages: open for those who may change things, locked for the rest
-	open, locked := a.hub.addAs(false), a.hub.addAs(true)
+	open, locked := a.hub.add(false), a.hub.add(true)
 	defer a.hub.remove(open)
 	defer a.hub.remove(locked)
 	a.pushDashboard()

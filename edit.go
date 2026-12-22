@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"github.com/jenmud/gorun/internal/atomicfile"
 )
 
 // Change is one edit to a Gorunfile. An add writes Body as a new table in File. A remove
@@ -71,7 +71,7 @@ func SaveChanges(changes []Change) error {
 		if err != nil {
 			return fmt.Errorf("save %s: %w", file, err)
 		}
-		if err := writeFileAtomic(file, []byte(text)); err != nil {
+		if err := atomicfile.Write(file, []byte(text)); err != nil {
 			return fmt.Errorf("save %s: %w", file, err)
 		}
 	}
@@ -93,26 +93,6 @@ func EditText(text string, changes []Change) (string, error) {
 		}
 	}
 	return strings.Join(lines, "\n") + "\n", nil
-}
-
-// writeFileAtomic replaces path with data, so a failed write never leaves a half file.
-func writeFileAtomic(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".gorun-*.toml")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if info, err := os.Stat(path); err == nil {
-		_ = os.Chmod(tmp.Name(), info.Mode().Perm())
-	}
-	return os.Rename(tmp.Name(), path)
 }
 
 // removeEntity deletes the entity's tables from the lines. A host can also be an inline

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
+	"github.com/jenmud/gorun/internal/atomicfile"
 	"github.com/jenmud/gorun/internal/envvars"
 )
 
@@ -253,7 +254,7 @@ func (g *gitIncludes) writeLock() error {
 	if err := toml.NewEncoder(&buf).Encode(lf); err != nil {
 		return err
 	}
-	if err := writeFileAtomic(g.lockPath, buf.Bytes()); err != nil {
+	if err := atomicfile.Write(g.lockPath, buf.Bytes()); err != nil {
 		return fmt.Errorf("write %s: %w", filepath.Base(g.lockPath), err)
 	}
 	return nil

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -163,8 +164,10 @@ func BenchmarkTUICompactView(b *testing.B) {
 }
 
 // TestCompactWindow checks the windowed compact view matches rendering every
-// line and slicing, for any scroll offset.
-func TestCompactWindow(t *testing.T) {
+// line and slicing, for any scroll offset. The fake clock keeps the elapsed time the same in both.
+func TestCompactWindow(t *testing.T) { synctest.Test(t, testCompactWindow) }
+
+func testCompactWindow(t *testing.T) {
 	m := newTUIModel("small", false, func() {})
 	m.width, m.height = 120, 12
 	next, cmd := m.Update(tuiBatchMsg{events: []any{

@@ -151,6 +151,10 @@ func (a *app) historyDetail(w http.ResponseWriter, r *http.Request) {
 	summary := runRow(d.RunSummary)
 	summary.Servers = len(blocks) // RunDetail.Servers hides the summary's count
 	data := ui.RunDetailData{Run: *d, Summary: summary, Servers: blocks}
+	data.Flash, data.FlashBad = flashFrom(r)
+	if summary.State == "failed" || summary.State == "stopped" {
+		data.Again, data.AgainWhy = a.againFor(d)
+	}
 	a.page(w, r, d.Title, "history", ui.HistoryDetailPage(data))
 }
 

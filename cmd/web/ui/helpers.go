@@ -13,6 +13,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/jenmud/gorun/internal/hints"
 	"github.com/jenmud/gorun/internal/store"
 )
 
@@ -341,6 +342,12 @@ func tailLines(s string, n int) string {
 
 // failureReason is the short explanation shown above a failed task's details.
 func failureReason(t TaskView) string {
+	if verifyFailed(t) {
+		if out := strings.Join(hints.Tail(t.Verify.Stderr+"\n"+t.Verify.Stdout, 6), "\n"); out != "" {
+			return out
+		}
+		return "The command worked, but the verify after it failed and printed nothing, so the change didn't take."
+	}
 	if t.Stderr != "" {
 		return tailLines(t.Stderr, 6)
 	}
@@ -744,4 +751,38 @@ func settingsBack(settings bool) string {
 		return "/config/settings"
 	}
 	return "/config"
+}
+
+// verifyFailed reports whether the task's command worked and the verify after it failed.
+func verifyFailed(t TaskView) bool {
+	return t.Verify != nil && t.Verify.ExitCode != 0 && t.ExitCode == 0
+}
+
+// failureTitle heads a failed task's error: which step failed, and its exit code.
+func failureTitle(t TaskView) string {
+	if verifyFailed(t) {
+		return "Its verify failed with exit code " + itoa(t.Verify.ExitCode)
+	}
+	return "Failed with exit code " + itoa(t.ExitCode)
+}
+
+// taskFix is the likely fix for a failed task, as gorun why gives it, or "".
+func taskFix(t TaskView) string {
+	code, out := t.ExitCode, t.Stderr+"\n"+t.Stdout
+	if verifyFailed(t) {
+		code, out = t.Verify.ExitCode, t.Verify.Stderr+"\n"+t.Verify.Stdout
+	}
+	return hints.For(code, strings.Join(hints.Tail(out, 6), "\n"))
+}
+
+// againLabel is the button that runs a failed run again.
+func againLabel(d RunDetailData) string {
+	label := "Run again on the failed servers"
+	if len(d.Again) == 1 {
+		label = "Run again on " + d.Again[0].Name
+	}
+	if d.Summary.CheckOnly {
+		label += " (check only)"
+	}
+	return label
 }

@@ -393,7 +393,8 @@ web-1, web-2: nginx-install failed with exit code 100
 
 A task whose command worked but whose [verify](gorunfile.md#checks-run-only-when-needed) failed is
 reported as such. With nothing it recognises, it shows what the task printed and no guess. The
-web UI's History page and the assistant show the same run in more detail.
+web UI's History page shows the run in more detail with the same likely fixes, and can
+[run it again on the failed servers](web.md#history).
 
 ## History
 

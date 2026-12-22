@@ -444,6 +444,10 @@ func applyEdit(kind string, body map[string]any, form url.Values) error {
 			return err
 		}
 		put(body, "distro", form.Get("distro"))
+		// an empty list written in the file stays: it means no tasks, while no list means the default
+		if form.Has("tasks") && (formText(form.Get("tasks")) != "" || editFields(body).Tasks != "") {
+			putList("tasks")
+		}
 	case kindGroup:
 		putList("tags")
 		putList("tasks")
@@ -935,6 +939,7 @@ func newChange(kind, name, file string, form url.Values) (gorun.Change, error) {
 			return gorun.Change{}, err
 		}
 		setIf(body, "distro", form.Get("distro"))
+		setList(body, "tasks", form.Get("tasks"))
 	case kindGroup:
 		setList(body, "tags", form.Get("tags"))
 		setList(body, "tasks", form.Get("tasks"))

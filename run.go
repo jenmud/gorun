@@ -182,7 +182,7 @@ func (c *Config) plan(servers []Server) ([]Server, error) {
 		planned[s.Name] = s
 	}
 	if len(planned) == 0 {
-		return nil, c.noTasksError()
+		return nil, c.noTasksError(servers)
 	}
 
 	out := make([]Server, 0, len(planned))

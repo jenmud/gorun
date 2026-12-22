@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"strings"
+
 	"github.com/jenmud/gorun"
+	"github.com/jenmud/gorun/internal/hints"
 	"github.com/jenmud/gorun/internal/store"
 )
 
@@ -26,7 +29,7 @@ templ HistoryPage(d HistoryPageData) {
 	if len(d.Runs) == 0 {
 		<div class="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm">
 			<p class="text-zinc-200">No runs saved yet.</p>
-			<p class="mt-1 text-zinc-500">Start one from <a href="/" class="text-accent hover:underline">Run</a>. It will appear here as soon as it starts.</p>
+			<p class="mt-1 text-zinc-500">Start one from <a href="/run" class="text-accent hover:underline">Run</a>. It will appear here as soon as it starts.</p>
 		</div>
 	} else {
 		<form id="history-runs" method="post" action="/runs/delete" onsubmit="return gorunConfirmDelete(this)">
@@ -147,6 +150,9 @@ templ stopForm(id, formID string) {
 }
 
 templ HistoryDetailPage(d RunDetailData) {
+	if d.Flash != "" {
+		@flash(d.Flash, d.FlashBad)
+	}
 	<div class="mb-4 text-xs">
 		<a href="/history" class="text-zinc-400 hover:text-zinc-200">← back to history</a>
 	</div>
@@ -180,6 +186,7 @@ templ HistoryDetailPage(d RunDetailData) {
 			</form>
 		</div>
 	</header>
+	@runAgain(d)
 	<div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
 		@statTile("Took", formatDuration(d.Summary.Duration), "wall clock")
 		@statTile("Tasks", itoa(d.Summary.TotalTasks), itoa(d.Summary.Servers)+" servers")
@@ -219,6 +226,33 @@ templ HistoryDetailPage(d RunDetailData) {
 	</div>
 }
 
+// runAgain offers to run what didn't finish again, on just the servers where the run failed.
+templ runAgain(d RunDetailData) {
+	if len(d.Again) > 0 {
+		<form method="post" action="/run" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+			<input type="hidden" name="again" value={ d.Summary.ID }/>
+			<div class="min-w-0 text-xs text-zinc-400">
+				<p>Runs the tasks that failed or were skipped, and what they depend on. It uses the Gorunfile as it is saved now.</p>
+				<ul class="mt-1">
+					for _, s := range d.Again {
+						<li class="break-words font-mono text-zinc-300">{ s.Name + ": " + strings.Join(s.Tasks, ", ") }</li>
+					}
+				</ul>
+			</div>
+			<button class="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">{ againLabel(d) }</button>
+		</form>
+	} else if d.AgainWhy != "" {
+		<p class="mb-6 text-xs text-zinc-500">{ d.AgainWhy }</p>
+	}
+}
+
+// likelyFix is what to try for a failure gorun recognises.
+templ likelyFix(hint string) {
+	if hint != "" {
+		<p class="mt-2 rounded-lg border border-emerald-800 bg-zinc-950 p-3 text-sm text-zinc-200"><span class="font-semibold text-emerald-200">Likely fix:</span> { hint }</p>
+	}
+}
+
 templ historyServer(srv ServerBlock) {
 	<section class={ runCardClass(srv.Failed, true) }>
 		<header class="flex flex-wrap items-baseline justify-between gap-2 p-4">
@@ -231,6 +265,7 @@ templ historyServer(srv ServerBlock) {
 		if srv.Error != "" {
 			<div class="border-t border-zinc-800 p-3">
 				@errorBox("Could not run on this server", srv.Error, notRunNote(len(srv.Tasks)))
+				@likelyFix(hints.For(0, srv.Error))
 			</div>
 		}
 		if len(srv.EnvVars) > 0 || len(srv.Vars) > 0 {
@@ -279,7 +314,8 @@ templ historyTask(t TaskView) {
 templ taskInspector(t TaskView) {
 	<div class="mt-1 space-y-3 border-l-2 border-zinc-800 pl-3 text-xs">
 		if t.State == 3 {
-			@errorBox("Failed with exit code "+itoa(t.ExitCode), failureReason(t), "")
+			@errorBox(failureTitle(t), failureReason(t), "")
+			@likelyFix(taskFix(t))
 		}
 		<dl class="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
 			@fact("Status") {

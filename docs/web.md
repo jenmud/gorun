@@ -380,6 +380,7 @@ Live offers it while the open Gorunfile has no server reached over SSH.
    and `uptime`, runs it on that server alone, and shows what it printed, with a link to the run
    in History. Like any run, it needs a signed-in user.
 
+### Live
 
 The front page (`/`) shows what is running now: runs started from the Run page, from the
 terminal, or by a schedule. A strip of numbers at the top counts what is going on: runs going,

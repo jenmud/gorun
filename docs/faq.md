@@ -26,7 +26,15 @@ disk space and a right clock. The web UI has the same: the Library under **Gorun
 
 `gorun why` shows the newest failed run: what failed on which servers, the end of what
 it printed, a likely fix for the common errors, what it held up, and the command that runs it
-again. See [why a run failed](running.md#why-a-run-failed).
+again. In the web UI, the run's page under **History** shows the same likely fixes, and **Run again on
+the failed servers** runs only what didn't finish there. See
+[why a run failed](running.md#why-a-run-failed) and [History](web.md#history).
+
+## A run says a server has no tasks. What do I do?
+
+Say what it should run: pick its **Tasks** on its form under **Gorunfile → Servers** in the web UI, or give
+it `tasks = ["nginx"]` in the Gorunfile. Or put it in a server group that has tasks, or tick tasks or a bundle
+as well as the server on **Run**.
 
 ## Which distributions and releases does the task library support?
 

@@ -15,12 +15,14 @@ NARRATION = {
         "Open localhost, port eight thousand and eighty.\n"
         "It also starts a small NATS server of its own, which is how runs send their events to the dashboard. "
         "So live updates and history just work, with nothing else to install.\n"
-        "One important warning. Out of the box, the dashboard has no login, so anyone who can reach the port can run tasks. "
-        "The startup message says so. And nobody can run tasks until they've signed in, so we'll add a user before we run anything. "
+        "One important warning. Out of the box, the dashboard has no login, so anyone who can reach the port can edit the Gorunfile. "
+        "The startup message says so. Nobody can run tasks until they've signed in, so we'll add a user before we run anything. "
         "Or bind it to localhost with G O R U N address, and reach it through an S S H tunnel."
     ),
     "gorunfiles": (
-        "Let's fill it in. Everything about the open Gorunfile is under Gorunfile in the menu, with a tab for each part. On Settings, Import takes a Gorunfile from your computer, or a zip. "
+        "Let's fill it in. Everything about the open Gorunfile is under Gorunfile in the menu, with a tab for each part. "
+        "On Servers, adding a server takes its address, its login and its distribution, and you pick its tasks from a list, in the order they should run.\n"
+        "On Settings, Import takes a Gorunfile from your computer, or a zip. "
         "It's checked to load before anything changes, and the one before is kept as an earlier version.\n"
         "The All Gorunfiles tab lists every one kept here. We've got two: web, our fleet, and base, with shared tasks. "
         "Web uses base's tasks with an include line, stored, colon colon, base. "
@@ -53,7 +55,9 @@ NARRATION = {
         "Every run is saved. The History page lists them newest first, with the result, how long each took, "
         "and who started it. Open one, and you get every server's tasks, slowest first.\n"
         "Open the failed task, and there's the exit code, the error output, and the exact command that ran. "
-        "That's the command you can copy, and run by hand on the server.\n"
+        "That's the command you can copy, and run by hand on the server. "
+        "When gorun recognises the error, there's a likely fix under it. Here, nothing was listening on port eighty.\n"
+        "Once you've fixed the cause, press Run again on the failed servers. It runs only what failed or was skipped, on just those servers, with whatever those tasks depend on.\n"
         "To tidy up, tick the runs you don't need, and press Delete selected. "
         "Or trim the history to the newest runs, as many as you want to keep. Both ask first, and never touch a run that's still going."
     ),

@@ -70,8 +70,9 @@ def start_output():
         "  Gorunfile  default, kept in the history database (version 1), no schedules",
         "  NATS       embedded server at nats://127.0.0.1:4222, events on gorun.events",
         "  history    /home/dev/.gorun/gorun.db",
-        "  login      none: anyone who can open the web UI may run tasks, edit the Gorunfile and",
-        "             download models (add a user on the Users page, or set GORUN_ADMIN_PASSWORD)",
+        "  login      none: anyone who can open the web UI may edit the Gorunfile and",
+        "             download models, and nobody may run tasks until they sign in",
+        "             (add a user on the Users page, or set GORUN_ADMIN_PASSWORD)",
         "  log        /home/dev/.gorun/gorun.log",
         "Press ctrl+c to stop.",
     ]
@@ -83,12 +84,13 @@ SCENES = [
     ("start", None, [
         (6, start_output()),
         (8, slide("No login until you add one", [
-            ("warn", "Anyone who can reach the port can run tasks", "until you add a user, or set a password"),
+            ("warn", "Anyone who can reach the port can edit the Gorunfile", "until you add a user, or set a password"),
             ("", "Add users", "on the Users page: running tasks needs one"),
             ("", "Or bind it to your own machine", "GORUN_ADDRESS=127.0.0.1:8080 gorun web"),
         ])),
     ]),
     ("gorunfiles", None, [
+        (6, shot("server-form", "Servers: add one, and pick its tasks")),
         (6, shot("config-imported", "Settings: Import a Gorunfile or a zip")),
         (9, shot("gorunfiles", "Gorunfiles: several, kept in the database")),
         (5, shot("versions", "Versions: every save, with its diff")),
@@ -123,9 +125,10 @@ SCENES = [
     ]),
     ("history", None, [
         (4, shot("history", "History: every run, newest first")),
-        (5, shot("history-pick", "Tick runs to delete them, or trim to the newest")),
         (5, shot("run-page", "A run: every server's tasks")),
-        (7, shot("run-fail", "The failed task: exit code, error and command")),
+        (7, shot("run-fail", "The failed task: exit code, error and a likely fix")),
+        (6, shot("run-again", "Run again, on just the servers that failed")),
+        (6, shot("history-pick", "Tick runs to delete them, or trim to the newest")),
     ]),
     ("phone", None, [
         (6, phones(["phone-live", "phone-menu", "phone-history"], "On a phone: one row of header, and a Menu button")),

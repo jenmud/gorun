@@ -593,12 +593,15 @@ func TestTaskEventPushesAreCoalesced(t *testing.T) {
 	if n := len(c); n != 1 {
 		t.Fatalf("a new run should be pushed at once, got %d pushes", n)
 	}
+	start := time.Now()
 	for i := range 50 {
 		send(fmt.Sprintf(`{"type":"task","gorun_uuid":"r1","server":"s1","task":"t%d","state":1}`, i))
 	}
+	// a slow machine takes more than one interval to send them, and each may have its push
+	most := 2 + int(time.Since(start)/pushInterval)
 	time.Sleep(2 * pushInterval)
-	if n := len(c); n < 2 || n > 3 {
-		t.Errorf("50 task events should cost one or two coalesced pushes, got %d", n-1)
+	if n := len(c) - 1; n < 1 || n > most {
+		t.Errorf("50 task events should cost 1 to %d coalesced pushes, got %d", most, n)
 	}
 	send(`{"type":"process_finished","gorun_uuid":"r1","success":true}`)
 	time.Sleep(10 * time.Millisecond)

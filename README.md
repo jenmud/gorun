@@ -89,10 +89,10 @@ any of them.
 - **Exports.** Dump every task as a standalone, runnable shell file with `gorun dump-tasks`, to audit
   or run by hand.
 - **Task browser.** The picker’s **Tasks** tab previews each task’s description, details, command,
-  execution settings, env vars, and vars beside the dependency tree, with collapsible sections and
+  execution settings, env vars, and vars beside the list, with collapsible sections and
   direct editing of file-backed commands.
-- **History.** Past runs are saved with commands and output; expanded servers list tasks slowest
-  first.
+- **History.** Past runs are saved with commands and output. A failed one opens on the task that failed,
+  with the likely fix.
 - **Who and where.** Every run records who started it, on which machine, how, with which gorun
   version, CI job and Gorunfile commit, plus your own labels (`GORUN_LABELS`). The dashboard, the
   history and the OpenTelemetry traces all show it.

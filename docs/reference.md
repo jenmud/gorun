@@ -163,14 +163,13 @@ The instrumented build also honours the standard `OTEL_*` variables (see
 
 ## Keyboard shortcuts
 
-Press **?** (or **ctrl+k**) on any screen for the full list. Every screen takes vim keys and the
-plain keys that do the same: j/k or ↑/↓, h/l or ←/→, gg/G or home/end, ctrl+u/ctrl+d or pgup/pgdn,
-H/L or ctrl+w h/l or tab for panes, gt/gT or shift+tab for tabs, and **/** to filter
+The bottom line of every screen shows the keys you need most, and **?** the rest. The arrow keys, home/end,
+pgup/pgdn and tab work everywhere, and so do the vim keys that do the same
 ([the full table](running.md#moving-around)).
 
 | Screen | Keys |
 |---|---|
-| [Picker](running.md#the-picker) | space select (Bundles: check bundle) · l / h details · L / H panes · / filter · enter run · alt+a run all · alt+d clear selection · gt / 1–5 tabs · q quit |
-| [Live view](running.md#watching-a-run) | j / k move · enter, l / h show / hide tasks · / filter · v verbose · e / E, c / C expand / collapse · q quit |
-| [Lists](running.md#checking-a-gorunfile-before-you-run-it) (`gorun list`) | enter, l / h open / close · gg / G · / filter · e / E, c / C expand / collapse · q quit |
-| [History](running.md#history) | enter, l open · / filter · y copy command · d delete · t keep the N newest · esc back |
+| [Picker](running.md#the-picker) | space pick · enter run (asks first, d dry run) · a pick all · n none · A run all · tab tasks · → details · / search · 1–3 tabs · q quit |
+| [Live view](running.md#watching-a-run) | ↑ / ↓ move · enter show / hide tasks · v every task · e / E, c / C open / close · / search · q stop (asks first) |
+| [Lists](running.md#checking-a-gorunfile-before-you-run-it) (`gorun list`) | → / ← open / close · e / E, c / C open / close all · / search · q quit |
+| [History](running.md#history) | enter open · tab details · / search · y copy command · d delete (asks first) · t keep the newest · esc back |

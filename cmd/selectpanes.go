@@ -8,8 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/jenmud/gorun"
 )
 
@@ -18,8 +16,6 @@ const (
 	paneServers = iota
 	paneTasks
 )
-
-var focusedBorderStyle = lipgloss.NewStyle().Foreground(colorAccent)
 
 // detailIndent lines an expanded server's details up under its name.
 const detailIndent = "        "
@@ -104,41 +100,13 @@ func (m serverSelectionModel) detailRows(s gorun.Server, match int) []selectionR
 	return rows
 }
 
-// envTableLines renders env as a two column table, sorted by name, at most width cells
-// wide. Long values are cut first, then long names.
+// envTableLines renders env as a table, sorted by name, at most width cells wide.
 func envTableLines(env map[string]string, width int) []string {
-	keys := slices.Sorted(maps.Keys(env))
-	keyWidth, valueWidth := len("NAME"), len("VALUE")
-	for _, k := range keys {
-		keyWidth = max(keyWidth, lipgloss.Width(k))
-		valueWidth = max(valueWidth, lipgloss.Width(env[k]))
+	rows := [][2]string{}
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		rows = append(rows, [2]string{name, env[name]})
 	}
-
-	// the borders and padding take 7 cells
-	room := max(width-7, 6)
-	if keyWidth+valueWidth > room {
-		valueWidth = max(room-keyWidth, 3)
-		keyWidth = max(min(keyWidth, room-valueWidth), 3)
-	}
-
-	pad := func(s string, w int) string {
-		s = truncate(s, w)
-		return s + strings.Repeat(" ", max(w-lipgloss.Width(s), 0))
-	}
-	rule := func(left, mid, right string) string {
-		return mutedStyle.Render(left + strings.Repeat("─", keyWidth+2) + mid + strings.Repeat("─", valueWidth+2) + right)
-	}
-	bar := mutedStyle.Render("│")
-
-	lines := []string{
-		rule("┌", "┬", "┐"),
-		bar + " " + headerStyle.Render(pad("NAME", keyWidth)) + " " + bar + " " + headerStyle.Render(pad("VALUE", valueWidth)) + " " + bar,
-		rule("├", "┼", "┤"),
-	}
-	for _, k := range keys {
-		lines = append(lines, bar+" "+serverStyle.Render(pad(k, keyWidth))+" "+bar+" "+pad(env[k], valueWidth)+" "+bar)
-	}
-	return append(lines, rule("└", "┴", "┘"))
+	return tableLines("NAME", "VALUE", rows, width, false)
 }
 
 // taskRow is one line of the tasks pane: a task, or in the all tasks view, a server's
@@ -280,7 +248,7 @@ func (m serverSelectionModel) tasksPaneTitle() string {
 func (m serverSelectionModel) tasksPaneLines(height, width int) []string {
 	rows := m.taskRows()
 	if len(rows) == 0 {
-		msg := "move to a server to see its tasks"
+		msg := "Move to a server to see its tasks."
 		if s, ok := m.current(); ok && !m.allTasks {
 			msg = s.Name + " has no tasks"
 		} else if m.allTasks {
@@ -303,14 +271,7 @@ func (m serverSelectionModel) tasksPaneLines(height, width int) []string {
 		var line string
 		if row.task < 0 {
 			n := m.countTasks(s)
-			check := mutedStyle.Render("[ ]")
-			switch {
-			case n == len(s.Tasks):
-				check = okStyle.Render("[x]")
-			case n > 0:
-				check = skipStyle.Render("[-]")
-			}
-			line = pointer + check + " " + serverStyle.Render(s.Name) + mutedStyle.Render(fmt.Sprintf("  %d/%d tasks", n, len(s.Tasks)))
+			line = pointer + checkbox(n, len(s.Tasks)) + " " + serverStyle.Render(s.Name) + mutedStyle.Render(fmt.Sprintf("  %d/%d tasks", n, len(s.Tasks)))
 		} else {
 			indent := ""
 			if m.allTasks {
@@ -334,28 +295,4 @@ func varsTableLines(vars map[string]any) []string {
 		return []string{fmt.Sprintf("%v", vars)}
 	}
 	return strings.Split(string(data), "\n")
-}
-
-// paneBox draws lines in a box width cells wide with height rows inside, titled on its
-// top border. The focused pane's border is highlighted.
-func paneBox(title string, lines []string, width, height int, focused bool) []string {
-	border, titled := mutedStyle, mutedStyle
-	if focused {
-		border, titled = focusedBorderStyle, headerStyle
-	}
-	inner := max(width-2, 0)
-
-	title = truncate(title, max(inner-3, 0))
-	top := border.Render("┌ ") + titled.Render(title) + " "
-	top += border.Render(strings.Repeat("─", max(inner-lipgloss.Width(title)-2, 0)) + "┐")
-
-	box := []string{top}
-	for i := range height {
-		line := ""
-		if i < len(lines) {
-			line = lines[i]
-		}
-		box = append(box, border.Render("│")+line+strings.Repeat(" ", max(inner-lipgloss.Width(line), 0))+border.Render("│"))
-	}
-	return append(box, border.Render("└"+strings.Repeat("─", inner)+"┘"))
 }

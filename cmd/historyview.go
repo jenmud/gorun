@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,6 +15,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/jenmud/gorun/history"
+	"github.com/jenmud/gorun/internal/hints"
 	"github.com/jenmud/gorun/internal/store"
 )
 
@@ -29,14 +32,14 @@ type historyItem struct {
 	isServer bool
 	server   string
 	taskIdx  int
-	expanded bool
 }
 
 // historySection is a foldable block of a run's right pane, such as a task's stdout.
 type historySection struct {
-	key   string
-	title string
-	lines []string
+	key    string
+	title  string
+	lines  []string
+	output bool // what the task printed: open until it is closed
 }
 
 // historyPanelRow is one line of the right pane: a detail line, a section heading or a line inside a section.
@@ -48,29 +51,31 @@ type historyPanelRow struct {
 
 // historyModel is the history screen: the list of saved runs, and one run opened with its servers and tasks.
 type historyModel struct {
-	expanded     map[string]bool
-	loadedTasks  map[string]bool
-	sectionsOpen map[string]bool
-	pendingCopy  bool
-	listCursor   int
-	status       string
-	helpOpen     bool
-	state        historyState
-	st           *store.Store
-	runs         []store.RunSummary
-	cursor       int
-	offset       int
-	leftOffset   int
-	rightOffset  int
-	rightCursor  int
-	focusRight   bool
-	width        int
-	height       int
-	run          *store.RunDetail
-	items        []historyItem
-	err          error
-	askKeep      bool
-	keepInput    string
+	expanded    map[string]bool
+	loadedTasks map[string]bool
+	toggled     map[string]bool // the sections opened, or for output, closed
+	loadingTask string          // the task being loaded, so it is asked for once
+	pendingCopy bool
+	listCursor  int
+	status      string
+	helpOpen    bool
+	state       historyState
+	st          *store.Store
+	runs        []store.RunSummary
+	cursor      int
+	offset      int
+	leftOffset  int
+	rightOffset int
+	rightCursor int
+	focusRight  bool
+	width       int
+	height      int
+	run         *store.RunDetail
+	items       []historyItem
+	err         error
+	askKeep     bool
+	keepInput   string
+	askDelete   bool // a delete waits for a yes
 
 	// query filters the runs list, or an opened run's servers and tasks; listQuery keeps the
 	// list's while a run is open
@@ -87,13 +92,13 @@ type historyModel struct {
 // newHistoryModel returns the history screen for the runs in st, starting on the list.
 func newHistoryModel(st *store.Store) historyModel {
 	return historyModel{
-		state:        historyList,
-		st:           st,
-		width:        80,
-		height:       24,
-		expanded:     map[string]bool{},
-		loadedTasks:  map[string]bool{},
-		sectionsOpen: map[string]bool{},
+		state:       historyList,
+		st:          st,
+		width:       80,
+		height:      24,
+		expanded:    map[string]bool{},
+		loadedTasks: map[string]bool{},
+		toggled:     map[string]bool{},
 	}
 }
 
@@ -123,30 +128,18 @@ type historyTaskMsg struct {
 // historyCopyClearMsg clears the "copied" status line.
 type historyCopyClearMsg struct{}
 
-// isLocalHost reports whether a run's hostname is this machine.
-func isLocalHost(h string) bool {
-	if h == "" {
-		return true
-	}
-	nh, err := os.Hostname()
-	if err != nil {
-		return true
-	}
-	return h == nh
-}
-
 // listRows returns how many runs fit on the runs list: each run takes three lines (summary,
-// start time and a blank line), under the title (two lines) and above the position
-// counter and help (three lines).
+// its details and a blank line), under the title (two lines) and above the key hints.
 func (m historyModel) listRows() int {
-	return max((m.height-5)/3, 1)
+	return max((m.height-3)/3, 1)
 }
 
-// loadRuns reads every saved run.
+// loadRuns reads every saved run, newest first.
 func (m historyModel) loadRuns() tea.Msg {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	runs, err := m.st.ListRuns(ctx)
+	slices.Reverse(runs)
 	return historyRunsMsg{runs: runs, err: err}
 }
 
@@ -158,8 +151,6 @@ func (m historyModel) loadRun(id string) tea.Msg {
 	if err != nil {
 		return historyRunMsg{run: nil, err: err}
 	}
-	m.run = run
-	m.buildItemsForRun(run)
 	return historyRunMsg{run: run, err: nil}
 }
 
@@ -171,20 +162,8 @@ func (m historyModel) loadTask(runID, server, task string) tea.Msg {
 	return historyTaskMsg{task: td, err: err}
 }
 
-// isServerExpanded reports whether a server's tasks are visible. It prefers the
-// expanded map and falls back to the item state for callers (such as tests)
-// that toggle items directly.
-func (m historyModel) isServerExpanded(server string) bool {
-	if v, ok := m.expanded[server]; ok {
-		return v
-	}
-	for _, si := range m.items {
-		if si.isServer && si.server == server && si.expanded {
-			return true
-		}
-	}
-	return false
-}
+// isServerExpanded reports whether a server's tasks are visible.
+func (m historyModel) isServerExpanded(server string) bool { return m.expanded[server] }
 
 // buildItemsForRun lists the run's servers, slowest first, each followed by its tasks, slowest first, and resets the cursors.
 func (m *historyModel) buildItemsForRun(run *store.RunDetail) {
@@ -214,7 +193,7 @@ func (m *historyModel) buildItemsForRun(run *store.RunDetail) {
 		return durByServer[servers[i]] > durByServer[servers[j]]
 	})
 	for _, srv := range servers {
-		items = append(items, historyItem{isServer: true, server: srv, expanded: false})
+		items = append(items, historyItem{isServer: true, server: srv})
 		tasks := []int{}
 		for i := range run.Tasks {
 			if run.Tasks[i].Server == srv {
@@ -225,7 +204,7 @@ func (m *historyModel) buildItemsForRun(run *store.RunDetail) {
 			return run.Tasks[tasks[i]].Duration > run.Tasks[tasks[j]].Duration
 		})
 		for _, i := range tasks {
-			items = append(items, historyItem{isServer: false, server: srv, taskIdx: i, expanded: false})
+			items = append(items, historyItem{isServer: false, server: srv, taskIdx: i})
 		}
 	}
 	m.items = items
@@ -237,7 +216,8 @@ func (m *historyModel) buildItemsForRun(run *store.RunDetail) {
 	m.focusRight = false
 	m.expanded = map[string]bool{}
 	m.loadedTasks = map[string]bool{}
-	m.sectionsOpen = map[string]bool{}
+	m.toggled = map[string]bool{}
+	m.loadingTask = ""
 }
 
 // visibleItems returns the indexes of the rows showing: every server, and the tasks of expanded ones.
@@ -301,7 +281,7 @@ func (m *historyModel) moveLeftCursor(delta int) {
 
 // detailRows is how many rows fit in each pane of an opened run.
 func (m historyModel) detailRows() int {
-	return max(m.height-8, 3)
+	return max(m.height-detailTop-2, 3)
 }
 
 // currentItem returns the row under the left pane's cursor.
@@ -318,14 +298,22 @@ func (m historyModel) detailSections() ([]string, []historySection) {
 	if !ok || m.run == nil {
 		return nil, nil
 	}
-	runScope := "run:" + m.run.ID + ":"
-	serverScope := "server:" + item.server + ":"
 	sections := []historySection{}
-	add := func(key, title string, values []string) {
-		sections = append(sections, historySection{key: key, title: title, lines: values})
+	add := func(key, title string, lines []string) {
+		if len(lines) > 0 {
+			sections = append(sections, historySection{key: item.server + ":" + key, title: title, lines: lines})
+		}
 	}
-	jsonLines := varsTableLines
-	envLines := func(v map[string]string) []string { return envTableLines(v, max(m.width/2-8, 8)) }
+	env := func(key, title string, v map[string]string) {
+		if len(v) > 0 {
+			add(key, title, envTableLines(v, max(m.width*2/3-6, 8)))
+		}
+	}
+	vars := func(key, title string, v map[string]any) {
+		if len(v) > 0 {
+			add(key, title, varsTableLines(v))
+		}
+	}
 
 	meta := []string{}
 	if item.isServer {
@@ -335,94 +323,89 @@ func (m historyModel) detailSections() ([]string, []historySection) {
 		}
 		meta = append(meta, headerStyle.Render(item.server), mutedStyle.Render(address))
 		if msg := m.run.ServerErrors[item.server]; msg != "" {
-			meta = append(meta, failStyle.Render("✗ "+msg))
+			meta = append(meta, "", failStyle.Render("✗ "+msg))
+			meta = append(meta, m.fixLines(-1, msg)...)
 		}
-		if len(m.run.RunEnvVars) > 0 {
-			add(runScope+"env", "Run env vars", envLines(m.run.RunEnvVars))
+		meta = append(meta, "")
+	} else if task := m.taskOf(item); task != nil {
+		meta = append(meta, headerStyle.Render(task.Name), mutedStyle.Render(item.server),
+			historyTaskState(task.State)+mutedStyle.Render(" · "+task.Duration.Round(time.Millisecond).String()))
+		if task.ExitCode != 0 || task.State == store.StateFailed {
+			meta = append(meta, failStyle.Render(fmt.Sprintf("Exit code: %d", task.ExitCode)))
 		}
-		if len(m.run.RunVars) > 0 {
-			add(runScope+"vars", "Run vars", jsonLines(m.run.RunVars))
+		if task.State == store.StateFailed {
+			meta = append(meta, m.fixLines(task.ExitCode, task.Stderr+"\n"+task.Stdout)...)
 		}
-		if v := m.run.ServerEnvVars[item.server]; len(v) > 0 {
-			add(serverScope+"env", "Server env vars", envLines(v))
-		}
-		if v := m.run.ServerVars[item.server]; len(v) > 0 {
-			add(serverScope+"vars", "Server vars", jsonLines(v))
-		}
-		return meta, sections
-	}
-	if item.taskIdx < 0 || item.taskIdx >= len(m.run.Tasks) {
-		return meta, sections
-	}
-	task := m.run.Tasks[item.taskIdx]
-	taskScope := "task:" + item.server + "\x00" + task.Name + ":"
-	status := historyTaskState(task.State)
-	meta = append(meta, headerStyle.Render(task.Name), mutedStyle.Render(item.server))
-	meta = append(meta, status+mutedStyle.Render(" · "+task.Duration.Round(time.Millisecond).String()))
-	if task.ExitCode != 0 || task.State == 3 {
-		meta = append(meta, failStyle.Render(fmt.Sprintf("Exit code: %d", task.ExitCode)))
-	}
-	if task.Command != "" {
-		meta = append(meta, mutedStyle.Render("Command recorded"))
-	}
+		meta = append(meta, "")
 
-	if len(m.run.RunEnvVars) > 0 {
-		add(runScope+"env", "Run env vars", envLines(m.run.RunEnvVars))
-	}
-	if len(m.run.RunVars) > 0 {
-		add(runScope+"vars", "Run vars", jsonLines(m.run.RunVars))
-	}
-	if v := m.run.ServerEnvVars[item.server]; len(v) > 0 {
-		add(serverScope+"env", "Server env vars", envLines(v))
-	}
-	if v := m.run.ServerVars[item.server]; len(v) > 0 {
-		add(serverScope+"vars", "Server vars", jsonLines(v))
-	}
-	taskEnv := envLines(task.EnvVars)
-	if len(task.EnvVars) == 0 {
-		taskEnv = []string{"(empty or not recorded)"}
-	}
-	taskVars := jsonLines(task.Vars)
-	if len(task.Vars) == 0 {
-		taskVars = []string{"(empty or not recorded)"}
-	}
-	add(taskScope+"env", "Task env vars", taskEnv)
-	add(taskScope+"vars", "Task vars", taskVars)
-	command := []string{"(not recorded)"}
-	if task.Command != "" {
-		command = make([]string, 0)
-		for i, line := range strings.Split(strings.TrimRight(task.Command, "\r\n"), "\n") {
-			prefix := "$ "
-			if i > 0 {
-				prefix = "  "
+		scope := task.Name + ":"
+		output := func(key, title, text string) {
+			if strings.TrimSpace(text) != "" {
+				add(scope+key, title, outputLines(text))
+				sections[len(sections)-1].output = true
 			}
-			command = append(command, prefix+strings.ReplaceAll(strings.TrimRight(line, "\r"), "\t", "    "))
 		}
+		// a check and a verify are shown like the command: its command, stdout and stderr
+		step := func(key, title string, s *store.Step) {
+			if s != nil {
+				add(scope+key+"-command", title+" command · "+stepLabel(s), commandLines(s.Command))
+				output(key+"-stdout", title+" output", s.Stdout)
+				output(key+"-stderr", title+" error output", s.Stderr)
+			}
+		}
+		step("check", "Check", task.Check)
+		add(scope+"command", "Command", commandLines(task.Command))
+		output("stderr", "Error output", task.Stderr)
+		output("stdout", "Output", task.Stdout)
+		step("verify", "Verify", task.Verify)
+		env(scope+"env", "Task env vars", task.EnvVars)
+		vars(scope+"vars", "Task vars", task.Vars)
 	}
-	// a check and a verify are shown like the command: its command, stdout and stderr
-	addStep := func(key, title string, s *store.Step) {
-		add(taskScope+key+"-command", title+" command · "+stepLabel(s), []string{"$ " + s.Command})
-		add(taskScope+key+"-stdout", title+" stdout", outputLines(s.Stdout))
-		add(taskScope+key+"-stderr", title+" stderr", outputLines(s.Stderr))
-	}
-	if task.Check != nil {
-		addStep("check", "Check", task.Check)
-	}
-	add(taskScope+"command", "Command", command)
-	add(taskScope+"stdout", "Stdout", outputLines(task.Stdout))
-	add(taskScope+"stderr", "Stderr", outputLines(task.Stderr))
-	if task.Verify != nil {
-		addStep("verify", "Verify", task.Verify)
-	}
+	env("env", "Server env vars", m.run.ServerEnvVars[item.server])
+	vars("vars", "Server vars", m.run.ServerVars[item.server])
+	env("run-env", "Run env vars", m.run.RunEnvVars)
+	vars("run-vars", "Run vars", m.run.RunVars)
 	return meta, sections
 }
 
-// outputLines splits a task's output into lines, or says there was none.
-func outputLines(s string) []string {
-	if s == "" {
-		return []string{"(empty)"}
+// taskOf returns the task of a row, or nil for a server's.
+func (m historyModel) taskOf(item historyItem) *store.TaskDetail {
+	if m.run == nil || item.isServer || item.taskIdx < 0 || item.taskIdx >= len(m.run.Tasks) {
+		return nil
 	}
-	return strings.Split(strings.TrimRight(s, "\r\n"), "\n")
+	return &m.run.Tasks[item.taskIdx]
+}
+
+// fixLines suggests how to fix a failure, when gorun knows the error.
+func (m historyModel) fixLines(code int, output string) []string {
+	fix := hints.For(code, output)
+	if fix == "" {
+		return nil
+	}
+	_, width := m.paneWidths()
+	return wrapText(okStyle.Render("Likely fix: ")+fix, width-3)
+}
+
+// commandLines splits a command into lines, the first after a $ prompt.
+func commandLines(command string) []string {
+	if command == "" {
+		return nil
+	}
+	lines := outputLines(command)
+	for i, line := range lines {
+		prefix := "  "
+		if i == 0 {
+			prefix = "$ "
+		}
+		lines[i] = prefix + line
+	}
+	return lines
+}
+
+// outputLines splits a task's output into lines.
+func outputLines(s string) []string {
+	s = strings.NewReplacer("\r", "", "\t", "    ").Replace(s)
+	return strings.Split(strings.TrimRight(s, "\n"), "\n")
 }
 
 // stepLabel is a check or verify's exit code and duration, e.g. "exit 1, 12ms".
@@ -430,24 +413,47 @@ func stepLabel(s *store.Step) string {
 	return fmt.Sprintf("exit %d, %s", s.ExitCode, time.Duration(s.Duration).Round(time.Millisecond))
 }
 
+// historyTaskMarks are the mark, word and colour of each state a task can be in.
+var historyTaskMarks = map[int]struct {
+	mark, word string
+	style      lipgloss.Style
+}{
+	store.StateRunning:   {"●", "running", skipStyle},
+	store.StateDone:      {"✓", "done", okStyle},
+	store.StateFailed:    {"✗", "failed", failStyle},
+	store.StateSkipped:   {"⊘", "skipped", skipStyle},
+	store.StateUnchanged: {"=", "unchanged", mutedStyle},
+	store.StateWouldRun:  {"~", "would run", skipStyle},
+	store.StatePending:   {"○", "pending", mutedStyle},
+}
+
 // historyTaskState renders a task's state as a coloured label.
 func historyTaskState(state int) string {
-	switch state {
-	case store.StateRunning:
+	s := historyTaskMarks[state]
+	return s.style.Render(s.mark + " " + s.word)
+}
+
+// runStatus is a run's outcome as a coloured label.
+func runStatus(r store.RunSummary) string {
+	switch {
+	case !r.Finished:
 		return skipStyle.Render("● running")
-	case store.StateDone:
-		return okStyle.Render("✓ done")
-	case store.StateFailed:
-		return failStyle.Render("✗ failed")
-	case store.StateSkipped:
-		return skipStyle.Render("⊘ skipped")
-	case store.StateUnchanged:
-		return mutedStyle.Render("= unchanged")
-	case store.StateWouldRun:
-		return skipStyle.Render("~ would run")
-	default:
-		return mutedStyle.Render("○ pending")
+	case r.Success:
+		return okStyle.Render("✓ success")
 	}
+	return failStyle.Render("✗ failed ")
+}
+
+// friendlyTime is when a run started: the time for today and yesterday, else the date too.
+func friendlyTime(t, now time.Time) string {
+	t = t.Local()
+	switch day := t.Format(time.DateOnly); day {
+	case now.Format(time.DateOnly):
+		return "today " + t.Format("15:04")
+	case now.AddDate(0, 0, -1).Format(time.DateOnly):
+		return "yesterday " + t.Format("15:04")
+	}
+	return t.Format("Mon 2 Jan 2006 15:04")
 }
 
 // detailPanelRows lays the right pane out as rows: the summary, then each section's heading and, when open, its lines.
@@ -457,12 +463,9 @@ func (m historyModel) detailPanelRows(meta []string, sections []historySection) 
 		rows = append(rows, historyPanelRow{text: line, section: -1})
 	}
 	for i, section := range sections {
-		arrow := "▸"
-		if m.sectionsOpen[section.key] {
-			arrow = "▾"
-		}
-		rows = append(rows, historyPanelRow{text: fmt.Sprintf("%s %s", arrow, section.title), section: i, sectionHead: true})
-		if m.sectionsOpen[section.key] {
+		open := m.sectionOpen(section)
+		rows = append(rows, historyPanelRow{text: headerStyle.Render(foldMark(open) + " " + section.title), section: i, sectionHead: true})
+		if open {
 			for _, line := range section.lines {
 				rows = append(rows, historyPanelRow{text: "  " + line, section: i})
 			}
@@ -470,6 +473,12 @@ func (m historyModel) detailPanelRows(meta []string, sections []historySection) 
 	}
 	return rows
 }
+
+// sectionOpen reports whether a section shows its lines.
+func (m historyModel) sectionOpen(s historySection) bool { return m.toggled[s.key] != s.output }
+
+// panelRows is the right pane for the row under the cursor.
+func (m historyModel) panelRows() []historyPanelRow { return m.detailPanelRows(m.detailSections()) }
 
 // ensureRightCursorVisible clamps the right pane's cursor to rows and scrolls to keep it in view.
 func (m *historyModel) ensureRightCursorVisible(rows []historyPanelRow) {
@@ -490,58 +499,97 @@ func (m *historyModel) ensureRightCursorVisible(rows []historyPanelRow) {
 
 // moveRightCursor moves the right pane's cursor by delta rows.
 func (m *historyModel) moveRightCursor(delta int) {
-	meta, sections := m.detailSections()
-	rows := m.detailPanelRows(meta, sections)
-	if len(rows) == 0 {
-		m.rightCursor = 0
-		m.rightOffset = 0
+	m.rightCursor += delta
+	m.ensureRightCursorVisible(m.panelRows())
+}
+
+// focusDetails moves to the right pane, on its first section to start with, or back to the left.
+func (m *historyModel) focusDetails(on bool) {
+	m.focusRight = on
+	if on && m.rightCursor == 0 {
+		rows := m.panelRows()
+		m.rightCursor = max(0, slices.IndexFunc(rows, func(r historyPanelRow) bool { return r.sectionHead }))
+		m.ensureRightCursorVisible(rows)
+	}
+}
+
+// toggleRightSection opens or closes the section the right pane's cursor is in.
+func (m *historyModel) toggleRightSection() {
+	_, sections := m.detailSections()
+	rows := m.panelRows()
+	if m.rightCursor >= len(rows) || rows[m.rightCursor].section < 0 {
 		return
 	}
-	m.rightCursor = max(0, min(m.rightCursor+delta, len(rows)-1))
+	i := rows[m.rightCursor].section
+	key := sections[i].key
+	m.toggled[key] = !m.toggled[key]
+	rows = m.panelRows()
+	m.rightCursor = slices.IndexFunc(rows, func(r historyPanelRow) bool { return r.sectionHead && r.section == i })
+	if m.sectionOpen(sections[i]) {
+		// bring what it opened into view, as much as fits under its heading
+		end := m.rightCursor + len(sections[i].lines)
+		m.rightOffset = min(m.rightCursor, max(m.rightOffset, end-m.detailRows()+1))
+	}
 	m.ensureRightCursorVisible(rows)
 }
 
-// toggleRightSection opens or closes the section under the right pane's cursor, loading the task's output the first time it is needed.
-func (m *historyModel) toggleRightSection() tea.Cmd {
-	meta, sections := m.detailSections()
-	if len(sections) == 0 {
-		return nil
+// withTask loads the selected task's command and output, unless it has them already.
+func (m historyModel) withTask() (tea.Model, tea.Cmd) {
+	item, _ := m.currentItem()
+	task := m.taskOf(item)
+	if m.state != historyDetail || m.st == nil || task == nil {
+		return m, nil
 	}
-	rows := m.detailPanelRows(meta, sections)
-	m.rightCursor = max(0, min(m.rightCursor, len(rows)-1))
-	row := rows[m.rightCursor]
-	if !row.sectionHead || row.section < 0 || row.section >= len(sections) {
-		return nil
-	}
-	section := sections[row.section]
-	m.sectionsOpen[section.key] = !m.sectionsOpen[section.key]
-	rows = m.detailPanelRows(meta, sections)
-	m.ensureRightCursorVisible(rows)
-	if !m.sectionsOpen[section.key] || !strings.HasPrefix(section.key, "task:") {
-		return nil
-	}
-	item, ok := m.currentItem()
-	if !ok || item.isServer || m.run == nil || item.taskIdx < 0 || item.taskIdx >= len(m.run.Tasks) {
-		return nil
-	}
-	task := m.run.Tasks[item.taskIdx]
 	key := task.Server + "\x00" + task.Name
-	if m.loadedTasks[key] {
-		return nil
+	if m.loadedTasks[key] || m.loadingTask == key {
+		return m, nil
 	}
-	return func() tea.Msg { return m.loadTask(m.run.ID, task.Server, task.Name) }
+	m.loadingTask = key
+	id, server, name := m.run.ID, task.Server, task.Name
+	return m, func() tea.Msg { return m.loadTask(id, server, name) }
 }
 
-// Update handles loaded data and key presses.
+// showFailure opens the first server that failed, with the cursor on what went wrong there.
+func (m *historyModel) showFailure() {
+	for i, item := range m.items {
+		task := m.taskOf(item)
+		if m.run.ServerErrors[item.server] == "" && (task == nil || task.State != store.StateFailed) {
+			continue
+		}
+		if task != nil {
+			m.expanded[item.server] = true
+		}
+		m.cursor = i
+		m.moveLeftCursor(0)
+		return
+	}
+}
+
+// Update handles loaded data, key presses and the mouse, and loads the task under the cursor.
 func (m historyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := m.update(msg)
+	return withTask(next, cmd)
+}
+
+// withTask loads the task under the cursor of the history in model, after an update to it.
+func withTask(model tea.Model, cmd tea.Cmd) (tea.Model, tea.Cmd) {
+	next, load := model.(historyModel).withTask()
+	switch {
+	case load == nil:
+		return next, cmd
+	case cmd == nil:
+		return next, load
+	}
+	return next, tea.Batch(cmd, load)
+}
+
+// update is Update without loading the task.
+func (m historyModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.helpOpen {
-		if kmsg, ok := msg.(tea.KeyPressMsg); ok {
-			switch kmsg.String() {
-			case "ctrl+c":
+		if key, ok := msg.(tea.KeyPressMsg); ok {
+			m.helpOpen = false
+			if key.String() == "ctrl+c" {
 				return m, tea.Quit
-			default:
-				m.helpOpen = false
-				return m, nil
 			}
 		}
 		return m, nil
@@ -551,32 +599,16 @@ func (m historyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		return m, nil
 	case historyRunsMsg:
-		wasEmpty := len(m.runs) == 0
 		if m.state == historyDetail {
 			m.query = m.listQuery
+			m.cursor = m.listCursor
 		}
 		m.runs = msg.runs
 		m.err = msg.err
 		m.run = nil
 		m.items = nil
 		m.state = historyList
-		if shown := len(m.shownRuns()); shown > 0 {
-			if wasEmpty || m.cursor >= shown {
-				m.cursor = shown - 1
-			}
-		} else {
-			m.cursor = 0
-		}
-		if m.cursor < 0 {
-			m.cursor = 0
-		}
-		// set offset so cursor is visible
-		visible := m.listRows()
-		if m.cursor >= visible {
-			m.offset = m.cursor - visible + 1
-		} else {
-			m.offset = 0
-		}
+		m.refilter()
 		return m, nil
 	case historyRunMsg:
 		m.run = msg.run
@@ -587,11 +619,14 @@ func (m historyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.status = ""
 			m.buildItemsForRun(m.run)
 			m.state = historyDetail
+			m.showFailure()
 		}
 		return m, nil
 	case historyTaskMsg:
+		m.loadingTask = ""
+		m.loadedTasks[msg.task.Server+"\x00"+msg.task.Name] = true
 		if msg.err != nil {
-			m.err = msg.err
+			m.status = failStyle.Render("Couldn't load the task: ") + msg.err.Error()
 			return m, nil
 		}
 		cmdToCopy := ""
@@ -606,360 +641,278 @@ func (m historyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					break
 				}
 			}
-			key := msg.task.Server + "\x00" + msg.task.Name
-			m.loadedTasks[key] = true
-			if m.pendingCopy {
-				m.pendingCopy = false
-			}
+			m.pendingCopy = false
 		}
-		if cmdToCopy != "" {
-			m.status = "copied command to clipboard"
-			return m, tea.Batch(tea.SetClipboard(cmdToCopy), tea.Tick(2*time.Second, func(time.Time) tea.Msg { return historyCopyClearMsg{} }))
-		}
-		return m, nil
+		return m, m.copyCommand(cmdToCopy)
 	case historyCopyClearMsg:
 		m.status = ""
 		return m, nil
 	case tea.KeyPressMsg:
 		return m.keyPress(msg)
+	case tea.MouseWheelMsg:
+		if msg.Button == tea.MouseWheelUp {
+			return m.handleKey("up")
+		}
+		return m.handleKey("down")
+	case tea.MouseClickMsg:
+		return m.click(msg.X, msg.Y)
 	}
 	return m, nil
 }
 
-// keyPress handles a key: the keep-N prompt and the filter take every key while open, then
-// navigation keys (vim and plain), then the history's own keys.
-func (m historyModel) keyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	{
-		if m.askKeep {
-			switch msg.String() {
-			case "enter":
-				n := 10
-				fmt.Sscanf(m.keepInput, "%d", &n)
-				if n < 0 {
-					n = 0
-				}
-				m.askKeep = false
-				return m, func() tea.Msg {
-					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-					defer cancel()
-					_ = m.st.TruncateRuns(ctx, n)
-					return m.loadRuns()
-				}
-			case "esc":
-				m.askKeep = false
-				m.keepInput = ""
-				return m, nil
-			case "backspace":
-				if len(m.keepInput) > 0 {
-					m.keepInput = m.keepInput[:len(m.keepInput)-1]
-				}
-				return m, nil
-			default:
-				if len(msg.String()) == 1 && msg.String()[0] >= '0' && msg.String()[0] <= '9' {
-					m.keepInput += msg.String()
-				}
-				return m, nil
-			}
-		}
-		if m.filtering {
-			return m.filterKey(msg)
-		}
-		if msg.String() == "esc" && m.query != "" {
-			m.query = ""
-			m.refilter()
+// copyCommand copies a command to the clipboard, and says so for a moment.
+func (m *historyModel) copyCommand(command string) tea.Cmd {
+	if command == "" {
+		return nil
+	}
+	m.status = okStyle.Render("Copied the command.")
+	return tea.Batch(tea.SetClipboard(command), tea.Tick(2*time.Second, func(time.Time) tea.Msg { return historyCopyClearMsg{} }))
+}
+
+// click moves to the row at screen position x, y, and opens it when the cursor is there already.
+func (m historyModel) click(x, y int) (tea.Model, tea.Cmd) {
+	if m.typing() {
+		return m, nil
+	}
+	if m.state == historyList {
+		i := m.offset + (y-2)/3
+		if y < 2 || i >= len(m.shownRuns()) || (y-2)/3 >= m.listRows() {
 			return m, nil
 		}
-		if !m.embedded { // in the picker, the picker reads the navigation keys and calls navigate
-			act, consumed := m.chord.nav(msg.String())
-			if act != navNone {
-				return m.navigate(act)
-			}
-			if consumed {
-				return m, nil
-			}
+		if i == m.cursor {
+			return m.handleKey("enter")
 		}
-		return m.handleKey(msg.String())
+		m.cursor = i
+		return m, nil
 	}
+	row := y - detailTop
+	if row < 0 || row >= m.detailRows() {
+		return m, nil
+	}
+	if left, _ := m.paneWidths(); x >= left {
+		if row += m.rightOffset; row < len(m.panelRows()) {
+			m.focusRight, m.rightCursor = true, row
+			m.toggleRightSection()
+		}
+		return m, nil
+	}
+	m.focusRight = false
+	visible := m.visibleItems()
+	if row += m.leftOffset; row >= len(visible) {
+		return m, nil
+	}
+	if visible[row] == m.cursor || m.items[visible[row]].isServer {
+		m.cursor = visible[row]
+		m.moveLeftCursor(0)
+		return m.handleKey("enter")
+	}
+	m.cursor = visible[row]
+	m.moveLeftCursor(0)
+	return m, nil
+}
+
+// typing reports whether a search or a question takes every key.
+func (m historyModel) typing() bool { return m.filtering || m.askKeep || m.askDelete }
+
+// keyPress handles a key: the questions and the search take every key while open, then
+// navigation keys (vim and plain), then the history's own keys.
+func (m historyModel) keyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	switch {
+	case key == "ctrl+c":
+		return m, tea.Quit
+	case m.askDelete:
+		m.askDelete = false
+		if id := m.runID(); id != "" && key == "y" {
+			return m, m.change(func(ctx context.Context) error { return m.st.DeleteRun(ctx, id) })
+		}
+		return m, nil
+	case m.askKeep:
+		return m.keepKey(key)
+	case m.filtering:
+		m.query, m.filtering = editQuery(m.query, msg)
+		m.refilter()
+		return m, nil
+	case key == "esc" && m.query != "":
+		m.query = ""
+		m.refilter()
+		return m, nil
+	}
+	if !m.embedded { // in the picker, the picker reads the navigation keys and calls navigate
+		act, consumed := m.chord.nav(key)
+		if act != navNone {
+			return m.navigate(act)
+		}
+		if consumed {
+			return m, nil
+		}
+	}
+	return m.handleKey(key)
+}
+
+// keepKey handles a key typed at the question of how many runs to keep.
+func (m historyModel) keepKey(key string) (tea.Model, tea.Cmd) {
+	switch key {
+	case "enter":
+		m.askKeep = false
+		n, err := strconv.Atoi(m.keepInput)
+		if err != nil {
+			return m, nil // no number, so nothing to do
+		}
+		return m, m.change(func(ctx context.Context) error { return m.st.TruncateRuns(ctx, n) })
+	case "esc":
+		m.askKeep = false
+	case "backspace":
+		m.keepInput = m.keepInput[:max(len(m.keepInput)-1, 0)]
+	default:
+		if len(key) == 1 && key[0] >= '0' && key[0] <= '9' {
+			m.keepInput += key
+		}
+	}
+	return m, nil
+}
+
+// change makes a change to the saved runs, then loads them again.
+func (m historyModel) change(do func(context.Context) error) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := do(ctx); err != nil {
+			return historyRunsMsg{runs: m.runs, err: err}
+		}
+		return m.loadRuns()
+	}
+}
+
+// runID is the run that is open, or under the list's cursor.
+func (m historyModel) runID() string {
+	if m.state == historyDetail && m.run != nil {
+		return m.run.ID
+	}
+	r, _ := m.runAtCursor()
+	return r.ID
 }
 
 // handleKey handles a key by its name, after navigation keys have been turned into plain ones.
 func (m historyModel) handleKey(key string) (tea.Model, tea.Cmd) {
-	{
-		switch key {
-		case "ctrl+k":
-			m.helpOpen = !m.helpOpen
-			return m, nil
-		case "ctrl+c", "q":
-			if m.state == historyDetail {
-				m.backToList()
-				return m, nil
-			}
-			return m, tea.Quit
-		case "esc":
-			if m.state == historyDetail {
-				m.backToList()
-				return m, nil
-			}
-			return m, tea.Quit
-		case "tab":
-			if m.state == historyDetail {
-				m.focusRight = !m.focusRight
-				if m.focusRight {
-					meta, sections := m.detailSections()
-					rows := m.detailPanelRows(meta, sections)
-					m.ensureRightCursorVisible(rows)
-				}
-				return m, nil
-			}
-		case "left":
-			if m.state == historyDetail {
-				if m.focusRight {
-					m.focusRight = false
-				} else if item, ok := m.currentItem(); ok && item.isServer && m.isServerExpanded(item.server) {
-					m.expanded[item.server] = false
-				}
-				return m, nil
-			}
-		case "right":
-			if m.state == historyDetail {
-				if item, ok := m.currentItem(); ok && item.isServer {
-					if m.isServerExpanded(item.server) {
-						m.focusRight = true
-					} else {
-						m.expanded[item.server] = true
-					}
-				} else {
-					m.focusRight = true
-				}
-				meta, sections := m.detailSections()
-				rows := m.detailPanelRows(meta, sections)
-				m.ensureRightCursorVisible(rows)
-				return m, nil
-			}
-		case "pgup", "pgdown", "home", "end", "ctrl+u", "ctrl+d":
-			if m.state == historyList {
-				n, page := len(m.shownRuns()), m.listRows()
-				switch key {
-				case "pgup":
-					m.cursor -= page
-				case "pgdown":
-					m.cursor += page
-				case "ctrl+u":
-					m.cursor -= max(page/2, 1)
-				case "ctrl+d":
-					m.cursor += max(page/2, 1)
-				case "home":
-					m.cursor = 0
-				case "end":
-					m.cursor = n - 1
-				}
-				m.cursor = max(0, min(m.cursor, n-1))
-				m.offset = min(m.offset, m.cursor)
-				m.offset = max(m.offset, m.cursor-page+1)
-				return m, nil
-			}
-			if m.state == historyDetail {
-				if m.focusRight {
-					meta, sections := m.detailSections()
-					rows := m.detailPanelRows(meta, sections)
-					page := max(m.detailRows()-1, 1)
-					switch key {
-					case "pgup":
-						m.rightCursor = max(m.rightCursor-page, 0)
-					case "pgdown":
-						m.rightCursor = min(m.rightCursor+page, max(len(rows)-1, 0))
-					case "ctrl+u":
-						m.rightCursor = max(m.rightCursor-max(page/2, 1), 0)
-					case "ctrl+d":
-						m.rightCursor = min(m.rightCursor+max(page/2, 1), max(len(rows)-1, 0))
-					case "home":
-						m.rightCursor = 0
-					case "end":
-						m.rightCursor = max(len(rows)-1, 0)
-					}
-					m.ensureRightCursorVisible(rows)
-				} else {
-					page := max(m.detailRows()-1, 1)
-					switch key {
-					case "pgup":
-						m.moveLeftCursor(-page)
-					case "pgdown":
-						m.moveLeftCursor(page)
-					case "ctrl+u":
-						m.moveLeftCursor(-max(page/2, 1))
-					case "ctrl+d":
-						m.moveLeftCursor(max(page/2, 1))
-					case "home":
-						m.moveLeftCursor(-len(m.visibleItems()))
-					case "end":
-						m.moveLeftCursor(len(m.visibleItems()))
-					}
-				}
-				return m, nil
-			}
-		case "up", "k":
-			if m.state == historyList {
-				if m.cursor > 0 {
-					m.cursor--
-					if m.cursor < m.offset {
-						m.offset = m.cursor
-					}
-				}
-				return m, nil
-			}
-			if m.state == historyDetail {
-				if m.focusRight {
-					m.moveRightCursor(-1)
-				} else {
-					m.moveLeftCursor(-1)
-				}
-			}
-			return m, nil
-		case "down", "j":
-			if m.state == historyList {
-				if m.cursor < len(m.shownRuns())-1 {
-					m.cursor++
-					visible := m.listRows()
-					if m.cursor >= m.offset+visible {
-						m.offset = m.cursor - visible + 1
-					}
-				}
-				return m, nil
-			}
-			if m.state == historyDetail {
-				if m.focusRight {
-					m.moveRightCursor(1)
-				} else {
-					m.moveLeftCursor(1)
-				}
-			}
-			return m, nil
-		case "enter", " ":
-			if m.state == historyList {
-				if r, ok := m.runAtCursor(); ok {
-					return m, func() tea.Msg { return m.loadRun(r.ID) }
-				}
-				return m, nil
-			}
-			if m.state == historyDetail {
-				if m.focusRight {
-					return m, m.toggleRightSection()
-				}
-				if item, ok := m.currentItem(); ok {
-					if item.isServer {
-						m.expanded[item.server] = !m.isServerExpanded(item.server)
-						return m, nil
-					}
-					m.focusRight = true
-					return m, nil
-				}
-			}
-			return m, nil
-		case "y", "c":
-			if m.state == historyDetail && m.cursor >= 0 && m.cursor < len(m.items) {
-				it := &m.items[m.cursor]
-				if !it.isServer && m.run != nil && it.taskIdx >= 0 && it.taskIdx < len(m.run.Tasks) {
-					td := m.run.Tasks[it.taskIdx]
-					key := td.Server + "\x00" + td.Name
-					if !m.loadedTasks[key] {
-						m.pendingCopy = true
-						sectionKey := "task:" + it.server + "\x00" + td.Name + ":command"
-						m.sectionsOpen[sectionKey] = true
-						return m, func() tea.Msg { return m.loadTask(m.run.ID, td.Server, td.Name) }
-					}
-					if td.Command != "" {
-						m.status = "copied command to clipboard"
-						return m, tea.Batch(tea.SetClipboard(td.Command), tea.Tick(2*time.Second, func(time.Time) tea.Msg { return historyCopyClearMsg{} }))
-					}
-				}
-			}
-			return m, nil
-		case "d":
-			if r, ok := m.runAtCursor(); ok && m.state == historyList {
-				id := r.ID
-				return m, func() tea.Msg {
-					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-					defer cancel()
-					_ = m.st.DeleteRun(ctx, id)
-					msg := m.loadRuns()
-					return msg
-				}
-			}
-			if m.state == historyDetail && m.run != nil {
-				id := m.run.ID
-				return m, func() tea.Msg {
-					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-					defer cancel()
-					_ = m.st.DeleteRun(ctx, id)
-					m.state = historyList
-					m.run = nil
-					m.items = nil
-					return m.loadRuns()
-				}
-			}
-		case "t":
-			if m.state == historyList {
-				m.askKeep = true
-				m.keepInput = "10"
-				return m, nil
-			}
-			if m.state == historyDetail {
-				if m.focusRight {
-					return m, m.toggleRightSection()
-				}
-				if item, ok := m.currentItem(); ok && item.isServer {
-					m.expanded[item.server] = !m.isServerExpanded(item.server)
-					return m, nil
-				}
-				m.focusRight = true
-				return m, nil
-			}
-			return m, nil
-		}
+	switch key {
+	case "ctrl+k":
+		m.helpOpen = true
+		return m, nil
+	case "d":
+		m.askDelete = m.runID() != ""
 		return m, nil
 	}
+	if m.state == historyDetail {
+		return m.detailKey(key)
+	}
+	return m.listKey(key)
+}
+
+// listKey handles a key on the list of runs.
+func (m historyModel) listKey(key string) (tea.Model, tea.Cmd) {
+	n := len(m.shownRuns())
+	switch key {
+	case "q", "esc":
+		return m, tea.Quit
+	case "enter", "space":
+		if r, ok := m.runAtCursor(); ok {
+			return m, func() tea.Msg { return m.loadRun(r.ID) }
+		}
+		return m, nil
+	case "t":
+		m.askKeep, m.keepInput = true, "10"
+		return m, nil
+	default:
+		m.cursor += rowDelta(key, n, m.listRows())
+	}
+	m.cursor = max(0, min(m.cursor, n-1))
+	m.offset = max(min(m.offset, m.cursor), m.cursor-m.listRows()+1)
+	return m, nil
+}
+
+// rowDelta is how far a key moves the cursor in a list of n rows, page of them on screen.
+func rowDelta(key string, n, page int) int {
+	switch key {
+	case "up":
+		return -1
+	case "down":
+		return 1
+	case "home":
+		return -n
+	case "end":
+		return n
+	}
+	delta, _ := pageKeys(key, page)
+	return delta
+}
+
+// detailKey handles a key in an opened run: in its servers and tasks, or in the details beside them.
+func (m historyModel) detailKey(key string) (tea.Model, tea.Cmd) {
+	item, _ := m.currentItem()
+	switch key {
+	case "q", "esc":
+		m.backToList()
+	case "tab":
+		m.focusDetails(!m.focusRight)
+	case "left":
+		if m.focusRight {
+			m.focusRight = false
+		} else {
+			m.expanded[item.server] = false
+			for m.cursor > 0 && !m.items[m.cursor].isServer {
+				m.cursor--
+			}
+			m.moveLeftCursor(0)
+		}
+	case "right", "enter", "space":
+		switch {
+		case m.focusRight && key != "right":
+			m.toggleRightSection()
+		case item.isServer && (key != "right" || !m.isServerExpanded(item.server)):
+			m.expanded[item.server] = !m.isServerExpanded(item.server)
+		default:
+			m.focusDetails(true)
+		}
+	case "y", "c":
+		if task := m.taskOf(item); task != nil {
+			if m.st != nil && !m.loadedTasks[task.Server+"\x00"+task.Name] {
+				m.pendingCopy = true
+				return m, nil // copied once it has loaded
+			}
+			return m, m.copyCommand(task.Command)
+		}
+	default:
+		if m.focusRight {
+			m.moveRightCursor(rowDelta(key, len(m.panelRows()), m.detailRows()-1))
+		} else {
+			m.moveLeftCursor(rowDelta(key, len(m.items), m.detailRows()-1))
+		}
+	}
+	return m, nil
 }
 
 // navigate handles a navigation action, from a vim key or its plain equivalent.
 func (m historyModel) navigate(act navAction) (tea.Model, tea.Cmd) {
+	key := keyFor(act)
 	switch act {
 	case navFilter:
 		m.filtering = true
 		return m, nil
 	case navHelp:
-		m.helpOpen = !m.helpOpen
+		m.helpOpen = true
 		return m, nil
-	case navHalfUp:
-		return m.handleKey("ctrl+u")
-	case navHalfDown:
-		return m.handleKey("ctrl+d")
 	case navPaneLeft, navPaneRight, navPaneNext:
-		want := act == navPaneRight || (act == navPaneNext && !m.focusRight)
-		if m.state == historyDetail && want != m.focusRight {
-			return m.handleKey("tab")
+		if m.state == historyDetail {
+			m.focusDetails(act == navPaneRight || act == navPaneNext && !m.focusRight)
 		}
 		return m, nil
 	case navRight:
 		if m.state == historyList {
-			return m.handleKey("enter") // l opens the run
+			key = "enter" // it opens the run
 		}
 	}
-	if key := keyFor(act); key != "" {
-		return m.handleKey(key)
-	}
-	return m, nil
-}
-
-// filterKey handles a key typed into the filter.
-func (m historyModel) filterKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if msg.String() == "ctrl+c" {
-		return m, tea.Quit
-	}
-	var done bool
-	m.query, done = editQuery(m.query, msg)
-	m.filtering = !done
-	m.refilter()
-	return m, nil
+	return withTask(m.handleKey(key))
 }
 
 // refilter keeps the cursor on a row the filter still shows.
@@ -1026,292 +979,216 @@ func runMatches(r store.RunSummary, q string) bool {
 	return strings.Contains(strings.ToLower(text), q)
 }
 
-// filterHelp is the filter's part of a help line: what is typed, or the query kept.
-func (m historyModel) filterHelp(count string) string {
+// historyHelp lists the history's own keys.
+var historyHelp = helpSection{"Past runs", []hint{
+	{"enter", "open a run, a server's tasks, or a detail"},
+	{"tab", "go to the details of a server or task, and back"},
+	{"y", "copy the selected task's command"},
+	{"d", "delete the run: it asks first"},
+	{"t", "keep only the newest runs: it asks how many"},
+	{"q, esc", "go back, or quit"},
+}}
+
+// footer is the question being asked, or the search, or the keys that work here.
+func (m historyModel) footer(hints ...hint) string {
 	switch {
+	case m.askDelete:
+		return failStyle.Render("Delete this run from the history?") + "  " + hintLine(m.width-35, hint{"y", "delete"}, hint{"any other key", "keep it"})
+	case m.askKeep:
+		return "How many of the newest runs to keep? " + serverStyle.Render(m.keepInput) + cursorStyle.Render("▏") + "  " + hintLine(m.width-42, hint{"enter", "delete the rest"}, hint{"esc", "cancel"})
 	case m.filtering:
-		return "/ " + m.query + "▏ · " + count + " · enter keep · esc clear · ctrl+w word · ctrl+u all"
-	case m.query != "":
-		return "/ " + m.query + " · " + count + " · esc clear · "
+		return hintLine(m.width, searchHints...)
 	}
-	return ""
+	return hintLine(m.width, hints...)
 }
 
-// View draws the opened run, or the list of runs.
+// View draws the help, the opened run, or the list of runs.
 func (m historyModel) View() tea.View {
-	if !m.helpOpen && m.state == historyDetail && m.run != nil {
-		titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFFFFF")).Background(lipgloss.Color("#7C3AED")).Padding(0, 1)
-		mutedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#6B7280"))
-		okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
-		failStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444"))
-		skipStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#F59E0B"))
-		timeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#38BDF8")).Bold(true)
-		return m.historyDetailView(titleStyle, mutedStyle, okStyle, failStyle, skipStyle, timeStyle)
+	v := tea.NewView("")
+	v.AltScreen = true
+	badge := titleStyle.Render("gorun history")
+	switch {
+	case m.helpOpen:
+		v.SetContent(badge + "\n\n" + strings.Join(helpLines(m.embedded, historyHelp), "\n") + "\n" + mutedStyle.Render("Any key closes this."))
+	case m.state == historyDetail && m.run != nil:
+		v.SetContent(badge + "\n" + strings.Join(m.runLines(), "\n"))
+	default:
+		v.SetContent(badge + "\n" + strings.Join(m.listLines(), "\n"))
 	}
-	return m.listView()
+	return v
 }
 
-// listView draws the help, the list of runs, or "loading" while a run is fetched.
-func (m historyModel) listView() tea.View {
-	if m.helpOpen {
-		var b strings.Builder
-		b.WriteString(titleStyle.Render("gorun history") + "\n\n")
-		b.WriteString("Keyboard shortcuts (any key closes)\n\n")
-		b.WriteString(lipgloss.NewStyle().Bold(true).Render("Navigation") + "\n")
-		for _, line := range navHelpLines(m.embedded) {
-			b.WriteString(mutedStyle.Render(line) + "\n")
-		}
-		b.WriteString("\n" + lipgloss.NewStyle().Bold(true).Render("History") + "\n")
-		for _, line := range []string{
-			"enter, space   open a run, expand a server or toggle a detail section",
-			"y, c           copy the selected task's command",
-			"d              delete the run",
-			"t              keep only the N most recent runs",
-			"/              filter the runs, or an opened run's servers and tasks",
-			"esc, q         clear the filter, go back, or quit",
-		} {
-			b.WriteString(mutedStyle.Render(line) + "\n")
-		}
-		v := tea.NewView(b.String())
-		return v
+// listLines draws the runs, newest first, under the title line.
+func (m historyModel) listLines() []string {
+	shown := m.shownRuns()
+	line := ""
+	if m.filtering || m.query != "" {
+		line = " " + searchLine(m.query, m.filtering, fmt.Sprintf("%d of %s", len(shown), plural(len(m.runs), "run")))
 	}
-	var b strings.Builder
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFFFFF")).Background(lipgloss.Color("#7C3AED")).Padding(0, 1)
-	mutedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#6B7280"))
-	okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
-	failStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#EF4444"))
-	skipStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#F59E0B"))
-	timeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#38BDF8")).Bold(true)
-
-	if m.state == historyList {
-		shown := m.shownRuns()
-		b.WriteString(titleStyle.Render("gorun history") + "\n\n")
-		if m.err != nil {
-			b.WriteString(failStyle.Render("error: ") + m.err.Error() + "\n")
-		} else if len(m.runs) == 0 {
-			b.WriteString(mutedStyle.Render("No runs recorded yet.") + "\n")
-		} else if len(shown) == 0 {
-			b.WriteString(mutedStyle.Render("No runs match the filter.") + "\n")
-		} else {
-			visible := m.listRows()
-			start := m.offset
-			if start < 0 {
-				start = 0
-			}
-			if m.cursor < start {
-				start = m.cursor
-			}
-			if m.cursor >= start+visible {
-				start = m.cursor - visible + 1
-			}
-			end := min(start+visible, len(shown))
-			for i := start; i < end; i++ {
-				r := m.runs[shown[i]]
-				cursor := "  "
-				selected := i == m.cursor
-				if selected {
-					cursor = cursorStyle.Render("▶ ")
-				}
-				status := mutedStyle.Render("● running")
-				if r.Finished {
-					if r.Success {
-						status = okStyle.Render("✓ success")
-					} else {
-						status = failStyle.Render("✗ failed")
-					}
-				}
-				plain := lipgloss.NewStyle()
-				line := fmt.Sprintf("%s%s %s %s", cursor, status, highlightQuery(shortID(r.ID), m.query, plain), highlightQuery(r.Title, m.query, plain))
-				if r.Servers > 0 {
-					line += mutedStyle.Render(fmt.Sprintf("  [%d servers]", r.Servers))
-				}
-				if r.Finished {
-					failedStyle := mutedStyle
-					if r.Failed > 0 {
-						failedStyle = failStyle
-					}
-					line += mutedStyle.Render(" (") + timeStyle.Render(fmt.Sprintf("%.1fs", r.Duration.Seconds())) + failedStyle.Render(fmt.Sprintf(", %d failed)", r.Failed))
-				} else {
-					if r.Failed > 0 {
-						line += failStyle.Render(fmt.Sprintf(" (%d failed)", r.Failed))
-					} else {
-						line += mutedStyle.Render(fmt.Sprintf(" (%d failed)", r.Failed))
-					}
-				}
-				switch {
-				case r.Origin.Where() != "":
-					where := r.Origin.Where()
-					if r.Origin.Trigger != "" {
-						where += " · " + r.Origin.Trigger
-					}
-					line += skipStyle.Render("  [") + highlightQuery(where, m.query, skipStyle) + skipStyle.Render("]")
-				case isLocalHost(r.Hostname):
-					line += mutedStyle.Render("  [local]")
-				case r.Hostname != "":
-					line += skipStyle.Render("  [") + highlightQuery(r.Hostname, m.query, skipStyle) + skipStyle.Render("]")
-				}
-				if selected {
-					line = highlightSelectedRow(line, m.width)
-				}
-				b.WriteString(line + "\n")
-				b.WriteString("    " + mutedStyle.Render(r.StartedAt.Format("2006-01-02 15:04:05")) + "\n\n")
-			}
-			if len(shown) > visible {
-				b.WriteString(mutedStyle.Render(fmt.Sprintf("    [%d/%d]", m.cursor+1, len(shown))) + "\n")
-			}
+	lines := []string{line}
+	switch {
+	case m.err != nil:
+		lines = append(lines, failStyle.Render("The history can't be read: ")+m.err.Error(), "")
+	case len(m.runs) == 0:
+		lines = append(lines, "  No runs yet. Every run you make is saved here.", "")
+	case len(shown) == 0:
+		lines = append(lines, "  No runs match. Press esc to clear the search.", "")
+	default:
+		start := max(min(m.offset, m.cursor), m.cursor-m.listRows()+1)
+		for i := start; i < min(start+m.listRows(), len(shown)); i++ {
+			lines = append(lines, m.listRow(m.runs[shown[i]], i == m.cursor)...)
 		}
-		if m.askKeep {
-			b.WriteString("\n" + mutedStyle.Render("Keep how many recent runs? ") + m.keepInput + mutedStyle.Render("_ (enter confirm, esc cancel)"))
-		} else {
-			help := "j/k move · enter view · d delete · t keep N · / filter · ? help · q quit"
-			if m.embedded {
-				help = "j/k move · enter view · d delete · t keep N · / filter · ? help · esc/q back"
-			}
-			count := fmt.Sprintf("%d/%d runs", len(shown), len(m.runs))
-			if f := m.filterHelp(count); m.filtering {
-				help = f
-			} else {
-				help = f + help
-			}
-			b.WriteString("\n" + truncateANSI(mutedStyle.Render(help), m.width))
-		}
-		v := tea.NewView(b.String())
-		return v
 	}
-
-	// a run's detail is drawn by historyDetailView once the run has loaded
-	b.WriteString(titleStyle.Render("gorun history") + "\n\n")
-	b.WriteString(mutedStyle.Render("loading...") + "\n")
-	return tea.NewView(b.String())
+	back := hint{"q", "quit"}
+	if m.embedded {
+		back = hint{"esc", "back to servers"}
+	}
+	return append(lines, m.footer(hint{"↑↓", "move"}, hint{"enter", "open"}, hint{"/", "search"}, hint{"d", "delete"}, back, hint{"t", "tidy up"}, helpHint))
 }
 
-// historyDetailView draws an opened run: servers and tasks on the left, the selected one's details on the right.
-func (m historyModel) historyDetailView(title, muted, ok, fail, skip, timing lipgloss.Style) tea.View {
-	var b strings.Builder
+// listRow draws a run: how it went, its title and when, then the details and a blank line.
+func (m historyModel) listRow(r store.RunSummary, selected bool) []string {
+	first := runStatus(r) + "  " + highlightQuery(r.Title, m.query, serverStyle) + mutedStyle.Render("  "+friendlyTime(r.StartedAt, time.Now()))
+	if r.CheckOnly {
+		first += mutedStyle.Render("  · dry run")
+	}
+
+	bits := []string{}
+	add := func(style lipgloss.Style, text string) {
+		if text != "" {
+			bits = append(bits, highlightQuery(text, m.query, style))
+		}
+	}
+	if r.Servers > 0 {
+		add(mutedStyle, plural(r.Servers, "server"))
+	}
+	if r.Finished {
+		add(timeStyle, formatDuration(r.Duration))
+	}
+	if r.Failed > 0 {
+		add(failStyle, fmt.Sprintf("%d failed", r.Failed))
+	}
+	if where := r.Origin.Where(); where != "" {
+		add(mutedStyle, where)
+		add(mutedStyle, r.Origin.Trigger)
+	} else {
+		add(mutedStyle, r.Hostname)
+	}
+	add(mutedStyle, shortID(r.ID))
+	second := truncateANSI("              "+strings.Join(bits, mutedStyle.Render(" · ")), m.width)
+
+	if !selected {
+		return []string{truncateANSI("  "+first, m.width), second, ""}
+	}
+	return []string{highlightSelectedRow(cursorStyle.Render("▶ ")+first, m.width), second, ""}
+}
+
+// detailTop is the screen row of the first row of an opened run's panes.
+const detailTop = 4
+
+// paneWidths are the widths of an opened run's panes, borders included.
+func (m historyModel) paneWidths() (left, right int) {
+	left = max(m.width/3, 24)
+	if left > m.width-18 {
+		left = max(m.width/2, 1)
+	}
+	return left, max(m.width-left, 1)
+}
+
+// runLines draws an opened run under the title line: servers and tasks on the left, the selected
+// one's details on the right.
+func (m historyModel) runLines() []string {
 	run := m.run
-	started := run.StartedAt.Format("2006-01-02 15:04:05")
-	status := fail.Render("✗ failed")
-	if !run.Finished {
-		status = skip.Render("● running")
-	} else if run.Success {
-		status = ok.Render("✓ success")
-	}
-	meta := fmt.Sprintf("%s · %s · %d tasks · %d failed · %d skipped · %s", started, status, run.TotalTasks, run.Failed, run.Skipped, run.Duration.Round(time.Millisecond))
-	header := title.Render("gorun history") + "  " + muted.Render(shortID(run.ID))
-	if bits := run.Origin.Bits(); len(bits) > 0 {
-		header += "  " + skip.Render(strings.Join(bits, " · "))
-	}
-	b.WriteString(truncateANSI(header, m.width) + "\n")
-	b.WriteString(truncateANSI(lipgloss.NewStyle().Bold(true).Render(run.Title)+"  "+muted.Render(meta), m.width) + "\n\n")
+	leftWidth, rightWidth := m.paneWidths()
+	height := m.detailRows()
 
-	leftWidth := max(m.width/3, 24)
-	if leftWidth > m.width-18 {
-		leftWidth = max(m.width/2, 1)
+	summary := []string{run.StartedAt.Local().Format("2006-01-02 15:04:05"), plural(run.TotalTasks, "task")}
+	if run.Failed > 0 {
+		summary = append(summary, fmt.Sprintf("%d failed", run.Failed))
 	}
-	rightWidth := max(m.width-leftWidth, 1)
-	bodyHeight := max(m.height-7, 3)
-	leftInner, rightInner := max(leftWidth-2, 0), max(rightWidth-2, 0)
-
-	visible := m.visibleItems()
-	leftOffset := max(0, min(m.leftOffset, max(len(visible)-bodyHeight, 0)))
-	leftLines := make([]string, 0, bodyHeight)
-	for i := leftOffset; i < min(leftOffset+bodyHeight, len(visible)); i++ {
-		idx := visible[i]
-		item := m.items[idx]
-		pointer := "  "
-		selected := idx == m.cursor
-		if selected {
-			pointer = cursorStyle.Render("▶ ")
-		}
-		line := ""
-		if item.isServer {
-			arrow := "▸"
-			if m.isServerExpanded(item.server) {
-				arrow = "▾"
-			}
-			state := ""
-			if msg := run.ServerErrors[item.server]; msg != "" {
-				state = fail.Render("  ✗")
-			}
-			line = pointer + arrow + " " + highlightQuery(item.server, m.query, serverStyle) + state
-		} else if item.taskIdx >= 0 && item.taskIdx < len(run.Tasks) {
-			task := run.Tasks[item.taskIdx]
-			mark := muted.Render("○")
-			switch task.State {
-			case store.StateDone:
-				mark = ok.Render("✓")
-			case store.StateFailed:
-				mark = fail.Render("✗")
-			case store.StateSkipped:
-				mark = skip.Render("⊘")
-			case store.StateRunning:
-				mark = skip.Render("●")
-			case store.StateUnchanged:
-				mark = muted.Render("=")
-			case store.StateWouldRun:
-				mark = skip.Render("~")
-			}
-			line = pointer + "  " + mark + " " + highlightQuery(task.Name, m.query, lipgloss.NewStyle()) + timing.Render("  "+task.Duration.Round(time.Millisecond).String())
-		}
-		line = truncateANSI(line, leftInner)
-		if selected && !m.focusRight {
-			line = highlightSelectedRow(line, leftInner)
-		}
-		leftLines = append(leftLines, line)
+	if run.Skipped > 0 {
+		summary = append(summary, fmt.Sprintf("%d skipped", run.Skipped))
 	}
-	if len(visible) == 0 {
-		leftLines = append(leftLines, muted.Render("  no servers recorded"))
+	summary = append(summary, formatDuration(run.Duration))
+	lines := []string{
+		truncateANSI(" "+runStatus(run.RunSummary)+"  "+serverStyle.Render(run.Title)+"  "+mutedStyle.Render(strings.Join(summary, " · ")), m.width),
+		truncateANSI(" "+mutedStyle.Render(strings.Join(append(run.Origin.Bits(), shortID(run.ID)), " · ")), m.width),
 	}
-
-	panelTitle := "Run defaults"
-	if item, ok := m.currentItem(); ok {
-		if item.isServer {
-			panelTitle = "Server details"
-		} else if item.taskIdx >= 0 && item.taskIdx < len(run.Tasks) {
-			panelTitle = "Task details"
-		}
-	}
-	metaLines, sections := m.detailSections()
-	rows := m.detailPanelRows(metaLines, sections)
-	rightOffset := max(0, min(m.rightOffset, max(len(rows)-bodyHeight, 0)))
-	if len(rows) > bodyHeight {
-		panelTitle += fmt.Sprintf(" · %d-%d/%d", rightOffset+1, min(rightOffset+bodyHeight, len(rows)), len(rows))
-	}
-	rightLines := make([]string, 0, bodyHeight)
-	for i := rightOffset; i < min(rightOffset+bodyHeight, len(rows)); i++ {
-		line := truncateANSI(rows[i].text, rightInner)
-		if m.focusRight && i == m.rightCursor {
-			line = highlightSelectedRow(line, rightInner)
-		}
-		rightLines = append(rightLines, line)
-	}
-	if len(rightLines) == 0 {
-		rightLines = append(rightLines, muted.Render("  select a server or task"))
-	}
-
-	left := paneBox("Servers and tasks", leftLines, leftWidth, bodyHeight, !m.focusRight)
-	right := paneBox(panelTitle, rightLines, rightWidth, bodyHeight, m.focusRight)
-	for i := range left {
-		b.WriteString(left[i] + right[i] + "\n")
+	if m.filtering || m.query != "" {
+		lines[1] = truncateANSI(" "+searchLine(m.query, m.filtering, plural(len(m.visibleItems()), "row")), m.width)
 	}
 	if m.status != "" {
-		b.WriteString(ok.Render(m.status) + "\n")
+		lines[1] = truncateANSI(" "+m.status, m.width)
 	}
-	footer := "j/k move · L or tab details · enter expand server / inspect task · / filter · ? help · d delete · esc back"
+
+	title := "What happened"
+	rows := m.panelRows()
+	offset := max(0, min(m.rightOffset, len(rows)-height))
+	if len(rows) > height {
+		title += fmt.Sprintf(" · %d-%d of %d", offset+1, min(offset+height, len(rows)), len(rows))
+	}
+	details := []string{}
+	for i := offset; i < min(offset+height, len(rows)); i++ {
+		line := truncateANSI(" "+rows[i].text, rightWidth-2)
+		if m.focusRight && i == m.rightCursor {
+			line = highlightSelectedRow(line, rightWidth-2)
+		}
+		details = append(details, line)
+	}
+
+	left := paneBox("Servers and tasks", m.itemLines(leftWidth-2, height), leftWidth, height, !m.focusRight)
+	right := paneBox(title, details, rightWidth, height, m.focusRight)
+	for i := range left {
+		lines = append(lines, left[i]+right[i])
+	}
+	hints := []hint{{"↑↓", "move"}, {"enter", "open"}, {"tab", "details"}, {"y", "copy command"}, {"d", "delete"}, {"/", "search"}, {"esc", "back to runs"}, helpHint}
 	if m.focusRight {
-		footer = "j/k move/scroll · space/enter toggle section · ctrl+u/d half page · H or tab servers · y copy command · ? help · esc back"
+		hints = []hint{{"↑↓", "move"}, {"enter", "open/close"}, {"tab", "back to tasks"}, {"y", "copy command"}, {"esc", "back to runs"}, helpHint}
 	}
-	if m.embedded {
-		footer = strings.TrimSuffix(footer, " · esc back") + " · esc/q back to runs"
+	return append(lines, m.footer(hints...))
+}
+
+// itemLines draws the rows of an opened run's left pane that are on screen.
+func (m historyModel) itemLines(width, height int) []string {
+	visible := m.visibleItems()
+	if len(visible) == 0 {
+		return []string{mutedStyle.Render("  Nothing to show.")}
 	}
-	count := fmt.Sprintf("%d rows", len(visible))
-	if f := m.filterHelp(count); m.filtering {
-		footer = f
-	} else {
-		footer = f + footer
+	lines := []string{}
+	offset := max(0, min(m.leftOffset, len(visible)-height))
+	for _, i := range visible[offset:min(offset+height, len(visible))] {
+		item := m.items[i]
+		var line string
+		if task := m.taskOf(item); task != nil {
+			s, duration := historyTaskMarks[task.State], ""
+			if task.Duration > 0 {
+				duration = "  " + formatDuration(task.Duration)
+			}
+			line = "  " + s.style.Render(s.mark) + " " + highlightQuery(task.Name, m.query, lipgloss.NewStyle()) + timeStyle.Render(duration)
+		} else {
+			line = foldMark(m.isServerExpanded(item.server)) + " " + highlightQuery(item.server, m.query, serverStyle)
+			if m.serverFailed(item.server) {
+				line += failStyle.Render("  ✗")
+			}
+		}
+		if i != m.cursor {
+			lines = append(lines, truncateANSI("  "+line, width))
+			continue
+		}
+		line = truncateANSI(cursorStyle.Render("▶ ")+line, width)
+		if !m.focusRight {
+			line = highlightSelectedRow(line, width)
+		}
+		lines = append(lines, line)
 	}
-	b.WriteString(truncateANSI(muted.Render(footer), m.width))
-	return tea.NewView(b.String())
+	return lines
+}
+
+// serverFailed reports whether a server, or one of its tasks, failed in the opened run.
+func (m historyModel) serverFailed(server string) bool {
+	return m.run.ServerErrors[server] != "" || slices.ContainsFunc(m.run.Tasks, func(t store.TaskDetail) bool {
+		return t.Server == server && t.State == store.StateFailed
+	})
 }
 
 // shortID returns the start of a run ID, enough to tell runs apart in a list.

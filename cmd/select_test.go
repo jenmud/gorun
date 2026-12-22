@@ -90,7 +90,7 @@ func TestServerSelectionModel_TasksPaneFollowsCursor(t *testing.T) {
 	m = next.(serverSelectionModel)
 
 	view := ansi.Strip(m.viewContent())
-	for _, want := range []string{"Tasks · web-1 · 5/5", "deploy-user", "Create the deploy user", "(needs docker)"} {
+	for _, want := range []string{"Tasks · web-1 · 5/5", "deploy-user", "Create the deploy user", "(after docker)"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the tasks pane should show %q, got:\n%s", want, view)
 		}
@@ -268,7 +268,7 @@ func TestServerSelectionModel_PaneFocus(t *testing.T) {
 	if s.focus != paneServers {
 		t.Error("tab should stay in the servers pane when there are no tasks to show")
 	}
-	if view := ansi.Strip(s.viewContent()); !strings.Contains(view, "move to a server to see its tasks") {
+	if view := ansi.Strip(s.viewContent()); !strings.Contains(view, "Move to a server to see its tasks") {
 		t.Errorf("the tasks pane should explain it is empty, got:\n%s", view)
 	}
 }
@@ -281,7 +281,7 @@ func TestServerSelectionModel_AllTasksView(t *testing.T) {
 		t.Fatalf("the all tasks view should list both servers' headings and tasks, got %d rows", len(rows))
 	}
 	view := ansi.Strip(m.viewContent())
-	if !strings.Contains(view, "All tasks") || !strings.Contains(view, "[x] web-2  5/5 tasks") {
+	if !strings.Contains(view, "All tasks") || !strings.Contains(view, "[✓] web-2  5/5 tasks") {
 		t.Errorf("the tasks pane should show every server, got:\n%s", view)
 	}
 
@@ -482,7 +482,7 @@ func TestServerSelectionModel_GroupsAndTags(t *testing.T) {
 	if got := chosenTasks(m); len(got) != 0 {
 		t.Errorf("nothing is selected, so nothing should run, got %v", got)
 	}
-	if !strings.Contains(m.runButton(), "select servers to run") {
+	if !strings.Contains(m.runButton(), "pick a server first") {
 		t.Errorf("run button should ask for a selection, got %q", m.runButton())
 	}
 
@@ -691,12 +691,12 @@ func TestServerSelectionModel_HistoryTab(t *testing.T) {
 	}
 
 	// clicking the Servers tab label switches back
-	x := lipgloss.Width(titleStyle.Render("gorun") + " " + mutedStyle.Render("test") + "   ")
+	x := lipgloss.Width(m.titlePrefix())
 	m, _ = send(m, tea.MouseClickMsg{X: x, Y: 0, Button: tea.MouseLeft})
 	if m.tab != tabServers {
 		t.Fatal("clicking the Servers tab should show the servers")
 	}
-	m, _ = send(m, tea.MouseClickMsg{X: x + lipgloss.Width("1 Servers │ "), Y: 0, Button: tea.MouseLeft})
+	m, _ = send(m, tea.MouseClickMsg{X: x + lipgloss.Width(" 1 Servers  "), Y: 0, Button: tea.MouseLeft})
 	if m.tab != tabHistory {
 		t.Fatal("clicking the History tab should show the history")
 	}
@@ -711,7 +711,7 @@ func TestServerSelectionModel_HistoryTab(t *testing.T) {
 func TestServerSelectionModel_HistoryUnavailable(t *testing.T) {
 	m := newServerSelectionModel("test", pipelineServers()).withHistory(nil, errors.New("disk full"))
 	m, _ = send(m, tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
-	if view := ansi.Strip(m.historyContent()); !strings.Contains(view, "history unavailable: disk full") {
+	if view := ansi.Strip(m.historyContent()); !strings.Contains(view, "The history can't be opened: disk full") {
 		t.Errorf("the History tab should explain the error, got:\n%s", view)
 	}
 	// keys don't reach the missing store
@@ -751,7 +751,7 @@ func TestHistoryListFitsTheScreen(t *testing.T) {
 		if !strings.Contains(view, "▶ ") || !strings.Contains(view, "run 19") {
 			t.Errorf("height %d: the selected run should be on screen, got:\n%s", height, view)
 		}
-		if !strings.Contains(lines[len(lines)-1], "esc/q back") {
+		if !strings.Contains(lines[len(lines)-1], "back to servers") {
 			t.Errorf("height %d: the help line should be the last line, got %q", height, lines[len(lines)-1])
 		}
 	}
@@ -765,7 +765,7 @@ func TestServerSelectionModel_LongTitleKeepsTabs(t *testing.T) {
 	if w := lipgloss.Width(line); w > 70 {
 		t.Errorf("the title line is %d wide, want at most 70", w)
 	}
-	if plain := ansi.Strip(line); !strings.Contains(plain, "1 Servers │ 2 History") || !strings.Contains(plain, "…") {
+	if plain := ansi.Strip(line); !strings.Contains(plain, "1 Servers  2 History") || !strings.Contains(plain, "…") {
 		t.Errorf("the title should be shortened to keep the tabs, got %q", plain)
 	}
 

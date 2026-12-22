@@ -68,8 +68,8 @@ Run it:
 gorun
 ```
 
-A picker opens. Nothing runs until you choose it: press **space** to select `local`, then
-**enter** to run. To skip the picker, use `gorun run`:
+A picker opens. Nothing runs until you choose it: press **space** to pick `local`, then
+**enter**. gorun shows what is about to run; press **enter** again to run it, or **d** for a dry run. To skip the picker, use `gorun run`:
 
 ```bash
 gorun run

@@ -113,7 +113,10 @@ func TestServerSelectionModel_Filter(t *testing.T) {
 	}
 	next, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if m = next.(serverSelectionModel); m.confirmed || cmd != nil {
-		t.Error("enter with nothing selected should do nothing")
+		t.Error("enter with nothing selected should run nothing")
+	}
+	if status := m.statusLine(); !strings.Contains(status, "Nothing is picked yet") {
+		t.Errorf("enter with nothing selected should say what to do, got %q", status)
 	}
 }
 
@@ -129,8 +132,13 @@ func TestServerSelectionModel_Mouse(t *testing.T) {
 		t.Fatalf("expected server2 selected under the cursor, got cursor=%d selected=%v", m.cursor, m.selected)
 	}
 
-	// clicking the run button confirms the selection
+	// clicking the run button asks first, and clicking Run now confirms the selection
 	next, cmd := m.Update(tea.MouseClickMsg{X: 1, Y: m.layout().buttonY, Button: tea.MouseLeft})
+	m = next.(serverSelectionModel)
+	if !m.reviewing || m.confirmed || cmd != nil {
+		t.Fatal("clicking the run button should ask before running")
+	}
+	next, cmd = m.Update(tea.MouseClickMsg{X: 1, Y: reviewButtonY, Button: tea.MouseLeft})
 	m = next.(serverSelectionModel)
 	if !m.confirmed || cmd == nil {
 		t.Fatal("clicking the run button should confirm and quit")

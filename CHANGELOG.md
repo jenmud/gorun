@@ -4,6 +4,20 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Next (since v0.67.0)
+
+- The terminal screens have a new look and simpler words: tabs you can see, one short line of the
+  keys that matter, and a help page (**?**) that starts with the plain keys. The vim keys still work.
+- **Enter in the picker asks before it runs.** It shows what will run and where, and offers a **dry
+  run**. Plain letters replace the alt keys, which still work: **a** picks all, **n** none, **A** runs all, **v** shows every
+  server's tasks, **e** / **c** show and hide details.
+- The live view shows the whole run's progress and a line per server, and a failure's box gives the
+  likely fix. **q** asks before it stops a run; ctrl+c still stops it at once.
+- History lists the newest run first, opens a failed run on what went wrong, shows a task's output
+  without another key, and asks before deleting a run.
+- The picker's Tasks tab lists each task once and explains bundles, and clicks work there and in
+  History.
+
 ## v0.67.0 (since v0.66.2)
 
 - A server's add and edit forms on **Servers** pick its tasks. A run on a server with no tasks says

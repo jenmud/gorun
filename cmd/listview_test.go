@@ -29,7 +29,7 @@ func pressTree(m treeModel, keys ...string) treeModel {
 func visible(m treeModel) []string {
 	lines := []string{}
 	for i := range m.rows {
-		row := ansi.Strip(m.renderRow(i))
+		row := ansi.Strip(m.renderRow(i, m.width))
 		if i == m.cursor {
 			row = strings.TrimPrefix(row, "▶ ")
 		} else {
@@ -262,30 +262,30 @@ func TestTasksTreeShowsScrollableCommandAndVariables(t *testing.T) {
 	m.embedded = true
 	m.width, m.height = 100, 12
 
-	collapsed := strings.Join(m.taskDetailLines(80), "\n")
+	collapsed := ansi.Strip(strings.Join(m.taskDetailLines(80), "\n"))
 	for _, want := range []string{
-		"Description", "Compile the application", "Details", "Builds all packages",
-		"▸ Command · cmd [expand]", "▸ Copies · source → destination [expand]", "▸ Check · test -x dist/app [expand]", "▸ Verify · dist/app --version [expand]", "▸ Execution settings [expand]", "▸ Env vars · config + task (2) [expand]",
-		"▸ Config vars · server templates (1) [expand]", "▸ Task vars (1) [expand]",
+		"Compile the application", "Builds all packages",
+		"▾ Command · cmd", "echo build line 01", "▸ Copies · source → destination", "▸ Check · test -x dist/app", "▸ Verify · dist/app --version", "▸ Execution settings", "▸ Env vars · config + task (2)",
+		"▸ Config vars · server templates (1)", "▸ Task vars (1)",
 	} {
 		if !strings.Contains(collapsed, want) {
 			t.Errorf("collapsed details are missing %q:\n%s", want, collapsed)
 		}
 	}
-	for _, hidden := range []string{"echo build line", "BASE=global", `"region": "eu"`, `"port": 8080`, "Timeout: 45s"} {
+	for _, hidden := range []string{"BASE=global", `"region": "eu"`, `"port": 8080`, "Timeout: 45s"} {
 		if strings.Contains(collapsed, hidden) {
 			t.Errorf("collapsed section unexpectedly shows %q:\n%s", hidden, collapsed)
 		}
 	}
 
 	m = pressTree(m, "tab")
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "▶ ▸ Command · cmd [expand]") {
-		t.Fatalf("focused detail section should show a pointer and expand hint:\n%s", view)
+	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "▶ ▾ Command · cmd") {
+		t.Fatalf("focused detail section should show a pointer:\n%s", view)
 	}
-	m = pressTree(m, "enter", "down", "enter", "down", "enter", "down", "enter", "down", "enter", "down", "enter", "down", "enter", "down", "enter")
+	m = pressTree(m, "down", "enter", "down", "enter", "down", "enter", "down", "enter", "down", "enter", "down", "enter", "down", "enter")
 	allDetails := strings.Join(m.taskDetailLines(80), "\n")
 	for _, want := range []string{
-		"echo build line global task ${MISSING}", `\${ESCAPED}`, "exit 0 means nothing to do", "a non-zero exit fails the task", "copied to the server before the command runs", "$${DOUBLE}", "┌", "┬", "SETTING", "Timeout", "45s", "Retries", "2 extra · 3 attempts", "Retry delay", "250ms",
+		"echo build line global task ${MISSING}", `\${ESCAPED}`, "exit 0 means nothing to do", "a non-zero exit fails the task", "copied to the server before the command runs", "$${DOUBLE}", "╭", "┬", "SETTING", "Timeout", "45s", "Retries", "2 extra · 3 attempts", "Retry delay", "250ms",
 		"Rerun", "unsafe", "Retry unsafe", "yes", "Shell", "bash -e", "Sudo", "Local only", "Log level", "debug",
 		"Depends on", "File copies", "NAME", "VALUE", "BASE", "global", "SHARED", "task", "Config vars · server templates", `"region": "eu"`, "Task vars", `"port": 8080`,
 	} {
@@ -355,7 +355,7 @@ func TestPickerListTabs(t *testing.T) {
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = next.(serverSelectionModel)
 
-	if plain := ansi.Strip(m.titleLine()); !strings.Contains(plain, "1 Servers │ 2 Tasks │ 3 History") {
+	if plain := ansi.Strip(m.titleLine()); !strings.Contains(plain, "1 Servers  2 Tasks  3 History") {
 		t.Fatalf("title line %q is missing the tabs", plain)
 	}
 
@@ -368,14 +368,14 @@ func TestPickerListTabs(t *testing.T) {
 		t.Fatalf("shift+tab order (-want +got):\n%s", diff)
 	}
 
-	m = press(m, "shift+tab") // Tasks: the bundles, fully expanded, then the tasks
+	m = press(m, "shift+tab") // Tasks: the bundles, then every task
 	view := ansi.Strip(m.View().Content)
-	for _, want := range []string{"▾ @full", "  └──   → packages, timezone, verify", "packages — Install packages", "esc/q servers", "Bundle · @base", "A bundle: the tasks under it"} {
+	for _, want := range []string{"▸ @full", "packages — Install packages", "back to servers", "Bundle · @base", "A bundle is a ready-made list of tasks", "• packages"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the tasks tab is missing %q:\n%s", want, view)
 		}
 	}
-	if strings.Index(view, "@full") > strings.LastIndex(view, "packages — Install packages") {
+	if strings.Index(view, "@full") > strings.Index(view, "packages — Install packages") {
 		t.Errorf("the bundles should come before the tasks:\n%s", view)
 	}
 	if lines := strings.Count(view, "\n") + 1; lines != 30 {
@@ -383,6 +383,7 @@ func TestPickerListTabs(t *testing.T) {
 	}
 
 	// clicking a tab label switches to it
+	m = press(m, "enter") // open @base
 	plain := ansi.Strip(m.titleLine())
 	x := lipgloss.Width(plain[:strings.Index(plain, "History")])
 	next, _ = m.Update(tea.MouseClickMsg{X: x, Y: 0, Button: tea.MouseLeft})
@@ -393,8 +394,8 @@ func TestPickerListTabs(t *testing.T) {
 
 	// the Tasks tab kept its state, ctrl+b still reaches the bundles, and esc goes back
 	m = press(m, "ctrl+b")
-	if m.tab != tabTasks || !strings.Contains(ansi.Strip(m.View().Content), "▾ @full") {
-		t.Error("ctrl+b should show the Tasks tab with the bundles still expanded")
+	if m.tab != tabTasks || !strings.Contains(ansi.Strip(m.View().Content), "▾ @base") {
+		t.Error("ctrl+b should show the Tasks tab with @base still open")
 	}
 	m = press(m, "esc")
 	if m.tab != tabServers || m.quitting {
@@ -437,7 +438,7 @@ func TestPickerBundleSelection(t *testing.T) {
 	if len(cfg.SelectedTasks) != 0 {
 		t.Errorf("checking a bundle should drop the task filter, got %v", cfg.SelectedTasks)
 	}
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "[x] ▾ @base") {
+	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "[✓] ▸ @base") {
 		t.Errorf("the bundle should show as checked, got:\n%s", view)
 	}
 	for _, s := range m.servers {
@@ -540,7 +541,7 @@ func TestTasksTreeSaysWhenThereIsNoCheckOrVerify(t *testing.T) {
 	m.embedded = true
 	m.width, m.height = 100, 30
 	lines := ansi.Strip(strings.Join(m.taskDetailLines(80), "\n"))
-	for _, want := range []string{"▸ Copies · none [expand]", "▸ Check · none [expand]", "▸ Verify · none [expand]"} {
+	for _, want := range []string{"▸ Copies · none", "▸ Check · none", "▸ Verify · none"} {
 		if !strings.Contains(lines, want) {
 			t.Errorf("missing %q:\n%s", want, lines)
 		}

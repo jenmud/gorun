@@ -18,17 +18,6 @@ import (
 	"github.com/jenmud/gorun/internal/store"
 )
 
-var (
-	matchStyle        = lipgloss.NewStyle().Foreground(colorSkip).Bold(true)
-	searchBoxStyle    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colorAccent).Padding(0, 1)
-	searchLabelStyle  = lipgloss.NewStyle().Foreground(colorAccent).Bold(true)
-	runButtonStyle    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFFFFF")).Background(colorOK).Padding(0, 2)
-	runAllButtonStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFFFFF")).Background(colorAccent).Padding(0, 2)
-	offButtonStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("#D1D5DB")).Background(lipgloss.Color("#374151")).Padding(0, 2)
-	headerStyle       = lipgloss.NewStyle().Foreground(colorAccent).Bold(true)
-	activeTabStyle    = lipgloss.NewStyle().Foreground(colorAccent).Bold(true)
-)
-
 // serverMatch is a server that matches the current filter.
 type serverMatch struct {
 	index     int   // into serverSelectionModel.servers
@@ -125,6 +114,10 @@ type serverSelectionModel struct {
 	baseServers     []gorun.Server
 	selectedBundles map[string]bool
 
+	reviewing bool   // the Ready to run? screen is shown
+	dryRun    bool   // only check what would change
+	notice    string // why the last key did nothing, until the next one
+
 	confirmed    bool
 	quitting     bool
 	editorOpened bool
@@ -150,12 +143,11 @@ func (m serverSelectionModel) withLists(cfg *gorun.Config) serverSelectionModel 
 	if m.selectedBundles == nil {
 		m.selectedBundles = map[string]bool{}
 	}
-	bundles, tasks := bundleTreeNodes(cfg), taskTreeNodes(cfg, nil)
+	bundles, tasks := pickerTaskNodes(cfg)
 	nodes := append(bundles, tasks...)
 	if len(nodes) == 0 {
 		return m
 	}
-	expandAll(nodes)
 	t := newTreeModel(m.title, "tasks", nodes)
 	t.embedded = true
 	if len(bundles) > 0 {
@@ -202,135 +194,6 @@ func (m serverSelectionModel) withHistory(st *store.Store, err error) serverSele
 	m.history.embedded = true
 	m.history.width, m.history.height = m.width, m.height
 	return m
-}
-
-// switchTab shows the next tab, wrapping around to the first.
-func (m serverSelectionModel) switchTab() (tea.Model, tea.Cmd) {
-	tabs := m.tabs()
-	i := slices.Index(tabs, m.tab)
-	return m.showTab(tabs[(i+1)%len(tabs)])
-}
-
-// showTab shows tab. The history is reloaded each time it is shown, so it includes
-// runs that finished since.
-func (m serverSelectionModel) showTab(tab int) (tea.Model, tea.Cmd) {
-	m.tab = tab
-	if tab != tabHistory || m.historyErr != nil {
-		return m, nil
-	}
-	return m, m.history.Init()
-}
-
-// treeTab returns the Tasks tab's tree when it is shown.
-func (m serverSelectionModel) treeTab() *treeModel {
-	if m.tab == tabTasks {
-		return m.tasks
-	}
-	return nil
-}
-
-// updateTree handles input while the Tasks tab is shown.
-func (m serverSelectionModel) updateTree(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if m.helpOpen {
-		return m.helpKey(msg)
-	}
-	// a query being typed, or one that esc clears first, takes the keys before the tabs do
-	if t := m.treeTab(); t != nil {
-		if key, ok := msg.(tea.KeyPressMsg); ok && key.String() != "ctrl+c" &&
-			(t.filtering || (key.String() == "esc" && t.query != "")) {
-			return m.passToTree(msg)
-		}
-	}
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if msg.String() == "ctrl+e" && m.tab == tabTasks {
-			if cmd, ok := m.treeTab().editCurrentCommandFile(); ok {
-				m.editorOpened = true
-				return m, cmd
-			}
-		}
-		if m.tab == tabTasks && (msg.String() == "alt+s" || msg.String() == "alt+d") {
-			m.checkAllBundles(msg.String() == "alt+s")
-			return m, nil
-		}
-		if m.tab == tabTasks && msg.String() == "space" {
-			t := m.treeTab()
-			if t.cursor >= 0 && t.cursor < len(t.rows) && t.rows[t.cursor].depth == 0 {
-				if name, ok := strings.CutPrefix(t.rows[t.cursor].node.label, gorun.BundlePrefix); ok {
-					m.selectedBundles[name] = !m.selectedBundles[name]
-					m.applyBundles()
-					return m, nil
-				}
-			}
-		}
-		act, consumed := m.chord.nav(msg.String())
-		switch act {
-		case navNone:
-			if consumed {
-				return m, nil // the first key of a two-key motion
-			}
-		case navHelp:
-			m.helpOpen = true
-			return m, nil
-		case navTabNext, navTabPrev, navTab1, navTab2, navTab3, navTab4, navTab5:
-			return m.tabAction(act)
-		case navPaneLeft, navPaneRight, navPaneNext:
-			// the Tasks tab has the tree and the task's details; tab moves between them
-			t := m.treeTab()
-			want := act == navPaneRight || (act == navPaneNext && !t.detailFocus)
-			if t.kind == "tasks" && want != t.detailFocus {
-				return m.passToTree(keyMsg("tab"))
-			}
-			return m, nil
-		case navHalfUp:
-			return m.passToTree(keyMsg("ctrl+u"))
-		case navHalfDown:
-			return m.passToTree(keyMsg("ctrl+d"))
-		case navFilter:
-			return m.passToTree(keyMsg("/"))
-		default:
-			return m.passToTree(keyMsg(keyFor(act)))
-		}
-		switch msg.String() {
-		case "ctrl+s":
-			return m.showTab(tabServers)
-		case "ctrl+t", "ctrl+b": // the bundles are on the Tasks tab
-			if slices.Contains(m.tabs(), tabTasks) {
-				return m.showTab(tabTasks)
-			}
-		case "ctrl+h":
-			if slices.Contains(m.tabs(), tabHistory) {
-				return m.showTab(tabHistory)
-			}
-		case "ctrl+c":
-			m.quitting = true
-			return m, tea.Quit
-		case "ctrl+k":
-			m.helpOpen = !m.helpOpen
-			return m, nil
-		case "shift+tab":
-			return m.switchTab()
-		case "esc", "q":
-			return m.showTab(tabServers)
-		}
-	case tea.MouseClickMsg:
-		if tab, ok := m.tabAt(msg.X, msg.Y); ok && tab != m.tab {
-			return m.showTab(tab)
-		}
-		return m, nil
-	}
-
-	return m.passToTree(msg)
-}
-
-// passToTree gives msg to the tree on the current tab.
-func (m serverSelectionModel) passToTree(msg tea.Msg) (tea.Model, tea.Cmd) {
-	// the tree is shared by pointer, so copy it before updating to keep models immutable
-	t := *m.treeTab()
-	next, _ := t.Update(msg)
-	t = next.(treeModel)
-	m.tasks = &t
-	return m, nil
 }
 
 // applyBundles replaces each server's pipeline with the checked bundles' tasks, or restores
@@ -389,151 +252,53 @@ func (m serverSelectionModel) bundleSummary() string {
 
 // treeContent renders the Tasks tab, under the picker's title line.
 func (m serverSelectionModel) treeContent() string {
-	lines := strings.Split(m.treeTab().View().Content, "\n")
+	lines := strings.Split(m.tasks.View().Content, "\n")
 	lines[0] = m.titleLine()
 	return strings.Join(lines, "\n")
 }
 
-// updateHistory handles input while the History tab is shown.
-func (m serverSelectionModel) updateHistory(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if m.helpOpen {
-		return m.helpKey(msg)
+// tabLabel draws a tab: the number that goes to it and its name, filled in when it is shown.
+func (m serverSelectionModel) tabLabel(tab, n int) string {
+	if m.tab == tab {
+		return selectedRowStyle.Padding(0, 1).Render(fmt.Sprintf("%d %s", n, tabNames[tab]))
 	}
-	if kmsg, ok := msg.(tea.KeyPressMsg); ok && kmsg.String() != "ctrl+c" && m.historyErr == nil &&
-		(m.history.filtering || m.history.askKeep || kmsg.String() == "esc" && m.history.query != "") {
-		// typing into the history's filter or keep-N prompt
-		next, cmd := m.history.Update(msg)
-		m.history = next.(historyModel)
-		return m, cmd
-	}
-	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "ctrl+k":
-			m.helpOpen = !m.helpOpen
-			return m, nil
-		case "ctrl+c":
-			m.quitting = true
-			return m, tea.Quit
-		case "shift+tab":
-			return m.switchTab()
-		case "ctrl+s":
-			return m.showTab(tabServers)
-		case "ctrl+t", "ctrl+b": // the bundles are on the Tasks tab
-			if slices.Contains(m.tabs(), tabTasks) {
-				return m.showTab(tabTasks)
-			}
-		case "ctrl+h":
-			if slices.Contains(m.tabs(), tabHistory) {
-				return m.showTab(tabHistory)
-			}
-		case "esc", "q":
-			// on the runs list these quit the history view; here they go back
-			if m.history.state == historyList && !m.history.askKeep {
-				return m.showTab(tabServers)
-			}
-		}
-		act, consumed := m.chord.nav(msg.String())
-		switch act {
-		case navNone:
-			if consumed {
-				return m, nil
-			}
-		case navHelp:
-			m.helpOpen = true
-			return m, nil
-		case navTabNext, navTabPrev, navTab1, navTab2, navTab3, navTab4, navTab5:
-			return m.tabAction(act)
-		default:
-			if m.historyErr != nil {
-				return m, nil
-			}
-			next, cmd := m.history.navigate(act)
-			m.history = next.(historyModel)
-			return m, cmd
-		}
-	case tea.MouseClickMsg:
-		if tab, ok := m.tabAt(msg.X, msg.Y); ok && tab != m.tab {
-			return m.showTab(tab)
-		}
-		return m, nil
-	case tea.MouseWheelMsg:
-		return m, nil
-	}
-
-	if m.historyErr != nil {
-		return m, nil
-	}
-	next, cmd := m.history.Update(msg)
-	m.history = next.(historyModel)
-	return m, cmd
+	return " " + cursorStyle.Render(strconv.Itoa(n)) + " " + mutedStyle.Render(tabNames[tab]) + " "
 }
 
-// tabsWidth is the width of the tabs part of the title line.
-func (m serverSelectionModel) tabsWidth() int {
-	return lipgloss.Width(m.tabsLine())
-}
-
-// tabsLine renders the tab labels, after the title.
-func (m serverSelectionModel) tabsLine() string {
-	labels := []string{}
-	for i, tab := range m.tabs() {
-		labels = append(labels, m.tabLabel(tabNames[tab], tab, i+1))
-	}
-	return "   " + strings.Join(labels, mutedStyle.Render(" │ ")) + mutedStyle.Render("  shift+tab")
-}
-
-// titlePrefix renders "gorun" and the title, shortening the title so the tabs still fit
-// on the line.
+// titlePrefix is the gorun badge every screen starts with.
 func (m serverSelectionModel) titlePrefix() string {
-	title := m.title
-	if len(m.tabs()) > 1 {
-		room := m.width - lipgloss.Width(titleStyle.Render("gorun")+" ") - m.tabsWidth()
-		title = truncate(title, max(room, 0))
-	}
-	return titleStyle.Render("gorun") + " " + mutedStyle.Render(title)
+	return titleStyle.Render("gorun") + " "
 }
 
-// titleLine renders the top line: the title and, with more than one tab, the tabs.
+// titleLine draws the top line: the tabs, if there is more than one, then the title, on the right.
 func (m serverSelectionModel) titleLine() string {
 	line := m.titlePrefix()
 	if len(m.tabs()) < 2 {
+		return line + mutedStyle.Render(truncate(m.title, max(m.width-lipgloss.Width(line), 0)))
+	}
+	for i, tab := range m.tabs() {
+		line += m.tabLabel(tab, i+1)
+	}
+	room := m.width - lipgloss.Width(line) - 2
+	if room < 4 {
 		return line
 	}
-	return line + m.tabsLine()
+	title := truncate(m.title, room)
+	return line + strings.Repeat(" ", room+2-lipgloss.Width(title)) + mutedStyle.Render(title)
 }
-
-// tabLabel renders a tab's number and name, with its shortcut letter underlined, highlighted
-// when it is the active tab.
-func (m serverSelectionModel) tabLabel(name string, tab, n int) string {
-	if name == "" {
-		return ""
-	}
-	// the number key (n) and the ctrl+letter (underlined) that go to the tab
-	num := tabNumberStyle.Render(strconv.Itoa(n)) + " "
-	underlined := lipgloss.NewStyle().Underline(true).Render(string(name[0]))
-	rest := name[1:]
-	if m.tab == tab {
-		return num + activeTabStyle.Render(underlined) + activeTabStyle.Render(rest)
-	}
-	return num + mutedStyle.Render(underlined) + mutedStyle.Render(rest)
-}
-
-// tabNumberStyle draws the number before each tab's name.
-var tabNumberStyle = lipgloss.NewStyle().Foreground(colorAccent)
 
 // tabAt returns the tab whose label is at screen position x, y.
 func (m serverSelectionModel) tabAt(x, y int) (int, bool) {
 	if len(m.tabs()) < 2 || y != 0 {
 		return 0, false
 	}
-	start := lipgloss.Width(m.titlePrefix() + "   ")
-	for _, tab := range m.tabs() {
-		w := lipgloss.Width(tabNames[tab]) + 2 // the number and a space
+	start := lipgloss.Width(m.titlePrefix())
+	for i, tab := range m.tabs() {
+		w := lipgloss.Width(m.tabLabel(tab, i+1))
 		if x >= start && x < start+w {
 			return tab, true
 		}
-		start += w + lipgloss.Width(" │ ")
+		start += w
 	}
 	return 0, false
 }
@@ -541,7 +306,7 @@ func (m serverSelectionModel) tabAt(x, y int) (int, bool) {
 // historyContent renders the History tab, under the picker's title line.
 func (m serverSelectionModel) historyContent() string {
 	if m.historyErr != nil {
-		return m.titleLine() + "\n\n" + failStyle.Render("history unavailable: ") + m.historyErr.Error()
+		return m.titleLine() + "\n\n" + failStyle.Render("The history can't be opened: ") + m.historyErr.Error()
 	}
 	// the history view starts with its own title line; show the tabs there instead
 	lines := strings.Split(m.history.View().Content, "\n")
@@ -581,12 +346,6 @@ func newServerSelectionModel(title string, servers []gorun.Server) serverSelecti
 	m.tags = slices.Sorted(maps.Keys(tags))
 
 	m.filter()
-	for i, row := range m.rows {
-		if row.kind == rowServer {
-			m.cursor = i
-			break
-		}
-	}
 	return m
 }
 
@@ -639,8 +398,8 @@ func (m *serverSelectionModel) rebuildRows(keep *rowKey) {
 			m.rows = append(m.rows, selectionRow{kind: kind, item: item})
 		}
 	}
-	section("Groups", rowGroup, m.groupMatches, m.groupsOpen)
-	section("Tags", rowTag, m.tagMatches, m.tagsOpen)
+	section("Groups", rowGroup, m.groupMatches, m.groupsOpen || m.query != "")
+	section("Tags", rowTag, m.tagMatches, m.tagsOpen || m.query != "")
 	if len(m.rows) > 0 && len(m.matches) > 0 {
 		m.rows = append(m.rows, selectionRow{kind: rowHeader, item: itemMatch{name: "Servers"}})
 	}
@@ -867,30 +626,52 @@ func (m *serverSelectionModel) setAllTasks(s gorun.Server, on bool) {
 	m.selected[s.Name] = false
 }
 
-// toggleRow toggles whatever is under the given row.
-func (m *serverSelectionModel) toggleRow(row selectionRow) {
+// isOpen reports whether a row that opens and closes is open, and whether it is such a row: a
+// section, a server's details, or its env vars or vars.
+func (m serverSelectionModel) isOpen(row selectionRow) (open, folds bool) {
+	s, _ := m.serverOfRow(row)
 	switch row.kind {
 	case rowHeader:
-		if row.item.name == "Groups" {
-			m.groupsOpen = !m.groupsOpen
-			m.buildRows()
-		} else if row.item.name == "Tags" {
-			m.tagsOpen = !m.tagsOpen
-			m.buildRows()
-		}
+		return m.query != "" || row.item.name == "Groups" && m.groupsOpen || row.item.name == "Tags" && m.tagsOpen, selectable(row)
+	case rowServer:
+		return m.expanded[s.Name], true
+	case rowEnv:
+		return m.envOpen[s.Name], true
+	case rowVars:
+		return m.varsOpen[s.Name], true
+	}
+	return false, false
+}
+
+// setOpen opens or closes a row that folds.
+func (m *serverSelectionModel) setOpen(row selectionRow, open bool) {
+	s, _ := m.serverOfRow(row)
+	switch {
+	case row.kind == rowHeader && row.item.name == "Groups":
+		m.groupsOpen = open
+	case row.kind == rowHeader && row.item.name == "Tags":
+		m.tagsOpen = open
+	case row.kind == rowServer:
+		m.expanded[s.Name] = open
+	case row.kind == rowEnv:
+		m.envOpen[s.Name] = open
+	case row.kind == rowVars:
+		m.varsOpen[s.Name] = open
+	}
+	m.buildRows()
+}
+
+// toggleRow picks or unpicks a server, group or tag, and opens or closes any other row.
+func (m *serverSelectionModel) toggleRow(row selectionRow) {
+	switch row.kind {
 	case rowServer:
 		s, _ := m.serverOfRow(row)
 		m.toggleServer(s)
-	case rowEnv:
-		s, _ := m.serverOfRow(row)
-		m.envOpen[s.Name] = !m.envOpen[s.Name]
-		m.buildRows()
-	case rowVars:
-		s, _ := m.serverOfRow(row)
-		m.varsOpen[s.Name] = !m.varsOpen[s.Name]
-		m.buildRows()
 	case rowGroup, rowTag:
 		m.toggleMembers(row)
+	default:
+		open, _ := m.isOpen(row)
+		m.setOpen(row, !open)
 	}
 }
 
@@ -939,10 +720,14 @@ func (m *serverSelectionModel) filter() {
 	m.groupMatches = matchItems(m.groupNames)
 	m.tagMatches = matchItems(m.tags)
 
-	// a new filter starts at the top
+	// start on the best matching server, or at the top when only groups or tags match
 	m.rows = m.rows[:0]
 	m.cursor = 0
 	m.buildRows()
+	if i := slices.IndexFunc(m.rows, func(row selectionRow) bool { return row.kind == rowServer }); i >= 0 {
+		m.cursor = i
+		m.followServer()
+	}
 }
 
 // current returns the row under the cursor.
@@ -1002,307 +787,6 @@ func (m serverSelectionModel) Init() tea.Cmd {
 	return nil
 }
 
-// Update handles key presses, mouse clicks, typing in the filter and window resizes.
-func (m serverSelectionModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.WindowSizeMsg:
-		m.width, m.height = msg.Width, msg.Height
-		m.resizeTabs()
-		m.buildRows() // the env vars tables fit the pane width
-		return m, nil
-	case historyRunsMsg, historyRunMsg:
-		next, cmd := m.history.Update(msg)
-		m.history = next.(historyModel)
-		return m, cmd
-	case editorFinishedMsg:
-		m.editorErr = msg.err
-		m.quitting = true
-		return m, tea.Quit
-	}
-
-	if m.helpOpen {
-		return m.helpKey(msg)
-	}
-
-	if m.tab == tabHistory {
-		return m.updateHistory(msg)
-	}
-	if m.treeTab() != nil {
-		return m.updateTree(msg)
-	}
-
-	switch msg := msg.(type) {
-
-	case tea.PasteMsg:
-		if !m.filtering {
-			return m, nil
-		}
-		m.query += strings.Map(func(r rune) rune {
-			if unicode.IsPrint(r) {
-				return r
-			}
-			return -1
-		}, msg.Content)
-		m.filter()
-		return m, nil
-
-	case tea.MouseClickMsg:
-		if msg.Button != tea.MouseLeft {
-			return m, nil
-		}
-
-		if tab, ok := m.tabAt(msg.X, msg.Y); ok && tab != m.tab {
-			return m.showTab(tab)
-		}
-
-		l := m.layout()
-		runW := lipgloss.Width(m.runButton())
-		allW := lipgloss.Width(m.runAllButton())
-		if msg.Y == l.buttonY {
-			if msg.X < runW {
-				return m.run()
-			}
-			if msg.X >= runW+2 && msg.X < runW+2+allW {
-				return m.runAll()
-			}
-		}
-		if msg.Y < l.listTop || msg.Y >= l.listTop+l.rows {
-			return m, nil
-		}
-
-		// clicking a task focuses the tasks pane and toggles it
-		if msg.X >= l.leftWidth {
-			m.focus = paneTasks
-			rows := m.taskRows()
-			if j := m.taskOffset(l.rows) + msg.Y - l.listTop; j < len(rows) {
-				m.taskCursor = j
-				m.toggleTaskRow(rows[j])
-			}
-			return m, nil
-		}
-
-		// clicking a server moves the cursor to it and toggles it; clicking its ▸ shows
-		// or hides its details
-		m.focus = paneServers
-		if i := l.offset + msg.Y - l.listTop; i < min(l.offset+l.rows, len(m.rows)) {
-			row := m.rows[i]
-			if !selectable(row) {
-				return m, nil
-			}
-			m.cursor = i
-			m.followServer()
-			if s, ok := m.serverOfRow(row); ok && row.kind == rowServer && msg.X == toggleColumn {
-				m.expanded[s.Name] = !m.expanded[s.Name]
-				m.buildRows()
-				return m, nil
-			}
-			m.toggleRow(row)
-		}
-		return m, nil
-
-	case tea.MouseWheelMsg:
-		delta := 1
-		if msg.Button == tea.MouseWheelUp {
-			delta = -1
-		} else if msg.Button != tea.MouseWheelDown {
-			return m, nil
-		}
-		if msg.X >= m.layout().leftWidth {
-			m.moveTaskCursor(delta)
-		} else {
-			m.moveCursor(delta)
-		}
-		return m, nil
-
-	case tea.KeyPressMsg:
-		if m.filtering {
-			return m.filterKey(msg)
-		}
-		key := msg.String()
-		act, consumed := m.chord.nav(key)
-		switch act {
-		case navFilter:
-			m.filtering = true
-			return m, nil
-		case navHelp:
-			m.helpOpen = true
-			return m, nil
-		case navTabNext, navTabPrev, navTab1, navTab2, navTab3, navTab4, navTab5:
-			return m.tabAction(act)
-		case navPaneLeft:
-			m.focus = paneServers
-			return m, nil
-		case navPaneRight:
-			if len(m.taskRows()) > 0 {
-				m.focus = paneTasks
-			}
-			return m, nil
-		case navPaneNext:
-			if m.focus == paneServers && len(m.taskRows()) > 0 {
-				m.focus = paneTasks
-			} else {
-				m.focus = paneServers
-			}
-			return m, nil
-		case navTop, navBottom, navPageUp, navPageDown, navHalfUp, navHalfDown:
-			m.scroll(act)
-			return m, nil
-		case navNone:
-			if consumed {
-				return m, nil // the first key of a two-key motion
-			}
-		default:
-			key = keyFor(act)
-		}
-		if m.focus == paneTasks {
-			if next, ok := m.updateTasksPane(key); ok {
-				return next, nil
-			}
-		}
-		switch key {
-		case "ctrl+s":
-			return m.showTab(tabServers)
-		case "ctrl+t", "ctrl+b": // the bundles are on the Tasks tab
-			if slices.Contains(m.tabs(), tabTasks) {
-				return m.showTab(tabTasks)
-			}
-		case "ctrl+h":
-			if slices.Contains(m.tabs(), tabHistory) {
-				return m.showTab(tabHistory)
-			}
-		case "ctrl+k":
-			m.helpOpen = !m.helpOpen
-			return m, nil
-		case "ctrl+c":
-			m.quitting = true
-			return m, tea.Quit
-		case "esc", "q":
-			// first esc clears the filter, the second quits
-			if m.query != "" {
-				m.query = ""
-				m.filter()
-				return m, nil
-			}
-			m.quitting = true
-			return m, tea.Quit
-		case "enter", "ctrl+r":
-			if row, ok := m.currentRow(); ok && (row.kind == rowEnv || row.kind == rowHeader && (row.item.name == "Groups" || row.item.name == "Tags")) {
-				m.toggleRow(row)
-				return m, nil
-			}
-			return m.run()
-		case "shift+tab":
-			if len(m.tabs()) > 1 {
-				return m.switchTab()
-			}
-		case "tab":
-			if len(m.taskRows()) > 0 {
-				m.focus = paneTasks
-			}
-		case "alt+v":
-			m.allTasks = !m.allTasks
-			m.followServer()
-		case "up":
-			m.moveCursor(-1)
-		case "down":
-			m.moveCursor(1)
-		case "right":
-			// show the server's details, then move to its tasks; open the env vars table;
-			// or expand a collapsed group/tag section
-			row, ok := m.currentRow()
-			if !ok {
-				break
-			}
-			switch {
-			case row.kind == rowHeader && (row.item.name == "Groups" && !m.groupsOpen || row.item.name == "Tags" && !m.tagsOpen):
-				m.toggleRow(row)
-			case row.kind == rowEnv:
-				if s, _ := m.serverOfRow(row); !m.envOpen[s.Name] {
-					m.toggleRow(row)
-				}
-			case row.kind == rowServer:
-				if s, _ := m.serverOfRow(row); !m.expanded[s.Name] {
-					m.expanded[s.Name] = true
-					m.buildRows()
-				} else if len(m.taskRows()) > 0 {
-					m.focus = paneTasks
-				}
-			}
-		case "left":
-			// close the env vars table, hide the server's details, or collapse an expanded
-			// group/tag section
-			row, ok := m.currentRow()
-			if !ok {
-				break
-			}
-			switch {
-			case row.kind == rowHeader && (row.item.name == "Groups" && m.groupsOpen || row.item.name == "Tags" && m.tagsOpen):
-				m.toggleRow(row)
-			case row.kind == rowEnv && m.envOpen[m.servers[m.matches[row.match].index].Name]:
-				m.toggleRow(row)
-			default:
-				if s, ok := m.serverOfRow(row); ok && m.expanded[s.Name] {
-					m.expanded[s.Name] = false
-					m.buildRows()
-				}
-			}
-		case "alt+e":
-			if s, ok := m.current(); ok {
-				m.expanded[s.Name] = true
-				m.buildRows()
-			}
-		case "alt+E", "alt+shift+e":
-			for _, s := range m.servers {
-				m.expanded[s.Name] = true
-			}
-			m.buildRows()
-		case "alt+c":
-			if s, ok := m.current(); ok && m.expanded[s.Name] {
-				m.expanded[s.Name] = false
-				m.buildRows()
-			}
-		case "alt+C", "alt+shift+c":
-			for _, s := range m.servers {
-				m.expanded[s.Name] = false
-			}
-			m.buildRows()
-		case "space":
-			if row, ok := m.currentRow(); ok {
-				m.toggleRow(row)
-			}
-		case "alt+a", "alt+A", "alt+shift+a":
-			return m.runAll()
-		case "alt+s", "alt+d":
-			// in the tasks pane these tick and untick the focused server's tasks
-			if m.focus == paneTasks {
-				if s, ok := m.focusServer(); ok {
-					m.setAllTasks(s, msg.String() == "alt+s" && m.countTasks(s) < len(s.Tasks))
-				}
-				return m, nil
-			}
-			if msg.String() == "alt+d" {
-				clear(m.selected)
-				clear(m.skipped)
-				return m, nil
-			}
-			// select every visible server, or deselect them if they are all selected already
-			all := true
-			for _, match := range m.matches {
-				all = all && m.selected[m.servers[match.index].Name]
-			}
-			for _, match := range m.matches {
-				s := m.servers[match.index]
-				if m.selected[s.Name] == all {
-					m.toggleServer(s)
-				}
-			}
-		}
-		return m, nil
-	}
-
-	return m, nil
-}
-
 // checkAllBundles checks every bundle the Tasks tab shows, or unchecks them if they are all
 // checked already; with all false it unchecks every bundle.
 func (m *serverSelectionModel) checkAllBundles(all bool) {
@@ -1327,37 +811,6 @@ func (m *serverSelectionModel) checkAllBundles(all bool) {
 	m.applyBundles()
 }
 
-// filterKey handles a key while the filter is typed after /: text and backspace change it,
-// ctrl+w deletes a word and ctrl+u all of it, enter keeps it, and esc drops it.
-func (m serverSelectionModel) filterKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if msg.String() == "ctrl+c" {
-		m.quitting = true
-		return m, tea.Quit
-	}
-	var done bool
-	m.query, done = editQuery(m.query, msg)
-	m.filtering = !done
-	m.filter()
-	return m, nil
-}
-
-// tabAction shows the tab an action asks for: the next or previous, or the nth. A tab that
-// isn't there is ignored.
-func (m serverSelectionModel) tabAction(act navAction) (tea.Model, tea.Cmd) {
-	tabs := m.tabs()
-	i := slices.Index(tabs, m.tab)
-	switch act {
-	case navTabNext:
-		return m.showTab(tabs[(i+1)%len(tabs)])
-	case navTabPrev:
-		return m.showTab(tabs[(i+len(tabs)-1)%len(tabs)])
-	}
-	if n := int(act - navTab1); n < len(tabs) {
-		return m.showTab(tabs[n])
-	}
-	return m, nil
-}
-
 // scroll moves the focused pane's cursor to the top or bottom, or by a page or half a page.
 func (m *serverSelectionModel) scroll(act navAction) {
 	page := max(m.layout().rows, 1)
@@ -1374,16 +827,6 @@ func (m *serverSelectionModel) scroll(act navAction) {
 	}
 }
 
-// run confirms the selection and quits, if there is anything to run on.
-func (m serverSelectionModel) run() (tea.Model, tea.Cmd) {
-	if len(m.chosen()) == 0 {
-		return m, nil
-	}
-	m.confirmed = true
-	m.quitting = true
-	return m, tea.Quit
-}
-
 // selectAllServers ticks every server (with all of its tasks) so the whole
 // deployment runs without the user selecting them one by one.
 func (m *serverSelectionModel) selectAllServers() {
@@ -1391,12 +834,6 @@ func (m *serverSelectionModel) selectAllServers() {
 		m.selected[s.Name] = true
 		delete(m.skipped, s.Name)
 	}
-}
-
-// runAll selects every server and confirms the run.
-func (m serverSelectionModel) runAll() (tea.Model, tea.Cmd) {
-	m.selectAllServers()
-	return m.run()
 }
 
 // View draws the picker, or the history tab.
@@ -1411,25 +848,23 @@ func (m serverSelectionModel) View() tea.View {
 	switch {
 	case m.helpOpen:
 		v.SetContent(m.helpView())
+	case m.reviewing:
+		v.SetContent(m.reviewView())
 	case m.tab == tabHistory:
 		v.SetContent(m.historyContent())
-	case m.treeTab() != nil:
+	case m.tab == tabTasks:
 		v.SetContent(m.treeContent())
 	default:
-		if m.helpOpen {
-			v.SetContent(m.helpContent())
-		} else {
-			v.SetContent(m.viewContent())
-		}
+		v.SetContent(m.viewContent())
 	}
 	return v
 }
 
 // sectionHints are shown next to each section title, to say what selecting in it does.
 var sectionHints = map[string]string{
-	"Groups":  "select all servers in a group",
-	"Tags":    "select all servers with a tag",
-	"Servers": "→ for details",
+	"Groups":  "pick a whole group at once",
+	"Tags":    "pick every server with a tag",
+	"Servers": "→ shows details",
 }
 
 // toggleColumn is the screen column of a server's ▸/▾, after the pane border, the pointer
@@ -1447,9 +882,8 @@ type selectionLayout struct {
 
 // layout works out where each part of the picker goes for the window size.
 func (m serverSelectionModel) layout() selectionLayout {
-	// title, blank, filter and count, blank, pane top border | panes | pane bottom border,
-	// blank, button, blank, two lines of help
-	const above, below = 5, 6
+	// title, blank, status, pane top border | panes | pane bottom border, blank, buttons, blank, hints
+	const above, below = 4, 5
 
 	l := selectionLayout{listTop: above, rows: max(m.height-above-below, 3), leftWidth: m.width / 2}
 
@@ -1467,38 +901,41 @@ func (m serverSelectionModel) layout() selectionLayout {
 	return l
 }
 
-// statusLine is the line over the panes: the filter, while it is typed or kept, then how many
-// servers it shows and how many are selected.
+// statusLine is the line over the panes: what to do next, how much is picked, or the search.
 func (m serverSelectionModel) statusLine() string {
-	count := fmt.Sprintf("%d/%d servers · %d selected", len(m.matches), len(m.servers), m.countSelected())
-	if bundles := m.bundleSummary(); bundles != "" {
-		count += " · " + bundles
+	picked := m.countSelected()
+	bundles := m.bundleSummary()
+	if bundles != "" {
+		bundles = " · " + bundles
 	}
-	line := "  " + mutedStyle.Render(count)
-	if m.filtering || m.query != "" {
-		cursor := ""
-		if m.filtering {
-			cursor = cursorStyle.Render("▏")
-		}
-		line = "  " + cursorStyle.Render("/") + " " + m.query + cursor + mutedStyle.Render("  · "+count)
-	}
-	return truncateANSI(line, m.width)
-}
-
-// runButton draws the button that runs the selected servers.
-func (m serverSelectionModel) runButton() string {
-	chosen := m.chosen()
-
+	var line string
 	switch {
-	case len(chosen) == 0:
-		return offButtonStyle.Render("▶ Run · select servers to run")
-	case len(chosen) == 1:
-		return runButtonStyle.Render("▶ Run on 1 server")
+	case m.notice != "":
+		line = skipStyle.Render(m.notice)
+	case m.filtering || m.query != "":
+		line = searchLine(m.query, m.filtering, fmt.Sprintf("%d of %d servers · %d picked%s", len(m.matches), len(m.servers), picked, bundles))
+	case picked == 0:
+		line = "Pick the servers to run on" + mutedStyle.Render("  "+plural(len(m.servers), "server")+bundles)
+	default:
+		tasks := 0
+		for _, s := range m.chosen() {
+			tasks += len(s.Tasks)
+		}
+		line = okStyle.Render(fmt.Sprintf("%d of %s picked", picked, plural(len(m.servers), "server"))) + mutedStyle.Render(" · "+plural(tasks, "task")+" to run"+bundles)
 	}
-	return runButtonStyle.Render(fmt.Sprintf("▶ Run on %d servers", len(chosen)))
+	return truncateANSI(" "+line, m.width)
 }
 
-// runAllButton draws the button that runs every server shown.
+// runButton draws the button that runs the picked servers.
+func (m serverSelectionModel) runButton() string {
+	n := len(m.chosen())
+	if n == 0 {
+		return offButtonStyle.Render("▶ Run · pick a server first")
+	}
+	return runButtonStyle.Render("▶ Run on " + plural(n, "server"))
+}
+
+// runAllButton draws the button that runs every server.
 func (m serverSelectionModel) runAllButton() string {
 	return runAllButtonStyle.Render("▶ Run all")
 }
@@ -1507,7 +944,7 @@ func (m serverSelectionModel) runAllButton() string {
 func (m serverSelectionModel) viewContent() string {
 	l := m.layout()
 
-	lines := []string{m.titleLine(), "", m.statusLine(), ""}
+	lines := []string{m.titleLine(), "", m.statusLine()}
 
 	left := paneBox("Servers", m.serverPaneLines(l, l.leftWidth-2), l.leftWidth, l.rows, m.focus == paneServers)
 	right := paneBox(m.tasksPaneTitle(), m.tasksPaneLines(l.rows, m.width-l.leftWidth-2), m.width-l.leftWidth, l.rows, m.focus == paneTasks)
@@ -1515,31 +952,20 @@ func (m serverSelectionModel) viewContent() string {
 		lines = append(lines, left[i]+right[i])
 	}
 
-	// the first line selects, the second moves
-	help := []string{
-		"space select · alt+s select all · alt+d deselect all · enter run",
-		"j/k move · h/l details · L or tab tasks · / filter · ? help · q quit",
-	}
+	hints := []hint{{"space", "pick"}, {"enter", "run"}, {"a", "pick all"}, {"/", "search"}, {"tab", "its tasks"}, {"→", "details"}, {"q", "quit"}, helpHint}
 	if m.focus == paneTasks {
-		help = []string{
-			"space toggle task · alt+s select all · alt+d deselect all · enter run",
-			"j/k move · H or tab servers · / filter · ? help · q quit",
-		}
+		hints = []hint{{"space", "on/off"}, {"enter", "run"}, {"a", "all on/off"}, {"tab", "back to servers"}, {"/", "search"}, {"q", "quit"}, helpHint}
 	}
 	if m.filtering {
-		help = []string{"type to filter · enter keep · esc clear · ctrl+w word · ctrl+u all", ""}
+		hints = searchHints
 	}
-	lines = append(lines, "", truncateANSI(m.runButton()+"  "+m.runAllButton()+mutedStyle.Render("  enter / alt+a"), m.width), "")
-	for _, h := range help {
-		lines = append(lines, truncateANSI(mutedStyle.Render(h), m.width))
-	}
-	return strings.Join(lines, "\n")
+	return strings.Join(append(lines, "", truncateANSI(m.runButton()+"  "+m.runAllButton(), m.width), "", hintLine(m.width, hints...)), "\n")
 }
 
 // serverPaneLines renders the visible rows of the servers pane, width cells wide at most.
 func (m serverSelectionModel) serverPaneLines(l selectionLayout, width int) []string {
 	if len(m.rows) == 0 {
-		return []string{mutedStyle.Render("  nothing matches")}
+		return []string{mutedStyle.Render("  Nothing matches. Press esc to clear the search.")}
 	}
 
 	nameWidth := 0
@@ -1565,35 +991,23 @@ func (m serverSelectionModel) serverPaneLines(l selectionLayout, width int) []st
 		switch row.kind {
 		case rowHeader:
 			title := row.item.name
-			arrow := ""
-			if title == "Groups" || title == "Tags" {
-				arrow = "▶ "
-				if (title == "Groups" && m.groupsOpen) || (title == "Tags" && m.tagsOpen) {
-					arrow = "▼ "
-				}
+			if open, folds := m.isOpen(row); folds {
+				title = foldMark(open) + " " + title
 			}
-			line = pointer + headerStyle.Render(arrow+title) + mutedStyle.Render("  "+sectionHints[title])
+			line = pointer + headerStyle.Render(title) + mutedStyle.Render("  "+sectionHints[row.item.name])
 		case rowGroup, rowTag:
 			line = pointer + m.itemLine(row)
 		case rowDetail:
 			line = detailIndent + mutedStyle.Render(fmt.Sprintf("%-*s", detailLabelWidth, row.label)) + row.value
-		case rowEnv:
+		case rowEnv, rowVars:
 			s, _ := m.serverOfRow(row)
-			toggle := "▸"
-			if m.envOpen[s.Name] {
-				toggle = "▾"
+			label, n := "Env vars", len(s.EnvVars)
+			if row.kind == rowVars {
+				label, n = "Vars", len(s.Vars)
 			}
-			line = pointer + detailIndent[2:] + mutedStyle.Render(toggle+" ") + "Env vars" + mutedStyle.Render(fmt.Sprintf(" (%d)", len(s.EnvVars)))
-		case rowEnvVar:
-			line = detailIndent + "  " + row.value
-		case rowVars:
-			s, _ := m.serverOfRow(row)
-			toggle := "▸"
-			if m.varsOpen[s.Name] {
-				toggle = "▾"
-			}
-			line = pointer + detailIndent[2:] + mutedStyle.Render(toggle+" ") + "Vars" + mutedStyle.Render(fmt.Sprintf(" (%d)", len(s.Vars)))
-		case rowVarLine:
+			open, _ := m.isOpen(row)
+			line = pointer + detailIndent[2:] + mutedStyle.Render(foldMark(open)+" ") + label + mutedStyle.Render(fmt.Sprintf(" (%d)", n))
+		case rowEnvVar, rowVarLine:
 			line = detailIndent + "  " + row.value
 		default:
 			line = pointer + m.serverLine(row, nameWidth)
@@ -1612,9 +1026,9 @@ func (m serverSelectionModel) serverLine(row selectionRow, nameWidth int) string
 	match := m.matches[row.match]
 	s := m.servers[match.index]
 
-	check := mutedStyle.Render("[ ]")
+	check := checkbox(0, 1)
 	if m.selected[s.Name] {
-		check = okStyle.Render("[x]")
+		check = checkbox(1, 1)
 	}
 
 	name := serverStyle.Render(s.Name)
@@ -1627,10 +1041,7 @@ func (m serverSelectionModel) serverLine(row selectionRow, nameWidth int) string
 	}
 	name += strings.Repeat(" ", nameWidth-len([]rune(s.Name)))
 
-	toggle := mutedStyle.Render("▸")
-	if m.expanded[s.Name] {
-		toggle = mutedStyle.Render("▾")
-	}
+	toggle := mutedStyle.Render(foldMark(m.expanded[s.Name]))
 
 	tags := make([]string, 0, len(s.Tags))
 	for t, tag := range s.Tags {
@@ -1651,8 +1062,7 @@ func (m serverSelectionModel) serverLine(row selectionRow, nameWidth int) string
 	return line
 }
 
-// itemLine renders a group or tag, with how many of its servers are selected:
-// [x] all, [-] some, [ ] none.
+// itemLine renders a group or tag, with how many of its servers are picked.
 func (m serverSelectionModel) itemLine(row selectionRow) string {
 	prefix := ""
 	if row.kind == rowTag {
@@ -1661,31 +1071,14 @@ func (m serverSelectionModel) itemLine(row selectionRow) string {
 	name := mutedStyle.Render(prefix) + highlight(row.item.name, row.item.positions, serverStyle)
 
 	n, total := m.countMembersSelected(row)
-	check := mutedStyle.Render("[ ]")
-	switch {
-	case n == total && total > 0:
-		check = okStyle.Render("[x]")
-	case n > 0:
-		check = skipStyle.Render("[-]")
-	}
-	return check + "   " + name + mutedStyle.Render(fmt.Sprintf("  %d/%s", n, plural(total, "server")))
-}
-
-// plural formats a count with a noun, e.g. "1 task" or "3 tasks".
-func plural(n int, noun string) string {
-	if n == 1 {
-		return fmt.Sprintf("%d %s", n, noun)
-	}
-	return fmt.Sprintf("%d %ss", n, noun)
+	return checkbox(n, total) + "   " + name + mutedStyle.Render(fmt.Sprintf("  %d/%s", n, plural(total, "server")))
 }
 
 // taskLine renders one of a server's tasks in the tasks pane, after the pointer.
 func (m serverSelectionModel) taskLine(s gorun.Server, t gorun.Task) string {
-	check := mutedStyle.Render("[ ]")
-	name := mutedStyle.Render(t.Name)
+	check, name := checkbox(0, 1), mutedStyle.Render(t.Name)
 	if m.taskSelected(s.Name, t.Name) {
-		check = okStyle.Render("[x]")
-		name = t.Name
+		check, name = checkbox(1, 1), t.Name
 	}
 
 	line := check + " " + name
@@ -1693,7 +1086,7 @@ func (m serverSelectionModel) taskLine(s gorun.Server, t gorun.Task) string {
 		line += mutedStyle.Render(" — " + t.Description)
 	}
 	if len(t.DependsOn) > 0 {
-		line += mutedStyle.Render(" (needs " + strings.Join(t.DependsOn, ", ") + ")")
+		line += mutedStyle.Render(" (after " + strings.Join(t.DependsOn, ", ") + ")")
 	}
 	if t.Rerun == gorun.RerunUnsafe {
 		line += skipStyle.Render(" ⚠")
@@ -1782,111 +1175,76 @@ func runServerSelectionTUI(cfg *gorun.Config, servers []gorun.Server) ([]gorun.S
 		return nil, errors.New("server selection cancelled")
 	}
 
+	if m.dryRun {
+		cfg.CheckOnly, cfg.Force = true, false
+	}
 	return m.chosen(), nil
 }
 
-// helpKey handles a key while the help is open: j/k and the page keys scroll it, ctrl+c quits,
-// and any other key closes it.
-func (m serverSelectionModel) helpKey(msg tea.Msg) (tea.Model, tea.Cmd) {
-	kmsg, ok := msg.(tea.KeyPressMsg)
-	if !ok {
-		return m, nil
-	}
-	maxOffset := max(len(strings.Split(m.helpContent(), "\n"))-m.height, 0)
-	half := max(m.height/2, 1)
-	switch kmsg.String() {
-	case "ctrl+c":
-		m.quitting = true
-		return m, tea.Quit
-	case "j", "down":
+// helpKey handles a key while the help is open: the arrows and page keys scroll it, and any
+// other key closes it.
+func (m serverSelectionModel) helpKey(msg tea.KeyPressMsg) serverSelectionModel {
+	last := max(len(m.helpContent())-m.height, 0)
+	act, _ := new(keyChord).nav(msg.String())
+	switch act {
+	case navDown:
 		m.helpOffset++
-	case "k", "up":
+	case navUp:
 		m.helpOffset--
-	case "ctrl+d", "pgdown":
-		m.helpOffset += half
-	case "ctrl+u", "pgup":
-		m.helpOffset -= half
-	case "G", "end":
-		m.helpOffset = maxOffset
-	case "g", "home":
+	case navPageDown, navHalfDown:
+		m.helpOffset += max(m.height/2, 1)
+	case navPageUp, navHalfUp:
+		m.helpOffset -= max(m.height/2, 1)
+	case navBottom:
+		m.helpOffset = last
+	case navTop:
 		m.helpOffset = 0
 	default:
 		m.helpOpen, m.helpOffset = false, 0
-		return m, nil
 	}
-	m.helpOffset = max(0, min(m.helpOffset, maxOffset))
-	return m, nil
+	m.helpOffset = max(0, min(m.helpOffset, last))
+	return m
 }
 
 // helpView is the part of the help that fits the screen, from helpOffset.
 func (m serverSelectionModel) helpView() string {
-	lines := strings.Split(m.helpContent(), "\n")
-	if m.height <= 0 || len(lines) <= m.height {
-		return strings.Join(lines, "\n")
-	}
+	lines := m.helpContent()
 	from := max(0, min(m.helpOffset, len(lines)-m.height))
-	return strings.Join(lines[from:from+m.height], "\n")
+	return strings.Join(lines[from:min(from+max(m.height, 1), len(lines))], "\n")
 }
 
-// helpContent renders the help dialog.
-func (m serverSelectionModel) helpContent() string {
-	lines := []string{m.titleLine(), "", "Keyboard shortcuts (? or ctrl+k to close)", ""}
-	// the keys every page shares: vim keys, and the plain keys that do the same
-	lines = append(lines, headerStyle.Render("Navigation"),
-		fmt.Sprintf("  %-20s %-16s %s", "vim", "other keys", ""))
-	for _, row := range keysHelp {
-		lines = append(lines, fmt.Sprintf("  %-20s %-16s %s", row[0], row[1], mutedStyle.Render(row[2])))
-	}
-	lines = append(lines, "")
-	page := [][2]string{
-		{"l / h", "show/hide a server's details and env vars; expand/collapse groups & tags"},
-		{"L / H, tab", "switch between the servers and tasks panes"},
-		{"enter", "run (or expand a group/tag section)"},
-	}
-	pageTitle := "Servers"
-	if m.tab == tabTasks {
-		pageTitle = "Tasks"
-		page = [][2]string{
-			{"l / h", "expand / collapse a task or a detail section"},
-			{"L / H, tab", "focus the details / return to the task tree"},
-			{"enter", "expand / collapse the selected detail section"},
-			{"ctrl+e", "edit the selected task's cmd_file, then exit"},
-			{"e/E, c/C", "expand / collapse one or every task"},
-		}
-	}
-	sections := []struct {
-		title string
-		keys  [][2]string
-	}{
-		{pageTitle, page},
-		{"Selection", [][2]string{
-			{"space", "select/toggle the row under the cursor; on Bundles, check the bundle"},
-			{"alt+v", "tasks pane: the server under the cursor / every server"},
-			{"alt+e / alt+E", "show details of one/all servers"},
-			{"alt+c / alt+C", "hide details of one/all servers"},
-			{"alt+a", "select all servers and run"},
-			{"alt+s", "select all: the shown servers, the server's tasks in the tasks pane, the shown bundles; again to deselect them"},
-			{"alt+d", "deselect all: servers, the server's tasks in the tasks pane, or bundles"},
+// helpContent lists the keys of the tab shown, then the ones every screen shares.
+func (m serverSelectionModel) helpContent() []string {
+	sections := []helpSection{
+		{"Pick and run", []hint{
+			{"space", "pick what is under the cursor: a server, a group, a tag or a task"},
+			{"a", "pick everything shown, again for nothing"},
+			{"n", "pick nothing"},
+			{"enter", "run what is picked: it asks first, and offers a dry run"},
+			{"A", "pick every server and run"},
+			{"q, esc", "quit without running anything"},
 		}},
-		{"Filter", [][2]string{
-			{"/", "filter what the tab lists: servers, groups and tags; tasks; bundles; runs"},
-			{"backspace", "delete one character"},
-			{"ctrl+w / ctrl+u", "delete word / clear filter"},
-			{"enter", "keep the filter and go back to moving"},
-			{"esc", "clear the filter; esc again quits"},
-		}},
-		{"Other", [][2]string{
-			{"ctrl+c, q", "quit"},
-			{"click", "select, expand, or run"},
+		{"See more", []hint{
+			{"→ / ←", "show / hide a server's details"},
+			{"e / c, E / C", "the same for one server, or for all of them"},
+			{"v", "list every server's tasks, or only the one under the cursor"},
+			{"mouse", "click to pick, open or run, and scroll with the wheel"},
 		}},
 	}
-	for _, sec := range sections {
-		lines = append(lines, headerStyle.Render(sec.title))
-		for _, kv := range sec.keys {
-			lines = append(lines, fmt.Sprintf("  %-28s %s", kv[0], mutedStyle.Render(kv[1])))
-		}
-		lines = append(lines, "")
+	switch m.tab {
+	case tabTasks:
+		sections = []helpSection{{"Tasks and bundles", []hint{
+			{"space", "check a bundle (@name): the servers you pick run it instead of their own tasks"},
+			{"a / n", "check every bundle / none"},
+			{"→ / ←", "open / close what is under the cursor"},
+			{"e / c, E / C", "the same with everything in it, or with the whole list"},
+			{"tab", "go to the details, where enter opens and closes a part"},
+			{"ctrl+e", "edit the task's script file; gorun closes afterwards"},
+			{"q, esc", "back to the servers"},
+		}}}
+	case tabHistory:
+		sections = []helpSection{historyHelp}
 	}
-	lines = append(lines, mutedStyle.Render("j/k or ↑/↓ scroll · any other key closes"))
-	return strings.Join(lines, "\n")
+	lines := append([]string{m.titleLine(), ""}, helpLines(len(m.tabs()) > 1, sections...)...)
+	return append(lines, hintLine(m.width, hint{"↑↓", "scroll"}, hint{"any other key", "closes this"}))
 }

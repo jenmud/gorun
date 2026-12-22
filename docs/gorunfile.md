@@ -656,8 +656,8 @@ A bundle expands to its tasks in order, repeats are dropped, and `depends_on` st
 list with the bundles' tasks. Named with a task, as in `gorun run baseline verify`, a bundle's tasks
 run with the task on every chosen server instead. A task and a bundle can't share a name.
 
-In the picker, check a bundle on the **Bundles** tab with **space**, then go back to **Servers** and
-select the hosts to run it against. While a bundle is checked, each server's tasks pane lists only
+In the picker, check a bundle on the **Tasks** tab with **space**, then go back to **Servers** and
+pick the hosts to run it against. While a bundle is checked, each server's tasks pane lists only
 that bundle's tasks (and their dependencies).
 
 ## Server groups and tags

@@ -11,7 +11,7 @@ import (
 )
 
 func TestKeyMsgStringsRoundTrip(t *testing.T) {
-	for _, name := range []string{"up", "down", "left", "right", "home", "end", "pgup", "pgdown", "tab",
+	for _, name := range []string{"up", "down", "left", "right", "home", "end", "enter", "pgup", "pgdown", "tab",
 		"/", "?", "G", "ctrl+u", "ctrl+d", "ctrl+w", "e"} {
 		if got := keyMsg(name).String(); got != name {
 			t.Errorf("keyMsg(%q).String() = %q", name, got)
@@ -81,7 +81,7 @@ func TestServerSelectionModel_VimKeys(t *testing.T) {
 	if m = keys(m, "?"); !m.helpOpen {
 		t.Fatal("? should open the help")
 	}
-	if help := ansi.Strip(m.helpContent()); !strings.Contains(help, "gg / G") || !strings.Contains(help, "home / end") {
+	if help := ansi.Strip(strings.Join(m.helpContent(), "\n")); !strings.Contains(help, "gg / G") || !strings.Contains(help, "home / end") {
 		t.Errorf("the help should give the vim and the plain keys, got:\n%s", help)
 	}
 	if m = keys(m, "x"); m.helpOpen {
@@ -99,7 +99,7 @@ func TestServerSelectionModel_SlashFilter(t *testing.T) {
 	if !m.filtering || m.query != "web" {
 		t.Fatalf("/ then web should filter, got filtering=%v query %q", m.filtering, m.query)
 	}
-	if !strings.Contains(ansi.Strip(m.statusLine()), "/ web") {
+	if !strings.Contains(ansi.Strip(m.statusLine()), "Search web") {
 		t.Errorf("the status line should show the filter, got %q", ansi.Strip(m.statusLine()))
 	}
 	m = keys(m, "enter", "j")
@@ -216,12 +216,12 @@ func TestTUIModel_FilterAndVimKeys(t *testing.T) {
 	if len(m.shown()) != 1 || m.shown()[0].name != "db-1" {
 		t.Fatalf("/db should keep only db-1, got %d servers", len(m.shown()))
 	}
-	if !strings.Contains(ansi.Strip(m.footer()), "/ db") {
+	if !strings.Contains(ansi.Strip(m.footer()), "Search db") {
 		t.Errorf("the footer should show the filter, got %q", ansi.Strip(m.footer()))
 	}
-	press("enter", "q")
+	press("enter", "q", "q")
 	if !m.quitting {
-		t.Error("after enter keeps the filter, q should quit as before")
+		t.Error("after enter keeps the filter, q twice should stop the run")
 	}
 	m.quitting = false
 	press("?")
@@ -270,7 +270,7 @@ func TestFilterHighlightsOnEveryScreen(t *testing.T) {
 	lv := newTUIModel("deploy", false, func() {})
 	lv.servers = append(lv.servers, &serverView{name: "web-1"})
 	lv.query = "web"
-	if !hasMatch(lv.serverSummary(lv.servers[0])) {
+	if !hasMatch(lv.serverSummary(lv.servers[0], 5, false)) {
 		t.Error("the live view should pick out the match in a server's name")
 	}
 

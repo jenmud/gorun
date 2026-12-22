@@ -53,7 +53,7 @@ func TestHistoryShowsCheckAndVerify(t *testing.T) {
 		body += strings.Join(s.lines, "\n") + "\n"
 	}
 	joined := strings.Join(titles, " | ")
-	for _, want := range []string{"Check command", "Check stdout", "Check stderr", "Command", "Stdout", "Verify command", "Verify stdout"} {
+	for _, want := range []string{"Check command", "Check output", "Check error output", "Command", "Output", "Verify command", "Verify output"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("no %q section; sections: %s", want, joined)
 		}

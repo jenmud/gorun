@@ -11,6 +11,8 @@ p.on("dialog", (d) => d.accept()); // Import and Delete ask first
 const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
 const go = async (path, wait = 1200) => { await p.goto(base + path); await p.waitForTimeout(wait); };
 const click = async (sel) => { await p.locator(sel).first().click().catch(() => {}); await p.waitForTimeout(500); };
+// under scrolls so that el sits just below the page's fixed header
+const under = async (el) => { await el.evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - 130)); await p.waitForTimeout(400); };
 const top = async () => { await p.evaluate(() => scrollTo(0, 0)); };
 
 // create opens a new stored Gorunfile and imports file into it
@@ -75,14 +77,14 @@ await shot("run-picker");
 await p.click("button:has-text('Run selected')");
 await p.waitForTimeout(3000);
 await click("details.group\\/run > summary"); await shot("live-run");
-await click("details.group\\/srv:has-text('web-1') > summary"); await shot("live-srv");
+await click("details.group\\/srv:has-text('web-1') > summary"); await under(p.locator("details.group\\/run").first()); await shot("live-srv");
 await p.waitForTimeout(16000);
 await top(); await shot("live-done");
 await shot("live-attention");
-await click("details.group\\/srv:has-text('web-3') > summary"); await p.locator("details.group\\/srv:has-text('web-3')").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -140)); await shot("live-fail");
+await click("details.group\\/srv:has-text('web-3') > summary"); await under(p.locator("details.group\\/srv:has-text('web-3')").first()); await shot("live-fail");
 // Stats: the charts, then the server and task tables
 await go("/stats?range=1h", 2500); await shot("stats");
-await p.locator("text=Servers").last().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 200)); await p.waitForTimeout(500); await shot("stats-tables");
+await under(p.getByRole("heading", { name: "Servers", exact: true }).first()); await shot("stats-tables");
 await go("/history", 1500); await shot("history");
 // tick the two older runs: Delete selected (nothing is deleted here)
 const ticks = p.locator("input[name=run]:not(:disabled)");

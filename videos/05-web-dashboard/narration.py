@@ -15,8 +15,8 @@ NARRATION = {
         "Open localhost, port eight thousand and eighty.\n"
         "It also starts a small NATS server of its own, which is how runs send their events to the dashboard. "
         "So live updates and history just work, with nothing else to install.\n"
-        "One important warning. Out of the box, the dashboard has no login, so anyone who can reach the port can run tasks. "
-        "The startup message says so. And nobody can run tasks until they've signed in, so we'll add a user before we run anything. "
+        "One important warning. Out of the box, the dashboard has no login, so anyone who can reach the port can edit the Gorunfile. "
+        "The startup message says so. Nobody can run tasks until they've signed in, so we'll add a user before we run anything. "
         "Or bind it to localhost with G O R U N address, and reach it through an S S H tunnel."
     ),
     "gorunfiles": (

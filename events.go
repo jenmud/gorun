@@ -176,7 +176,8 @@ type TaskEvent struct {
 	Phase Phase `json:"phase,omitempty"`
 	// Check and Verify are the results of the task's check and verify commands, when they ran.
 	Check  *StepResult `json:"check,omitempty"`
-	Verify *StepResult `json:"verify,omitempty"` // OS is the distribution the server runs, and Variant the family whose settings the task
+	Verify *StepResult `json:"verify,omitempty"`
+	// OS is the distribution the server runs, and Variant the family whose settings the task
 	// ran with, when the task has distribution variants or uses .OS.
 	OS      string `json:"os,omitempty"`
 	Variant string `json:"variant,omitempty"`

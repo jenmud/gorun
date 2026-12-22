@@ -179,11 +179,7 @@ func inDir(tasks map[string]Task, dir string) {
 // so gorun can be run from anywhere. A leading ~/ is the home directory.
 func (c *Config) ResolvePaths(dir string) {
 	resolve := func(path string) string {
-		if rest, ok := strings.CutPrefix(path, "~/"); ok {
-			if home, err := os.UserHomeDir(); err == nil {
-				return filepath.Join(home, rest)
-			}
-		}
+		path = expandHome(path)
 		if path == "" || filepath.IsAbs(path) {
 			return path
 		}
@@ -250,10 +246,7 @@ func resolveTasks(library map[string]Task, names ...string) ([]Task, error) {
 			if len(path) > 1 {
 				err = fmt.Errorf("task %q depends on unknown task %q", path[len(path)-2], name)
 			}
-			if suggestion := closestName(name, slices.Collect(maps.Keys(library))); suggestion != "" {
-				err = fmt.Errorf("%w (did you mean %q?)", err, suggestion)
-			}
-			return err
+			return withSuggestion(err, name, slices.Collect(maps.Keys(library)), "")
 		}
 
 		state[name] = visiting

@@ -1,6 +1,7 @@
 package gorun
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"path"
@@ -63,7 +64,7 @@ func (c *Config) validateLibrary() error {
 	for _, name := range slices.Sorted(maps.Keys(c.Groups)) {
 		if d := c.Groups[name].Distro; d != "" {
 			if _, ok := DistroFamily(d); !ok {
-				return fmt.Errorf("server group %q: distro %q isn't a distribution gorun knows: use one of %s, or a distribution such as ubuntu or rocky", name, d, strings.Join(Families, ", "))
+				return fmt.Errorf("server group %q: %w", name, unknownDistro(d))
 			}
 		}
 	}
@@ -94,7 +95,7 @@ func (c *Config) validateLibrary() error {
 	}
 
 	for _, s := range c.Schedules {
-		if err := c.validateSchedule(s); err != nil {
+		if err := c.CheckSchedule(s); err != nil {
 			return err
 		}
 	}
@@ -250,29 +251,15 @@ func (c *Config) composeServer(s *Server, globalTasks []string, ownTasks bool) e
 	if len(groups) > 0 {
 		tags := []string{}
 		sshLayers := []SSH{}
+		logLevel, distro := "", ""
 		for _, group := range groups {
 			tags = append(tags, group.Tags...)
 			sshLayers = append(sshLayers, group.SSH)
+			logLevel = cmp.Or(group.LogLevel, logLevel)
+			distro = cmp.Or(group.Distro, distro)
 		}
-
-		if s.LogLevel == "" {
-			for _, group := range slices.Backward(groups) {
-				if group.LogLevel != "" {
-					s.LogLevel = group.LogLevel
-					break
-				}
-			}
-		}
-
-		if s.Distro == "" {
-			for _, group := range slices.Backward(groups) {
-				if group.Distro != "" {
-					s.Distro = group.Distro
-					break
-				}
-			}
-		}
-
+		s.LogLevel = cmp.Or(s.LogLevel, logLevel)
+		s.Distro = cmp.Or(s.Distro, distro)
 		s.Tags = append(tags, s.Tags...)
 		s.SSH = mergeSSH(append(sshLayers, s.SSH)...)
 	}
@@ -336,26 +323,14 @@ func (c *Config) composeServer(s *Server, globalTasks []string, ownTasks bool) e
 func mergeSSH(layers ...SSH) SSH {
 	merged := SSH{}
 	for _, layer := range layers {
-		// config is an alias of config_file; normalise it so a later layer's alias
-		// still overrides an earlier layer's config_file
-		if layer.ConfigFile == "" {
-			layer.ConfigFile = layer.Config
-		}
-
-		if layer.User != "" {
-			merged.User = layer.User
-		}
-		if layer.Password != "" {
-			merged.Password = layer.Password
-		}
-		if layer.Port != 0 {
-			merged.Port = layer.Port
-		}
-		if layer.Identityfile != "" {
-			merged.Identityfile = layer.Identityfile
-		}
-		if layer.ConfigFile != "" {
-			merged.ConfigFile = layer.ConfigFile
+		merged = SSH{
+			User:         cmp.Or(layer.User, merged.User),
+			Password:     cmp.Or(layer.Password, merged.Password),
+			Port:         cmp.Or(layer.Port, merged.Port),
+			Identityfile: cmp.Or(layer.Identityfile, merged.Identityfile),
+			// config is an alias of config_file, so a later layer's alias still overrides an
+			// earlier layer's config_file
+			ConfigFile: cmp.Or(layer.ConfigFile, layer.Config, merged.ConfigFile),
 		}
 	}
 	return merged
@@ -539,28 +514,28 @@ func (c *Config) composeVars(s *Server, groups []ServerGroup, refs []string) err
 		return out, nil
 	}
 
-	data := templateData(&ident, nil)
-	type varsLayer struct {
-		what string
+	type layer struct {
+		what string // starts the name of its vars and envvars in an error
 		vars map[string]any
+		env  map[string]string
 		raw  bool
 	}
-	layers := []varsLayer{{"the global vars", c.Vars, c.Raw}}
+	layers := []layer{{"the global ", c.Vars, c.EnvVars, c.Raw}}
 	for _, g := range groups {
-		layers = append(layers, varsLayer{"server group " + g.Name + " vars", g.Vars, g.Raw})
+		layers = append(layers, layer{"server group " + g.Name + " ", g.Vars, g.EnvVars, g.Raw})
 	}
-	layers = append(layers, varsLayer{"vars", s.Vars, s.Raw})
+	layers = append(layers, layer{"", s.Vars, s.EnvVars, s.Raw})
 	vars := map[string]any{}
 	for _, l := range layers {
 		ident.Vars = maps.Clone(vars)
-		m, err := fill(l.what, l.vars, l.raw, templateData(&ident, nil))
+		m, err := fill(l.what+"vars", l.vars, l.raw, templateData(&ident, nil))
 		if err != nil {
 			return err
 		}
 		maps.Copy(vars, m)
 	}
 	ident.Vars = maps.Clone(vars)
-	data = templateData(&ident, nil)
+	data := templateData(&ident, nil)
 
 	// any bundle the server pulls tasks from adds its vars, below everything else
 	bundleVars := map[string]any{}
@@ -603,24 +578,14 @@ func (c *Config) composeVars(s *Server, groups []ServerGroup, refs []string) err
 
 	ident.Vars = s.Vars
 	data = templateData(&ident, nil)
-	type envLayer struct {
-		what string
-		env  map[string]string
-		raw  bool
-	}
-	envLayers := []envLayer{{"the global envvars", c.EnvVars, c.Raw}}
-	for _, g := range groups {
-		envLayers = append(envLayers, envLayer{"server group " + g.Name + " envvars", g.EnvVars, g.Raw})
-	}
-	envLayers = append(envLayers, envLayer{"envvars", s.EnvVars, s.Raw})
 	env := map[string]string{}
-	for _, l := range envLayers {
+	for _, l := range layers {
 		for _, k := range slices.Sorted(maps.Keys(l.env)) {
 			v := l.env[k]
 			if !l.raw {
 				var err error
 				if v, err = renderText(k, v, data); err != nil {
-					return fmt.Errorf("server %s: %s: %s: %w", s.Name, l.what, k, err)
+					return fmt.Errorf("server %s: %senvvars: %s: %w", s.Name, l.what, k, err)
 				}
 			}
 			env[k] = v

@@ -1,0 +1,57 @@
+{
+ "duration": 457.2,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 25.1,
+   "title": "Starting the dashboard"
+  },
+  {
+   "t": 71.5,
+   "title": "Gorunfiles in the database"
+  },
+  {
+   "t": 135.1,
+   "title": "Users and sign in"
+  },
+  {
+   "t": 182.0,
+   "title": "Running and watching"
+  },
+  {
+   "t": 225.1,
+   "title": "Stats"
+  },
+  {
+   "t": 251.0,
+   "title": "History"
+  },
+  {
+   "t": 294.7,
+   "title": "On a phone"
+  },
+  {
+   "t": 316.4,
+   "title": "Runs from anywhere"
+  },
+  {
+   "t": 329.7,
+   "title": "Tasks and bundles"
+  },
+  {
+   "t": 402.5,
+   "title": "Schedules"
+  },
+  {
+   "t": 416.5,
+   "title": "The assistant (experimental)"
+  },
+  {
+   "t": 442.1,
+   "title": "Wrap up"
+  }
+ ]
+}

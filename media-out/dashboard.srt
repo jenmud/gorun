@@ -1,0 +1,456 @@
+1
+00:00:00,000 --> 00:00:00,718
+Welcome back!
+
+2
+00:00:00,718 --> 00:00:03,094
+So far, we've used gorun from the terminal.
+
+3
+00:00:03,094 --> 00:00:05,581
+Today, we're going to meet its web dashboard.
+
+4
+00:00:05,581 --> 00:00:12,322
+It lets you run tasks from a browser, watch runs live, browse the history of every run, and edit your tasks and schedules.
+
+5
+00:00:12,322 --> 00:00:16,411
+It can keep your Gorunfiles in its own database, with every version saved.
+
+6
+00:00:16,411 --> 00:00:18,123
+Same synthetic voice as before.
+
+7
+00:00:18,123 --> 00:00:24,036
+The servers in this demo are stand-ins on one machine that only sleep, but the dashboard is the real thing.
+
+8
+00:00:25,067 --> 00:00:26,531
+To start it, run gorun web.
+
+9
+00:00:26,531 --> 00:00:29,730
+That's the whole setup, and it's the main way to use gorun.
+
+10
+00:00:29,730 --> 00:00:36,290
+It keeps your Gorunfiles in its history database, starting with an empty one called default, and every save is a version.
+
+11
+00:00:36,290 --> 00:00:38,025
+Already have a Gorunfile in git?
+
+12
+00:00:38,025 --> 00:00:41,170
+Give it the name, and it runs and edits that file instead.
+
+13
+00:00:41,170 --> 00:00:43,718
+Open localhost, port eight thousand and eighty.
+
+14
+00:00:43,718 --> 00:00:49,140
+It also starts a small NATS server of its own, which is how runs send their events to the dashboard.
+
+15
+00:00:49,140 --> 00:00:52,827
+So live updates and history just work, with nothing else to install.
+
+16
+00:00:52,827 --> 00:00:54,020
+One important warning.
+
+17
+00:00:54,020 --> 00:00:58,954
+Out of the box, the dashboard has no login, so anyone who can reach the port can run tasks.
+
+18
+00:00:58,954 --> 00:01:00,472
+The startup message says so.
+
+19
+00:01:00,472 --> 00:01:05,514
+And nobody can run tasks until they've signed in, so we'll add a user before we run anything.
+
+20
+00:01:05,514 --> 00:01:10,123
+Or bind it to localhost with G O R U N address, and reach it through an S S H tunnel.
+
+21
+00:01:11,473 --> 00:01:12,419
+Let's fill it in.
+
+22
+00:01:12,419 --> 00:01:17,595
+Everything about the open Gorunfile is under Gorunfile in the menu, with a tab for each part.
+
+23
+00:01:17,595 --> 00:01:25,609
+On Servers, adding a server takes its address, its login and its distribution, and you pick its tasks from a list, in the order they should run.
+
+24
+00:01:25,609 --> 00:01:29,337
+On Settings, Import takes a Gorunfile from your computer, or a zip.
+
+25
+00:01:29,337 --> 00:01:34,624
+It's checked to load before anything changes, and the one before is kept as an earlier version.
+
+26
+00:01:34,624 --> 00:01:37,351
+The All Gorunfiles tab lists every one kept here.
+
+27
+00:01:37,351 --> 00:01:40,634
+We've got two: web, our fleet, and base, with shared tasks.
+
+28
+00:01:40,634 --> 00:01:44,530
+Web uses base's tasks with an include line, stored, colon colon, base.
+
+29
+00:01:44,530 --> 00:01:48,871
+Edit a shared task once, and every Gorunfile that includes it gets the change.
+
+30
+00:01:48,871 --> 00:01:52,154
+And every Gorunfile's schedules run, whichever one is open.
+
+31
+00:01:52,154 --> 00:01:53,712
+Every save is a new version.
+
+32
+00:01:53,712 --> 00:01:58,165
+The Versions page shows what each one changed, and switches back to any of them.
+
+33
+00:01:58,165 --> 00:02:02,784
+Import also takes a whole repository, so its scripts and files come with the tasks.
+
+34
+00:02:02,784 --> 00:02:07,403
+And Export as zip downloads a Gorunfile, one file per task, ready to load anywhere.
+
+35
+00:02:07,403 --> 00:02:13,636
+And if you only want to watch, gorun web dash dash live shows just the Live, Stats, History and Assistant pages.
+
+36
+00:02:15,115 --> 00:02:18,557
+Before we run anything, open the Users page, and add yourself.
+
+37
+00:02:18,557 --> 00:02:21,722
+The first user is an admin, and you're signed in as them.
+
+38
+00:02:21,722 --> 00:02:27,441
+From then on, anyone can still look around and ask the assistant, but changing things means signing in.
+
+39
+00:02:27,441 --> 00:02:35,381
+Signed out, every page is view only: the header says so, and every button that would change something is greyed out, with a tooltip saying why.
+
+40
+00:02:35,381 --> 00:02:40,100
+And running tasks always needs a signed-in user, so every run records who started it.
+
+41
+00:02:40,100 --> 00:02:42,543
+A user can run tasks and edit the Gorunfile.
+
+42
+00:02:42,543 --> 00:02:45,819
+An admin can also manage users, and the assistant's models.
+
+43
+00:02:45,819 --> 00:02:53,149
+Passwords are kept as bcrypt hashes, in the history database, so with Postgres or MySQL every dashboard on it shares the same users.
+
+44
+00:02:53,149 --> 00:03:00,866
+There's also G O R U N admin password, which signs in as admin, and for an auth proxy in front, G O R U N admins and G O R U N proxy users.
+
+45
+00:03:02,011 --> 00:03:03,069
+Let's run something.
+
+46
+00:03:03,069 --> 00:03:07,673
+The Live page is about what's running right now, and it's quiet until something starts.
+
+47
+00:03:07,673 --> 00:03:10,637
+The Run page is the same picker we used in the terminal.
+
+48
+00:03:10,637 --> 00:03:14,711
+Tick the servers, then either a bundle or some tasks, and press Run selected.
+
+49
+00:03:14,711 --> 00:03:15,929
+The page jumps to Live.
+
+50
+00:03:15,929 --> 00:03:19,739
+The strip at the top counts what's going: runs, busy servers, and tasks.
+
+51
+00:03:19,739 --> 00:03:24,766
+Each run shows how long it's been going, how long it usually takes, and about how long is left.
+
+52
+00:03:24,766 --> 00:03:27,624
+A task that takes twice its usual time is marked slow.
+
+53
+00:03:27,624 --> 00:03:31,328
+Open a server to see its tasks, with the one that's running right now.
+
+54
+00:03:31,328 --> 00:03:37,044
+When something fails, it's listed under Needs attention, at the top, and the failed server is marked in red.
+
+55
+00:03:37,044 --> 00:03:39,213
+Here, the smoke test on web three failed.
+
+56
+00:03:39,213 --> 00:03:43,817
+Stop cancels a run that's still going, and Failures only hides the runs that went fine.
+
+57
+00:03:45,099 --> 00:03:48,709
+The Stats page charts the whole history, like a monitoring dashboard.
+
+58
+00:03:48,709 --> 00:03:51,482
+Pick a time range, or drag across a chart to zoom in.
+
+59
+00:03:51,482 --> 00:03:54,516
+Filter by server, task, who started it, or how it started.
+
+60
+00:03:54,516 --> 00:04:00,951
+Runs, run duration, success rate and task outcomes share a crosshair, so hovering one shows the same moment on all of them.
+
+61
+00:04:00,951 --> 00:04:06,758
+Further down, the servers and tasks tables sort by any column, and clicking a row filters the whole page by it.
+
+62
+00:04:06,758 --> 00:04:10,001
+Recent failures and the slowest runs link straight to History.
+
+63
+00:04:10,963 --> 00:04:11,968
+Every run is saved.
+
+64
+00:04:11,968 --> 00:04:17,150
+The History page lists them newest first, with the result, how long each took, and who started it.
+
+65
+00:04:17,150 --> 00:04:20,218
+Open one, and you get every server's tasks, slowest first.
+
+66
+00:04:20,218 --> 00:04:25,400
+Open the failed task, and there's the exit code, the error output, and the exact command that ran.
+
+67
+00:04:25,400 --> 00:04:28,732
+That's the command you can copy, and run by hand on the server.
+
+68
+00:04:28,732 --> 00:04:32,064
+When gorun recognises the error, there's a likely fix under it.
+
+69
+00:04:32,064 --> 00:04:34,338
+Here, nothing was listening on port eighty.
+
+70
+00:04:34,338 --> 00:04:37,881
+Once you've fixed the cause, press Run again on the failed servers.
+
+71
+00:04:37,881 --> 00:04:43,169
+It runs only what failed or was skipped, on just those servers, with whatever those tasks depend on.
+
+72
+00:04:43,169 --> 00:04:46,766
+To tidy up, tick the runs you don't need, and press Delete selected.
+
+73
+00:04:46,766 --> 00:04:50,362
+Or trim the history to the newest runs, as many as you want to keep.
+
+74
+00:04:50,362 --> 00:04:53,376
+Both ask first, and never touch a run that's still going.
+
+75
+00:04:54,658 --> 00:04:56,154
+And it all works on a phone.
+
+76
+00:04:56,154 --> 00:05:04,648
+The header folds into a menu button, so the live dot and the run in progress stay in view, and the menu opens every page, the time zone, signing in, and users.
+
+77
+00:05:04,648 --> 00:05:07,053
+The header stays at the top while you scroll.
+
+78
+00:05:07,053 --> 00:05:10,472
+History puts each run's time, servers and tasks under its title.
+
+79
+00:05:10,472 --> 00:05:12,876
+And on Stats, tap a chart to see its numbers.
+
+80
+00:05:12,876 --> 00:05:15,387
+On a wider screen, it all looks just as before.
+
+81
+00:05:16,354 --> 00:05:18,536
+And runs from other places show up here too.
+
+82
+00:05:18,536 --> 00:05:26,271
+Start a run from a terminal on the same machine, or from a C I job that can reach the same NATS server, and it appears on the Live page, and in the history.
+
+83
+00:05:26,271 --> 00:05:28,948
+So the dashboard can be the one place your team looks.
+
+84
+00:05:29,747 --> 00:05:34,841
+Tasks lists every task, slowest first, with badges for the ones that have a check and a verify.
+
+85
+00:05:34,841 --> 00:05:41,436
+Open one for its command, its check and its verify, what it depends on, which bundles include it, and which servers run it.
+
+86
+00:05:41,436 --> 00:05:48,567
+Adding or editing a task is one simple form: the command first, then the check and the verify side by side, and its options together.
+
+87
+00:05:48,567 --> 00:05:49,907
+Depends on is a dropdown.
+
+88
+00:05:49,907 --> 00:05:53,017
+Each task you pick becomes a chip, and its x takes it off.
+
+89
+00:05:53,017 --> 00:05:55,966
+Files and variables stay folded, until a task has some.
+
+90
+00:05:55,966 --> 00:06:01,756
+A task with a part for each distribution shows every part, so the apt and the dnf commands sit side by side.
+
+91
+00:06:01,756 --> 00:06:05,295
+Video eleven covers those, with the task library, lint and doctor.
+
+92
+00:06:05,295 --> 00:06:07,815
+Or switch to Raw, and edit the task's own TOML.
+
+93
+00:06:07,815 --> 00:06:11,729
+The fields are code editors, with colours, and vim keys if you want them.
+
+94
+00:06:11,729 --> 00:06:16,286
+In Raw, start a line and it lists the keys that table takes, with what each one does.
+
+95
+00:06:16,286 --> 00:06:20,629
+After the equals sign, it offers the values, like the other tasks for depends on.
+
+96
+00:06:20,629 --> 00:06:24,650
+And in a template, picking range or if writes the whole block, end and all.
+
+97
+00:06:24,650 --> 00:06:24,972
+Stuck?
+
+98
+00:06:24,972 --> 00:06:33,068
+The question mark next to each page's title opens Help, a tutorial with clips of each step, and cheat sheets for templates, cron and the editor's keys.
+
+99
+00:06:33,068 --> 00:06:37,035
+With a stored Gorunfile, every save becomes a new version in the database.
+
+100
+00:06:37,035 --> 00:06:40,949
+With a file, it's written into the file, and comments elsewhere are kept.
+
+101
+00:06:42,507 --> 00:06:45,277
+The Schedules page is where the scheduler shows itself.
+
+102
+00:06:45,277 --> 00:06:48,198
+Each schedule has its target, its timing and its next run.
+
+103
+00:06:48,198 --> 00:06:51,018
+You can pause one, resume it, or skip just the next run.
+
+104
+00:06:51,018 --> 00:06:55,652
+Because the dashboard is what runs the scheduler, it needs to stay up for schedules to fire.
+
+105
+00:06:56,503 --> 00:07:02,108
+And there's the Assistant tab: a small language model, trained on gorun, that runs on your own machine.
+
+106
+00:07:02,108 --> 00:07:07,386
+Or an admin can pick Claude, or any OpenAI compatible API, such as Ollama, in its Provider panel.
+
+107
+00:07:07,386 --> 00:07:13,209
+It explains failed runs, writes small tasks for you, each with a check and a verify, and sets up schedules.
+
+108
+00:07:13,209 --> 00:07:16,311
+It's experimental, though, and needs a lot more training.
+
+109
+00:07:16,311 --> 00:07:19,467
+It can still make things up, so read everything it writes.
+
+110
+00:07:19,467 --> 00:07:21,099
+Video ten covers it in detail.
+
+111
+00:07:22,071 --> 00:07:23,266
+So that's the dashboard.
+
+112
+00:07:23,266 --> 00:07:30,636
+Start it with gorun web, keep your Gorunfiles in its database, run and watch from the browser, chart it on Stats, and look back through the history.
+
+113
+00:07:30,636 --> 00:07:33,524
+Remember to add a user, or keep it on a network you trust.
+
+114
+00:07:33,524 --> 00:07:36,312
+Thanks so much for watching, and I'll see you next time!
+

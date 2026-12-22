@@ -89,6 +89,7 @@ SCENES = [
         ])),
     ]),
     ("gorunfiles", None, [
+        (6, shot("server-form", "Servers: add one, and pick its tasks")),
         (6, shot("config-imported", "Settings: Import a Gorunfile or a zip")),
         (9, shot("gorunfiles", "Gorunfiles: several, kept in the database")),
         (5, shot("versions", "Versions: every save, with its diff")),
@@ -123,9 +124,10 @@ SCENES = [
     ]),
     ("history", None, [
         (4, shot("history", "History: every run, newest first")),
-        (5, shot("history-pick", "Tick runs to delete them, or trim to the newest")),
         (5, shot("run-page", "A run: every server's tasks")),
-        (7, shot("run-fail", "The failed task: exit code, error and command")),
+        (7, shot("run-fail", "The failed task: exit code, error and a likely fix")),
+        (6, shot("run-again", "Run again, on just the servers that failed")),
+        (6, shot("history-pick", "Tick runs to delete them, or trim to the newest")),
     ]),
     ("phone", None, [
         (6, phones(["phone-live", "phone-menu", "phone-history"], "On a phone: one row of header, and a Menu button")),

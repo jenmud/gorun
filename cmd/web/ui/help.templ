@@ -55,9 +55,10 @@ templ HelpPage() {
 				<p>Running tasks needs a signed-in user, recorded on every run. Until there is one, the header shows <strong>Set up login</strong>. Open <a href="/users">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p>
 				<p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>
 			}
-			@helpStep(5, "servers", "Add servers", "config.webp", "Servers, listing servers and server groups") {
+			@helpStep(5, "servers", "Add servers", "config.webp", "Adding a server on Servers and picking its tasks") {
 				<p>Under <strong>Gorunfile</strong>, on <a href="/config">Servers</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
-				<p>The page has a tab for each part: Servers, Server groups, Tasks, Bundles, Schedules, Gorunfile (import and export) and NATS. Changes on Config wait until <strong>Save</strong>, in the bar above the tabs, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
+				<p>Pick the server's <strong>Tasks</strong> on the same form: they are what a run on it does, in the order picked, and replace the ones from its groups. Pick none to use the groups' tasks. On Run, a server with neither is marked <em>no tasks of its own</em>.</p>
+				<p>Changes to servers and groups wait until <strong>Save</strong>, in the bar at the top, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
 			@helpStep(6, "tasks", "Add a task", "add-task.webp", "Adding a task with a command, check and verify, then saving it") {
 				<p>On <a href="/tasks">Tasks</a>, open <strong>Add a task</strong>. Give it a name, a description and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p>
@@ -126,8 +127,9 @@ templ HelpPage() {
 					<li><strong>Recent failures</strong> and <strong>Slowest runs</strong> link to the runs in History.</li>
 				</ul>
 			}
-			@helpStep(16, "history", "Look back in History", "history.webp", "A run in History, opened to a task's command and output") {
+			@helpStep(16, "history", "Look back in History", "history.webp", "A failed run in History, opened to the failed task's error and its likely fix") {
 				<p><a href="/history">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p>
+				<p>When a run failed, each error gorun recognises has a <strong>Likely fix</strong> under it. Fix the cause, then press <strong>Run again on the failed servers</strong>: it runs only the tasks that failed or were skipped there, and what they depend on, from the Gorunfile as it is saved now. It needs you signed in.</p>
 				<p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Trim history</strong> keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted. A run that hasn't finished or sent an event for an hour shows as <strong>stopped reporting</strong>: its program most likely stopped, such as a container that restarted itself mid-run, and it can be deleted. If you know a run has stopped, <strong>Mark stopped</strong> says so straight away: it shows as <strong>stopped · stale</strong>, and the assistant is told it went stale.</p>
 			}
 			@helpStep(17, "schedules", "Schedule it", "schedules.webp", "The Schedules page with a nightly schedule") {

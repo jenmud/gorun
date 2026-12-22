@@ -28,6 +28,16 @@ await go("/gorunfiles"); await shot("gorunfiles-first");
 await create("base", "base.toml");
 await create("web", "Gorunfile");
 await top(); await shot("config-imported");
+// Servers: the add form, with its tasks picked from the list (nothing is added)
+await go("/config");
+await click("summary:has-text('Add a server')");
+const addServer = p.locator("form[action='/config/add']:has(input[name=kind][value=host])").first();
+await addServer.locator("input[name=name]").fill("web-5");
+await addServer.locator("input[name=hostname]").fill("10.0.0.15");
+await addServer.locator("input[name=ssh_user]").fill("deploy");
+for (const t of ["update", "@webapp"]) await addServer.locator(`[data-picker-option='${t}']`).click();
+await addServer.locator("[data-task-picker]").scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+await shot("server-form");
 await go("/gorunfiles");
 await p.click("form[action='/gorunfiles/delete']:has(input[value=default]) button", { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1000);
 await go("/gorunfiles"); await shot("gorunfiles");
@@ -82,6 +92,10 @@ await p.waitForTimeout(300); await shot("history-pick");
 await go("/history", 1500);
 await p.click("a[href^='/history/']"); await p.waitForTimeout(1500); await shot("run-page");
 await p.getByText("exit 7").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 220)); await p.waitForTimeout(400); await shot("run-fail");
+// run it again on the failed server only, then let that run finish
+await p.click("button:has-text('Run again on')"); await p.waitForTimeout(2500);
+await click("details.group\\/run > summary"); await click("details.group\\/srv:has-text('web-3') > summary"); await top(); await shot("run-again");
+await p.waitForTimeout(12000);
 await go("/tasks"); await shot("tasks"); await click("summary:has-text('nginx')"); await shot("tasks-open");
 await go("/tasks?edit=site", 1500); await shot("tasks-edit");
 // depends on: pick from the dropdown, and each pick becomes a chip

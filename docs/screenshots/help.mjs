@@ -31,7 +31,17 @@ for (const name of ["alice", "bob"]) {
   await Promise.all([p.waitForNavigation(), p.click("form[action='/users/add'] button")]);
 }
 await wait(400); await shot("users");
-await go("/config"); await shot("config");
+// Servers with the add form filled in: its tasks picked from the list (nothing is added)
+await go("/config");
+await p.click("summary:has-text('Add a server')"); await wait(300);
+{
+  const f = p.locator("form[action='/config/add']:has(input[name=kind][value=host])").first();
+  await f.locator("input[name=name]").fill("web-4");
+  await f.locator("input[name=hostname]").fill("10.0.0.14");
+  for (const t of ["update", "@webapp"]) { await f.locator(`[data-picker-option='${t}']`).click(); await wait(200); }
+  await f.locator("[data-task-picker]").scrollIntoViewIfNeeded(); await wait(300);
+}
+await shot("config");
 await go("/catalog"); await shot("library");
 await go("/doctor");
 await Promise.all([p.waitForNavigation(), p.click("button:has-text('Check the ticked servers')")]);
@@ -196,6 +206,8 @@ await wait(14000);
 await go("/stats", 2500); await shot("stats");
 await go("/history", 1500);
 await p.click("a[href^='/history/']"); await wait(1500);
-await p.getByText("exit 7").first().scrollIntoViewIfNeeded().catch(() => {}); await p.evaluate(() => scrollBy(0, 200)); await wait(400);
+// the failed run: Run again at the top, then the failed task with its likely fix
+await p.setViewportSize({ width: viewport.width, height: 1000 });
+await p.getByText("Likely fix").first().scrollIntoViewIfNeeded(); await wait(400);
 await shot("history");
 await b.close();

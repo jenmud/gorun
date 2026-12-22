@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## v0.67.0 (since v0.66.2)
 
 - A server's add and edit forms on **Servers** pick its tasks. A run on a server with no tasks says
   so and links to its form, where it used to blame local servers; the Run page marks such servers,
@@ -14,6 +14,7 @@ the release notes when a version is cut.
 - An unknown key in a Gorunfile is reported with its line and the key you likely meant:
   `tasks.web.needs on line 5 (did you mean "depends_on"?)`.
 - History's empty page links to Run, and the likely fixes name `gorun doctor`, not the old flag.
+- Help shows picking a server's tasks and running a failed run again, with its clips recorded again.
 
 ## v0.66.2 (since v0.66.1)
 

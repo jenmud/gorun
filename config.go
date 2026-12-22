@@ -398,12 +398,19 @@ func taskList(names []string) string {
 	return "tasks " + strings.Join(quoted[:len(quoted)-1], ", ") + " and " + quoted[len(quoted)-1] + " are"
 }
 
-// noTasksError explains why a run has nothing to do, naming the tasks that were asked for.
-func (c *Config) noTasksError() error {
+// noTasksError explains why a run on servers has nothing to do, naming the tasks that were asked
+// for, or the servers that have none.
+func (c *Config) noTasksError(servers []Server) error {
 	wanted := c.SelectedTasks
 	if len(wanted) == 0 {
-		for _, s := range c.Servers {
+		var names []string
+		for _, s := range servers {
 			wanted = append(wanted, s.TaskNames...)
+			names = append(names, strconv.Quote(s.Name))
+		}
+		if len(wanted) == 0 && len(names) > 0 {
+			return noTasksErr(fmt.Sprintf("%s has none. List some with tasks = [...] under [servers], a server group or the server, or name the ones to run",
+				strings.Join(names, ", ")))
 		}
 	}
 	if err := c.CanRun(wanted); err != nil {

@@ -436,7 +436,8 @@ The run starts and the page moves to **Live** to watch it. **Force** runs every 
 [check](gorunfile.md#checks-run-only-when-needed) says there is nothing to do, and **Check only**
 is a dry run that only runs the checks: its tasks end *unchanged* or *would run*, and the run is
 marked *check only*. Runs read the saved Gorunfile, so save first. A run that can't start stays
-on the Run page and says why.
+on the Run page and says why. A ticked server marked *no tasks of its own* needs tasks ticked too,
+or some picked for it on **Servers**; the page links to its form.
 
 Ticked tasks marked **Local** (`local = true`) run on this machine without a server ticked. Every
 other task runs only over SSH, so it needs a ticked SSH server. The page names the tasks that need
@@ -544,8 +545,9 @@ and the bundles that use it, with the same word matching and count as the Tasks 
 
 Tasks are picked from a list of the Gorunfile's tasks and `@bundles`, and shown as labels in the
 order picked, which is the order they run. **×** on a label removes it; the filter box above the
-list narrows it, and enter picks the first match. Servers' server group forms
-pick tasks the same way. Without JavaScript the field is a comma separated list.
+list narrows it, and enter picks the first match. The server and server group
+forms on **Servers** pick tasks the same way: a server's own tasks replace the ones from its groups
+and `[servers]`, and with none picked it runs those. Without JavaScript the field is a comma separated list.
 
 ### Library
 
@@ -610,6 +612,12 @@ starts, fails, finishes or changes something. Adding a token needs you signed in
 Every run, newest first, with its title, when it started, how long it took and the result. A run
 has each server's tasks, slowest first; open a task for its exit code, duration, command, stdout,
 stderr, env vars and vars.
+
+A failed run shows a **Likely fix** under each error gorun recognises, as `gorun why` does. **Run
+again on the failed servers** starts a new run on only those servers, with each one's tasks that
+failed, were skipped or never started, and what they depend on. It uses the Gorunfile as it is saved
+now, so fix the task first. The button is there when the run used the open Gorunfile, and needs you
+signed in; a check-only run runs again as check only.
 
 A run whose Gorunfile reads [tasks from a git repository](gorunfile.md#tasks-from-a-git-repository)
 lists them under **Task libraries**: each repository, the ref asked for and the commit it ran.

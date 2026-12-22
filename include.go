@@ -95,7 +95,11 @@ func (l *loader) read(r io.Reader, path string, root bool) error {
 		f.Config = *l.cfg
 	}
 
-	md, err := toml.NewDecoder(r).Decode(&f)
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return err
+	}
+	md, err := toml.Decode(string(data), &f)
 	if err != nil {
 		return err
 	}
@@ -112,7 +116,7 @@ func (l *loader) read(r io.Reader, path string, root bool) error {
 
 	// catch typos, which would otherwise be silently ignored
 	if undecoded := md.Undecoded(); len(undecoded) > 0 {
-		keys := []string{}
+		var keys []toml.Key
 		for _, key := range undecoded {
 			if isVarsNestedKey(key) {
 				continue
@@ -120,10 +124,10 @@ func (l *loader) read(r io.Reader, path string, root bool) error {
 			if msg := removedKey(key); msg != "" {
 				return fmt.Errorf("%s: %s", key.String(), msg)
 			}
-			keys = append(keys, key.String())
+			keys = append(keys, key)
 		}
-		if len(keys) > 0 {
-			return fmt.Errorf("unknown keys: %s", strings.Join(keys, ", "))
+		if err := unknownKeysError(string(data), keys); err != nil {
+			return err
 		}
 	}
 

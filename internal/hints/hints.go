@@ -16,7 +16,7 @@ type rule struct {
 // rules are tried in order, so the more specific ones come first.
 var rules = []rule{
 	{re(`sudo: (a password is required|a terminal is required|\d+ incorrect password)`), 0,
-		"sudo asks for a password for this user. Allow it without one (a file in /etc/sudoers.d with NOPASSWD), or log in as root. gorun -doctor checks this."},
+		"sudo asks for a password for this user. Allow it without one (a file in /etc/sudoers.d with NOPASSWD), or log in as root. gorun doctor checks this."},
 	{re(`could not get lock|is held by process|unable to acquire the dpkg frontend lock|another app is currently holding the yum lock|waiting for process with pid`), 0,
 		"Another package manager is running, often the automatic updates on a new server. Run again in a minute, or give the task retries = 3 and retry_delay = \"30s\"."},
 	{re(`dpkg was interrupted`), 0,
@@ -28,7 +28,7 @@ var rules = []rule{
 	{re(`temporary failure in name resolution|could not resolve host|name or service not known|no address associated with hostname`), 0,
 		"The server can't look up names. Check its DNS (/etc/resolv.conf, `resolvectl status`) and that it can reach the network."},
 	{re(`unable to authenticate|no supported methods remain|permission denied \(publickey`), 0,
-		"The SSH login was refused. Check the username and key for this server, and that the key's public half is in ~/.ssh/authorized_keys there. gorun -doctor shows the same error."},
+		"The SSH login was refused. Check the username and key for this server, and that the key's public half is in ~/.ssh/authorized_keys there. gorun doctor shows the same error."},
 	{re(`(dial tcp|ssh).*(i/o timeout|no route to host|network is unreachable)`), 0,
 		"No answer from the server: check the address, that it is up, and that a firewall allows SSH from here."},
 	{re(`(dial tcp|ssh).*connection refused`), 0,

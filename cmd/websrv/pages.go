@@ -93,6 +93,12 @@ func (a *app) runPage(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case cfg != nil:
 		d.Servers = serverOptions(cfg)
+		// only names in the Gorunfile, as they come from the address
+		for _, s := range cfg.Servers {
+			if slices.Contains(r.URL.Query()["empty"], s.Name) {
+				d.NoTasks = append(d.NoTasks, s.Name)
+			}
+		}
 		d.Tasks = taskOptions(cfg)
 		d.Bundles = bundleOptions(cfg, r.URL.Query().Get("bundle"))
 	case msg == "":
@@ -156,9 +162,17 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/run", "Load a Gorunfile in Gorunfile → Settings first.", true)
 		return
 	}
+	if id := r.PostFormValue("again"); id != "" {
+		a.runAgain(w, r, id, path)
+		return
+	}
 	cfg, servers, err := planRun(a.newConfig(), path, r.Form["server"], r.Form["task"], r.Form["bundle"])
 	if err != nil {
-		redirectWith(w, r, "/run", err.Error(), true)
+		back := "/run"
+		if none := (noTasksError{}); errors.As(err, &none) {
+			back += "?" + url.Values{"empty": none.servers}.Encode()
+		}
+		redirectWith(w, r, back, err.Error(), true)
 		return
 	}
 
@@ -266,10 +280,27 @@ func planRun(cfg *gorun.Config, path string, names, tasks, bundles []string) (*g
 			return nil, nil, err
 		}
 	}
+	if !slices.ContainsFunc(servers, func(s gorun.Server) bool { return len(s.TaskNames) > 0 }) {
+		none := noTasksError{}
+		for _, s := range servers {
+			none.servers = append(none.servers, s.Name)
+		}
+		return nil, nil, none
+	}
 	if !slices.ContainsFunc(servers, func(s gorun.Server) bool { return len(s.Tasks) > 0 }) {
 		return nil, nil, errors.New("Nothing to run on the ticked servers. Local servers only run tasks marked local = true, and other tasks only run over SSH.")
 	}
 	return cfg, servers, nil
+}
+
+// noTasksError is a run refused because no task was ticked and the ticked servers list none.
+type noTasksError struct{ servers []string }
+
+func (e noTasksError) Error() string {
+	if len(e.servers) == 1 {
+		return e.servers[0] + " has no tasks yet. Tick the tasks to run on it below, or give it tasks of its own."
+	}
+	return strings.Join(e.servers, ", ") + " have no tasks yet. Tick the tasks to run on them below, or give them tasks of their own."
 }
 
 // addLocal adds this machine to servers when selected has local tasks and no ticked server is

@@ -65,7 +65,7 @@ templ ConfigPage(d ConfigPageData) {
 				<p class="rounded-lg border border-amber-900 bg-amber-950/30 px-4 py-2 text-sm text-amber-300">No Gorunfile loaded yet. <a href="/config/settings#load" class="underline">Load one in Settings</a>.</p>
 			}
 			if d.Loaded {
-				@addServerForm(d.Files)
+				@addServerForm(d.Files, d.Targets)
 			}
 			@entityTable("Servers", "host", "name", d.Servers)
 			if d.Loaded {
@@ -372,7 +372,12 @@ templ unsavedPanel(u Unsaved) {
 	}
 }
 
-templ addServerForm(files []FileOption) {
+// serverTasksHint says what a server's own task list does, under its picker.
+templ serverTasksHint() {
+	<p class="text-xs text-zinc-500">What a run on this server does. Tasks picked here replace the ones from its groups and <span class="font-mono">[servers]</span>; pick none to use those.</p>
+}
+
+templ addServerForm(files []FileOption, targets []string) {
 	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
 		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a server</summary>
 		<p class="mt-1 text-xs text-zinc-500">Leave the SSH user empty for a server that runs on this machine.</p>
@@ -388,6 +393,8 @@ templ addServerForm(files []FileOption) {
 				Distribution
 				@distroSelect("distro", "")
 			</label>
+			@taskPicker("Tasks", "tasks", "", targets, false)
+			@serverTasksHint()
 			@fileSelect(files)
 			<button class={ addButtonClass() }>Add server</button>
 		</form>
@@ -530,6 +537,8 @@ templ editModal(d ConfigPageData) {
 								Distribution
 								@distroSelect("distro", d.Edit.Distro)
 							</label>
+							@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, false)
+							@serverTasksHint()
 						case "task":
 							@fieldLabel("Description", "") {
 								<input name="description" value={ d.Edit.Description } placeholder="What the task does" class={ inputClass() }/>

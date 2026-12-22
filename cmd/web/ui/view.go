@@ -106,6 +106,7 @@ type RunPageData struct {
 	Flash    string
 	FlashBad bool
 	Path     string
+	NoTasks  []string // the ticked servers a run was refused for, as they list no tasks
 }
 
 // LivePageData is what the live page shows: the recent runs and what is running now.
@@ -165,9 +166,19 @@ type ServerBlock struct {
 
 // RunDetailData is everything the run detail page shows.
 type RunDetailData struct {
-	Run     store.RunDetail
-	Summary RunRow
-	Servers []ServerBlock
+	Run      store.RunDetail
+	Summary  RunRow
+	Servers  []ServerBlock
+	Again    []AgainServer // the servers it failed on, to run again; empty when it can't
+	AgainWhy string        // why it can't be run again from here
+	Flash    string
+	FlashBad bool
+}
+
+// AgainServer is a server a run failed on, and its tasks that didn't finish.
+type AgainServer struct {
+	Name  string
+	Tasks []string
 }
 
 // EntityRow is one table, server, group, task or bundle, in the config editor.

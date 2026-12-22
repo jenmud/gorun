@@ -849,7 +849,8 @@ Both can be set at the top of the file; `max_task_parallel` can also be set per 
 
 - Relative paths (`cmd_file`, copy sources, `identityfile`, ...) are relative to the Gorunfile,
   so you can run gorun from anywhere. `~/` is your home directory.
-- **Mistakes are errors, before anything runs:** unknown keys (a typo like `cmd_flie`), unknown
+- **Mistakes are errors, before anything runs:** unknown keys (a typo like `cmd_flie`: the
+  error gives its line and the key you likely meant, and knows `needs` is `depends_on`), unknown
   tasks, groups or bundles, dependency cycles, and skipping a task that another of the server's
   tasks depends on.
 - An unknown task in a server's own list is only reported for the servers you're running on, so

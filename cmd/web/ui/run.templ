@@ -1,5 +1,10 @@
 package ui
 
+import (
+	"slices"
+	"strings"
+)
+
 // LivePage shows what is running now, from this page, the terminal or a schedule, and the runs
 // that finished since. The history over time is on the Stats page.
 templ LivePage(d LivePageData) {
@@ -9,88 +14,34 @@ templ LivePage(d LivePageData) {
 	if d.SetupHint {
 		@setupHint()
 	}
-	<div class="space-y-4">
-		<div class="flex flex-wrap items-center gap-2">
-			<h2 class="mr-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-400">Live @helpLink("live")</h2>
-			<input type="search" data-live-filter placeholder="Filter by run, server, task or who" class="w-64 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm placeholder:text-zinc-600 focus:border-accent focus:outline-none"/>
-			<label class="flex items-center gap-1.5 text-xs text-zinc-400">
-				<input type="checkbox" data-live-failed class="accent-violet-600"/>
-				Failures only
-			</label>
-			<div class="ml-auto flex items-center gap-2">
-				<a href="/stats" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 transition hover:bg-zinc-800">Stats</a>
-				if !noGorunfile(ctx) {
-					if viewer(ctx).CanRun {
-						<a href="/run" class="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-violet-600">Start a run</a>
-					} else {
-						<span title="Sign in to run tasks" class="cursor-not-allowed rounded-lg bg-accent/40 px-3 py-1.5 text-xs font-semibold text-white/60">Start a run</span>
-					}
-				}
+	<div class="space-y-5">
+		<div class="flex flex-wrap items-center gap-3">
+			<h1 class="page-title mr-auto">Live @helpLink("live")</h1>
+			<div class="flex items-center gap-3 max-sm:order-last max-sm:w-full">
+				<input type="search" data-live-filter aria-label="Filter runs" placeholder="Find a run or server" class="field sm:w-56"/>
+				<label class="flex shrink-0 items-center gap-2 text-sm text-zinc-300">
+					<input type="checkbox" data-live-failed/>
+					Failures only
+				</label>
 			</div>
+			if !noGorunfile(ctx) {
+				if viewer(ctx).CanRun {
+					<a href="/run" class="btn btn-primary">
+						@icon("run")
+						Start a run
+					</a>
+				} else {
+					<button type="button" disabled title="Sign in to run tasks" class="btn btn-primary">
+						@icon("run")
+						Start a run
+					</button>
+				}
+			}
 		</div>
 		<div id="dashboard" data-init="@get('/events')" class="space-y-4">
 			@Dashboard(d.Dashboard)
 		</div>
 	</div>
-	@liveScript()
-}
-
-// liveScript ticks the run and task clocks every second and keeps the filter applied as the
-// dashboard is replaced by each update.
-templ liveScript() {
-	<script>
-(function () {
-	var box = document.querySelector('[data-live-filter]'), failed = document.querySelector('[data-live-failed]');
-	try { box.value = sessionStorage.getItem('gorunLiveFilter') || ''; failed.checked = sessionStorage.getItem('gorunLiveFailed') === '1'; } catch (e) {}
-	function dur(ms) {
-		var s = Math.max(0, Math.floor(ms / 1000));
-		if (s < 60) { return s + 's'; }
-		var m = Math.floor(s / 60);
-		if (m < 60) { return m + 'm ' + (s % 60) + 's'; }
-		return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
-	}
-	// set changes text only when it differs: the observer below calls tick, and an unchanged
-	// write would wake it again forever
-	function set(el, text) { if (el.textContent !== text) { el.textContent = text; } }
-	function tick() {
-		var now = Date.now();
-		document.querySelectorAll('[data-since]').forEach(function (el) {
-			var since = +el.dataset.since;
-			if (!since) { return; }
-			var took = now - since, expect = +el.dataset.expect || 0;
-			set(el, dur(took));
-			// twice its usual time, and more than 5s over, is worth a look
-			var slow = expect > 0 && took > expect * 2 && took - expect > 5000;
-			el.classList.toggle('text-amber-300', slow);
-			el.title = expect ? (slow ? 'Slower than usual: it usually takes ' : 'Usually takes ') + dur(expect) : '';
-		});
-		document.querySelectorAll('[data-eta]').forEach(function (el) {
-			var left = +el.dataset.from + +el.dataset.eta - now;
-			set(el, left > 0 ? 'usually ' + dur(+el.dataset.eta) + ' · about ' + dur(left) + ' left' : 'usually ' + dur(+el.dataset.eta) + ' · over by ' + dur(-left));
-			el.classList.toggle('text-amber-300', left < 0);
-		});
-	}
-	function filter() {
-		var terms = box.value.toLowerCase().split(/\s+/).filter(Boolean), only = failed.checked, shown = 0, all = 0;
-		document.querySelectorAll('[data-run]').forEach(function (el) {
-			all++;
-			var ok = (!only || el.dataset.failed === 'true') && terms.every(function (t) { return el.dataset.runFilter.indexOf(t) !== -1; });
-			el.style.display = ok ? '' : 'none';
-			if (ok) { shown++; }
-		});
-		var none = document.querySelector('[data-filter-none]');
-		if (none) { none.classList.toggle('hidden', !(all && !shown)); }
-		try { sessionStorage.setItem('gorunLiveFilter', box.value); sessionStorage.setItem('gorunLiveFailed', only ? '1' : ''); } catch (e) {}
-	}
-	box.addEventListener('input', filter);
-	box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { box.value = ''; filter(); } });
-	failed.addEventListener('change', filter);
-	new MutationObserver(function () { filter(); tick(); }).observe(document.getElementById('dashboard'), { childList: true, subtree: true });
-	filter();
-	tick();
-	setInterval(tick, 1000);
-})();
-	</script>
 }
 
 // RunPage picks servers and tasks or bundles and starts a run; the run is watched on the Live page.
@@ -106,7 +57,7 @@ templ RunPage(d RunPageData) {
 		</p>
 	}
 	if v := viewer(ctx); !v.CanRun {
-		<p class="mb-4 rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-sm text-amber-200">
+		<p class="notice notice-warn mb-4">
 			if v.LoginOn {
 				<a href={ templ.SafeURL("/login?" + loginQuery("/run")) } class="underline underline-offset-2">Sign in</a> to run tasks: every run records who started it.
 			} else {
@@ -117,44 +68,36 @@ templ RunPage(d RunPageData) {
 	@runPicker(d)
 }
 
+// runPicker is a run in three choices: where, what and how. gorunRunPicker in ui.js shows the list
+// for the choice made, and says in the bar at the bottom what the button will do.
 templ runPicker(d RunPageData) {
-	<form method="post" action="/run" class="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<div class="flex flex-wrap items-start justify-between gap-4">
-			<div class="min-w-0 max-w-3xl">
-				<h2 class="flex items-center gap-2 text-base font-semibold text-zinc-100">Pick and run @helpLink("run")</h2>
-				<p class="mt-1 text-xs text-zinc-500">Tick the servers to run on. Tick tasks, or bundles, to run only those in place of each server's own list; leave them all unticked to run each server's own list. Tasks marked local run on this machine, so they need no server ticked. Tasks and bundles can't be mixed. Uses the saved <span class="font-mono">{ d.Path }</span>. Runs show on the <a href="/" class="text-accent hover:underline">Live</a> page.</p>
-			</div>
-			<button type="submit" disabled?={ !d.NATSOK || !viewer(ctx).CanRun } class="w-full rounded-lg bg-accent px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">Run selected</button>
-		</div>
-		<label class="flex items-start gap-2 text-xs text-zinc-400" title="Run every task even when its check says there is nothing to do">
-			<input type="checkbox" name="force" value="1" class="mt-0.5 accent-violet-600"/>
-			<span><span class="font-medium text-zinc-200">Force</span>: run tasks even when their check says nothing needs to change</span>
-		</label>
-		<label class="flex items-start gap-2 text-xs text-zinc-400" title="A dry run: run each task's check and report which tasks would run">
-			<input type="checkbox" name="check" value="1" class="mt-0.5 accent-violet-600"/>
-			<span><span class="font-medium text-zinc-200">Check only</span>: a dry run. Run the checks and show which tasks would run, without changing anything</span>
-		</label>
-		<div class="grid gap-5 lg:grid-cols-3">
-			<section class="min-w-0">
-			<div class="mb-2 flex items-center justify-between gap-2">
-				<h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Servers</h3>
-				<div class="flex gap-1 text-xs">
-					<button type="button" onclick="gorunSelect('server-list', true)" class="rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200">all</button>
-					<button type="button" onclick="gorunSelect('server-list', false)" class="rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200">none</button>
+	<form method="post" action="/run" data-run-picker class="space-y-5">
+		@pageHead("Run", "run") {
+			Choose where to run, what to run, and press the button. It runs the Gorunfile as last saved.
+		}
+		<section class="card p-4 sm:p-5">
+			@runStep("1", "Where?") {
+				<div class="flex gap-1">
+					<button type="button" onclick="gorunSelect('server-list', true)" class="btn btn-quiet btn-sm">Select all</button>
+					<button type="button" onclick="gorunSelect('server-list', false)" class="btn btn-quiet btn-sm">Clear</button>
 				</div>
-			</div>
-			<input type="search" placeholder="filter by name, tag or group" oninput="gorunFilter(this, 'server-list')" class="mb-2 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm placeholder:text-zinc-600 focus:border-accent focus:outline-none"/>
-			<ul id="server-list" class="max-h-96 space-y-1 overflow-y-auto pr-1">
+			}
+			if len(d.Servers) > 6 {
+				<input type="search" aria-label="Filter servers" placeholder="Find a server by name, tag or group" oninput="gorunFilter(this, 'server-list')" class="field mb-3"/>
+			}
+			<ul id="server-list" class="grid max-h-[26rem] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
 				for _, s := range d.Servers {
-					<li data-filter={ s.Name + " " + s.Tags + " " + s.Groups + " " + s.Address } class="rounded-lg px-2 py-1.5 hover:bg-zinc-800/50">
-						<label class="flex cursor-pointer items-start gap-2">
-							<input type="checkbox" name="server" value={ s.Name } checked?={ s.Selected } class="mt-1 accent-violet-600"/>
+					<li data-filter={ strings.ToLower(s.Name + " " + s.Tags + " " + s.Groups + " " + s.Address) }>
+						<label class="tile">
+							<input type="checkbox" name="server" value={ s.Name } checked?={ s.Selected } class="mt-0.5"/>
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-sm text-zinc-100">{ s.Name }</span>
-								<span class="block truncate font-mono text-xs text-zinc-500">{ s.Address }</span>
-								if s.Tags != "" {
-									<span class="block truncate text-xs text-zinc-500">tags: { s.Tags }</span>
-								}
+								<span class="block truncate text-sm font-semibold text-zinc-100">{ s.Name }</span>
+								<span class="block truncate text-xs text-zinc-400">
+									{ s.Address }
+									if s.Tags != "" {
+										{ " · " + s.Tags }
+									}
+								</span>
 								if s.Tasks == 0 {
 									<span class="block text-xs text-amber-400">no tasks of its own</span>
 								}
@@ -164,65 +107,96 @@ templ runPicker(d RunPageData) {
 				}
 			</ul>
 		</section>
-		if len(d.Bundles) > 0 {
-			<section class="min-w-0">
-				<div class="mb-2 flex items-center justify-between gap-2">
-					<h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Bundles</h3>
-					<button type="button" onclick="gorunSelect('bundle-list', false)" class="rounded px-2 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200">none</button>
-				</div>
-				<ul id="bundle-list" class="max-h-48 space-y-1 overflow-y-auto pr-1">
+		<section class="card p-4 sm:p-5">
+			@runStep("2", "What?")
+			<div class="grid gap-2 sm:grid-cols-3">
+				@runChoice("what", "usual", "Their usual tasks", "Whatever each server is set up to do.", !bundlePicked(d))
+				if len(d.Bundles) > 0 {
+					@runChoice("what", "bundle", "A bundle", "A ready-made list of tasks.", bundlePicked(d))
+				}
+				@runChoice("what", "tasks", "Tasks I pick", "Only the ones you choose.", false)
+			</div>
+			if len(d.Bundles) > 0 {
+				<ul id="bundle-list" data-what="bundle" class="mt-4 grid max-h-[26rem] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
 					for _, b := range d.Bundles {
-						<li data-filter={ b.Name + " " + b.Description } class="rounded-lg px-2 py-1.5 hover:bg-zinc-800/50">
-							<label class="flex cursor-pointer items-start gap-2">
-								<input type="checkbox" name="bundle" value={ b.Name } checked?={ b.Selected } onchange="gorunExclusive(this, 'task-list')" class="mt-1 accent-violet-600"/>
-								<span class="min-w-0 flex-1">
-									<span class="block truncate font-mono text-sm text-zinc-100">{ "@" + b.Name }</span>
-									if b.Description != "" {
-										<span class="block truncate text-xs text-zinc-500">{ b.Description }</span>
-									}
-									<span class="block text-xs text-zinc-500">{ itoa(b.Tasks) } tasks</span>
-								</span>
-							</label>
-						</li>
+						@runItem("bundle", b.Name, "@"+b.Name, b.Description, plural(b.Tasks, "task"), "", b.Selected, false)
 					}
 				</ul>
-			</section>
-		}
-		<section class="min-w-0">
-			<div class="mb-2 flex items-center justify-between gap-2">
-				<h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Tasks</h3>
-				<div class="flex gap-1 text-xs">
-					<button type="button" onclick="gorunSelect('task-list', true)" class="rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200">all</button>
-					<button type="button" onclick="gorunSelect('task-list', false)" class="rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200">none</button>
-				</div>
-			</div>
-			<input type="search" placeholder="filter tasks" oninput="gorunFilter(this, 'task-list')" class="mb-2 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm placeholder:text-zinc-600 focus:border-accent focus:outline-none"/>
-			<ul id="task-list" class="max-h-96 space-y-1 overflow-y-auto pr-1">
-				for _, t := range d.Tasks {
-					<li data-filter={ t.Name + " " + t.Description } class="rounded-lg px-2 py-1.5 hover:bg-zinc-800/50">
-						<label class="flex cursor-pointer items-start gap-2" title={ t.Details }>
-							<input type="checkbox" name="task" value={ t.Name } onchange="gorunExclusive(this, 'bundle-list')" class="mt-1 accent-violet-600"/>
-							<span class="min-w-0 flex-1">
-								<span class="block truncate font-mono text-sm text-zinc-100">
-									{ t.Name }
-									if t.Local {
-										<span class="ml-1 rounded bg-zinc-800 px-1.5 py-0.5 font-sans text-[10px] uppercase text-zinc-400" title="Runs on this machine; no server needed">local</span>
-									}
-								</span>
-								if t.Description != "" {
-									<span class="block truncate text-xs text-zinc-500">{ t.Description }</span>
-								}
-								if t.Rerun != "" {
-									<span class="block truncate text-xs text-amber-400">{ rerunLabel(t.Rerun) }</span>
-								}
-							</span>
-						</label>
-					</li>
+			}
+			<div data-what="tasks" class="mt-4">
+				if len(d.Tasks) > 6 {
+					<input type="search" aria-label="Filter tasks" placeholder="Find a task" oninput="gorunFilter(this, 'task-list')" class="field mb-3"/>
 				}
-			</ul>
+				<ul id="task-list" class="grid max-h-[26rem] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+					for _, t := range d.Tasks {
+						@runItem("task", t.Name, t.Name, t.Description, rerunLabel(t.Rerun), t.Details, false, t.Local)
+					}
+				</ul>
+			</div>
 		</section>
+		<section class="card p-4 sm:p-5">
+			@runStep("3", "How?")
+			<div class="grid gap-2 sm:grid-cols-3">
+				@runChoice("how", "", "Normal", "Skips anything already done.", true)
+				@runChoice("how", "check", "Check only", "A dry run: shows what would happen and changes nothing.", false)
+				@runChoice("how", "force", "Force", "Runs every task again, even what is already done.", false)
+			</div>
+		</section>
+		<div class="sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-3 shadow-2xl max-lg:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:pl-5">
+			<p data-run-summary aria-live="polite" class="min-w-0 flex-1 text-sm text-zinc-300">Watch it on Live once it starts.</p>
+			<button type="submit" disabled?={ !d.NATSOK || !viewer(ctx).CanRun } class="btn btn-primary px-6">
+				@icon("run")
+				Run now
+			</button>
 		</div>
 	</form>
+}
+
+templ runStep(n, title string) {
+	<div class="mb-3 flex min-h-8 items-center gap-3">
+		<span class="step-number">{ n }</span>
+		<h2 class="mr-auto text-lg font-semibold text-zinc-50">{ title }</h2>
+		{ children... }
+	</div>
+}
+
+// runChoice is one of a few answers, of which one is always picked.
+templ runChoice(name, value, title, about string, picked bool) {
+	<label class="tile">
+		<input type="radio" name={ name } value={ value } checked?={ picked } class="mt-1"/>
+		<span>
+			<span class="block text-sm font-semibold text-zinc-100">{ title }</span>
+			<span class="block text-xs text-zinc-400">{ about }</span>
+		</span>
+	</label>
+}
+
+// runItem is a task or bundle to tick.
+templ runItem(field, value, label, about, note, details string, picked, local bool) {
+	<li data-filter={ strings.ToLower(label + " " + about) }>
+		<label class="tile" title={ details }>
+			<input type="checkbox" name={ field } value={ value } checked?={ picked } class="mt-0.5"/>
+			<span class="min-w-0 flex-1">
+				<span class="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+					<span class="truncate">{ label }</span>
+					if local {
+						<span class="tag" title="Runs on the machine gorun runs on, so it needs no server">this machine</span>
+					}
+				</span>
+				if about != "" {
+					<span class="block truncate text-xs text-zinc-400">{ about }</span>
+				}
+				if note != "" {
+					<span class={ "block truncate text-xs", templ.KV("text-amber-400", field == "task"), templ.KV("text-zinc-500", field != "task") }>{ note }</span>
+				}
+			</span>
+		</label>
+	</li>
+}
+
+// bundlePicked reports whether the page was opened to run a bundle.
+func bundlePicked(d RunPageData) bool {
+	return slices.ContainsFunc(d.Bundles, func(b BundleOption) bool { return b.Selected })
 }
 
 templ flash(msg string, bad bool) {
@@ -230,9 +204,9 @@ templ flash(msg string, bad bool) {
 }
 
 templ statTile(label string, value string, sub string) {
-	<div class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<p class="text-xs uppercase tracking-wider text-zinc-500">{ label }</p>
-		<p class="mt-1 text-2xl font-semibold text-zinc-100">{ value }</p>
+	<div class="card p-4">
+		<p class="eyebrow">{ label }</p>
+		<p class="mt-1 text-2xl font-bold tabular-nums tracking-tight text-zinc-50">{ value }</p>
 		<p class="mt-1 truncate text-xs text-zinc-500">{ sub }</p>
 	</div>
 }

@@ -6,7 +6,7 @@ import "github.com/jenmud/gorun/cmd/web/static"
 templ HelpPage() {
 	<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
 		<div class="max-w-3xl">
-			<h1 class="text-xl font-semibold text-zinc-100">Help</h1>
+			<h1 class="page-title">Help</h1>
 			<p class="mt-1 text-sm text-zinc-400">Learn the web UI step by step, then keep the cheat sheets at hand. The <span class="rounded-full border border-zinc-700 px-1.5 text-xs">?</span> on each page opens its part here.</p>
 		</div>
 		<label class="w-full max-w-sm text-xs text-zinc-400">
@@ -18,45 +18,45 @@ templ HelpPage() {
 		<nav class="hidden text-sm lg:block">
 			<div class="sticky top-[calc(var(--gorun-header,0px)+1rem)] space-y-4">
 				<div>
-					<p class="mb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">Tutorial</p>
+					<p class="eyebrow mb-1">Tutorial</p>
 					<ol class="space-y-0.5">
 						for _, s := range helpSteps {
-							<li data-toc={ s.ID }><a href={ templ.SafeURL("#" + s.ID) } class="block rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-white">{ s.Title }</a></li>
+							<li data-toc={ s.ID }><a href={ templ.SafeURL("#" + s.ID) } class="block rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50">{ s.Title }</a></li>
 						}
 					</ol>
 				</div>
 				<div>
-					<p class="mb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">Cheat sheet</p>
+					<p class="eyebrow mb-1">Cheat sheet</p>
 					<ul class="space-y-0.5">
 						for _, s := range helpSheets {
-							<li data-toc={ s.ID }><a href={ templ.SafeURL("#" + s.ID) } class="block rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-white">{ s.Title }</a></li>
+							<li data-toc={ s.ID }><a href={ templ.SafeURL("#" + s.ID) } class="block rounded px-2 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50">{ s.Title }</a></li>
 						}
 					</ul>
 				</div>
 			</div>
 		</nav>
 		<div class="min-w-0 space-y-6">
-			<h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400">Tutorial</h2>
+			<h2 class="eyebrow">Tutorial</h2>
 			@helpStep(1, "setup", "Get started in three steps", "setup.webp", "Get started: adding a server with its distribution, checking it over SSH and running the sample task") {
-				<p>New to gorun? <a href="/setup">Get started</a>, under Gorunfile, walks you through your first run. Give a server's address, the SSH user, the private key to log in with and its <strong>Distribution</strong>, and it is added to the open Gorunfile. Not sure which distribution? Leave it on <em>Detect</em>. <strong>Check</strong> connects over SSH and says what works and how to fix what doesn't, as Check → the servers does, then shows the distribution it read: <strong>Keep it in the Gorunfile</strong>. <strong>Run it</strong> adds a <code>hello-gorun</code> task that prints the server's hostname, system and uptime, runs it on that server alone, and shows what it printed.</p>
+				<p>New to gorun? <a href="/setup">Get started</a>, under <strong>Set up</strong>, walks you through your first run. Give a server's address, the SSH user, the private key to log in with and its <strong>Distribution</strong>, and it is added to the open Gorunfile. Not sure which distribution? Leave it on <em>Detect</em>. <strong>Check</strong> connects over SSH and says what works and how to fix what doesn't, as Check → Your servers does, then shows the distribution it read: <strong>Keep it in the Gorunfile</strong>. <strong>Run it</strong> adds a <code>hello-gorun</code> task that prints the server's hostname, system and uptime, runs it on that server alone, and shows what it printed.</p>
 				<p>Live offers it while the Gorunfile has no server reached over SSH. Running needs a signed-in user, so add yourself on <a href="/users">Users</a> first.</p>
 			}
 			@helpStep(2, "gorunfiles", "Open a Gorunfile", "gorunfiles.webp", "The All Gorunfiles tab, with a Gorunfile kept in the database") {
 				<p>A <strong>Gorunfile</strong> lists your servers and the tasks to run on them. Started as <code>gorun web</code> in a folder with no Gorunfile, gorun keeps Gorunfiles in its history database, every save a new version; the first start makes an empty one called <code>default</code>.</p>
 				<p>The <a href="/gorunfiles">Gorunfiles</a> page lists them: <strong>Create and open</strong> a new one, open another, or delete one nothing includes. Started as <code>gorun web</code> in a folder with a Gorunfile, or with <code>gorun web -f FILE</code>, it serves that file instead, and edits are written to it.</p>
-				<p>Have one already? <strong>Import</strong> it in Gorunfile → Settings: the file, a zip, or a checked-out folder, such as a repository. Pick the folder, then its Gorunfile, and its tasks, includes, scripts and files all come in. Git's files and <code>.env</code> files are never sent.</p>
+				<p>Have one already? <strong>Import</strong> it in Set up → Settings: the file, a zip, or a checked-out folder, such as a repository. Pick the folder, then its Gorunfile, and its tasks, includes, scripts and files all come in. Git's files and <code>.env</code> files are never sent.</p>
 				<p>Every save is a version. <strong>Versions</strong> on the All Gorunfiles tab, or the "saved versions" link on Settings, lists them with what each changed, compares any with the current one, and <strong>Make current</strong> switches back to an older one, saved as a new version so nothing is lost.</p>
 			}
 			@helpStep(3, "init", "Or set one up with a few questions", "init.webp", "The guided New Gorunfile form: servers, distribution, login and starting tasks") {
 				<p>New to gorun? On <a href="/gorunfiles">Gorunfiles</a>, <strong>Set one up with a few questions</strong>. Give it a name, your servers (<code>web1=10.0.0.5, web2=10.0.0.6:2222</code>), the SSH user and key, and tick tasks from the library to start with. Leave <strong>Distribution</strong> on <strong>Every distribution</strong> and each task gets a part for each one, so the servers can be any mix; gorun reads each server's <code>/etc/os-release</code> and runs its part.</p>
-				<p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on Check → the servers, to check the servers are ready. In a terminal, <code>gorun init</code> asks the same questions.</p>
+				<p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on Check → Your servers, to check the servers are ready. In a terminal, <code>gorun init</code> asks the same questions.</p>
 			}
 			@helpStep(4, "users", "Add yourself as a user", "users.webp", "The Users page with two users") {
 				<p>Running tasks needs a signed-in user, recorded on every run. Until there is one, the header shows <strong>Set up login</strong>. Open <a href="/users">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p>
 				<p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>
 			}
 			@helpStep(5, "servers", "Add servers", "config.webp", "Adding a server on Servers and picking its tasks") {
-				<p>Under <strong>Gorunfile</strong>, on <a href="/config">Servers</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
+				<p>Under <strong>Set up</strong>, on <a href="/config">Servers</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. A server without SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>
 				<p>Pick the server's <strong>Tasks</strong> on the same form: they are what a run on it does, in the order picked, and replace the ones from its groups. Pick none to use the groups' tasks. On Run, a server with neither is marked <em>no tasks of its own</em>.</p>
 				<p>Changes to servers and groups wait until <strong>Save</strong>, in the bar at the top, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
@@ -98,13 +98,13 @@ templ HelpPage() {
 				<p>A <strong>bundle</strong> is a named list of tasks, run in order, such as <code>webapp</code> = nginx, site, smoke. Give it to servers as <code>&#64;webapp</code>, run it from Run, or point a schedule at it.</p>
 				<p>On <a href="/bundles">Bundles</a>, pick its tasks from the list; the order you pick is the order they run.</p>
 			}
-			@helpStep(12, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → the servers, after checking two servers") {
-				<p>Both checks are under <strong>Check</strong> in the menu. Before a first run, <a href="/doctor">Doctor</a> checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>
-				<p><a href="/lint">Lint</a> checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it; and suggestions, such as a task nothing uses. Each says why, shows the line of the command it is about, and its name links to what to fix.</p>
+			@helpStep(12, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → Your servers, after checking two servers") {
+				<p>Both checks are under <strong>Check</strong> in the menu. Before a first run, <a href="/doctor">Your servers</a> (Doctor) checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>
+				<p><a href="/lint">Your Gorunfile</a> (Lint) checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it; and suggestions, such as a task nothing uses. Each says why, shows the line of the command it is about, and its name links to what to fix.</p>
 				<p>In a terminal, <code>gorun doctor</code> and <code>gorun doctor --no-ssh</code> do the same, and exit 1 on a problem, for CI.</p>
 			}
 			@helpStep(13, "run", "Run it", "run.webp", "Ticking servers and a bundle on Run, then watching them on Live") {
-				<p>On <a href="/run">Run</a>, tick the servers, then tasks or bundles, and press <strong>Run selected</strong>. Leave tasks unticked to run each server's own list.</p>
+				<p><a href="/run">Run</a> asks three things. <strong>Where?</strong> Tick the servers. <strong>What?</strong> Their usual tasks, a bundle, or tasks you pick. <strong>How?</strong> Normal suits most runs. The bar at the bottom says what will happen; press <strong>Run now</strong>.</p>
 				<ul class="list-disc space-y-1 pl-5">
 					<li><strong>Check only</strong> is a dry run: only the checks run, and each task says whether it would.</li>
 					<li><strong>Force</strong> runs every task, even when its check says there is nothing to do.</li>
@@ -112,9 +112,9 @@ templ HelpPage() {
 				<p>Runs read the saved Gorunfile, so save first.</p>
 			}
 			@helpStep(14, "live", "Watch it live", "live.webp", "The Live page during a run: the live numbers, Needs attention and a run in progress") {
-				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. The strip at the top counts what is going now: runs, servers busy, tasks running, done and failed. <strong>Needs attention</strong> lists the tasks that failed in the runs on the page, each linked to its run.</p>
+				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. The panel at the top says in words how things are going, with a ring that fills as tasks finish, and counts the runs, servers and tasks going now. <strong>Needs attention</strong> lists the tasks that failed in the runs on the page, each linked to its run.</p>
 				<p>Running runs come first, each with how long it has been going and, once it has run before, how long it usually takes and when it should finish. A task that runs much longer than it usually does is marked <strong>slow</strong>. Open a server for its tasks, and a task for its output. A failed task turns red.</p>
-				<p>Type in <strong>Filter</strong> to find a run by its title, server, task or who started it, and tick <strong>Failures only</strong> to see just the runs that went wrong. Every page's header shows the runs going with their tasks done: click it to come back here.</p>
+				<p>Type in <strong>Find a run or server</strong> to find a run by its title, server, task or who started it, and tick <strong>Failures only</strong> to see just the runs that went wrong. Every page's header shows the runs going with their tasks done: click it to come back here.</p>
 				<p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page. Stop and Clear finished need you signed in.</p>
 			}
 			@helpStep(15, "stats", "Read the stats", "stats.webp", "The Stats page: tiles, runs over time and the other charts") {
@@ -130,18 +130,18 @@ templ HelpPage() {
 			@helpStep(16, "history", "Look back in History", "history.webp", "A failed run in History, opened to the failed task's error and its likely fix") {
 				<p><a href="/history">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p>
 				<p>When a run failed, each error gorun recognises has a <strong>Likely fix</strong> under it. Fix the cause, then press <strong>Run again on the failed servers</strong>: it runs only the tasks that failed or were skipped there, and what they depend on, from the Gorunfile as it is saved now. It needs you signed in.</p>
-				<p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Trim history</strong> keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted. A run that hasn't finished or sent an event for an hour shows as <strong>stopped reporting</strong>: its program most likely stopped, such as a container that restarted itself mid-run, and it can be deleted. If you know a run has stopped, <strong>Mark stopped</strong> says so straight away: it shows as <strong>stopped · stale</strong>, and the assistant is told it went stale.</p>
+				<p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Delete old runs</strong>, below the list, keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted. A run that hasn't finished or sent an event for an hour shows as <strong>stopped reporting</strong>: its program most likely stopped, such as a container that restarted itself mid-run, and it can be deleted. If you know a run has stopped, <strong>Mark stopped</strong> says so straight away: it shows as <strong>stopped · stale</strong>, and the assistant is told it went stale.</p>
 			}
 			@helpStep(17, "schedules", "Schedule it", "schedules.webp", "The Schedules page with a nightly schedule") {
 				<p>On <a href="/schedules">Schedules</a>, <strong>Add a schedule</strong>: a task or <code>&#64;bundle</code>, a time zone, and a cron pattern or one date and time. See the <a href="#cron">cron cheat sheet</a>.</p>
-				<p><strong>Pause</strong>, <strong>Resume</strong> and <strong>Skip next run</strong> act on one schedule. Times are shown in your browser's zone, or the one picked in <strong>Times in</strong> at the top of the page.</p>
+				<p><strong>Pause</strong>, <strong>Resume</strong> and <strong>Skip next run</strong> act on one schedule. Times are shown in your browser's zone, or the one picked in <strong>Times in</strong>, in the menu at the top right.</p>
 			}
 			@helpStep(18, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
 				<p>The <a href="/assistant">Assistant</a> (experimental) is a small model that runs on this machine, set up as a Linux systems administrator. It explains failed runs, summarises them, answers questions about your Gorunfile, and writes tasks and schedules: <strong>Save</strong> puts one in the Gorunfile. It answers from what it is sent and says when that doesn't show something, and asks first when a request leaves out what it needs, such as the servers or distribution. Read everything it writes before you run it.</p>
 				<p>It knows which distribution each server runs, from its <code>distro</code>, what the latest runs or Doctor read, or the Gorunfile's tags; for a server none of those place, it reads <code>/etc/os-release</code> over SSH first, and remembers it. It writes that family's commands: <code>dnf</code> on Rocky, not <code>apt-get</code>. When the servers run several, a task gets a part per family. A task using a package manager none of the servers has is sent back to the model to fix. A server it still can't place, such as one that is down, is named under the tasks, which assume Ubuntu or Debian there.</p>
 				<p>Every task it writes is read with <code>sh -n</code> before it is offered, and one that doesn't parse goes back to the model. To go further, pick a server in <strong>Try their checks on</strong>: gorun runs only the new tasks' <code>check</code> commands there, which change nothing, and a check the server can't run goes back to the model too. One still broken after that is offered in amber, for you to fix. Trying needs you signed in.</p>
 				<p>Your env vars and template variables are never sent to it.</p>
-				<p>An admin picks who answers in the <strong>Provider</strong> panel on that page: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>
+				<p>An admin picks who answers under <strong>Assistant settings</strong>, below the chat, in <strong>Provider</strong>: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>
 				<p>Without picking one, <code>GORUN_LLM_URL</code>, <code>GORUN_LLM_MODEL</code> and <code>GORUN_LLM_API_KEY</code> decide, as when gorun starts with <code>GORUN_LLM_URL=https://api.anthropic.com</code>.</p>
 			}
 			@helpStep(19, "webhooks", "Start runs and hear about them with webhooks", "webhooks.webp", "The Webhooks page: a token, its recent calls and an outbound webhook") {
@@ -150,10 +150,10 @@ templ HelpPage() {
 				<p><strong>Add a webhook</strong> to have gorun post to Slack, Discord or any URL when a run starts, fails, finishes or changes something. Each post has a summary and a link to the run; with a secret, the body is signed in the <code>X-Gorun-Signature-256</code> header. <strong>Send a test</strong> checks the URL.</p>
 			}
 			@helpStep(20, "phone", "Use it on a phone", "phone.webp", "Live, the Menu and History on a phone") {
-				<p>Every page works on a phone. The header folds into a <strong>Menu</strong> button, which opens the pages, the time zone, signing in, Webhooks, Users and GitHub; the logo, the live dot and the run indicator stay in view. The Gorunfile and Check tabs scroll sideways in one row.</p>
-				<p>History shows each run's start time, servers and tasks under its title, and Schedules scrolls sideways. On <a href="/stats">Stats</a>, tap a chart to see its numbers; tap elsewhere or scroll to hide them. Form fields don't make the phone zoom in. Wider screens look as before.</p>
+				<p>Every page works on a phone. A bar at the bottom has the pages used most, and <strong>Menu</strong> opens the rest, with light or dark, the time zone, signing in, Webhooks, Users and GitHub. The Set up and Check tabs scroll sideways in one row.</p>
+				<p>History shows each run's start time, servers and tasks under its title, and Schedules scrolls sideways. On <a href="/stats">Stats</a>, tap a chart to see its numbers; tap elsewhere or scroll to hide them. Form fields don't make the phone zoom in.</p>
 			}
-			<h2 class="pt-4 text-sm font-semibold uppercase tracking-wider text-zinc-400">Cheat sheet</h2>
+			<h2 class="eyebrow pt-4">Cheat sheet</h2>
 			<div class="grid gap-4 xl:grid-cols-2">
 				@helpSheet("templates", "Templates", "Every setting is a Go template, filled in for each server.", helpTemplates, true)
 				@helpSheet("task-keys", "Task settings", "As they are written in the Gorunfile, and in Raw.", helpTaskKeys, true)
@@ -164,7 +164,7 @@ templ HelpPage() {
 				@helpSheet("editor-keys", "Editor keys", "In Normal keys. Mac: Cmd for Ctrl.", helpEditorKeys, false)
 				@helpSheet("vim-keys", "Vim keys", "With Keys: Vim. Every vim key works; these are the ones used most.", helpVimKeys, false)
 			</div>
-			<h2 id="options" class="scroll-mt-4 pt-4 text-sm font-semibold uppercase tracking-wider text-zinc-400">Every Gorunfile option</h2>
+			<h2 id="options" class="eyebrow scroll-mt-4 pt-4">Every Gorunfile option</h2>
 			<p class="text-sm text-zinc-400">Each table a Gorunfile can have, and every key it takes. In Raw and in the Gorunfile's editor, type a key's first letters for these, with what each does; after <code>=</code> the editor offers the values a key takes, and after <code>[</code> the tables. <code>gorun init --example</code> prints a Gorunfile with all of them in place.</p>
 			<div class="grid gap-4 xl:grid-cols-2">
 				for _, t := range GorunfileKeys {
@@ -180,7 +180,7 @@ templ HelpPage() {
 }
 
 templ helpStep(n int, id, title, media, alt string) {
-	<section id={ id } data-help class="scroll-mt-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-5">
+	<section id={ id } data-help class="card scroll-mt-4 p-5">
 		<div class={ "grid gap-5", templ.KV("xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]", media != "") }>
 			<div class="space-y-3 text-sm leading-relaxed text-zinc-300 [&_a]:text-accent [&_a:hover]:underline [&_code]:rounded [&_code]:bg-zinc-800 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-zinc-200">
 				<h3 class="flex items-center gap-2 text-base font-semibold text-zinc-100">
@@ -200,7 +200,7 @@ templ helpStep(n int, id, title, media, alt string) {
 }
 
 templ helpSheet(id, title, note string, rows []HelpRow, mono bool) {
-	<section id={ id } data-help class="scroll-mt-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+	<section id={ id } data-help class="card scroll-mt-4 p-4">
 		<h3 class="text-sm font-semibold text-zinc-100">{ title }</h3>
 		if note != "" {
 			<p class="mt-0.5 text-xs text-zinc-500">{ note }</p>
@@ -213,7 +213,7 @@ templ helpSheet(id, title, note string, rows []HelpRow, mono bool) {
 							if mono {
 								<code class="whitespace-pre-wrap break-all font-mono text-emerald-300">{ r.Code }</code>
 							} else {
-								<kbd class="whitespace-nowrap rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-200">{ r.Code }</kbd>
+								<kbd class="tag whitespace-nowrap border border-zinc-700 font-mono">{ r.Code }</kbd>
 							}
 						</td>
 						<td class="py-1.5 align-top text-zinc-400">{ r.Text }</td>
@@ -226,7 +226,7 @@ templ helpSheet(id, title, note string, rows []HelpRow, mono bool) {
 
 // helpLink is the small ? that opens a part of the Help page.
 templ helpLink(id string) {
-	<a href={ templ.SafeURL("/help#" + id) } title="Help for this page" aria-label="Help for this page" class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-zinc-700 text-[11px] font-normal normal-case tracking-normal text-zinc-400 hover:border-accent hover:text-white">?</a>
+	<a href={ templ.SafeURL("/help#" + id) } title="Help for this page" aria-label="Help for this page" class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-zinc-700 text-[11px] font-normal normal-case tracking-normal text-zinc-400 hover:border-accent hover:text-zinc-50">?</a>
 }
 
 // helpScript filters the steps, sheets and their rows by every word typed.
@@ -276,7 +276,7 @@ templ helpScript() {
 
 // optionTable is one kind of Gorunfile table and its keys, for the Help page's list of options.
 templ optionTable(t KeyTable) {
-	<section id={ "options-" + optionID(t.Path) } data-help class="scroll-mt-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+	<section id={ "options-" + optionID(t.Path) } data-help class="card scroll-mt-4 p-4">
 		<h3 class="text-sm font-semibold text-zinc-100">{ t.Title }</h3>
 		<p class="mt-0.5 font-mono text-xs text-sky-300">{ t.Header }</p>
 		<table class="mt-3 w-full text-xs">

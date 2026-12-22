@@ -26,7 +26,7 @@ The finished file is in [`tutorial/`](tutorial/Gorunfile), with its scripts and 
 
 The tutorial keeps the Gorunfile as a file and runs it from a terminal, the quickest way to see each
 step. Everything in it works the same in `gorun web`, which keeps Gorunfiles in its database:
-paste a step's file in Gorunfile → Settings → Edit as text, or import it there, and run it from the Run page (see
+paste a step's file in Set up → Settings → Edit as text, or import it there, and run it from the Run page (see
 [the web UI](web.md)).
 
 You only need gorun [installed](../README.md#install). Steps 1 and 2 run on your own machine;
@@ -557,7 +557,7 @@ gorun web
 ```
 
 The page lists each schedule with its next run, in your browser's time zone (change it with
-**Times in** at the top of the page). **Pause**, **Resume** and **Skip next run** act on one schedule. **Add a schedule** and
+**Times in**, in the menu at the top right). **Pause**, **Resume** and **Skip next run** act on one schedule. **Add a schedule** and
 **Edit** write straight to the file, and every run, skipped run and failed run shows in
 **History**. The web service starts its own NATS server if none is running, so live updates work
 without setup.

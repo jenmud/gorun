@@ -3,28 +3,15 @@ package ui
 // AssistantPage is a chat with the language model about the Gorunfile and the run history.
 templ AssistantPage(d AssistantPageData) {
 	<div class="mx-auto flex max-w-3xl flex-col gap-4" id="assistant" data-run={ d.RunID }>
-		<div>
-			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Assistant <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wider text-zinc-400">experimental</span> @helpLink("assistant")</h1>
-			<p class="mt-1 text-sm text-zinc-400">Ask about your tasks and servers, have it summarise runs and explain failures, or have it write tasks and schedules. It reads the loaded Gorunfile and the run history. The model is { d.Model }. It is small, so check what it says.</p>
-		</div>
+		@pageHead("Assistant", "assistant") {
+			Ask in your own words: what ran, why it failed, or to write a task for you. It is experimental and can be wrong, so check what it says.
+		}
 		@privacyNote(d)
-		<div id="assistant-stats">
-			@AssistantStatsPanel(d.Stats)
-		</div>
-		if canAdmin(ctx) {
-			@ProviderPanel(d.Provider)
-		}
-		if d.Models != nil {
-			if canAdmin(ctx) {
-				@CPUPanel(d.CPU)
-			}
-			@ModelsPanel(*d.Models)
-		}
 		if d.RunID != "" {
 			<p class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs text-zinc-400">About run <a href={ templ.SafeURL("/history/" + d.RunID) } class="text-accent hover:underline">{ d.RunTitle }</a> <span class="font-mono text-zinc-500">{ d.RunID }</span>. <a href="/assistant" class="text-zinc-300 underline underline-offset-2">Ask about the newest run instead</a>.</p>
 		}
 		<div class="relative">
-			<div id="chat-log" class="flex min-h-[16rem] max-h-[65vh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+			<div id="chat-log" class="card flex min-h-[16rem] max-h-[65vh] flex-col gap-3 overflow-y-auto overscroll-contain p-4">
 				<div id="chat-empty" class="flex flex-wrap gap-2">
 					if d.RunID != "" {
 						@suggestion("Summarise this run")
@@ -43,8 +30,8 @@ templ AssistantPage(d AssistantPageData) {
 		</div>
 		<form id="chat-form" class="flex items-end gap-2">
 			<textarea id="chat-input" rows="2" required placeholder="Ask something. Enter sends, shift+enter starts a new line." class={ inputClass() + " flex-1 resize-y" }></textarea>
-			<button id="chat-send" class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:opacity-50">Send</button>
-			<button id="chat-stop" type="button" hidden class="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-200 transition hover:bg-zinc-800">Stop</button>
+			<button id="chat-send" class="btn btn-primary">Send</button>
+			<button id="chat-stop" type="button" hidden class="btn btn-soft">Stop</button>
 		</form>
 		if d.CanAdd {
 			<div class="max-w-xs">
@@ -52,6 +39,24 @@ templ AssistantPage(d AssistantPageData) {
 			</div>
 		}
 		<button id="chat-clear" type="button" class="self-start text-xs text-zinc-500 hover:text-zinc-300">Start a new conversation</button>
+		<details id="assistant-settings" class="card p-4">
+			<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-200"><span class="shrink-0">Assistant settings</span> <span class="min-w-0 truncate font-normal text-zinc-500">{ d.Model }</span></summary>
+			<div class="mt-3 space-y-3">
+				<div id="assistant-stats">
+					@AssistantStatsPanel(d.Stats)
+				</div>
+				if canAdmin(ctx) {
+					@ProviderPanel(d.Provider)
+				}
+				if d.Models != nil {
+					if canAdmin(ctx) {
+						@CPUPanel(d.CPU)
+					}
+					@ModelsPanel(*d.Models)
+				}
+				@captureNote(d)
+			</div>
+		</details>
 		if d.CanAdd {
 			<template id="chat-add">
 				<div class="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2">
@@ -59,7 +64,7 @@ templ AssistantPage(d AssistantPageData) {
 					<div class="min-w-0 flex-1">
 						@fileSelect(d.Files)
 					</div>
-					<button type="button" class="rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-200 transition hover:bg-emerald-900/40" data-add data-post="/assistant/add">Save these tasks</button>
+					<button type="button" class="btn btn-tint btn-sm" data-add data-post="/assistant/add">Save these tasks</button>
 				</div>
 			</template>
 		}
@@ -70,9 +75,8 @@ templ AssistantPage(d AssistantPageData) {
 // AssistantStatsPanel shows where the assistant's model runs, its memory, and how its last
 // answer went. The page draws it again after each answer.
 templ AssistantStatsPanel(s AssistantStats) {
-	<details class="group/stats rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs" open>
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-zinc-300">
-			<span class="inline-block text-zinc-500 transition group-open/stats:rotate-90">▸</span>
+	<details class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs" open>
+		<summary class="fold items-center gap-2 text-zinc-300">
 			<span class={ "h-2 w-2 shrink-0 rounded-full", templ.KV("bg-emerald-400", s.Tone == "good"), templ.KV("bg-amber-400", s.Tone == "warn"), templ.KV("bg-zinc-500", s.Tone == "") }></span>
 			<span class="font-semibold text-zinc-200">Model</span>
 			<span class={ templ.KV("text-amber-300", s.Tone == "warn") }>{ s.State }</span>
@@ -95,18 +99,18 @@ templ AssistantStatsPanel(s AssistantStats) {
 
 templ privacyNote(d AssistantPageData) {
 	if d.Private {
-		<p class="flex items-center gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-300">
+		<p class="notice notice-good flex items-center gap-2">
 			<span class="h-2 w-2 rounded-full bg-emerald-400"></span>
 			Private: the model runs on this machine. Your Gorunfile and run history don't leave it.
 		</p>
 	} else {
-		<p class="flex items-center gap-2 rounded-lg border border-amber-900/60 bg-amber-950/20 px-3 py-2 text-xs text-amber-300">
+		<p class="notice notice-warn flex items-center gap-2">
 			<span class="h-2 w-2 rounded-full bg-amber-400"></span>
 			Not private: each question sends your Gorunfile's tasks and servers, and recent run output, to { d.Host }.
 		</p>
 	}
 	if d.Capturing {
-		<p class="mt-2 flex items-center gap-2 rounded-lg border border-sky-900/60 bg-sky-950/20 px-3 py-2 text-xs text-sky-300">
+		<p class="flex items-center gap-2 rounded-xl border border-sky-900/60 bg-sky-950/20 px-3 py-2 text-xs text-sky-300">
 			<span class="h-2 w-2 rounded-full bg-sky-400"></span>
 			<span>
 				Kept for training: an admin turned on capture, so every conversation here is kept whole in the history database, rated or not, to train gorun's model. Rate answers with 👍 or 👎 to help.
@@ -115,8 +119,13 @@ templ privacyNote(d AssistantPageData) {
 				}
 			</span>
 		</p>
-	} else if canAdmin(ctx) {
-		<p class="mt-2 text-xs text-zinc-500"><a href="/assistant/captures" class="hover:text-zinc-300 hover:underline">Training data</a>: keep the assistant's answers to train gorun's model on real questions.</p>
+	}
+}
+
+// captureNote links an admin to the training data while capture is off; privacyNote says when it's on.
+templ captureNote(d AssistantPageData) {
+	if !d.Capturing && canAdmin(ctx) {
+		<p class="text-xs text-zinc-500"><a href="/assistant/captures" class="hover:text-zinc-300 hover:underline">Training data</a>: keep the assistant's answers to train gorun's model on real questions.</p>
 	}
 }
 

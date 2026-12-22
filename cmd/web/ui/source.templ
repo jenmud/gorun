@@ -4,7 +4,7 @@ package ui
 templ SourcePage(d SourcePageData) {
 	<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
 		<div class="max-w-3xl">
-			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Edit as text @helpLink("task-keys")</h1>
+			<h1 class="page-title">Edit as text @helpLink("task-keys")</h1>
 			<p class="mt-1 text-sm text-zinc-400">
 				The whole of <span class="font-mono text-zinc-200">{ d.Label }</span>, in TOML, or as YAML or JSON if you pick them (it is saved as TOML either way).
 				Saving checks that the Gorunfile still loads, then
@@ -31,14 +31,14 @@ templ SourcePage(d SourcePageData) {
 	</div>
 	@pageNotes(d.Notice, d.Error)
 	if d.Pending > 0 {
-		<p class="mb-4 rounded-lg border border-amber-900 bg-amber-950/30 px-4 py-2 text-sm text-amber-300">The Gorunfile has { plural(d.Pending, "unsaved change") }. <a href="/config" class="underline">Save or discard them</a> before saving here, so neither overwrites the other.</p>
+		<p class="notice notice-warn mb-4">The Gorunfile has { plural(d.Pending, "unsaved change") }. <a href="/config" class="underline">Save or discard them</a> before saving here, so neither overwrites the other.</p>
 	}
 	<form method="post" action="/config/source" class="space-y-3">
 		<input type="hidden" name="file" value={ d.File }/>
 		<textarea name="text" rows="28" aria-label={ d.Label } data-editor="toml" data-formats data-template data-gorunfile data-max="75vh" class={ inputClass() + " font-mono" }>{ d.Text }</textarea>
 		<div class="flex gap-2">
-			<button type="submit" disabled?={ d.Pending > 0 } class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:opacity-50">Save</button>
-			<a href="/config" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+			<button type="submit" disabled?={ d.Pending > 0 } class="btn btn-primary">Save</button>
+			<a href="/config" data-cancel class="btn btn-soft">Cancel</a>
 		</div>
 	</form>
 }

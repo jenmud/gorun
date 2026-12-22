@@ -42,7 +42,7 @@ func TestPagesLoadNothingFromAnotherHost(t *testing.T) {
 	// the built stylesheet has the classes the templates use, including the theme's accent
 	rec := httptest.NewRecorder()
 	a.routes().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, static.CSSHref(), nil))
-	for _, class := range []string{".bg-accent", ".text-zinc-100", ".lg\\:grid-cols-\\[1fr_20rem\\]", "font-family:Inter"} {
+	for _, class := range []string{".bg-accent", ".text-zinc-100", ".btn-primary", "font-family:Inter"} {
 		if !strings.Contains(rec.Body.String(), class) {
 			t.Errorf("app.css lacks %s", class)
 		}

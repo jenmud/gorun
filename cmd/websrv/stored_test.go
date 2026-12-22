@@ -250,7 +250,7 @@ func TestStoredGorunfileEntitiesOpenForEditing(t *testing.T) {
 func TestConfigPageShowsTheStoredGorunfile(t *testing.T) {
 	a, _ := newStoredApp(t)
 	page := get(t, a, "/config/settings").Body.String()
-	for _, want := range []string{"history database, not in a file", `href="/gorunfiles"`, `action="/config/import"`, "1 saved version"} {
+	for _, want := range []string{"kept in the history database", `href="/gorunfiles"`, `action="/config/import"`, "1 saved version"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the Config page is missing %q", want)
 		}

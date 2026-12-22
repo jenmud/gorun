@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"strconv"
@@ -9,8 +10,30 @@ import (
 	"github.com/jenmud/gorun/internal/store"
 )
 
-// originBits is the short form of who started a run and where, as tags.
-func originBits(o *store.Origin) []string { return o.Bits() }
+// originWords says who started a run and how, e.g. "Started by sam from the web".
+func originWords(o *store.Origin) string {
+	words := "Started"
+	if who := cmp.Or(o.WebUser, o.CIUser, o.Where()); who != "" {
+		words += " by " + who
+	}
+	switch o.Trigger {
+	case "":
+	case "web":
+		words += " from the web"
+	case "cli", "tui":
+		words += " from a terminal"
+	case "schedule":
+		words += " on a schedule"
+	case "library":
+		words += " by a program"
+	default:
+		words += " from " + o.Trigger
+	}
+	if o.CI != "" {
+		words += " in " + o.CI
+	}
+	return words
+}
 
 // originRow is one line of the origin panel.
 type originRow struct {
@@ -73,19 +96,11 @@ func originRows(o *store.Origin) []originRow {
 	return rows
 }
 
-// originTagClass styles the origin line's tags: the first (user@host) stands out.
-func originTagClass(i int) string {
-	if i == 0 {
-		return "max-sm:max-w-full max-sm:truncate max-sm:whitespace-nowrap rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-zinc-200"
-	}
-	return "max-sm:max-w-full max-sm:truncate max-sm:whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-zinc-400 ring-1 ring-zinc-800"
-}
-
 // runWhere finishes "Started …" with who and where: "by jen@laptop", or "on laptop" for a
 // run saved before gorun recorded who started it.
 func runWhere(r RunRow) string {
-	if w := r.Origin.Where(); w != "" {
-		return "by " + w
+	if r.Origin.Where() != "" {
+		return strings.TrimPrefix(originWords(r.Origin), "Started ")
 	}
 	if r.Hostname != "" {
 		return "on " + r.Hostname

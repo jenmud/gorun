@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"context"
 	"strconv"
 	"strings"
@@ -42,6 +43,85 @@ type LiveSummary struct {
 	ServersBusy, TasksRunning             int
 	Done, Total                           int // tasks of the running runs
 	Failed                                int // failed tasks across the page
+}
+
+// percent is how much of the running runs' work is done.
+func (l LiveSummary) percent() int { return l.Done * 100 / max(l.Total, 1) }
+
+// headline says how things are, in a few words.
+func (l LiveSummary) headline() string {
+	switch {
+	case l.Running > 0:
+		return plural(l.Running, "run") + " going"
+	case l.FailedRuns == 1:
+		return "1 run needs a look"
+	case l.FailedRuns > 1:
+		return itoa(l.FailedRuns) + " runs need a look"
+	case l.Finished > 0:
+		return "All good"
+	}
+	return "Ready when you are"
+}
+
+// detail is the line under the headline.
+func (l LiveSummary) detail() string {
+	switch {
+	case l.Running > 0:
+		return itoa(l.Done) + " of " + plural(l.Total, "task") + " done"
+	case l.FailedRuns > 0:
+		return "The reasons are below, and the assistant can explain them."
+	case l.Finished == 1:
+		return "The last run passed. Nothing needs you."
+	}
+	return "The last " + itoa(l.Finished) + " runs passed. Nothing needs you."
+}
+
+// symbol and toneClass are the mark beside the headline while nothing is running.
+func (l LiveSummary) symbol() string {
+	switch {
+	case l.FailedRuns > 0:
+		return "warn"
+	case l.Finished > 0:
+		return "ok"
+	}
+	return "start"
+}
+
+func (l LiveSummary) toneClass() string {
+	switch {
+	case l.FailedRuns > 0:
+		return "bg-red-500/15 text-red-300"
+	case l.Finished > 0:
+		return "bg-emerald-500/15 text-emerald-300"
+	}
+	return "bg-accent/15 text-accent"
+}
+
+// maxChips is how many of a run's servers its card names before "+N more".
+const maxChips = 10
+
+// chipDotClass colours a server's dot on a run's card.
+func chipDotClass(p *ProcessState, srv *ServerInfo) string {
+	switch {
+	case serverHasFailed(srv):
+		return "bg-red-500"
+	case serverProgress(srv) == 100:
+		return "bg-emerald-500"
+	case p.Finished:
+		return "bg-zinc-500"
+	}
+	return "animate-pulse bg-violet-400"
+}
+
+// serverTally is a server's tasks done and in all, e.g. "3/4".
+func serverTally(srv *ServerInfo) string {
+	done := 0
+	for _, t := range srv.Tasks {
+		if t.State >= store.StateDone {
+			done++
+		}
+	}
+	return itoa(done) + "/" + itoa(len(srv.Tasks))
 }
 
 func liveSummary(s DashboardState) LiveSummary {
@@ -101,7 +181,7 @@ func attention(s DashboardState) []Attention {
 			for _, tn := range srv.Order {
 				t := srv.Tasks[tn]
 				if t.State == store.StateFailed {
-					out = append(out, Attention{Run: uuid, Title: p.Title, Server: name, Task: tn, Exit: t.ExitCode, Reason: firstLine(cmpOr(t.Error, lastLine(t.Stderr)))})
+					out = append(out, Attention{Run: uuid, Title: p.Title, Server: name, Task: tn, Exit: t.ExitCode, Reason: firstLine(cmp.Or(t.Error, lastLine(t.Stderr)))})
 				}
 			}
 		}
@@ -255,13 +335,6 @@ func lastLine(s string) string {
 		s = s[i+1:]
 	}
 	return s
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 func itoa64(n int64) string     { return strconv.FormatInt(n, 10) }

@@ -4,7 +4,7 @@
 import { chromium } from "playwright-core";
 const [base, out] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
-const ctx = await b.newContext({ viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
+const ctx = await b.newContext({ colorScheme: "dark", viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
 const p = await ctx.newPage();
 const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
 const go = async (path, wait = 1200) => { await p.goto(base + path); await p.waitForTimeout(wait); };
@@ -25,7 +25,7 @@ await shot("web-parts");
 
 await go("/run");
 for (const s of ["web-1", "app-1", "cache-1"]) await p.check(`input[name=server][value=${s}]`);
-await p.click("button:has-text('Run selected')");
+await p.click("button:has-text('Run now')");
 await p.waitForTimeout(6000);
 await p.locator("details.group\\/run > summary").first().click().catch(() => {}); await p.waitForTimeout(400);
 for (const s of ["web-1", "app-1"]) { await p.locator(`details.group\\/srv:has-text('${s}') > summary`).first().click().catch(() => {}); await p.waitForTimeout(300); }

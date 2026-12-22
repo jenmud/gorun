@@ -7,7 +7,7 @@ const [base, out, gorunfile] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const viewport = { width: 1100, height: 680 };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
-const ctx = await b.newContext({ viewport, deviceScaleFactor: 2, timezoneId: "UTC" });
+const ctx = await b.newContext({ colorScheme: "dark", viewport, deviceScaleFactor: 2, timezoneId: "UTC" });
 let p = await ctx.newPage();
 p.on("dialog", (d) => d.accept());
 const wait = (ms) => p.waitForTimeout(ms);
@@ -69,7 +69,7 @@ const state = await ctx.storageState();
 // clip records one scenario with Chrome's screencast: a frame each time the page changes, kept
 // with how long it showed, in <name>/ with an ffmpeg concat list, <name>.txt.
 async function clip(name, path, scenario) {
-  const c = await b.newContext({ viewport, timezoneId: "UTC", storageState: state });
+  const c = await b.newContext({ colorScheme: "dark", viewport, timezoneId: "UTC", storageState: state });
   p = await c.newPage();
   p.on("dialog", (d) => d.accept());
   await go(path, 1200);
@@ -137,8 +137,8 @@ await clip("vim", "/tasks?edit=disk", async () => {
 
 await clip("run", "/run", async () => {
   for (const s of ["web-1", "web-2", "web-3"]) { await p.check(`input[name=server][value=${s}]`); await wait(250); }
-  await p.check("input[name=bundle][value=webapp]"); await wait(500);
-  await p.click("button:has-text('Run selected')"); await wait(2500);
+  await p.check("input[name=what][value=bundle]"); await p.check("input[name=bundle][value=webapp]"); await wait(500);
+  await p.click("button:has-text('Run now')"); await wait(2500);
   await p.locator("details.group\\/run > summary").first().click().catch(() => {}); await wait(9000);
   await p.locator("details.group\\/srv:has-text('web-3') > summary").first().click().catch(() => {}); await wait(800);
   await p.locator("details.group\\/srv:has-text('web-3')").first().scrollIntoViewIfNeeded().catch(() => {}); await wait(3500);
@@ -185,12 +185,12 @@ await shot("webhooks");
 
 // on a phone: Live, the Menu open and History, side by side (help.sh puts them together)
 {
-  const c = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: "UTC", storageState: state });
+  const c = await b.newContext({ colorScheme: "dark", viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: "UTC", storageState: state });
   const m = await c.newPage();
   mkdirSync(`${out}/phone`, { recursive: true });
   await m.goto(base + "/history"); await m.waitForTimeout(1200); await m.screenshot({ path: `${out}/phone/3.png` });
   await m.goto(base + "/"); await m.waitForTimeout(1200); await m.screenshot({ path: `${out}/phone/1.png` });
-  await m.locator("button:has-text('Menu')").first().click(); await m.waitForTimeout(600); await m.screenshot({ path: `${out}/phone/2.png` });
+  await m.locator("[data-menu-button]:visible").first().click(); await m.waitForTimeout(600); await m.screenshot({ path: `${out}/phone/2.png` });
   await c.close();
 }
 
@@ -199,8 +199,8 @@ p = await ctx.newPage();
 p.on("dialog", (d) => d.accept());
 await go("/run");
 for (const s of ["web-1", "web-2", "web-3"]) await p.check(`input[name=server][value=${s}]`);
-await p.check("input[name=bundle][value=webapp]");
-await p.click("button:has-text('Run selected')"); await wait(4500);
+await p.check("input[name=what][value=bundle]"); await p.check("input[name=bundle][value=webapp]");
+await p.click("button:has-text('Run now')"); await wait(4500);
 await p.evaluate(() => scrollTo(0, 0)); await shot("live");
 await wait(14000);
 await go("/stats", 2500); await shot("stats");

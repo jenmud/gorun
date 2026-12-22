@@ -17,6 +17,12 @@
 - Run events have one wire type, `store.Event` in `internal/store/event.go`, used by the history
   store (`Store.Apply`), the web dashboard and the `history` package. A new event field goes
   there and in the event struct in `events.go`.
+- The web UI's look is `cmd/web/editor/src/app.css`: component classes (`btn`, `card`, `field`,
+  `tag`, `notice`, `tile`, `fold`) used by the templates, over colours set as CSS variables in
+  `tailwind.config.cjs`. The light theme turns the zinc scale over, so `text-zinc-100` is dark text
+  there: use the scale's classes or `rgb(var(--zinc-800))`, never a hex colour. The shared page
+  pieces are in `cmd/web/ui/parts.templ`, the menu in `nav.go`, and the pages' script is
+  `cmd/web/static/ui.js`.
 - `cmd/commands.go` is the command line: each subcommand, its help text and options, finding the
   Gorunfile, and the "did you mean" hints; `main.go` dispatches. Exit 2 means a command-line
   mistake.

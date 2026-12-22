@@ -3,26 +3,16 @@ package ui
 import "net/url"
 
 templ Dashboard(s DashboardState) {
-	@liveStrip(liveSummary(s))
-	if len(s.ProcessOrder) == 0 {
-		<div class="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm">
-			<p class="text-zinc-200">Nothing running.</p>
-			if noGorunfile(ctx) {
-				<p class="mt-1 text-zinc-500">Runs started with gorun from a terminal show up here, and in History. This service was started without a Gorunfile, so it can't start runs itself.</p>
-			} else {
-				<p class="mt-1 text-zinc-500">Start one on the <a href="/run" class="font-semibold text-accent hover:underline">Run</a> page. Runs started from the terminal or a schedule show up here too. Trends over time are on <a href="/stats" class="font-semibold text-accent hover:underline">Stats</a>.</p>
-			}
-		</div>
-	}
+	@liveNow(liveSummary(s))
 	if issues := attention(s); len(issues) > 0 {
 		@attentionBox(issues)
 	}
 	if running := runsBy(s, false); len(running) > 0 {
 		<section class="space-y-3">
-			<h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-				<span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
-				Running now <span class="text-zinc-600">{ itoa(len(running)) }</span>
-			</h3>
+			<h2 class="flex items-center gap-2 text-base font-semibold text-zinc-100">
+				<span class="h-2 w-2 animate-pulse rounded-full bg-violet-400"></span>
+				Running now <span class="tag">{ itoa(len(running)) }</span>
+			</h2>
 			for _, p := range running {
 				@processCard(p, s.Expect)
 			}
@@ -31,11 +21,11 @@ templ Dashboard(s DashboardState) {
 	if finished := runsBy(s, true); len(finished) > 0 {
 		<section class="space-y-3">
 			<div class="flex items-center justify-between gap-2">
-				<h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Finished <span class="text-zinc-600">{ itoa(len(finished)) }</span></h3>
+				<h2 class="flex items-center gap-2 text-base font-semibold text-zinc-100">Finished <span class="tag">{ itoa(len(finished)) }</span></h2>
 				if canChange(ctx) {
-					<button data-on:click="@post('/clear')" class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-700">Clear finished</button>
+					<button data-on:click="@post('/clear')" class="btn btn-soft btn-sm">Clear finished</button>
 				} else {
-					<button type="button" disabled title={ lockedTitle } class="cursor-not-allowed rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-600">Clear finished</button>
+					<button type="button" disabled title={ lockedTitle } class="btn btn-soft btn-sm">Clear finished</button>
 				}
 			</div>
 			for _, p := range finished {
@@ -43,34 +33,66 @@ templ Dashboard(s DashboardState) {
 			}
 		</section>
 	}
-	<p data-filter-none class="hidden rounded-2xl border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">No runs match the filter.</p>
+	<p data-filter-none class="hidden rounded-2xl border border-dashed border-zinc-700 p-6 text-center text-sm text-zinc-400">No runs match the filter.</p>
 }
 
-// liveStrip is the row of numbers at the top of the live page: what is going on right now.
-templ liveStrip(l LiveSummary) {
-	<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-		@liveTile("Running", itoa(l.Running), "runs going now", l.Running > 0, false)
-		@liveTile("Servers busy", itoa(l.ServersBusy), "running a task now", l.ServersBusy > 0, false)
-		@liveTile("Tasks running", itoa(l.TasksRunning), "at this moment", l.TasksRunning > 0, false)
-		@liveTile("Progress", itoa(l.Done)+"/"+itoa(l.Total), "tasks of the running runs", false, false)
-		@liveTile("Failed tasks", itoa(l.Failed), "on this page", false, l.Failed > 0)
-		@liveTile("Finished", itoa(l.Finished), itoa(l.Passed)+" passed · "+itoa(l.FailedRuns)+" failed", false, l.FailedRuns > 0)
-	</div>
+// liveNow says in one sentence how things are, with the numbers behind it: a ring that fills while
+// runs are going, or a mark for how the finished ones went.
+templ liveNow(l LiveSummary) {
+	<section class="card flex flex-wrap items-center gap-x-6 gap-y-4 p-5 sm:p-6" data-live-now>
+		if l.Running > 0 {
+			<div class="relative grid h-20 w-20 shrink-0 place-items-center" role="img" aria-label={ itoa(l.percent()) + "% done" }>
+				<svg class="gorun-ring absolute inset-0 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+					<circle class="track" cx="50" cy="50" r="44"></circle>
+					<circle class={ "bar", templ.KV("stroke-violet-500", l.Failed == 0), templ.KV("stroke-red-500", l.Failed > 0) } cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="100" stroke-dashoffset={ itoa(100 - l.percent()) }></circle>
+				</svg>
+				<span class="text-lg font-bold tabular-nums text-zinc-50">{ itoa(l.percent()) }%</span>
+			</div>
+		} else {
+			<div class={ "grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-3xl", l.toneClass() }>
+				@icon(l.symbol())
+			</div>
+		}
+		<div class="min-w-[14rem] flex-1">
+			<p class="text-xl font-bold tracking-tight text-zinc-50 sm:text-2xl">{ l.headline() }</p>
+			if l.Running+l.Finished > 0 {
+				<p class="mt-0.5 text-sm text-zinc-400">{ l.detail() }</p>
+			} else if noGorunfile(ctx) {
+				<p class="mt-0.5 text-sm text-zinc-400">Nothing running. Runs started with gorun from a terminal show up here, and in History. This service was started without a Gorunfile, so it can't start runs itself.</p>
+			} else {
+				<p class="mt-0.5 text-sm text-zinc-400">Nothing running. Pick servers and tasks on <a href="/run" class="font-semibold text-accent hover:underline">Run</a> and watch them here. Runs from the terminal or a schedule show up too.</p>
+			}
+		</div>
+		if l.Running+l.Finished > 0 {
+			<dl class="flex flex-wrap gap-2 text-center">
+				if l.Running > 0 {
+					@liveNumber("servers busy", l.ServersBusy, "")
+					@liveNumber("tasks running", l.TasksRunning, "")
+				}
+				if l.Finished > 0 {
+					@liveNumber("passed", l.Passed, "text-emerald-300")
+					@liveNumber("failed", l.FailedRuns, "text-red-300")
+				}
+				if l.Failed > 0 {
+					@liveNumber("failed tasks", l.Failed, "text-red-300")
+				}
+			</dl>
+		}
+	</section>
 }
 
-templ liveTile(label, value, sub string, on, bad bool) {
-	<div class={ "rounded-2xl border p-3", templ.KV("border-accent/40 bg-accent/10", on), templ.KV("border-red-900/60 bg-red-950/20", bad), templ.KV("border-zinc-800 bg-zinc-900/40", !on && !bad) }>
-		<p class="text-[11px] uppercase tracking-wider text-zinc-500">{ label }</p>
-		<p class={ "mt-0.5 text-2xl font-semibold tabular-nums", templ.KV("text-red-300", bad), templ.KV("text-zinc-100", !bad) }>{ value }</p>
-		<p class="truncate text-xs text-zinc-500">{ sub }</p>
+// liveNumber is one count, coloured when it isn't zero.
+templ liveNumber(label string, n int, class string) {
+	<div class="flex min-w-[5rem] flex-col-reverse rounded-xl bg-zinc-800/50 px-3 py-2">
+		<dt class="text-[11px] text-zinc-400">{ label }</dt>
+		<dd class={ "text-xl font-bold tabular-nums", templ.KV(class, n > 0), templ.KV("text-zinc-100", n > 0 && class == ""), templ.KV("text-zinc-500", n == 0) }>{ itoa(n) }</dd>
 	</div>
 }
 
 // attentionBox lists the failures on the page, so they can be found without opening each run.
 templ attentionBox(issues []Attention) {
-	<details open data-key="live/attention" class="rounded-2xl border border-red-900/50 bg-red-950/10">
-		<summary class="flex cursor-pointer list-none items-center gap-2 p-3 text-sm">
-			<span class="text-red-400">✗</span>
+	<details open data-open data-key="live/attention" class="rounded-2xl border border-red-500/30 bg-red-500/10">
+		<summary class="fold items-center gap-2 px-4 py-3 text-sm">
 			<span class="font-semibold text-red-200">Needs attention</span>
 			<span class="text-xs text-red-300/70">{ plural(len(issues), "failure") }</span>
 		</summary>
@@ -98,14 +120,13 @@ templ attentionBox(issues []Attention) {
 
 // processCard is one run. It starts collapsed to its summary line; the problems stay visible.
 templ processCard(p *ProcessState, e *Expected) {
-	<div id={ "run-" + p.UUID } data-run data-run-filter={ runFilterText(p) } data-failed={ boolAttr(processHasFailed(p) || (p.Finished && !p.Success)) }>
+	<div id={ "run-" + p.UUID } data-run={ p.UUID } data-state={ runStateLabel(p) } data-run-filter={ runFilterText(p) } data-failed={ boolAttr(processHasFailed(p) || (p.Finished && !p.Success)) }>
 	<details data-key={ p.UUID } class={ "group/run " + runCardClass(processHasFailed(p), p.Finished) }>
-		<summary class="flex cursor-pointer list-none flex-wrap items-center gap-3 p-4">
-			<span class="inline-block text-zinc-500 transition group-open/run:rotate-90">▸</span>
+		<summary class="fold flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-5">
 			<div class="min-w-[12rem] flex-1">
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2">
 					<span class={ runStateClass(p) }>{ runStateLabel(p) }</span>
-					<h3 class="truncate font-semibold text-zinc-100">{ p.Title }</h3>
+					<h3 class="truncate text-base font-semibold text-zinc-50">{ p.Title }</h3>
 					if p.Schedule != "" {
 						@scheduleBadge(p.Schedule)
 					}
@@ -114,37 +135,42 @@ templ processCard(p *ProcessState, e *Expected) {
 					}
 				</div>
 				@originLine(p.Origin)
-				<p class="mt-1 truncate font-mono text-xs text-zinc-500">{ p.UUID }</p>
 			</div>
-			<div class="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
-				<span>{ plural(len(p.ServerOrder), "server") }</span>
-				<span>{ itoa(processDone(p)) }/{ itoa(processTotal(p)) } tasks</span>
+			<div class="text-right text-sm">
 				if p.Finished {
-					<span class="text-right">
-						<span class="font-mono text-zinc-200">{ processDuration(p) }</span>
-						if u := runUsually(e, p); u != "" {
-							<span class="block text-[11px] text-zinc-500">{ u }</span>
-						}
-					</span>
+					<span class="font-semibold tabular-nums text-zinc-100">{ processDuration(p) }</span>
+					if u := runUsually(e, p); u != "" {
+						<span class="block text-xs text-zinc-500">{ u }</span>
+					}
 				} else {
-					<span class="text-right" title="How long it has been going, and how long runs with this title usually take">
-						<span class="font-mono text-zinc-200" data-since={ runStartedMs(p) } data-expect={ runExpectedMs(e, p) }></span>
-						if u := runUsually(e, p); u != "" {
-							<span class="block text-[11px] text-zinc-500" data-eta={ runExpectedMs(e, p) } data-from={ runStartedMs(p) }>{ u }</span>
-						}
-					</span>
+					<span class="font-semibold tabular-nums text-zinc-100" data-since={ runStartedMs(p) } data-expect={ runExpectedMs(e, p) }></span>
+					if u := runUsually(e, p); u != "" {
+						<span class="block text-xs text-zinc-500" data-eta={ runExpectedMs(e, p) } data-from={ runStartedMs(p) }>{ u }</span>
+					}
 				}
 			</div>
-			<a href={ templ.SafeURL("/assistant?run=" + url.QueryEscape(p.UUID)) } title="Ask the assistant about this run: what it did, or why a task failed" class="rounded-lg border border-violet-900/60 px-3 py-1.5 text-xs text-violet-300 transition hover:bg-violet-950/40">Ask the assistant</a>
-			if p.Finished {
-				<a href={ templ.SafeURL("/history/" + url.PathEscape(p.UUID)) } title="Open the saved run in History" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800">History</a>
-			} else if canChange(ctx) {
-				<form method="post" action={ runCancelPath(p.UUID) }>
-					<button class="rounded-lg border border-red-900/60 px-3 py-1.5 text-xs text-red-300 transition hover:bg-red-950/40">Stop</button>
-				</form>
-			} else {
-				<button type="button" disabled title={ lockedTitle } class="cursor-not-allowed rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-600">Stop</button>
-			}
+			<div class="flex gap-2">
+				<a href={ templ.SafeURL("/assistant?run=" + url.QueryEscape(p.UUID)) } title="Ask the assistant about this run: what it did, or why a task failed" class="btn btn-tint btn-sm">
+					@icon("assistant")
+					Ask the assistant
+				</a>
+				if p.Finished {
+					<a href={ templ.SafeURL("/history/" + url.PathEscape(p.UUID)) } title="Open the saved run in History" class="btn btn-soft btn-sm">Details</a>
+				} else if canChange(ctx) {
+					<form method="post" action={ runCancelPath(p.UUID) }>
+						<button class="btn btn-danger btn-sm">
+							@icon("stop")
+							Stop
+						</button>
+					</form>
+				} else {
+					<button type="button" disabled title={ lockedTitle } class="btn btn-danger btn-sm">
+						@icon("stop")
+						Stop
+					</button>
+				}
+			</div>
+			@serverChips(p)
 		</summary>
 		@runBar(p)
 		if serversFailed(p) > 0 {
@@ -156,17 +182,33 @@ templ processCard(p *ProcessState, e *Expected) {
 				}
 			</div>
 		}
-		if p.Origin != nil {
-			<div class="px-4 pt-4">
-				@originPanel(p.Origin)
-			</div>
-		}
 		<div class="space-y-2 p-4">
 			for _, sname := range p.ServerOrder {
 				@serverBlock(p, p.Servers[sname], e)
 			}
+			@originPanel(p.Origin)
+			<p class="break-all px-1 font-mono text-[11px] text-zinc-500">{ "Run " + p.UUID }</p>
 		</div>
 	</details>
+	</div>
+}
+
+// serverChips is every server of a run at a glance: its state, and its tasks done.
+templ serverChips(p *ProcessState) {
+	<div class="flex w-full flex-wrap items-center gap-1.5 text-xs">
+		for i, name := range p.ServerOrder {
+			if i < maxChips {
+				<span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-800/60 px-2.5 py-1 text-zinc-300">
+					<span class={ "h-1.5 w-1.5 rounded-full", chipDotClass(p, p.Servers[name]) }></span>
+					{ name }
+					<span class="tabular-nums text-zinc-500">{ serverTally(p.Servers[name]) }</span>
+				</span>
+			}
+		}
+		if more := len(p.ServerOrder) - maxChips; more > 0 {
+			<span class="px-1 text-zinc-400">{ "+" + itoa(more) + " more" }</span>
+		}
+		<span class="ml-auto text-zinc-400">{ plural(len(p.ServerOrder), "server") + " · " + itoa(processDone(p)) + "/" + itoa(processTotal(p)) + " tasks" }</span>
 	</div>
 }
 
@@ -188,7 +230,7 @@ templ runBar(p *ProcessState) {
 
 // errorBox is the red callout every error uses: what went wrong, the reason, and what it means.
 templ errorBox(title, reason, note string) {
-	<div class="rounded-xl border border-red-900/60 bg-red-950/30 p-3 text-sm" role="alert">
+	<div class="notice notice-bad" role="alert">
 		<p class="font-semibold text-red-200">{ title }</p>
 		<pre class="mt-1 whitespace-pre-wrap break-words font-mono text-xs text-red-300">{ reason }</pre>
 		if note != "" {
@@ -199,8 +241,7 @@ templ errorBox(title, reason, note string) {
 
 templ serverBlock(p *ProcessState, srv *ServerInfo, e *Expected) {
 	<details data-key={ p.UUID + "/" + srv.Name } class={ "group/srv " + serverBoxClass(serverHasFailed(srv)) }>
-		<summary class="flex cursor-pointer list-none items-center gap-3">
-			<span class="inline-block text-zinc-500 transition group-open/srv:rotate-90">▸</span>
+		<summary class="fold items-center gap-3">
 			<span class={ serverNameClass(serverHasFailed(srv)) }>{ srv.Name }</span>
 			<span class="font-mono text-xs text-zinc-500">{ srv.Address }</span>
 			<span class="ml-auto text-xs text-zinc-400">{ serverSummary(srv) }</span>
@@ -258,7 +299,7 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 				if t.Check != nil {
 					@stepFolds(p.UUID+"/"+srv.Name+"/"+t.Name+"/check", "Check", t.Check)
 				} else if planCheck(t) != "" {
-					<p class="font-mono text-zinc-500"><span class="font-sans text-[11px] font-semibold uppercase tracking-wider">Check</span> $ { planCheck(t) }
+					<p class="font-mono text-zinc-500"><span class="eyebrow font-sans">Check</span> $ { planCheck(t) }
 						if inPhase(t, "check") {
 							<span class="font-sans text-amber-400"> checking…</span>
 						}
@@ -268,7 +309,7 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 					@fold(p.UUID+"/"+srv.Name+"/"+t.Name+"/copies", "Copies", copiesHint(t.Copies)) {
 						<ul class="space-y-1">
 							for _, c := range t.Copies {
-								<li class="break-all rounded-lg bg-zinc-950 px-2 py-1 font-mono text-zinc-300">{ c }</li>
+								<li class="well break-all">{ c }</li>
 							}
 						</ul>
 					}
@@ -278,7 +319,7 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 				}
 				if t.Command != "" {
 					@fold(p.UUID+"/"+srv.Name+"/"+t.Name+"/cmd", "Command", "") {
-						<pre class="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-zinc-950 p-2 font-mono text-zinc-300">$ { t.Command }</pre>
+						<pre class="well overflow-x-auto whitespace-pre-wrap break-all">$ { t.Command }</pre>
 					}
 				}
 				if t.Error != "" {
@@ -286,18 +327,18 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 				}
 				if t.Stdout != "" {
 					@fold(p.UUID+"/"+srv.Name+"/"+t.Name+"/out", "Stdout", lineCount(t.Stdout)) {
-						<pre class="max-h-64 overflow-auto rounded-lg bg-zinc-950 p-2 font-mono text-zinc-300">{ t.Stdout }</pre>
+						<pre class="well max-h-64 overflow-auto">{ t.Stdout }</pre>
 					}
 				}
 				if t.Stderr != "" {
 					@fold(p.UUID+"/"+srv.Name+"/"+t.Name+"/err", "Stderr", lineCount(t.Stderr)) {
-						<pre class="max-h-64 overflow-auto rounded-lg bg-zinc-950 p-2 font-mono text-red-300">{ t.Stderr }</pre>
+						<pre class="well max-h-64 overflow-auto text-red-300">{ t.Stderr }</pre>
 					}
 				}
 				if t.Verify != nil {
 					@stepFolds(p.UUID+"/"+srv.Name+"/"+t.Name+"/verify", "Verify", t.Verify)
 				} else if t.VerifyCmd != "" {
-					<p class="font-mono text-zinc-500"><span class="font-sans text-[11px] font-semibold uppercase tracking-wider">Verify</span> $ { t.VerifyCmd }
+					<p class="font-mono text-zinc-500"><span class="eyebrow font-sans">Verify</span> $ { t.VerifyCmd }
 						if inPhase(t, "verify") {
 							<span class="font-sans text-amber-400"> verifying…</span>
 						}

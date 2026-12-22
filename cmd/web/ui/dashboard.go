@@ -325,16 +325,6 @@ func serverHasFailed(srv *ServerInfo) bool {
 	return false
 }
 
-// hasFinished reports whether any run on the dashboard is over.
-func hasFinished(s DashboardState) bool {
-	for _, uuid := range s.ProcessOrder {
-		if p, ok := s.Processes[uuid]; ok && p.Finished {
-			return true
-		}
-	}
-	return false
-}
-
 // processHasFailed reports whether any of the run's servers failed.
 func processHasFailed(p *ProcessState) bool {
 	for _, name := range p.ServerOrder {

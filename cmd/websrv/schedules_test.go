@@ -81,7 +81,7 @@ func TestSchedulesPageShowsNextRunsInUTC(t *testing.T) {
 func TestSchedulesPageWithoutSchedules(t *testing.T) {
 	a, _ := newTestApp(t)
 	body := get(t, a, "/schedules").Body.String()
-	if !strings.Contains(body, "defines no schedules") {
+	if !strings.Contains(body, "No schedules yet") {
 		t.Error("an empty Gorunfile should say it has no schedules")
 	}
 }

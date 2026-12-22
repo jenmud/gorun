@@ -11,6 +11,93 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A page fades into the next one, where the browser can. */
+@view-transition { navigation: auto; }
+::view-transition-group(root) { animation-duration: 0.18s; }
+
+@layer base {
+	/* hidden wins over a class that sets display, such as btn */
+	[hidden] { display: none !important; }
+	/* two soft lights behind the top of every page */
+	body {
+		background-image:
+			radial-gradient(48rem 26rem at 12% -8rem, rgb(124 58 237 / var(--glow)), transparent 70%),
+			radial-gradient(44rem 24rem at 92% -10rem, rgb(20 184 166 / calc(var(--glow) * 0.6)), transparent 70%);
+		background-repeat: no-repeat;
+	}
+	:root { --glow: 0.24; --shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
+	:root.light { --glow: 0.13; --shadow: 0 1px 2px rgb(24 24 48 / 0.05), 0 8px 24px -12px rgb(24 24 48 / 0.12); }
+	:focus-visible { outline: 2px solid rgb(var(--violet-400)); outline-offset: 2px; }
+	input[type='checkbox'], input[type='radio'] { accent-color: theme('colors.accent'); }
+	input[type='checkbox'] { width: 1rem; height: 1rem; flex-shrink: 0; }
+	/* a jump to a part of a page lands below the header, whose height ui.js keeps in --gorun-header */
+	html { scroll-padding-top: calc(var(--gorun-header, 0px) + 0.75rem); }
+}
+
+@layer components {
+	.icon { width: 1.15em; height: 1.15em; flex-shrink: 0; }
+
+	.page-title { @apply flex items-center gap-2.5 text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl; }
+	.lead { @apply mt-1.5 text-[15px] leading-relaxed text-zinc-400; }
+	.lead a { @apply text-accent hover:underline; }
+	.eyebrow { @apply text-xs font-semibold text-zinc-400; }
+
+	.card { @apply rounded-2xl border border-zinc-800 bg-zinc-900/70; box-shadow: var(--shadow); }
+	.empty { @apply rounded-3xl border border-dashed border-zinc-700 px-6 py-14 text-center; }
+	.empty-icon { @apply mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-accent/15 text-2xl text-accent; }
+
+	.btn {
+		@apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition duration-150;
+	}
+	.btn:active:not(:disabled) { transform: scale(0.97); }
+	.btn:disabled { @apply cursor-not-allowed opacity-40; }
+	.btn-sm { @apply gap-1.5 rounded-lg px-3 py-1.5 text-xs; }
+	.btn-primary { @apply text-white; background: linear-gradient(180deg, #8b5cf6, #7c3aed); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 18px -6px rgb(124 58 237 / 0.7); }
+	.btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+	.btn-soft { @apply border border-zinc-700 bg-zinc-800/50 text-zinc-200 hover:bg-zinc-800 hover:text-zinc-50; }
+	.btn-tint { @apply bg-accent/15 text-violet-300 hover:bg-accent/25; }
+	.btn-quiet { @apply text-accent hover:bg-accent/15; }
+	.btn-danger { @apply text-red-300 hover:bg-red-500/15; }
+
+	.field {
+		@apply w-full rounded-xl border border-zinc-700 bg-zinc-950/60 px-3.5 py-2 text-sm text-zinc-100 transition placeholder:text-zinc-600 focus:border-accent focus:outline-none;
+	}
+	.field:focus { box-shadow: 0 0 0 3px rgb(124 58 237 / 0.25); }
+	.light .field { @apply bg-zinc-900; }
+
+	.tag { @apply inline-flex min-w-5 justify-center shrink-0 items-center gap-1 rounded-md bg-zinc-800 px-1.5 py-0.5 text-[11px] font-medium text-zinc-300; }
+	.tag-accent { @apply bg-accent/15 text-violet-300; }
+	.code { @apply rounded-md bg-zinc-800/70 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-200; }
+	.well { @apply rounded-xl bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-200; }
+
+	.notice { @apply rounded-xl border px-4 py-2.5 text-sm; }
+	.notice-good { @apply border-emerald-500/30 bg-emerald-500/10 text-emerald-300; }
+	.notice-warn { @apply border-amber-500/30 bg-amber-500/10 text-amber-300; }
+	.notice-bad { @apply border-red-500/30 bg-red-500/10 text-red-300; }
+
+	/* A summary that opens a part of the page, with an arrow that turns. */
+	.fold { @apply flex cursor-pointer list-none; }
+	.fold::-webkit-details-marker { display: none; }
+	.fold::before {
+		content: '';
+		@apply h-4 w-4 shrink-0 self-center bg-zinc-500 transition-transform duration-150;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+	}
+	details[open] > .fold::before { transform: rotate(90deg); }
+
+	/* The header's links, the section tabs under it, and the choices on Run. */
+	.nav-link { @apply flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-zinc-800/60 hover:text-zinc-50; }
+	.nav-link[aria-current] { @apply bg-accent/15 text-violet-200; }
+	.menu-item { @apply flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-50; }
+
+	/* A thing to tick: the whole tile is the target, and it lights up when ticked. */
+	.tile { @apply flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/30 px-3 py-2.5 transition hover:border-zinc-700; }
+	.tile:has(input:checked) { @apply border-accent/70 bg-accent/10; }
+	.tile:has(input:disabled) { @apply cursor-not-allowed; }
+
+	.step-number { @apply grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent/20 text-sm font-bold text-violet-200; }
+}
+
 /* A stripe that moves across a progress bar while work is going on. */
 @keyframes gorun-working {
 	from { transform: translateX(-100%); }
@@ -20,41 +107,72 @@
 	position: absolute;
 	inset: 0 auto 0 0;
 	width: 33%;
-	background: linear-gradient(90deg, transparent, rgba(196, 181, 253, 0.7), transparent);
+	background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
 	animation: gorun-working 1.4s ease-in-out infinite;
 }
+
+/* The Live page's ring: how far the running runs have got. */
+.gorun-ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.gorun-ring .track { stroke: rgb(var(--zinc-800)); }
+.gorun-ring .bar { transition: stroke-dashoffset 0.4s ease; }
+
+/* The burst when a run started here passes (ui.js). */
+.gorun-confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.gorun-confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; }
+
+/* Anything that posts somewhere the viewer may not (ui.js). */
+[data-locked] { opacity: 0.4; cursor: not-allowed !important; }
+a[data-locked] { pointer-events: none; }
+
 @media (prefers-reduced-motion: reduce) {
 	.gorun-working { animation: none; opacity: 0.5; width: 100%; }
+	*, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+	@view-transition { navigation: none; }
 }
 
-/* The header on a phone: the logo, the live dot, the run indicator and a Menu button on one row;
-   the pages, the time zone and signing in fold behind the button (layout.templ's menuScript).
-   From md up the menu's wrappers are display: contents, so the header is one wrapping row. */
-@media (max-width: 767px) {
-	.gorun-menu { display: none; order: 2; width: 100%; }
-	header[data-menu-open] .gorun-menu { display: flex; flex-direction: column; gap: 0.75rem; }
-	header[data-menu-open] #gorun-menu { border-top: 1px solid #27272a; padding-top: 0.75rem; }
-	.gorun-menu nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
-	.gorun-menu nav > a { text-align: center; padding-top: 0.5rem; padding-bottom: 0.5rem; }
-	.gorun-menu-extras { padding-bottom: 0.25rem; }
-	header[data-menu-open] .gorun-menu-extras { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
-	/* section tabs scroll sideways in one row */
+/* On a phone the pages move to a bar at the bottom, in reach of a thumb, and its Menu button
+   opens the rest as a sheet above it. */
+.gorun-dock { display: none; }
+@media (max-width: 1023px) {
+	.gorun-nav { display: none; }
+	.gorun-dock {
+		display: grid;
+		position: fixed;
+		inset: auto 0 0 0;
+		z-index: 45;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom));
+		border-top: 1px solid rgb(var(--zinc-800));
+		background: rgb(var(--zinc-900) / 0.92);
+		backdrop-filter: blur(16px);
+	}
+	.gorun-dock > * { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.375rem 0; border-radius: 0.75rem; font-size: 0.6875rem; font-weight: 500; color: rgb(var(--zinc-400)); }
+	.gorun-dock .icon { width: 1.35rem; height: 1.35rem; }
+	.gorun-dock [aria-current], .gorun-dock [aria-expanded='true'] { color: rgb(var(--violet-300)); background: rgb(124 58 237 / 0.15); }
+	body { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+	#gorun-menu:not([data-open]) { display: none; }
+	#gorun-menu {
+		position: fixed;
+		inset: auto 0 calc(3.9rem + env(safe-area-inset-bottom)) 0;
+		z-index: 44;
+		max-height: calc(100dvh - 6rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border-radius: 1.5rem 1.5rem 0 0;
+		padding: 1rem;
+		box-shadow: 0 -20px 60px rgb(0 0 0 / 0.5);
+	}
 	.gorun-tabs { scrollbar-width: none; }
-	.gorun-tabs > a { margin-bottom: 0; }
 	.gorun-tabs::-webkit-scrollbar { display: none; }
 }
-@media (min-width: 768px) {
-	.gorun-menu { display: contents; }
-	.gorun-menu-button { display: none; }
+@media (min-width: 1024px) {
+	/* the same menu, hanging from the account button */
+	#gorun-menu:not([data-open]) { display: none; }
+	#gorun-menu { position: fixed; right: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem)); top: 3.75rem; z-index: 50; width: 19rem; box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.6); }
+	.gorun-menu-pages { display: none; }
 }
 /* A phone zooms into a form field whose text is under 16px when it is tapped, and stays zoomed. */
 @media (max-width: 767px) and (pointer: coarse) {
 	input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
 	select { max-width: 100%; }
 }
-
-/* The header and the section tabs stick to the top of every page (layout.templ). menuScript keeps
-   their height in --gorun-header, so a jump to a part of a page lands below them. */
-html { scroll-padding-top: calc(var(--gorun-header, 0px) + 0.75rem); }
-/* An open phone menu taller than the screen scrolls inside itself. */
-.gorun-topbar:has(header[data-menu-open]) { max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }

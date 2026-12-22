@@ -59,15 +59,6 @@ func viewer(ctx context.Context) Viewer {
 	return v
 }
 
-// entityNames are the names of rows.
-func entityNames(rows []EntityRow) []string {
-	names := make([]string, len(rows))
-	for i, r := range rows {
-		names[i] = r.Name
-	}
-	return names
-}
-
 // canAdmin reports whether the viewer may manage users and the assistant's models.
 func canAdmin(ctx context.Context) bool { return viewer(ctx).Admin }
 
@@ -476,7 +467,7 @@ func runBadge(state string) (label, class string) {
 	case "failed":
 		return "failed", "bg-red-500/15 text-red-300 ring-red-500/40"
 	default:
-		return "ok", "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
+		return "passed", "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
 	}
 }
 

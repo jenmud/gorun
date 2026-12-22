@@ -1,24 +1,23 @@
 package ui
 
-import "github.com/jenmud/gorun/internal/store"
+import (
+	"strings"
 
-// originLine is who started a run and where, in one line of small tags.
+	"github.com/jenmud/gorun/internal/store"
+)
+
+// originLine is who started a run and how, in words; hovering it gives where and with what.
 templ originLine(o *store.Origin) {
-	if bits := originBits(o); len(bits) > 0 {
-		<div class="mt-1 flex flex-wrap items-center gap-1 text-[11px]" data-origin>
-			for i, b := range bits {
-				<span class={ originTagClass(i) }>{ b }</span>
-			}
-		</div>
+	if o != nil {
+		<p class="mt-1 text-xs text-zinc-400" title={ strings.Join(o.Bits(), " · ") } data-origin>{ originWords(o) }</p>
 	}
 }
 
 // originPanel is everything gorun recorded about who started a run, where and with what.
 templ originPanel(o *store.Origin) {
 	if rows := originRows(o); len(rows) > 0 {
-		<details class="group/origin rounded-xl border border-zinc-800 bg-zinc-900/40 p-3" data-origin-panel>
-			<summary class="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-				<span class="inline-block text-zinc-500 transition group-open/origin:rotate-90">▸</span>
+		<details class="card group/origin p-3" data-origin-panel>
+			<summary class="eyebrow fold items-center gap-2">
 				Who and where
 			</summary>
 			<dl class="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-xs">

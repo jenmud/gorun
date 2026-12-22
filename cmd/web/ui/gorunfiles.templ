@@ -8,13 +8,15 @@ templ GorunfilesPage(d GorunfilesPageData) {
 	if d.Flash != "" {
 		@flash(d.Flash, d.FlashBad)
 	}
-	<div class="mb-6 max-w-3xl">
-		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Gorunfiles @helpLink("gorunfiles")</h1>
-		<p class="mt-1 text-sm text-zinc-400">The Gorunfiles kept in gorun's history database. The open one is what the Run, Tasks, Bundles, Schedules, Config and Assistant pages show. Every one's schedules run, whichever is open.</p>
-		<p class="mt-2 text-sm text-zinc-400">To use another one's tasks and bundles, include it in the Gorunfile: <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">include = ["stored::base"]</code>. Its servers and schedules stay its own, and changes to its tasks reach every Gorunfile that includes it.</p>
-	</div>
-	<div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
-		<section class="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40">
+	@pageHead("Gorunfiles", "gorunfiles") {
+		A Gorunfile holds your servers, tasks and schedules. You can keep several and switch between them; every one's schedules keep running.
+		<details class="mt-2">
+			<summary class="fold items-center gap-1 text-sm">Share tasks between them</summary>
+			<p class="mt-1 text-sm">Include one in another: <code class="code">include = ["stored::base"]</code>. Its servers and schedules stay its own, and changes to its tasks reach every Gorunfile that includes it.</p>
+		</details>
+	}
+	<div class="space-y-6">
+		<section class="card min-w-0">
 			<ul class="divide-y divide-zinc-800">
 				for _, g := range d.Items {
 					<li class="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -22,7 +24,7 @@ templ GorunfilesPage(d GorunfilesPageData) {
 							<div class="flex items-center gap-2">
 								<span class="font-mono text-sm text-zinc-100">{ g.Name }</span>
 								if g.Name == d.Open {
-									<span class="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-violet-300">open</span>
+									<span class="tag tag-accent">open</span>
 								}
 							</div>
 							<p class="mt-0.5 text-xs text-zinc-500">
@@ -35,16 +37,16 @@ templ GorunfilesPage(d GorunfilesPageData) {
 								}
 							</p>
 						</div>
-						<a href={ templ.SafeURL("/gorunfiles/versions?name=" + g.Name) } class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-200 transition hover:bg-zinc-800">Versions</a>
+						<a href={ templ.SafeURL("/gorunfiles/versions?name=" + g.Name) } class="btn btn-soft btn-sm">Versions</a>
 						if g.Name != d.Open {
 							<form method="post" action="/gorunfiles/open">
 								<input type="hidden" name="name" value={ g.Name }/>
-								<button class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-200 transition hover:bg-zinc-800">Open</button>
+								<button class="btn btn-soft btn-sm">Open</button>
 							</form>
 							if len(g.SharedBy) == 0 {
 								<form method="post" action="/gorunfiles/delete" onsubmit="return confirm('Delete this Gorunfile and every version of it? Its schedules stop. This can\'t be undone.')">
 									<input type="hidden" name="name" value={ g.Name }/>
-									<button class="rounded-lg px-3 py-1 text-xs text-red-300 transition hover:bg-red-950/40">Delete</button>
+									<button class="btn btn-danger btn-sm">Delete</button>
 								</form>
 							}
 						}
@@ -52,16 +54,16 @@ templ GorunfilesPage(d GorunfilesPageData) {
 				}
 			</ul>
 		</section>
-		<aside class="self-start rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+		<section class="card p-5">
 			<h2 class="text-sm font-semibold text-zinc-100">New Gorunfile</h2>
-			<p class="mt-1 text-xs text-zinc-500">It starts empty and opens, ready for servers and tasks under Gorunfile, or an import in Settings.</p>
-			<form method="post" action="/gorunfiles/new" class="mt-3 space-y-2">
+			<p class="mt-1 text-xs text-zinc-500">It starts empty and opens, ready for servers and tasks under Set up, or an import in Settings.</p>
+			<form method="post" action="/gorunfiles/new" class="mt-3 max-w-md space-y-2">
 				<input name="name" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" placeholder="e.g. web-fleet" class={ inputClass() }/>
 				<p class="text-[11px] text-zinc-500">Letters, digits, - and _. Other Gorunfiles include it as stored::&lt;name&gt;.</p>
 				<button class={ addButtonClass() }>Create and open</button>
 			</form>
 			<p class="mt-4 border-t border-zinc-800 pt-3 text-xs text-zinc-500">Not sure where to start? <a href="/gorunfiles/init" class="text-accent hover:underline">Set one up with a few questions</a>: your servers, how to log in, and tasks to begin with.</p>
-		</aside>
+		</section>
 	</div>
 }
 

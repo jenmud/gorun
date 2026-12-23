@@ -612,7 +612,7 @@ type NATSStatus struct {
 func natsModeLabel(mode string) string {
 	switch mode {
 	case "embedded":
-		return "embedded, started by gorun -serve"
+		return "embedded, started by gorun web"
 	case "external":
 		return "external, already running"
 	}

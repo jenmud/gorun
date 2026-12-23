@@ -7,6 +7,7 @@ the release notes when a version is cut.
 ## v0.68.1 (since v0.68.0)
 
 - Live no longer throws confetti when a run you started passes.
+- Settings and the editor's hints say `gorun web` where they still named the old `-serve` flag.
 
 ## v0.68.0 (since v0.67.0)
 

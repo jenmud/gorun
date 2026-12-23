@@ -137,7 +137,7 @@ var GorunfileKeys = []KeyTable{
 		{"cron", "string", nil, `Five fields: minute, hour, day of the month, month, weekday, such as "0 2 * * *". Set this or at.`},
 		{"at", "string", nil, `One time, such as "2027-01-15T10:00", in the timezone.`},
 		{"timezone", "string", nil, `An IANA zone, such as "Australia/Sydney"; default UTC.`},
-		{"missed", "string", []string{"skip", "run"}, "What to do about a time missed while gorun -serve was down."},
+		{"missed", "string", []string{"skip", "run"}, "What to do about a time missed while gorun web was down."},
 	}},
 }
 

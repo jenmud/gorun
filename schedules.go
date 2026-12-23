@@ -18,11 +18,12 @@ const (
 // atLayout is the local time form of a one-off schedule's at value, read in its timezone.
 const atLayout = "2006-01-02T15:04"
 
-// Schedules only run inside the long-running web server, never in a plain CLI run, so a
-// one-off `gorun run` does not fire them. Loading still validates them.
 // Schedule runs a target, a task or an "@bundle", on every server, either on a cron pattern
 // or once at a time. It is defined as [[schedule]] in a Gorunfile; docs/schedules.md
 // describes the design.
+//
+// Schedules only run inside the long-running web server, never in a plain CLI run, so a
+// one-off `gorun run` does not fire them. Loading still validates them.
 type Schedule struct {
 	Name        string `toml:"name,omitempty"`
 	Source      string `toml:"-"` // the file that defines it
@@ -93,9 +94,10 @@ func (s Schedule) atTime() (time.Time, error) {
 	return t.UTC(), nil
 }
 
-// validateSchedule checks one schedule. It is called when a Gorunfile loads, so a bad
-// schedule stops the file rather than failing silently later.
-func (c *Config) validateSchedule(s Schedule) error {
+// CheckSchedule reports whether s would load in this config: its timing, time zone, missed
+// setting and target. It is called when a Gorunfile loads, so a bad schedule stops the file
+// rather than failing silently later, and is there for code that builds schedules.
+func (c *Config) CheckSchedule(s Schedule) error {
 	if s.Name == "" {
 		return fmt.Errorf("schedule: name is required")
 	}
@@ -131,10 +133,4 @@ func scheduleNames(schedules []Schedule) []string {
 		names = append(names, s.Name)
 	}
 	return names
-}
-
-// CheckSchedule reports whether s would load in this config: its timing, time zone, missed
-// setting and target. It is what the Gorunfile loader checks, for code that builds schedules.
-func (c *Config) CheckSchedule(s Schedule) error {
-	return c.validateSchedule(s)
 }

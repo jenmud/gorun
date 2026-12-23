@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"os"
-	"path/filepath"
 	"time"
 )
 
@@ -110,28 +109,12 @@ func (p *progressReader) Read(b []byte) (int, error) {
 	return n, err
 }
 
-// dirSize adds up the sizes of the regular files under dir, following symlinks as the copy does.
+// dirSize adds up the sizes of the regular files under dir.
 func dirSize(dir string) (int64, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return 0, err
-	}
 	var total int64
-	for _, e := range entries {
-		info, err := os.Stat(filepath.Join(dir, e.Name()))
-		if err != nil {
-			return 0, err
-		}
-		switch {
-		case info.IsDir():
-			n, err := dirSize(filepath.Join(dir, e.Name()))
-			if err != nil {
-				return 0, err
-			}
-			total += n
-		case info.Mode().IsRegular():
-			total += info.Size()
-		}
-	}
-	return total, nil
+	err := walkFiles(dir, "", func(_ string, info os.FileInfo) error {
+		total += info.Size()
+		return nil
+	})
+	return total, err
 }

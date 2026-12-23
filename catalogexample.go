@@ -1,6 +1,7 @@
 package gorun
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -104,19 +105,12 @@ func CatalogExample(request string, cfg *Config) string {
 	if len(e.Params) > 0 {
 		names := make([]string, len(e.Params))
 		for i, p := range e.Params {
-			names[i] = fmt.Sprintf("%s (%s, here %s)", p.Name, lowerFirst(p.Help), cmpValue(values[p.Name], p.Default))
+			names[i] = fmt.Sprintf("%s (%s, here %s)", p.Name, lowerFirst(p.Help), cmp.Or(values[p.Name], p.Default))
 		}
 		b.WriteString(", such as " + strings.Join(names, "; "))
 	}
 	b.WriteString(".\n\n" + strings.TrimSpace(text) + "\n")
 	return b.String()
-}
-
-func cmpValue(v, d string) string {
-	if v != "" {
-		return v
-	}
-	return d
 }
 
 // exampleFamily is the family to write the example for: the one cfg's servers run, "" for a

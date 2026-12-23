@@ -1,12 +1,13 @@
 package gorun
 
 import (
-	"github.com/jenmud/gorun/internal/envvars"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/jenmud/gorun/internal/envvars"
 )
 
 // logOutput is where task and server logs are written, normally the log file.
@@ -56,8 +57,6 @@ func NewLogger(level string, w io.Writer, json bool) *slog.Logger {
 	var l slog.Level
 
 	switch strings.ToUpper(level) {
-	case "INFO":
-		l = slog.LevelInfo
 	case "WARN", "WARNING":
 		l = slog.LevelWarn
 	case "ERROR":
@@ -71,14 +70,11 @@ func NewLogger(level string, w io.Writer, json bool) *slog.Logger {
 	// every record also goes to OpenTelemetry, which does nothing unless the build has an SDK
 	otel := newGlobalOTelHandler(l)
 
+	opts := &slog.HandlerOptions{Level: l}
 	if json {
-		handler := slog.NewJSONHandler(w, &slog.HandlerOptions{Level: l})
-		return slog.New(teeHandler{handler, otel})
+		return slog.New(teeHandler{slog.NewJSONHandler(w, opts), otel})
 	}
-
-	handler := slog.NewTextHandler(w, &slog.HandlerOptions{Level: l})
-	logger := slog.New(teeHandler{handler, otel})
-	return logger.With(
+	return slog.New(teeHandler{slog.NewTextHandler(w, opts), otel}).With(
 		"gorun",
 		slog.String("name", envvars.Get("GORUN_NAME")),
 		slog.Int("PID", os.Getpid()),

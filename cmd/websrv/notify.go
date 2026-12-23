@@ -2,6 +2,7 @@ package websrv
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -188,7 +189,7 @@ func summarize(start, fin store.Event, failures []hookFailure) hookRun {
 		if name, ok := gorun.StoredName(o.Gorunfile); ok {
 			run.Gorunfile = name
 		}
-		run.StartedBy = cmpOr(o.WebUser, o.CIUser, o.Where())
+		run.StartedBy = cmp.Or(o.WebUser, o.CIUser, o.Where())
 	}
 	if run.Schedule != "" {
 		run.Trigger = "schedule"
@@ -249,7 +250,7 @@ func (a *app) deliverAll(event string, matches []string, run hookRun) {
 // deliver posts one event to one webhook, trying again after a network error or a 5xx or 429
 // answer, and notes how it went. It returns the last status and error.
 func (a *app) deliver(ctx context.Context, h store.Webhook, event string, run hookRun, attempts int) (int, error) {
-	if base := cmpOr(strings.TrimRight(envvars.Get("GORUN_PUBLIC_URL"), "/"), h.BaseURL); base != "" && run.ID != "" {
+	if base := cmp.Or(strings.TrimRight(envvars.Get("GORUN_PUBLIC_URL"), "/"), h.BaseURL); base != "" && run.ID != "" {
 		run.URL = base + "/history/" + run.ID
 	}
 	body, err := hookBody(h.Format, event, run)
@@ -294,7 +295,7 @@ func post1(ctx context.Context, h store.Webhook, event string, body []byte) (int
 		return 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "gorun/"+cmpOr(Version, "dev"))
+	req.Header.Set("User-Agent", "gorun/"+cmp.Or(Version, "dev"))
 	req.Header.Set("X-Gorun-Event", event)
 	if h.Secret != "" {
 		req.Header.Set("X-Gorun-Signature-256", signBody(h.Secret, body))
@@ -317,21 +318,17 @@ func signBody(secret string, body []byte) string {
 
 // hookBody is the payload for one event, in the webhook's format.
 func hookBody(format, event string, run hookRun) ([]byte, error) {
-	b, err := hookValue(format, event, run)
-	if err != nil {
-		return nil, err
-	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false) // Slack's <url|text> links read better unescaped
-	if err := enc.Encode(b); err != nil {
+	if err := enc.Encode(hookValue(format, event, run)); err != nil {
 		return nil, err
 	}
 	return bytes.TrimSpace(buf.Bytes()), nil
 }
 
 // hookValue is the payload for one event, before it is encoded.
-func hookValue(format, event string, run hookRun) (any, error) {
+func hookValue(format, event string, run hookRun) any {
 	text := summaryText(event, run)
 	switch format {
 	case "slack":
@@ -339,15 +336,15 @@ func hookValue(format, event string, run hookRun) (any, error) {
 		if run.URL != "" {
 			msg += " <" + run.URL + "|View run>"
 		}
-		return map[string]any{"text": msg}, nil
+		return map[string]any{"text": msg}
 	case "discord":
 		embed := map[string]any{"title": run.Title, "description": text, "color": eventColor(event)}
 		if run.URL != "" {
 			embed["url"] = run.URL
 		}
-		return map[string]any{"content": text, "embeds": []any{embed}}, nil
+		return map[string]any{"content": text, "embeds": []any{embed}}
 	}
-	return hookPayload{Event: event, Text: text, SentAt: time.Now().UTC().Format(time.RFC3339), Run: run}, nil
+	return hookPayload{Event: event, Text: text, SentAt: time.Now().UTC().Format(time.RFC3339), Run: run}
 }
 
 // eventColor is the colour of a Discord embed for an event.
@@ -411,16 +408,6 @@ func errLine(texts ...string) string {
 			t = t[:200]
 		}
 		return t
-	}
-	return ""
-}
-
-// cmpOr is the first non-empty string.
-func cmpOr(vals ...string) string {
-	for _, v := range vals {
-		if v != "" {
-			return v
-		}
 	}
 	return ""
 }

@@ -1,7 +1,6 @@
 package gorun
 
 import (
-	"bytes"
 	"context"
 	"crypto/md5"
 	"encoding/hex"
@@ -13,7 +12,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"text/template"
 	"time"
 )
 
@@ -42,11 +40,11 @@ func copyDigests(task *Task, server any) ([]copyDigest, error) {
 		case c.Content != "":
 			d.files[""] = md5Hex([]byte(c.Content))
 		case c.renders(task):
-			data, err := renderCopyTemplate(task, server, c.Src)
+			text, err := renderCopyTemplate(task, server, c.Src)
 			if err != nil {
 				return nil, err
 			}
-			d.files[""] = md5Hex(data)
+			d.files[""] = md5Hex([]byte(text))
 		case c.Src == "":
 			return nil, fmt.Errorf("no source for copy")
 		default:
@@ -55,7 +53,7 @@ func copyDigests(task *Task, server any) ([]copyDigest, error) {
 				return nil, err
 			}
 			if d.dir = info.IsDir(); d.dir {
-				err = dirDigests(c.Src, "", d.files)
+				err = dirDigests(c.Src, d.files)
 			} else {
 				d.files[""], err = fileMD5(c.Src)
 			}
@@ -68,9 +66,17 @@ func copyDigests(task *Task, server any) ([]copyDigest, error) {
 	return out, nil
 }
 
-// dirDigests adds the MD5 of every regular file under dir to files, by path relative to dir,
-// following symlinks as the copy does.
-func dirDigests(dir, rel string, files map[string]string) error {
+// dirDigests adds the MD5 of every regular file under dir to files, by path relative to dir.
+func dirDigests(dir string, files map[string]string) error {
+	return walkFiles(dir, "", func(name string, _ os.FileInfo) (err error) {
+		files[name], err = fileMD5(filepath.Join(dir, name))
+		return err
+	})
+}
+
+// walkFiles calls fn for every regular file under dir/rel with its path relative to dir,
+// following symlinks as the copy does, which filepath.WalkDir doesn't.
+func walkFiles(dir, rel string, fn func(name string, info os.FileInfo) error) error {
 	entries, err := os.ReadDir(filepath.Join(dir, rel))
 	if err != nil {
 		return err
@@ -78,18 +84,15 @@ func dirDigests(dir, rel string, files map[string]string) error {
 	for _, e := range entries {
 		name := filepath.ToSlash(filepath.Join(rel, e.Name()))
 		info, err := os.Stat(filepath.Join(dir, name))
+		switch {
+		case err != nil:
+		case info.IsDir():
+			err = walkFiles(dir, name, fn)
+		case info.Mode().IsRegular():
+			err = fn(name, info)
+		}
 		if err != nil {
 			return err
-		}
-		switch {
-		case info.IsDir():
-			if err := dirDigests(dir, name, files); err != nil {
-				return err
-			}
-		case info.Mode().IsRegular():
-			if files[name], err = fileMD5(filepath.Join(dir, name)); err != nil {
-				return err
-			}
 		}
 	}
 	return nil
@@ -116,20 +119,12 @@ func fileMD5(path string) (string, error) {
 }
 
 // renderCopyTemplate renders a copy's template for server, as the copy itself does.
-func renderCopyTemplate(task *Task, server any, path string) ([]byte, error) {
+func renderCopyTemplate(task *Task, server any, path string) (string, error) {
 	source, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	tmpl, err := template.New(filepath.Base(path)).Parse(string(source))
-	if err != nil {
-		return nil, err
-	}
-	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, task.templateData(server)); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return renderText(filepath.Base(path), string(source), task.templateData(server))
 }
 
 // localDigests hashes what is at each copy's target on this machine, in Go. A target that is
@@ -139,7 +134,7 @@ func localDigests(digests []copyDigest) []map[string]string {
 	for i, d := range digests {
 		out[i] = map[string]string{}
 		if d.dir {
-			_ = dirDigests(d.dst, "", out[i])
+			_ = dirDigests(d.dst, out[i])
 		} else if sum, err := fileMD5(d.dst); err == nil {
 			out[i][""] = sum
 		}
@@ -173,7 +168,7 @@ else echo '` + noMD5Tool + `'; exit 0; fi
 		}
 	}
 	b.WriteString("true\n")
-	return "sh -c " + shellQuote(b.String())
+	return shWrap(b.String())
 }
 
 // parseDigests reads digestScript's output: for each copy, the MD5 of each file by its path
@@ -223,7 +218,7 @@ func (t *TaskExec) compareCopies(ctx context.Context, run runFunc) (*StepResult,
 	res := &StepResult{Command: "compare copies (md5)"}
 
 	remote, reason := localDigests(local), ""
-	perms := map[int]permLine{}
+	var perms map[int]permLine
 	if t.server != nil {
 		stdout, stderr, err := run(ctx, digestScript(local), false)
 		if ctx.Err() != nil {
@@ -246,52 +241,53 @@ func (t *TaskExec) compareCopies(ctx context.Context, run runFunc) (*StepResult,
 		// the target's permissions, when the copy sets any and the server could be asked
 		why := ""
 		if d.perm != nil && reason == "" {
-			got, found := perms[i], true
+			got, found := perms[i]
 			if t.server == nil {
 				got, found = lsLocal(ctx, d.dst)
-			} else if _, ok := perms[i]; !ok {
-				found = false
 			}
 			why = permMismatch(*d.perm, got, found)
 		}
-		suffix := ""
-		if why != "" {
-			suffix = " (" + why + ")"
-		}
-		changed := []string{}
-		for _, path := range slices.Sorted(maps.Keys(d.files)) {
-			if reason != "" {
-				changed = append(changed, path)
-				continue
-			}
-			got := remote[i][path]
-			if !d.dir {
-				// a single file is listed under its target path, however the tool prints it
-				for _, hash := range remote[i] {
-					got = hash
-				}
-			}
-			if got != d.files[path] {
-				changed = append(changed, path)
-			}
-		}
-		switch {
-		case reason != "":
+		if reason != "" {
 			fmt.Fprintf(&report, "changed  %s (not compared: %s, so it is copied)\n", d.dst, reason)
-		case len(changed) == 0 && why == "":
-			fmt.Fprintf(&report, "same     %s\n", d.dst)
-		case len(changed) == 0 || !d.dir:
-			fmt.Fprintf(&report, "changed  %s%s\n", d.dst, suffix)
-		default:
-			fmt.Fprintf(&report, "changed  %s (%d of %d files: %s)%s\n", d.dst, len(changed), len(d.files), strings.Join(firstN(changed, 5), ", "), suffix)
-		}
-		if len(changed) > 0 || reason != "" || why != "" {
 			res.ExitCode = 1
+			continue
 		}
+		changed := d.changed(remote[i])
+		if len(changed) == 0 && why == "" {
+			fmt.Fprintf(&report, "same     %s\n", d.dst)
+			continue
+		}
+		res.ExitCode = 1
+		fmt.Fprintf(&report, "changed  %s", d.dst)
+		if len(changed) > 0 && d.dir {
+			fmt.Fprintf(&report, " (%d of %d files: %s)", len(changed), len(d.files), strings.Join(firstN(changed, 5), ", "))
+		}
+		if why != "" {
+			report.WriteString(" (" + why + ")")
+		}
+		report.WriteString("\n")
 	}
 	res.Stdout = report.String()
 	res.Duration = time.Since(started)
 	return res, nil
+}
+
+// changed lists the copy's files, sorted, whose MD5 isn't the one there, what is on the server.
+func (d copyDigest) changed(there map[string]string) []string {
+	var out []string
+	for _, path := range slices.Sorted(maps.Keys(d.files)) {
+		got := there[path]
+		if !d.dir {
+			// a single file is listed under its target path, however the tool prints it
+			for _, hash := range there {
+				got = hash
+			}
+		}
+		if got != d.files[path] {
+			out = append(out, path)
+		}
+	}
+	return out
 }
 
 // firstN returns up to n items of list, and "…" when there are more.

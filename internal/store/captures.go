@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"strings"
 	"time"
 )
 
@@ -32,7 +31,7 @@ type Capture struct {
 func (s *Store) SaveCapture(ctx context.Context, c Capture) error {
 	return s.exec(ctx, `INSERT INTO assistant_captures (id, kind, conversation, created_at, user_name, model, messages, reply, tasks, task_names, task_error, repaired, saved_at, feedback, trial)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		c.ID, c.Kind, c.Conversation, c.CreatedAt.UTC().Format(time.RFC3339Nano), c.User, c.Model, c.Messages, c.Reply,
+		c.ID, c.Kind, c.Conversation, stamp(c.CreatedAt), c.User, c.Model, c.Messages, c.Reply,
 		c.Tasks, c.TaskNames, c.TaskError, boolInt(c.Repaired), timeText(c.SavedAt), c.Feedback, c.Trial)
 }
 
@@ -55,25 +54,18 @@ func (s *Store) Captures(ctx context.Context, limit int) ([]Capture, error) {
 		q += ` LIMIT ?`
 		args = append(args, limit)
 	}
-	rows, err := s.query(ctx, q, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []Capture
-	for rows.Next() {
+	return list(ctx, s, func(row scanner) (Capture, error) {
 		var c Capture
 		var created, saved string
 		var repaired int
-		if err := rows.Scan(&c.ID, &c.Kind, &c.Conversation, &created, &c.User, &c.Model, &c.Messages, &c.Reply, &c.Tasks, &c.TaskNames, &c.TaskError, &repaired, &saved, &c.Feedback, &c.Trial); err != nil {
-			return nil, err
+		if err := row.Scan(&c.ID, &c.Kind, &c.Conversation, &created, &c.User, &c.Model, &c.Messages, &c.Reply, &c.Tasks, &c.TaskNames, &c.TaskError, &repaired, &saved, &c.Feedback, &c.Trial); err != nil {
+			return c, err
 		}
-		c.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
-		c.SavedAt, _ = time.Parse(time.RFC3339Nano, saved)
+		c.CreatedAt = readTime(created)
+		c.SavedAt = readTime(saved)
 		c.Repaired = repaired != 0
-		out = append(out, c)
-	}
-	return out, rows.Err()
+		return c, nil
+	}, q, args...)
 }
 
 // CountCaptures counts the kept answers.
@@ -103,12 +95,12 @@ func (s *Store) TaskOutcome(ctx context.Context, names []string, since time.Time
 	if len(names) == 0 {
 		return o, nil
 	}
-	args := []any{since.UTC().Format(time.RFC3339Nano)}
+	args := []any{stamp(since)}
 	for _, n := range names {
 		args = append(args, n)
 	}
 	q := `SELECT t.state, COUNT(*) FROM tasks t JOIN runs r ON r.id = t.run_id
-		WHERE r.started_at >= ? AND t.name IN (` + strings.TrimSuffix(strings.Repeat("?,", len(names)), ",") + `)
+		WHERE r.started_at >= ? AND t.name IN (` + marks(len(names)) + `)
 		GROUP BY t.state`
 	rows, err := s.query(ctx, q, args...)
 	if err != nil {
@@ -143,12 +135,4 @@ func (s *Store) Setting(ctx context.Context, name string) (string, bool, error) 
 // SetSetting stores a setting.
 func (s *Store) SetSetting(ctx context.Context, name, value string) error {
 	return s.exec(ctx, s.dialect.upsert("settings", []string{"name", "value"}, []string{"name"}, []string{"value"}), name, value)
-}
-
-// timeText is t for a TEXT column, or "" for the zero time.
-func timeText(t time.Time) string {
-	if t.IsZero() {
-		return ""
-	}
-	return t.UTC().Format(time.RFC3339Nano)
 }

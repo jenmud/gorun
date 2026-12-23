@@ -425,20 +425,11 @@ func checkSchedules(schedules []Schedule, tasks map[string]Task, cfg *Config, re
 		if cfg != nil && !replace && slices.ContainsFunc(cfg.Schedules, func(o Schedule) bool { return o.Name == s.Name }) {
 			return fmt.Errorf("schedule %q already exists", s.Name)
 		}
-		if err := c.validateSchedule(s); err != nil {
+		if err := c.CheckSchedule(s); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
 
 // Chat sends messages to the engine, or else the chat completions API at URL, and returns the

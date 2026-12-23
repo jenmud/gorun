@@ -438,25 +438,11 @@ func (a *app) applyEvent(data []byte) {
 	}
 }
 
-// render turns a templ component into an HTML string.
-func (a *app) render(c templ.Component) string {
+// render turns a templ component into an HTML string for a viewer who may change things, or, when
+// locked, one who may not, so a page that isn't signed in gets its buttons disabled.
+func (a *app) render(c templ.Component, locked bool) string {
 	var buf bytes.Buffer
-	if err := c.Render(a.renderCtx(), &buf); err != nil {
-		log.Printf("gorun web: render: %v", err)
-		return ""
-	}
-	return buf.String()
-}
-
-// renderAs is render for a viewer who may change things, or, when locked, one who may not, so a
-// page that isn't signed in gets its buttons disabled.
-func (a *app) renderAs(c templ.Component, locked bool) string {
-	v := ui.Viewer{}
-	if locked {
-		v.LoginOn = true
-	}
-	var buf bytes.Buffer
-	if err := c.Render(ui.WithViewer(a.renderCtx(), v), &buf); err != nil {
+	if err := c.Render(ui.WithViewer(a.renderCtx(), ui.Viewer{LoginOn: locked}), &buf); err != nil {
 		log.Printf("gorun web: render: %v", err)
 		return ""
 	}
@@ -467,13 +453,13 @@ func (a *app) renderAs(c templ.Component, locked bool) string {
 // change things.
 func (a *app) pushDashboard() {
 	a.mu.Lock()
-	open := a.renderAs(ui.Dashboard(a.dash), false)
+	open := a.render(ui.Dashboard(a.dash), false)
 	locked := open
 	if a.auth.on() {
-		locked = a.renderAs(ui.Dashboard(a.dash), true)
+		locked = a.render(ui.Dashboard(a.dash), true)
 	}
 	a.mu.Unlock()
-	a.hub.broadcastSplit(patch("#dashboard", open), patch("#dashboard", locked))
+	a.hub.broadcast(patch("#dashboard", open), patch("#dashboard", locked))
 }
 
 // pushInterval is the least time between two coalesced dashboard pushes.

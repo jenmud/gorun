@@ -156,18 +156,18 @@ func truthy(s string) bool {
 func (a *app) hookHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if a.store == nil {
-		writeHookJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "The history database isn't open, so there are no webhook tokens."})
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "The history database isn't open, so there are no webhook tokens."})
 		return
 	}
 	tok, found, err := a.store.HookTokenByHash(ctx, hashHookToken(r.PathValue("token")))
 	if err != nil {
 		slog.ErrorContext(ctx, "webhook: read the token", "error", err)
-		writeHookJSON(w, http.StatusInternalServerError, map[string]any{"error": "Couldn't read the tokens."})
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Couldn't read the tokens."})
 		return
 	}
 	if !found {
 		slog.WarnContext(ctx, "webhook: unknown token", "client", r.RemoteAddr)
-		writeHookJSON(w, http.StatusNotFound, map[string]any{"error": "Unknown token."})
+		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Unknown token."})
 		return
 	}
 
@@ -200,7 +200,7 @@ func (a *app) hookHandler(w http.ResponseWriter, r *http.Request) {
 		slog.ErrorContext(ctx, "webhook: note the token's use", "error", err)
 	}
 	slog.InfoContext(ctx, "webhook call", "token", tok.Name, "status", status, "run", uuid, "client", call.Client)
-	writeHookJSON(w, status, resp)
+	writeJSON(w, status, resp)
 }
 
 // startHookRun checks what the call asks for against its token, then starts the run. It returns
@@ -365,12 +365,6 @@ func describeTarget(t hookTarget) string {
 		return "the schedule " + t.Schedule
 	}
 	return "each server's own tasks"
-}
-
-func writeHookJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }
 
 // baseURL is the web UI's address for links: GORUN_PUBLIC_URL, or else the address r came to.

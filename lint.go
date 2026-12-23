@@ -1,6 +1,7 @@
 package gorun
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"os"
@@ -47,6 +48,9 @@ var (
 	curlToShell = regexp.MustCompile(`(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|da)?sh\b`)
 )
 
+// addFinding adds one finding, whose message is format filled in with args.
+type addFinding func(sev Severity, kind, name, line, format string, args ...any)
+
 // Lint finds mistakes and risks in the loaded Gorunfile that loading it doesn't: tasks nothing
 // uses, commands that need sudo, secrets written into the file, tasks that always run, missing
 // files and a private key anyone can read. Call it after ResolvePaths, so the paths it checks
@@ -92,13 +96,13 @@ func (c *Config) Lint() []Finding {
 
 // lintTaskVariants lints a task as each server runs it: once for each family it has its own
 // settings for, and as it is for the others. A finding they share is reported once.
-func lintTaskVariants(name string, t Task, add func(Severity, string, string, string, string, ...any)) {
+func lintTaskVariants(name string, t Task, add addFinding) {
 	if !t.HasVariants() {
 		lintTask(name, t, add)
 		return
 	}
 	seen := map[string]bool{}
-	once := func(prefix string) func(Severity, string, string, string, string, ...any) {
+	once := func(prefix string) addFinding {
 		return func(sev Severity, kind, name, line, format string, args ...any) {
 			msg := fmt.Sprintf(format, args...)
 			if seen[msg+line] {
@@ -163,7 +167,7 @@ func (c *Config) usedTasks() map[string]bool {
 	return used
 }
 
-func lintTask(name string, t Task, add func(Severity, string, string, string, string, ...any)) {
+func lintTask(name string, t Task, add addFinding) {
 	command := t.Cmd
 	if command != "" && t.Check == "" && !t.CheckCopies {
 		add(SeverityInfo, "task", name, "", "has no check, so it runs every time; a check that exits 0 when there is nothing to do makes a run skip it")
@@ -206,17 +210,14 @@ func lintTask(name string, t Task, add func(Severity, string, string, string, st
 	}
 }
 
-func (c *Config) lintServers(add func(Severity, string, string, string, string, ...any)) {
+func (c *Config) lintServers(add addFinding) {
 	seen := map[string]string{}
 	pipes, _ := c.ServersPipeline()
 	for _, s := range c.Servers {
 		if s.IsLocal() {
 			continue
 		}
-		host := s.Hostname
-		if host == "" {
-			host = s.Name
-		}
+		host := cmp.Or(s.Hostname, s.Name)
 		key := fmt.Sprintf("%s:%d:%s", host, s.SSH.Port, s.SSH.User)
 		if other, dup := seen[key]; dup {
 			add(SeverityWarning, "server", s.Name, "", "is the same host and user as %s, so its tasks run there twice", other)
@@ -246,7 +247,7 @@ func (c *Config) lintServers(add func(Severity, string, string, string, string, 
 
 // lintSecrets finds values that look like secrets written into the file. Secrets belong in
 // gorun's environment: a $VAR in an envvar is filled from there.
-func (c *Config) lintSecrets(add func(Severity, string, string, string, string, ...any)) {
+func (c *Config) lintSecrets(add addFinding) {
 	check := func(kind, name, owner string, env map[string]string) { // owner starts the message
 		for _, k := range slices.Sorted(maps.Keys(env)) {
 			v := env[k]
@@ -313,7 +314,7 @@ var toolFamilies = []struct {
 // lintFamilies warns when a server tagged with one distribution family runs a task that uses
 // another family's tools, such as apt-get on a server tagged redhat. The tags come from
 // gorun init, or from the server's groups.
-func (c *Config) lintFamilies(add func(Severity, string, string, string, string, ...any)) {
+func (c *Config) lintFamilies(add addFinding) {
 	pipes, err := c.ServersPipeline()
 	if err != nil {
 		return

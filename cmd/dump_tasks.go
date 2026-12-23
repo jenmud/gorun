@@ -2,9 +2,10 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/jenmud/gorun"
@@ -21,146 +22,70 @@ func dumpTasks(cfg *gorun.Config, dir string, servers map[string]gorun.Server, s
 		return err
 	}
 
-	allowed := map[string]bool{}
-	if len(selectedTasks) > 0 {
-		for _, name := range selectedTasks {
-			allowed[name] = true
-		}
-	}
-
-	seen := map[string]bool{}
-
-	serverNames := make([]string, 0, len(servers))
-	for name := range servers {
-		serverNames = append(serverNames, name)
+	wanted := func(name string) bool {
+		return len(selectedTasks) == 0 || slices.Contains(selectedTasks, name)
 	}
 	// Prefer remote hosts over the local machine when rendering "the command the
 	// task would execute on the remote host".
-	sort.Slice(serverNames, func(i, j int) bool {
-		if servers[serverNames[i]].IsLocal() != servers[serverNames[j]].IsLocal() {
-			return !servers[serverNames[i]].IsLocal()
+	ordered := slices.SortedFunc(maps.Values(servers), func(a, b gorun.Server) int {
+		if a.IsLocal() != b.IsLocal() {
+			if b.IsLocal() {
+				return -1
+			}
+			return 1
 		}
-		return serverNames[i] < serverNames[j]
+		return strings.Compare(a.Name, b.Name)
 	})
 
-	for _, sname := range serverNames {
-		server := servers[sname]
-
-		if len(cfg.Vars) > 0 {
-			if server.Vars == nil {
-				server.Vars = map[string]any{}
-			}
-			for k, v := range cfg.Vars {
-				if _, ok := server.Vars[k]; !ok {
-					server.Vars[k] = v
-				}
-			}
-		}
-		if len(cfg.EnvVars) > 0 {
-			if server.EnvVars == nil {
-				server.EnvVars = map[string]string{}
-			}
-			for k, v := range cfg.EnvVars {
-				if _, ok := server.EnvVars[k]; !ok {
-					server.EnvVars[k] = v
-				}
-			}
-		}
-
-		for i := range server.Tasks {
-			task := server.Tasks[i]
-			if seen[task.Name] {
-				continue
-			}
-			if len(allowed) > 0 && !allowed[task.Name] {
+	seen := map[string]bool{}
+	for _, server := range ordered {
+		for _, task := range server.Tasks {
+			if seen[task.Name] || !wanted(task.Name) {
 				continue
 			}
 			seen[task.Name] = true
-
-			if err := writeDumpedTask(cfg, dir, task, server, true); err != nil {
+			if err := writeDumpedTask(cfg, dir, task, &server); err != nil {
 				return err
 			}
 		}
 	}
 
 	// Tasks that are not part of any selected server's pipeline (for example
-	// unassigned library tasks) are still dumped, using the first available server
-	// as the rendering context when there is one.
-	for name := range cfg.Tasks {
-		if seen[name] {
-			continue
-		}
-		if len(allowed) > 0 && !allowed[name] {
+	// unassigned library tasks) are still dumped, rendered for the first server of
+	// their own kind when there is one: local = true tasks only run locally.
+	for _, name := range slices.Sorted(maps.Keys(cfg.Tasks)) {
+		if seen[name] || !wanted(name) {
 			continue
 		}
 		task := cfg.Tasks[name]
-
-		var server gorun.Server
-		haveServer := false
-		// render it for a server of its own kind: local = true tasks only run locally
-		for _, sname := range serverNames {
-			if servers[sname].IsLocal() == task.Local {
-				server = servers[sname]
-				haveServer = true
-				break
-			}
+		var server *gorun.Server
+		if i := slices.IndexFunc(ordered, func(s gorun.Server) bool { return s.IsLocal() == task.Local }); i >= 0 {
+			server = &ordered[i]
 		}
-		if haveServer {
-			if len(cfg.Vars) > 0 {
-				if server.Vars == nil {
-					server.Vars = map[string]any{}
-				}
-				for k, v := range cfg.Vars {
-					if _, ok := server.Vars[k]; !ok {
-						server.Vars[k] = v
-					}
-				}
-			}
-			if len(cfg.EnvVars) > 0 {
-				if server.EnvVars == nil {
-					server.EnvVars = map[string]string{}
-				}
-				for k, v := range cfg.EnvVars {
-					if _, ok := server.EnvVars[k]; !ok {
-						server.EnvVars[k] = v
-					}
-				}
-			}
-		}
-
-		if err := writeDumpedTask(cfg, dir, task, server, haveServer); err != nil {
+		if err := writeDumpedTask(cfg, dir, task, server); err != nil {
 			return err
 		}
-		seen[name] = true
 	}
-
 	return nil
 }
 
-// writeDumpedTask writes one task to dir as a runnable shell script, with its command rendered for server when there is one.
-func writeDumpedTask(cfg *gorun.Config, dir string, task gorun.Task, server gorun.Server, haveServer bool) error {
-	var target any // nil renders templates without a server
-	var srv *gorun.Server
-	if haveServer {
-		target, srv = server, &server
-	}
-	task, err := task.ForServer(srv) // filled in for the server, so the script is what runs
+// writeDumpedTask writes one task to dir as a runnable shell script, with its command rendered
+// for server, or without one when it is nil.
+func writeDumpedTask(cfg *gorun.Config, dir string, task gorun.Task, server *gorun.Server) error {
+	task, err := task.ForServer(server) // filled in for the server, so the script is what runs
 	if err != nil {
 		return err
 	}
-	cmd, err := task.CommandFor(target)
-	if err != nil {
-		if !strings.Contains(err.Error(), "has no command") {
-			return err
-		}
-		cmd = ""
+	cmd, err := task.CommandFor(server)
+	if err != nil && !strings.Contains(err.Error(), "has no command") {
+		return err
 	}
 
-	env := map[string]string{}
 	layers := []map[string]string{cfg.EnvVars, task.EnvVars}
-	if haveServer {
+	if server != nil {
 		layers = []map[string]string{cfg.EnvVars, server.EnvVars, task.EnvVars}
 	}
+	env := map[string]string{}
 	for _, layer := range layers {
 		for k, v := range layer {
 			env[strings.ToUpper(k)] = gorun.ExpandEnv(v)

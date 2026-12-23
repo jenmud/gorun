@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"log/slog"
+	"maps"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -156,23 +157,22 @@ func (s *stringSlice) Set(v string) error { *s = append(*s, v); return nil }
 
 // options are the command line: the command, its arguments and its options.
 type options struct {
-	command                                                     string   // "" is the picker
-	names                                                       []string // the command's arguments
-	verbose, plain, run, serve, live, history, updateIncludes   bool
-	force, checkOnly, lint, doctor, library, initFile, why, all bool
-	example, noSSH, list                                        bool
-	listTasks, listServers, listTags, listGroups, listBundles   bool
-	tasks, bundles, servers, exclude, tags, groups, adds        stringSlice
-	parallel                                                    int
-	parallelSet                                                 bool // --parallel was given
-	fileGiven                                                   bool // -f was given, rather than found
-	dumpTasksDir, filename                                      string
-	title, hosts, user, key, distro                             string
+	command                                              string   // "" is the picker
+	names                                                []string // the command's arguments
+	verbose, plain, live, force, all, example, noSSH     bool
+	tasks, bundles, servers, exclude, tags, groups, adds stringSlice
+	parallel                                             int
+	parallelSet                                          bool // --parallel was given
+	fileGiven                                            bool // -f was given, rather than found
+	filename                                             string
+	title, hosts, user, key, distro                      string
 }
 
-// lists reports whether the command only prints and exits, so runs needn't publish to NATS.
-func (o *options) lists() bool {
-	return o.list || o.listTasks || o.listServers || o.listTags || o.listGroups || o.listBundles || o.dumpTasksDir != "" || o.lint || o.doctor || o.library || len(o.adds) > 0
+// session is what the terminal gorun runs in allows, and where its logs go.
+type session struct {
+	tui         bool   // draw the live view
+	interactive bool   // the terminal reads keys as well as draws, which the pickers and trees need
+	logPath     string // "" when the log file couldn't be opened
 }
 
 // fileArg is " -f PATH" when the Gorunfile was named with -f, for commands gorun suggests.
@@ -194,49 +194,13 @@ func main() {
 
 	version = buildVersion()
 	o, err := parseCommandLine(os.Args[1:])
-	if err != nil {
-		usageFatal(err)
-	}
-	c, _ := lookupCommand(o.command)
-
-	// commands that only print
-	switch o.command {
-	case "version":
-		fmt.Println(version)
+	checkUsage(err)
+	if printCommand(ctx, o) {
 		return
-	case "help":
-		if len(o.names) == 0 {
-			writeUsage(os.Stdout, o.all)
-			return
-		}
-		hc, ok := lookupCommand(o.names[0])
-		if !ok {
-			usageFatal(unknownCommand(o.names[0]))
-		}
-		writeCommandHelp(os.Stdout, hc)
-		return
-	case "completion":
-		script, err := completionScript(o.names[0])
-		if err != nil {
-			usageFatal(err)
-		}
-		fmt.Print(script)
-		return
-	case "pull-model":
-		// one "what path" line each, which the Dockerfile reads to copy just these into the image
-		libs, model, err := llm.Pull(ctx, llm.Dir(), os.Stderr)
-		check(err)
-		fmt.Println("llama.cpp", libs)
-		fmt.Println("model", model)
-		return
-	case "init":
-		if o.example {
-			fmt.Print(emptyGorunfile)
-			return
-		}
 	}
 
 	// find the Gorunfile, unless -f named one
+	c, _ := lookupCommand(o.command)
 	o.fileGiven = o.filename != ""
 	if !o.fileGiven && c.file != noFile && !(o.command == "web" && o.live) {
 		o.filename, _ = findGorunfile()
@@ -252,19 +216,17 @@ func main() {
 		return
 	}
 
-	stdoutTTY := term.IsTerminal(int(os.Stdout.Fd()))
-	useTUI := !o.plain && stdoutTTY
-	// the server picker needs to read keys as well as draw
-	interactive := stdoutTTY && term.IsTerminal(int(os.Stdin.Fd()))
-
-	if c.file == needFile && o.filename == "" || o.command == "add" && len(o.names) > 0 && o.filename == "" {
+	if o.filename == "" && (c.file == needFile || o.command == "add" && len(o.names) > 0) {
 		usageFatal(usageErrorf("no Gorunfile here or in a parent folder: gorun init writes one, and -f names another"))
 	}
 
+	stdoutTTY := term.IsTerminal(int(os.Stdout.Fd()))
+	s := session{tui: !o.plain && stdoutTTY, interactive: stdoutTTY && term.IsTerminal(int(os.Stdin.Fd()))}
 	// Set up logging before anything interactive starts, so the TUI, the
 	// history view and the web server all keep library logs (including OTEL
 	// export errors) out of the terminal.
-	logPath, logFile := setupLogging(useTUI)
+	logPath, logFile := setupLogging(s.tui)
+	s.logPath = logPath
 	if logFile != nil {
 		defer func() { _ = logFile.Close() }()
 	}
@@ -272,100 +234,126 @@ func main() {
 		log.Printf("opentelemetry: %v", err)
 	}))
 
+	if ownCommand(ctx, o, s) {
+		return
+	}
+
+	slog.Info("parsing gorun file", slog.String("filename", o.filename))
+	switch o.command {
+	case "list", "doctor", "add", "dump-tasks":
+		os.Setenv("GORUN_SKIP_NATS", "1") // they start no run to publish
+	}
+	gorun.StartNATS()
+	fileCommand(ctx, cancel, o, s)
+}
+
+// printCommand runs the commands that only print, and reports whether o is one of them.
+func printCommand(ctx context.Context, o *options) bool {
+	switch o.command {
+	case "version":
+		fmt.Println(version)
+	case "help":
+		if len(o.names) == 0 {
+			writeUsage(os.Stdout, o.all)
+			return true
+		}
+		hc, ok := lookupCommand(o.names[0])
+		if !ok {
+			usageFatal(unknownCommand(o.names[0]))
+		}
+		writeCommandHelp(os.Stdout, hc)
+	case "completion":
+		script, err := completionScript(o.names[0])
+		checkUsage(err)
+		fmt.Print(script)
+	case "pull-model":
+		// one "what path" line each, which the Dockerfile reads to copy just these into the image
+		libs, model, err := llm.Pull(ctx, llm.Dir(), os.Stderr)
+		check(err)
+		fmt.Println("llama.cpp", libs)
+		fmt.Println("model", model)
+	case "init":
+		if !o.example {
+			return false
+		}
+		fmt.Print(emptyGorunfile)
+	default:
+		return false
+	}
+	return true
+}
+
+// ownCommand runs the commands that don't need the Gorunfile loaded, or load it themselves, and
+// reports whether o is one of them.
+func ownCommand(ctx context.Context, o *options, s session) bool {
 	switch o.command {
 	case "":
-		if o.filename == "" {
-			// a bare gorun with nothing to run: offer to write a Gorunfile
-			if !interactive {
+		if !s.interactive {
+			if o.filename == "" {
 				writeUsage(os.Stderr, false)
 				exit(2)
 			}
-			in := bufio.NewReader(os.Stdin)
-			answer, err := ask(in, os.Stdout, "No Gorunfile here or in a parent folder. Write one now? [Y/n]", "y")
-			check(err)
-			if !strings.HasPrefix(strings.ToLower(answer), "y") {
-				fmt.Println("gorun help shows what gorun can do")
-				return
-			}
-			check(runInit(ctx, in, os.Stdout, "Gorunfile", initFlags{}, true))
-			return
-		}
-		if !interactive {
 			usageFatal(usageErrorf("the picker needs a terminal: use gorun run (see gorun help run)"))
 		}
-	case "run":
-		o.run = true
-	case "check":
-		o.run, o.checkOnly = true, true
-	case "list":
-		if len(o.names) == 0 {
-			o.list = true
-			break
+		if o.filename != "" {
+			return false
 		}
-		dst := map[string]*bool{"servers": &o.listServers, "tasks": &o.listTasks, "bundles": &o.listBundles, "groups": &o.listGroups, "tags": &o.listTags}[o.names[0]]
-		if dst == nil {
-			msg := fmt.Sprintf("gorun list takes servers, tasks, bundles, groups or tags, not %q", o.names[0])
-			if s := suggest(o.names[0], []string{"servers", "tasks", "bundles", "groups", "tags"}); len(s) > 0 {
-				msg += fmt.Sprintf("; did you mean %s?", s[0])
-			}
-			usageFatal(usageError{msg})
+		// a bare gorun with nothing to run: offer to write a Gorunfile
+		in := bufio.NewReader(os.Stdin)
+		answer, err := ask(in, os.Stdout, "No Gorunfile here or in a parent folder. Write one now? [Y/n]", "y")
+		check(err)
+		if !strings.HasPrefix(strings.ToLower(answer), "y") {
+			fmt.Println("gorun help shows what gorun can do")
+			return true
 		}
-		*dst = true
-	case "doctor":
-		o.doctor, o.lint = !o.noSSH, o.noSSH
-	case "why":
-		check(whyCommand(ctx, o.filename))
-		return
-	case "history":
-		check(runHistoryTUI())
-		return
-	case "web":
-		if o.live && o.filename != "" {
-			usageFatal(usageErrorf("gorun web --live shows only runs started elsewhere, so it takes no Gorunfile"))
-		}
-		web.Version = version
-		web.Run(o.filename, logPath, o.live)
-		return
+		check(runInit(ctx, in, os.Stdout, "Gorunfile", initFlags{}, true))
 	case "init":
 		path := "Gorunfile"
 		if len(o.names) > 0 {
 			path = o.names[0]
 		}
-		check(runInit(ctx, os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.distro, o.adds}, interactive))
-		return
+		check(runInit(ctx, os.Stdin, os.Stdout, path, initFlags{o.title, o.hosts, o.user, o.key, o.distro, o.adds}, s.interactive))
+	case "why":
+		check(whyCommand(ctx, o.filename))
+	case "history":
+		check(runHistoryTUI())
+	case "web":
+		if o.live && o.filename != "" {
+			usageFatal(usageErrorf("gorun web --live shows only runs started elsewhere, so it takes no Gorunfile"))
+		}
+		web.Version = version
+		web.Run(o.filename, s.logPath, o.live)
 	case "add":
-		if len(o.names) == 0 {
-			entries, err := catalogList(o.distro)
-			check(err)
-			if interactive && !o.plain {
-				check(runTreeTUI("Task library", "library", catalogTreeNodes(entries)))
-			} else {
-				printCatalog(os.Stdout, entries)
-			}
-			return
+		if len(o.names) > 0 {
+			return false
 		}
-		o.adds = o.names
+		entries, err := catalogList(o.distro)
+		check(err)
+		if s.interactive && !o.plain {
+			check(runTreeTUI("Task library", "library", catalogTreeNodes(entries)))
+		} else {
+			printCatalog(os.Stdout, entries)
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// fileCommand loads the Gorunfile and runs the commands that work on it.
+func fileCommand(ctx context.Context, cancel context.CancelFunc, o *options, s session) {
+	if o.command == "list" && len(o.names) > 0 && !slices.Contains(listKinds, o.names[0]) {
+		msg := fmt.Sprintf("gorun list takes servers, tasks, bundles, groups or tags, not %q", o.names[0])
+		if s := suggest(o.names[0], listKinds); len(s) > 0 {
+			msg += fmt.Sprintf("; did you mean %s?", s[0])
+		}
+		usageFatal(usageError{msg})
+	}
+
+	cfg := &gorun.Config{UpdateIncludes: o.command == "update-includes", Origin: gorun.Origin{Version: version, Trigger: "cli"}}
+	o.checkFile(cfg.LoadFile(o.filename))
+	switch o.command {
 	case "update-includes":
-		o.updateIncludes = true
-	case "dump-tasks":
-		o.dumpTasksDir = o.names[0]
-		o.names = o.names[1:]
-	}
-
-	slog.Info("parsing gorun file", slog.String("filename", o.filename))
-	if o.lists() {
-		os.Setenv("GORUN_SKIP_NATS", "1")
-	}
-	gorun.StartNATS()
-
-	inFile := func(err error) { // check, naming the Gorunfile
-		if err != nil {
-			fatal(fmt.Errorf("%s: %w", o.filename, err))
-		}
-	}
-	cfg := &gorun.Config{UpdateIncludes: o.updateIncludes, Origin: gorun.Origin{Version: version, Trigger: "cli"}}
-	inFile(cfg.LoadFile(o.filename))
-	if o.updateIncludes {
 		if len(cfg.Includes) == 0 {
 			fmt.Println("no git includes")
 		}
@@ -373,19 +361,20 @@ func main() {
 			fmt.Printf("%s @ %s -> %s\n", inc.Source, inc.Ref, inc.Commit)
 		}
 		return
-	}
-	if len(o.adds) > 0 {
-		check(runAdd(os.Stdout, cfg, o.adds, o.distro))
+	case "add":
+		check(runAdd(os.Stdout, cfg, o.names, o.distro))
 		return
 	}
 	// relative paths in the config are relative to the config file, not the working directory
 	cfg.ResolvePaths(filepath.Dir(o.filename))
 
+	dumpDir := ""
+	if o.command == "dump-tasks" {
+		dumpDir, o.names = o.names[0], o.names[1:]
+	}
 	if o.command == "run" || o.command == "check" || o.command == "dump-tasks" {
 		tasks, bundles, err := resolveNames(cfg, o.names)
-		if err != nil {
-			usageFatal(err)
-		}
+		checkUsage(err)
 		if len(tasks) > 0 {
 			for _, b := range bundles {
 				tasks = append(tasks, gorun.BundlePrefix+b)
@@ -396,60 +385,52 @@ func main() {
 	}
 	selectedTasks, filtered := applySelection(cfg, o)
 
-	switch {
-	case o.lint:
-		findings := cfg.Lint()
-		if interactive && !o.plain && len(findings) > 0 {
-			check(runTreeTUI(cfg.Title, "lint", lintTreeNodes(findings)))
-		} else {
-			printFindings(os.Stdout, findings)
-		}
-		if gorun.LintHasErrors(findings) {
+	switch o.command {
+	case "doctor":
+		if !doctorCommand(ctx, cfg, o, s.interactive) {
 			exit(1)
 		}
-		return
-	case o.doctor:
+	case "list":
+		listCommand(cfg, o, s.interactive, selectedTasks, filtered)
+	case "dump-tasks":
+		check(dumpTasks(cfg, dumpDir, runnable(cfg, o), selectedTasks))
+	default:
+		runCommand(ctx, cancel, cfg, o, s)
+	}
+}
+
+// doctorCommand is gorun doctor. It reports whether the Gorunfile has no errors and every server
+// is ready.
+func doctorCommand(ctx context.Context, cfg *gorun.Config, o *options, interactive bool) bool {
+	if !o.noSSH {
 		ok, err := runDoctor(ctx, cfg, o, interactive)
 		check(err)
-		if !ok {
-			exit(1)
-		}
-		return
+		return ok
 	}
-
-	if showList(cfg, o, interactive, selectedTasks, filtered) {
-		return
+	findings := cfg.Lint()
+	if interactive && !o.plain && len(findings) > 0 {
+		check(runTreeTUI(cfg.Title, "lint", lintTreeNodes(findings)))
+	} else {
+		printFindings(os.Stdout, findings)
 	}
+	return !gorun.LintHasErrors(findings)
+}
 
-	// check every server's task list up front, so config mistakes such as an unknown task
-	// are reported before the TUI starts rather than lost inside it
+// runnable is every server that has tasks to run, with those tasks. It checks every server's task
+// list up front, so config mistakes such as an unknown task are reported before the TUI starts
+// rather than lost inside it.
+func runnable(cfg *gorun.Config, o *options) map[string]gorun.Server {
 	servers, err := cfg.ServersPipeline()
-	inFile(err)
-	// a server with no tasks of its kind has nothing to run, so it isn't listed or offered
-	for name, server := range servers {
-		if len(server.Tasks) == 0 {
-			delete(servers, name)
-		}
-	}
+	o.checkFile(err)
+	maps.DeleteFunc(servers, func(_ string, s gorun.Server) bool { return len(s.Tasks) == 0 })
+	return servers
+}
 
-	switch {
-	case o.list:
-		listAll(os.Stdout, cfg, o, interactive, servers, shownTasks(cfg, o, selectedTasks, filtered), filtered)
-		return
-	case o.listServers:
-		list(cfg, o, interactive, "servers", serverTreeNodes(servers), func() { printServers(os.Stdout, servers) })
-		return
-	case o.dumpTasksDir != "":
-		check(dumpTasks(cfg, o.dumpTasksDir, servers, selectedTasks))
-		return
-	}
-
-	// A bare gorun starts with the server picker, and gorun run goes straight ahead, so
-	// nothing is deployed without an explicit choice.
-	if !o.run {
-		if !interactive {
-			usageFatal(usageErrorf("the picker needs a terminal: use gorun run (see gorun help run)"))
-		}
+// runCommand is gorun run and gorun check, and a bare gorun, which starts with the server picker
+// so nothing is deployed without an explicit choice.
+func runCommand(ctx context.Context, cancel context.CancelFunc, cfg *gorun.Config, o *options, s session) {
+	servers := runnable(cfg, o)
+	if o.command == "" {
 		// the picker lists each server's resolved pipeline, so tasks can be left out
 		choices := make([]gorun.Server, 0, len(cfg.Servers))
 		for _, s := range cfg.Servers {
@@ -469,7 +450,7 @@ func main() {
 		cfg.Servers = selected
 	}
 
-	if useTUI {
+	if s.tui {
 		cfg.Origin.Trigger = "tui"
 		if err := runTUI(ctx, cancel, cfg, o.verbose); err != nil {
 			if errors.Is(err, gorun.ErrTasksFailed) {
@@ -482,12 +463,7 @@ func main() {
 
 	// plain output: the plan, then a line per task as it finishes
 	slog.Info("parsed config file")
-	servers, err = cfg.ServersPipeline()
-	inFile(err)
-	for _, server := range servers {
-		if len(server.Tasks) == 0 {
-			continue
-		}
+	for _, server := range runnable(cfg, o) {
 		names := make([]string, len(server.Tasks))
 		for i, task := range server.Tasks {
 			names[i] = task.Name
@@ -502,12 +478,12 @@ func main() {
 		cfg.Recorder = h
 	}
 	stopAbortWatch := printer.watchAbort(ctx, notifyInterrupts, func() { os.Exit(130) })
-	err = cfg.Run(ctx)
+	err := cfg.Run(ctx)
 	stopAbortWatch()
 	if err != nil {
 		slog.Error("error executing tasks", slog.String("reason", err.Error()))
-		if logPath != "" {
-			err = fmt.Errorf("%w (logs: %s)", err, logPath)
+		if s.logPath != "" {
+			err = fmt.Errorf("%w (logs: %s)", err, s.logPath)
 		}
 		if errors.Is(err, gorun.ErrTasksFailed) {
 			err = fmt.Errorf("%w\nsee why with: gorun why%s", err, o.fileArg())
@@ -533,10 +509,7 @@ func applySelection(cfg *gorun.Config, o *options) (selectedTasks []string, filt
 	if o.parallelSet {
 		cfg.MaxParallel = o.parallel
 	}
-	if o.force && o.checkOnly {
-		usageFatal(usageErrorf("--force goes with gorun run, not gorun check"))
-	}
-	cfg.Force, cfg.CheckOnly = o.force, o.checkOnly
+	cfg.Force, cfg.CheckOnly = o.force, o.command == "check"
 
 	var err error
 	switch {
@@ -570,23 +543,31 @@ func list(cfg *gorun.Config, o *options, interactive bool, kind string, nodes []
 	check(runTreeTUI(cfg.Title, kind, nodes))
 }
 
-// showList handles gorun list bundles, tags, groups and tasks, and reports whether one of them
-// was asked for.
-func showList(cfg *gorun.Config, o *options, interactive bool, selectedTasks []string, filtered bool) bool {
-	switch {
-	case o.listBundles:
-		list(cfg, o, interactive, "bundles", bundleTreeNodes(cfg), func() { printBundles(os.Stdout, cfg) })
-	case o.listTags:
-		list(cfg, o, interactive, "tags", tagTreeNodes(cfg, cfg.Servers, filtered), func() { printTags(os.Stdout, cfg, cfg.Servers, filtered) })
-	case o.listGroups:
-		list(cfg, o, interactive, "groups", groupTreeNodes(cfg, cfg.Servers, filtered), func() { printGroups(os.Stdout, cfg, cfg.Servers, filtered) })
-	case o.listTasks:
-		shown := shownTasks(cfg, o, selectedTasks, filtered)
-		list(cfg, o, interactive, "tasks", taskTreeNodes(cfg, shown), func() { printTasks(os.Stdout, cfg, shown) })
-	default:
-		return false
+// listKinds are what gorun list takes.
+var listKinds = []string{"servers", "tasks", "bundles", "groups", "tags"}
+
+// listCommand is gorun list, of everything or of the kind named.
+func listCommand(cfg *gorun.Config, o *options, interactive bool, selectedTasks []string, filtered bool) {
+	kind := ""
+	if len(o.names) > 0 {
+		kind = o.names[0]
 	}
-	return true
+	switch kind {
+	case "bundles":
+		list(cfg, o, interactive, kind, bundleTreeNodes(cfg), func() { printBundles(os.Stdout, cfg) })
+	case "tags":
+		list(cfg, o, interactive, kind, tagTreeNodes(cfg, cfg.Servers, filtered), func() { printTags(os.Stdout, cfg, cfg.Servers, filtered) })
+	case "groups":
+		list(cfg, o, interactive, kind, groupTreeNodes(cfg, cfg.Servers, filtered), func() { printGroups(os.Stdout, cfg, cfg.Servers, filtered) })
+	case "tasks":
+		shown := shownTasks(cfg, o, selectedTasks, filtered)
+		list(cfg, o, interactive, kind, taskTreeNodes(cfg, shown), func() { printTasks(os.Stdout, cfg, shown) })
+	case "servers":
+		servers := runnable(cfg, o)
+		list(cfg, o, interactive, kind, serverTreeNodes(servers), func() { printServers(os.Stdout, servers) })
+	default:
+		listAll(os.Stdout, cfg, o, interactive, runnable(cfg, o), shownTasks(cfg, o, selectedTasks, filtered), filtered)
+	}
 }
 
 // shownTasks is the tasks a selection would run, or nil to list every task.
@@ -595,11 +576,7 @@ func shownTasks(cfg *gorun.Config, o *options, selectedTasks []string, filtered 
 		return nil
 	}
 	shown := map[string]bool{}
-	servers, err := cfg.ServersPipeline()
-	if err != nil {
-		fatal(fmt.Errorf("%s: %w", o.filename, err))
-	}
-	for _, server := range servers {
+	for _, server := range runnable(cfg, o) {
 		for _, t := range server.Tasks {
 			shown[t.Name] = true
 		}
@@ -674,6 +651,13 @@ func fatal(err error) {
 func check(err error) {
 	if err != nil {
 		fatal(err)
+	}
+}
+
+// checkFile exits with err, if there is one, naming the Gorunfile.
+func (o *options) checkFile(err error) {
+	if err != nil {
+		fatal(fmt.Errorf("%s: %w", o.filename, err))
 	}
 }
 

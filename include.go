@@ -3,10 +3,10 @@ package gorun
 import (
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -315,13 +315,13 @@ func (l *loader) claim(f configFile, path string) error {
 		kind  string
 		names []string
 	}{
-		{"task", keysOf(f.Tasks)},
-		{"bundle", keysOf(f.Bundles)},
-		{"server_group", keysOf(f.Groups)},
+		{"task", sortedKeys(f.Tasks)},
+		{"bundle", sortedKeys(f.Bundles)},
+		{"server_group", sortedKeys(f.Groups)},
 		{"schedule", scheduleNames(f.Schedules)},
-		{"host", keysOf(f.Servers.Hosts)},
-		{"envvar", keysOf(f.EnvVars)},
-		{"var", keysOf(f.Vars)},
+		{"host", sortedKeys(f.Servers.Hosts)},
+		{"envvar", sortedKeys(f.EnvVars)},
+		{"var", sortedKeys(f.Vars)},
 	}
 	for _, g := range groups {
 		for _, name := range g.names {
@@ -405,7 +405,7 @@ func (l *loader) finish() error {
 			return fmt.Errorf("error with loading config: server %q: %w", server.Name, err)
 		}
 		if _, ok := DistroFamily(server.Distro); server.Distro != "" && !ok {
-			return fmt.Errorf("error with loading config: server %q: distro %q isn't a distribution gorun knows: use one of %s, or a distribution such as ubuntu or rocky", server.Name, server.Distro, strings.Join(Families, ", "))
+			return fmt.Errorf("error with loading config: server %q: %w", server.Name, unknownDistro(server.Distro))
 		}
 		c.Servers = append(c.Servers, server)
 	}
@@ -438,18 +438,12 @@ func expandInclude(dir, pattern string) ([]string, error) {
 	if len(matches) == 0 {
 		return nil, fmt.Errorf("include %q matches no files", pattern)
 	}
-	sort.Strings(matches)
+	slices.Sort(matches)
 	return matches, nil
 }
 
-// keysOf returns the keys of m, in no particular order.
-func keysOf[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	return keys
-}
+// sortedKeys returns the keys of m, sorted.
+func sortedKeys[V any](m map[string]V) []string { return slices.Sorted(maps.Keys(m)) }
 
 // putAll copies src into *dst, creating the map if needed.
 func putAll[V any](dst *map[string]V, src map[string]V) {
@@ -459,9 +453,7 @@ func putAll[V any](dst *map[string]V, src map[string]V) {
 	if *dst == nil {
 		*dst = make(map[string]V, len(src))
 	}
-	for k, v := range src {
-		(*dst)[k] = v
-	}
+	maps.Copy(*dst, src)
 }
 
 // removedKeys are the _template keys v0.20 removed, when every setting became a template, and

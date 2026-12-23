@@ -113,8 +113,7 @@ func (d dialect) rebind(query string) string {
 // exists, sets the update columns from the new values instead, or leaves the row alone when
 // update is empty.
 func (d dialect) upsert(table string, cols, conflict, update []string) string {
-	marks := strings.TrimSuffix(strings.Repeat("?,", len(cols)), ",")
-	insert := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", table, strings.Join(cols, ","), marks)
+	insert := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)", table, strings.Join(cols, ","), marks(len(cols)))
 	sets := make([]string, len(update))
 	for i, c := range update {
 		if d == dialectMySQL {

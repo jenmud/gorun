@@ -84,10 +84,11 @@ func exportZip(w io.Writer, path string, resolve func(string) (string, error), k
 		return err
 	}
 	add := func(name string, data []byte) error { return addMode(name, data, 0o644) }
-	head := fmt.Sprintf("# Exported by gorun on %s. Each task and bundle is a file of its own in tasks/ and\n# bundles/, included below. Files the tasks copy or run aren't in the export.\n\n", at.Format("2006-01-02"))
+	files := "Files the tasks copy or run aren't in the export."
 	if len(kept) > 0 {
-		head = fmt.Sprintf("# Exported by gorun on %s. Each task and bundle is a file of its own in tasks/ and\n# bundles/, included below. The scripts and other files kept with it are here too.\n\n", at.Format("2006-01-02"))
+		files = "The scripts and other files kept with it are here too."
 	}
+	head := fmt.Sprintf("# Exported by gorun on %s. Each task and bundle is a file of its own in tasks/ and\n# bundles/, included below. %s\n\n", at.Format("2006-01-02"), files)
 	top, err := encodeTOML(ex.top)
 	if err != nil {
 		return err

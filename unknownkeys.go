@@ -114,7 +114,7 @@ func knownKeys(path toml.Key) []string {
 	if t = elem(t); t.Kind() != reflect.Struct {
 		return nil
 	}
-	return keysOf(tomlFields(t))
+	return sortedKeys(tomlFields(t))
 }
 
 // elem is the type t holds, when it is a pointer or a list.

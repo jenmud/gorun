@@ -221,11 +221,6 @@ func (t Task) CopySummaries() []string {
 	return out
 }
 
-// commandSources are the task's ways to give a command, of which at most one may be set.
-func (t Task) commandSources() []string {
-	return []string{t.Cmd, t.CmdFile}
-}
-
 // hasCheck reports whether the task checks whether there is anything to do before it runs.
 func (t Task) hasCheck() bool {
 	return t.Check != "" || t.CheckCopies
@@ -309,7 +304,7 @@ func (t Task) ForServer(server *Server) (Task, error) {
 
 // hasCommand reports whether the task runs a command (as opposed to only copying files).
 func (t Task) hasCommand() bool {
-	return cmp.Or(t.commandSources()...) != ""
+	return t.Cmd != "" || t.CmdFile != ""
 }
 
 // CommandFor returns the task's command for server (a Server, a *Server or nil): cmd, or the
@@ -473,17 +468,11 @@ func (t Task) validateKeys() error {
 		return fmt.Errorf("task %s retry_delay must not be negative", t.Name)
 	}
 
-	commands := 0
-	for _, source := range t.commandSources() {
-		if source != "" {
-			commands++
-		}
-	}
 	copies := t.copies()
 	switch {
-	case commands > 1:
+	case t.Cmd != "" && t.CmdFile != "":
 		return fmt.Errorf("task %s cannot have both cmd and cmd_file", t.Name)
-	case commands == 0 && len(copies) == 0 && !t.HasVariants():
+	case !t.hasCommand() && len(copies) == 0 && !t.HasVariants():
 		return fmt.Errorf("task %s has no command specified", t.Name)
 	case t.CheckCopies && len(copies) == 0:
 		return fmt.Errorf("task %s sets check_copies but copies nothing", t.Name)

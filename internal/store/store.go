@@ -161,6 +161,47 @@ func (s *Store) queryRow(ctx context.Context, query string, args ...any) *sql.Ro
 	return s.db.QueryRowContext(ctx, s.dialect.rebind(query), args...)
 }
 
+// scanner is a row to read: a *sql.Row, or the current one of a *sql.Rows.
+type scanner interface{ Scan(...any) error }
+
+// list runs a statement and returns every row it gives, each read by scan.
+func list[T any](ctx context.Context, s *Store, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
+	rows, err := s.query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []T
+	for rows.Next() {
+		v, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// stamp is t for a TEXT column.
+func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+// timeText is stamp, but "" for the zero time.
+func timeText(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return stamp(t)
+}
+
+// readTime reads a column stamp or timeText wrote, as the zero time when it is empty or bad.
+func readTime(col string) time.Time {
+	t, _ := time.Parse(time.RFC3339Nano, col)
+	return t
+}
+
+// marks is n placeholders, for a statement's list of values.
+func marks(n int) string { return strings.TrimSuffix(strings.Repeat("?,", n), ",") }
+
 // toJSON encodes v for a TEXT column.
 func toJSON(v any) string {
 	data, _ := json.Marshal(v)
@@ -177,13 +218,13 @@ func fromJSON(col sql.NullString, dst any) {
 // CreateRun records the start of a run.
 func (s *Store) CreateRun(ctx context.Context, id, title, hostname string, pid int, startedAt time.Time) error {
 	return s.exec(ctx, s.dialect.upsert("runs", []string{"id", "title", "hostname", "pid", "started_at"}, []string{"id"}, []string{"title", "hostname", "pid", "started_at"}),
-		id, title, hostname, pid, startedAt.UTC().Format(time.RFC3339Nano))
+		id, title, hostname, pid, stamp(startedAt))
 }
 
 // FinishRun records how a run ended.
 func (s *Store) FinishRun(ctx context.Context, runID string, success bool, total, failed, skipped int, duration time.Duration, finishedAt time.Time) error {
 	return s.exec(ctx, `UPDATE runs SET finished_at=?, success=?, total_tasks=?, failed=?, skipped=?, duration_ns=?, marked_stopped_at=NULL, marked_stopped_by=NULL WHERE id=?`,
-		finishedAt.UTC().Format(time.RFC3339Nano), boolInt(success), total, failed, skipped, int64(duration), runID)
+		stamp(finishedAt), boolInt(success), total, failed, skipped, int64(duration), runID)
 }
 
 // SetRunEnvVars stores a run's global envvars and vars.
@@ -306,9 +347,9 @@ func scanRun(scan func(...any) error, r *RunSummary, extra ...any) error {
 		return err
 	}
 	r.PID = int(pid.Int64)
-	r.StartedAt, _ = time.Parse(time.RFC3339Nano, started.String)
+	r.StartedAt = readTime(started.String)
 	if finished.Valid {
-		r.FinishedAt, _ = time.Parse(time.RFC3339Nano, finished.String)
+		r.FinishedAt = readTime(finished.String)
 		r.Finished = true
 	}
 	r.Success = success.Int64 == 1
@@ -316,8 +357,8 @@ func scanRun(scan func(...any) error, r *RunSummary, extra ...any) error {
 	r.Failed = int(failed.Int64)
 	r.Skipped = int(skipped.Int64)
 	r.Duration = time.Duration(duration.Int64)
-	r.LastEventAt, _ = time.Parse(time.RFC3339Nano, lastEvent.String)
-	r.MarkedStoppedAt, _ = time.Parse(time.RFC3339Nano, markedAt.String)
+	r.LastEventAt = readTime(lastEvent.String)
+	r.MarkedStoppedAt = readTime(markedAt.String)
 	r.MarkedStoppedBy = markedBy.String
 	r.Schedule = schedule.String
 	r.CheckOnly = checkOnly.String == "1"
@@ -330,21 +371,13 @@ func scanRun(scan func(...any) error, r *RunSummary, extra ...any) error {
 
 // ListRuns returns every run, oldest first.
 func (s *Store) ListRuns(ctx context.Context) ([]RunSummary, error) {
-	rows, err := s.query(ctx,
-		`SELECT `+runColumns+`,(SELECT COUNT(*) FROM servers WHERE run_id=runs.id) FROM runs ORDER BY started_at ASC`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []RunSummary
-	for rows.Next() {
+	return list(ctx, s, func(row scanner) (RunSummary, error) {
 		var r RunSummary
-		if err := scanRun(rows.Scan, &r, &r.Servers); err != nil {
-			return nil, err
+		if err := scanRun(row.Scan, &r, &r.Servers); err != nil {
+			return r, err
 		}
-		out = append(out, r)
-	}
-	return out, rows.Err()
+		return r, nil
+	}, `SELECT `+runColumns+`,(SELECT COUNT(*) FROM servers WHERE run_id=runs.id) FROM runs ORDER BY started_at ASC`)
 }
 
 // GetRun returns one run with its servers and tasks, or sql.ErrNoRows.
@@ -364,18 +397,13 @@ func (s *Store) GetRun(ctx context.Context, id string) (*RunDetail, error) {
 	fromJSON(vars, &r.RunVars)
 	fromJSON(includes, &r.Includes)
 
-	servers, err := s.query(ctx, `SELECT name,address,error,envvars,vars FROM servers WHERE run_id=? ORDER BY id`, id)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = servers.Close() }()
-	for servers.Next() {
+	var err error
+	r.Servers, err = list(ctx, s, func(row scanner) (string, error) {
 		var name, address string
 		var serverErr, env, vars sql.NullString
-		if err := servers.Scan(&name, &address, &serverErr, &env, &vars); err != nil {
-			return nil, err
+		if err := row.Scan(&name, &address, &serverErr, &env, &vars); err != nil {
+			return "", err
 		}
-		r.Servers = append(r.Servers, name)
 		r.ServerAddress[name] = address
 		if serverErr.String != "" {
 			r.ServerErrors[name] = serverErr.String
@@ -388,32 +416,36 @@ func (s *Store) GetRun(ctx context.Context, id string) (*RunDetail, error) {
 		if fromJSON(vars, &serverVars); serverVars != nil {
 			r.ServerVars[name] = serverVars
 		}
-	}
-	if err := servers.Err(); err != nil {
+		return name, nil
+	}, `SELECT name,address,error,envvars,vars FROM servers WHERE run_id=? ORDER BY id`, id)
+	if err != nil {
 		return nil, err
 	}
 
 	// each task's check and verify come with the list, so a view can show them straight away;
 	// the command's own output waits for GetTask
-	tasks, err := s.query(ctx, `SELECT server,name,state,exit_code,duration_ns,steps FROM tasks WHERE run_id=? ORDER BY id`, id)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tasks.Close() }()
-	for tasks.Next() {
+	r.Tasks, err = list(ctx, s, func(row scanner) (TaskDetail, error) {
 		var t TaskDetail
 		var duration sql.NullInt64
 		var stepsCol sql.NullString
-		if err := tasks.Scan(&t.Server, &t.Name, &t.State, &t.ExitCode, &duration, &stepsCol); err != nil {
-			return nil, err
+		if err := row.Scan(&t.Server, &t.Name, &t.State, &t.ExitCode, &duration, &stepsCol); err != nil {
+			return t, err
 		}
 		t.Duration = time.Duration(duration.Int64)
-		var st steps
-		fromJSON(stepsCol, &st)
-		t.Check, t.Verify, t.OS, t.Variant = st.Check, st.Verify, st.OS, st.Variant
-		r.Tasks = append(r.Tasks, t)
+		t.readSteps(stepsCol)
+		return t, nil
+	}, `SELECT server,name,state,exit_code,duration_ns,steps FROM tasks WHERE run_id=? ORDER BY id`, id)
+	if err != nil {
+		return nil, err
 	}
-	return &r, tasks.Err()
+	return &r, nil
+}
+
+// readSteps fills in what the task's steps column holds.
+func (t *TaskDetail) readSteps(col sql.NullString) {
+	var st steps
+	fromJSON(col, &st)
+	t.Check, t.Verify, t.OS, t.Variant = st.Check, st.Verify, st.OS, st.Variant
 }
 
 // GetTask returns one task with its command, output, envvars and vars, or sql.ErrNoRows.
@@ -430,9 +462,7 @@ func (s *Store) GetTask(ctx context.Context, runID, server, name string) (TaskDe
 	t.Duration = time.Duration(duration.Int64)
 	fromJSON(env, &t.EnvVars)
 	fromJSON(vars, &t.Vars)
-	var st steps
-	fromJSON(stepsCol, &st)
-	t.Check, t.Verify, t.OS, t.Variant = st.Check, st.Verify, st.OS, st.Variant
+	t.readSteps(stepsCol)
 	return t, nil
 }
 
@@ -456,37 +486,29 @@ func (s *Store) MarkRunStopped(ctx context.Context, id, by string, at time.Time)
 	if err != nil {
 		return false, err
 	}
-	start, _ := time.Parse(time.RFC3339Nano, started.String)
-	end, _ := time.Parse(time.RFC3339Nano, lastEvent.String)
+	start := readTime(started.String)
+	end := readTime(lastEvent.String)
 	if end.IsZero() || end.Before(start) {
 		end = start
 	}
 	err = s.exec(ctx, `UPDATE runs SET finished_at=?, success=0, duration_ns=?, marked_stopped_at=?, marked_stopped_by=? WHERE id=? AND finished_at IS NULL`,
-		end.UTC().Format(time.RFC3339Nano), int64(end.Sub(start)), at.UTC().Format(time.RFC3339Nano), by, id)
+		stamp(end), int64(end.Sub(start)), stamp(at), by, id)
 	return err == nil, err
 }
 
 // touchRun records that run id has just sent an event.
 func (s *Store) touchRun(ctx context.Context, id string) error {
-	return s.exec(ctx, `UPDATE runs SET last_event_at=? WHERE id=?`, time.Now().UTC().Format(time.RFC3339Nano), id)
+	return s.exec(ctx, `UPDATE runs SET last_event_at=? WHERE id=?`, stamp(time.Now()), id)
 }
 
 // TruncateRuns deletes all but the keep most recently started runs.
 func (s *Store) TruncateRuns(ctx context.Context, keep int) error {
-	rows, err := s.query(ctx, `SELECT id FROM runs ORDER BY started_at DESC`)
-	if err != nil {
-		return err
-	}
-	var ids []string
-	for rows.Next() {
+	ids, err := list(ctx, s, func(row scanner) (string, error) {
 		var id string
-		if err := rows.Scan(&id); err != nil {
-			_ = rows.Close()
-			return err
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Close(); err != nil {
+		err := row.Scan(&id)
+		return id, err
+	}, `SELECT id FROM runs ORDER BY started_at DESC`)
+	if err != nil {
 		return err
 	}
 	for _, id := range ids[min(max(keep, 0), len(ids)):] {
@@ -524,7 +546,7 @@ func (s *Store) SaveGorunfile(ctx context.Context, name, content string, at time
 	if err != nil || (ok && newest == content) {
 		return false, err
 	}
-	err = s.exec(ctx, `INSERT INTO gorunfiles (name, content, saved_at) VALUES (?, ?, ?)`, name, content, at.UTC().Format(time.RFC3339Nano))
+	err = s.exec(ctx, `INSERT INTO gorunfiles (name, content, saved_at) VALUES (?, ?, ?)`, name, content, stamp(at))
 	return err == nil, err
 }
 
@@ -544,23 +566,16 @@ type StoredGorunfile struct {
 
 // Gorunfiles lists the Gorunfiles kept in the database, the most recently saved first.
 func (s *Store) Gorunfiles(ctx context.Context) ([]StoredGorunfile, error) {
-	rows, err := s.query(ctx, `SELECT `+gorunfileName+` AS n, COUNT(*), MAX(saved_at), MAX(id) AS last FROM gorunfiles GROUP BY n ORDER BY last DESC`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []StoredGorunfile
-	for rows.Next() {
+	return list(ctx, s, func(row scanner) (StoredGorunfile, error) {
 		var g StoredGorunfile
 		var saved string
 		var last int64
-		if err := rows.Scan(&g.Name, &g.Versions, &saved, &last); err != nil {
-			return nil, err
+		if err := row.Scan(&g.Name, &g.Versions, &saved, &last); err != nil {
+			return g, err
 		}
-		g.SavedAt, _ = time.Parse(time.RFC3339Nano, saved)
-		out = append(out, g)
-	}
-	return out, rows.Err()
+		g.SavedAt = readTime(saved)
+		return g, nil
+	}, `SELECT `+gorunfileName+` AS n, COUNT(*), MAX(saved_at), MAX(id) AS last FROM gorunfiles GROUP BY n ORDER BY last DESC`)
 }
 
 // DeleteGorunfile removes the Gorunfile called name, with every version of it and its files.
@@ -601,49 +616,33 @@ func (s *Store) RunRows(ctx context.Context, ids []string) ([]TaskRow, []ServerR
 		n := min(len(ids), statsChunk)
 		chunk := ids[:n]
 		ids = ids[n:]
-		in := strings.TrimSuffix(strings.Repeat("?,", n), ",")
+		in := marks(n)
 		args := make([]any, n)
 		for i, id := range chunk {
 			args[i] = id
 		}
 
-		rows, err := s.query(ctx, `SELECT run_id,server,name,state,exit_code,duration_ns FROM tasks WHERE run_id IN (`+in+`)`, args...)
-		if err != nil {
-			return nil, nil, err
-		}
-		for rows.Next() {
+		chunkTasks, err := list(ctx, s, func(row scanner) (TaskRow, error) {
 			var t TaskRow
 			var state, exit, duration sql.NullInt64
-			if err := rows.Scan(&t.RunID, &t.Server, &t.Name, &state, &exit, &duration); err != nil {
-				_ = rows.Close()
-				return nil, nil, err
-			}
+			err := row.Scan(&t.RunID, &t.Server, &t.Name, &state, &exit, &duration)
 			t.State, t.ExitCode, t.Duration = int(state.Int64), int(exit.Int64), time.Duration(duration.Int64)
-			tasks = append(tasks, t)
-		}
-		_ = rows.Close()
-		if err := rows.Err(); err != nil {
-			return nil, nil, err
-		}
-
-		rows, err = s.query(ctx, `SELECT run_id,name,address,error FROM servers WHERE run_id IN (`+in+`)`, args...)
+			return t, err
+		}, `SELECT run_id,server,name,state,exit_code,duration_ns FROM tasks WHERE run_id IN (`+in+`)`, args...)
 		if err != nil {
 			return nil, nil, err
 		}
-		for rows.Next() {
+		chunkServers, err := list(ctx, s, func(row scanner) (ServerRow, error) {
 			var sv ServerRow
 			var address, serverErr sql.NullString
-			if err := rows.Scan(&sv.RunID, &sv.Name, &address, &serverErr); err != nil {
-				_ = rows.Close()
-				return nil, nil, err
-			}
+			err := row.Scan(&sv.RunID, &sv.Name, &address, &serverErr)
 			sv.Address, sv.Error = address.String, serverErr.String
-			servers = append(servers, sv)
-		}
-		_ = rows.Close()
-		if err := rows.Err(); err != nil {
+			return sv, err
+		}, `SELECT run_id,name,address,error FROM servers WHERE run_id IN (`+in+`)`, args...)
+		if err != nil {
 			return nil, nil, err
 		}
+		tasks, servers = append(tasks, chunkTasks...), append(servers, chunkServers...)
 	}
 	return tasks, servers, nil
 }

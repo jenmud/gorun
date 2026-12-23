@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/cmd/web/ui"
+	"github.com/jenmud/gorun/internal/atomicfile"
 )
 
 // sourceFiles are the files of cfg that can be edited as text: the root Gorunfile and its local
@@ -121,34 +121,14 @@ func (a *app) saveFileText(root, file, text string) error {
 	if err != nil {
 		return err
 	}
-	if err := replaceFile(file, []byte(text)); err != nil {
+	if err := atomicfile.Write(file, []byte(text)); err != nil {
 		return err
 	}
 	if err := a.newConfig().LoadFile(root); err != nil {
-		if rerr := replaceFile(file, old); rerr != nil {
+		if rerr := atomicfile.Write(file, old); rerr != nil {
 			return fmt.Errorf("it doesn't load (%w), and putting the old file back failed: %v", err, rerr)
 		}
 		return fmt.Errorf("it wouldn't load, so the file is as it was: %w", err)
 	}
 	return nil
-}
-
-// replaceFile swaps path for data in one rename, keeping its permissions.
-func replaceFile(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".gorun-edit-*")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if info, err := os.Stat(path); err == nil {
-		_ = os.Chmod(tmp.Name(), info.Mode().Perm())
-	}
-	return os.Rename(tmp.Name(), path)
 }

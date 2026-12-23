@@ -17,11 +17,9 @@ type hub struct {
 	locked  map[chan string]bool // pages whose viewer may not change things, so they get the read-only dashboard
 }
 
-// add registers a new page and returns the channel its messages arrive on.
-func (h *hub) add() chan string { return h.addAs(false) }
-
-// addAs is add for a page whose viewer may not change things when locked is set.
-func (h *hub) addAs(locked bool) chan string {
+// add registers a new page and returns the channel its messages arrive on. locked is set for a
+// page whose viewer may not change things.
+func (h *hub) add(locked bool) chan string {
 	c := make(chan string, 32)
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
@@ -46,21 +44,10 @@ func (h *hub) remove(c chan string) {
 	}
 }
 
-// broadcast sends msg to every open page. A page too slow to keep up misses the message,
-// and the next update puts it right, because every update carries the whole panel.
-func (h *hub) broadcast(msg string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	for c := range h.clients {
-		select {
-		case c <- msg:
-		default:
-		}
-	}
-}
-
-// broadcastSplit sends open to the pages that may change things and locked to the rest.
-func (h *hub) broadcastSplit(open, locked string) {
+// broadcast sends open to the pages that may change things and locked to the rest. A page too
+// slow to keep up misses the message, and the next update puts it right, because every update
+// carries the whole panel.
+func (h *hub) broadcast(open, locked string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for c := range h.clients {
@@ -102,11 +89,11 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	h.Set("Connection", "keep-alive")
 
 	locked := !a.canChange(r)
-	msgs := a.hub.addAs(locked)
+	msgs := a.hub.add(locked)
 	defer a.hub.remove(msgs)
 
 	a.mu.Lock()
-	dash := a.renderAs(ui.Dashboard(a.dash), locked)
+	dash := a.render(ui.Dashboard(a.dash), locked)
 	a.mu.Unlock()
 	if _, err := io.WriteString(w, patch("#dashboard", dash)); err != nil {
 		return

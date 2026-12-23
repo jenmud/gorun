@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"github.com/jenmud/gorun/internal/atomicfile"
 )
 
 // Change is one edit to a Gorunfile. An add writes Body as a new table in File. A remove
@@ -70,7 +71,7 @@ func SaveChanges(changes []Change) error {
 		if err != nil {
 			return fmt.Errorf("save %s: %w", file, err)
 		}
-		if err := writeFileAtomic(file, []byte(text)); err != nil {
+		if err := atomicfile.Write(file, []byte(text)); err != nil {
 			return fmt.Errorf("save %s: %w", file, err)
 		}
 	}
@@ -94,49 +95,18 @@ func EditText(text string, changes []Change) (string, error) {
 	return strings.Join(lines, "\n") + "\n", nil
 }
 
-// writeFileAtomic replaces path with data, so a failed write never leaves a half file.
-func writeFileAtomic(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".gorun-*.toml")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if info, err := os.Stat(path); err == nil {
-		_ = os.Chmod(tmp.Name(), info.Mode().Perm())
-	}
-	return os.Rename(tmp.Name(), path)
-}
-
 // removeEntity deletes the entity's tables from the lines. A host can also be an inline
 // key in a shared [servers.hosts] table, which is removed line by line.
 func removeEntity(lines []string, ch Change) []string {
 	base := kindTable[ch.Kind]
-	want := append(append([]string{}, base...), ch.Name)
-
-	secs := parseSections(lines)
 	drop := make([]bool, len(lines))
-	for _, s := range secs {
-		if ch.Kind == KindSchedule {
-			if slicesEqual(s.path, base) && sectionName(lines, s) == ch.Name {
-				for i := s.start; i < s.end; i++ {
-					drop[i] = true
-				}
-			}
-			continue
-		}
-		if hasPrefix(s.path, want) {
+	for _, s := range parseSections(lines) {
+		if defines(lines, s, ch) {
 			for i := s.start; i < s.end; i++ {
 				drop[i] = true
 			}
 		}
-		if ch.Kind == "host" && slicesEqual(s.path, base) {
+		if ch.Kind == "host" && slices.Equal(s.path, base) {
 			key := regexp.MustCompile(`^\s*("?)` + regexp.QuoteMeta(ch.Name) + `("?)\s*=`)
 			for i := s.header + 1; i < s.end; i++ {
 				if key.MatchString(lines[i]) {
@@ -154,18 +124,20 @@ func removeEntity(lines []string, ch Change) []string {
 	return out
 }
 
+// defines reports whether s is a table of the entity ch names: its own table or one below it,
+// or for a schedule, the [[schedule]] with its name.
+func defines(lines []string, s section, ch Change) bool {
+	base := kindTable[ch.Kind]
+	if ch.Kind == KindSchedule {
+		return slices.Equal(s.path, base) && sectionName(lines, s) == ch.Name
+	}
+	return hasPrefix(s.path, append(slices.Clone(base), ch.Name))
+}
+
 // addEntity appends the entity as its own table, after a blank line.
 func addEntity(lines []string, ch Change) ([]string, error) {
-	base := kindTable[ch.Kind]
-	want := append(append([]string{}, base...), ch.Name)
 	for _, s := range parseSections(lines) {
-		if ch.Kind == KindSchedule {
-			if slicesEqual(s.path, base) && sectionName(lines, s) == ch.Name {
-				return nil, fmt.Errorf("%s %q is already defined in this file", ch.Kind, ch.Name)
-			}
-			continue
-		}
-		if hasPrefix(s.path, want) {
+		if defines(lines, s, ch) {
 			return nil, fmt.Errorf("%s %q is already defined in this file", ch.Kind, ch.Name)
 		}
 	}
@@ -175,7 +147,7 @@ func addEntity(lines []string, ch Change) ([]string, error) {
 	if ch.Kind == KindSchedule {
 		block, err = encodeSchedule(ch.Name, ch.Body)
 	} else {
-		block, err = encodeTable(base, ch.Name, ch.Body)
+		block, err = encodeTable(kindTable[ch.Kind], ch.Name, ch.Body)
 	}
 	if err != nil {
 		return nil, err
@@ -299,21 +271,5 @@ func headerPath(line string) ([]string, bool) {
 
 // hasPrefix reports whether path starts with prefix.
 func hasPrefix(path, prefix []string) bool {
-	if len(path) < len(prefix) {
-		return false
-	}
-	return slicesEqual(path[:len(prefix)], prefix)
-}
-
-// slicesEqual reports whether a and b hold the same strings in the same order.
-func slicesEqual(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
+	return len(path) >= len(prefix) && slices.Equal(path[:len(prefix)], prefix)
 }

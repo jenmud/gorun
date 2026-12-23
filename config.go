@@ -16,6 +16,8 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/jenmud/gorun/internal/envvars"
+
+	"github.com/jenmud/gorun/internal/typo"
 )
 
 func init() {
@@ -179,11 +181,7 @@ func inDir(tasks map[string]Task, dir string) {
 // so gorun can be run from anywhere. A leading ~/ is the home directory.
 func (c *Config) ResolvePaths(dir string) {
 	resolve := func(path string) string {
-		if rest, ok := strings.CutPrefix(path, "~/"); ok {
-			if home, err := os.UserHomeDir(); err == nil {
-				return filepath.Join(home, rest)
-			}
-		}
+		path = expandHome(path)
 		if path == "" || filepath.IsAbs(path) {
 			return path
 		}
@@ -250,10 +248,7 @@ func resolveTasks(library map[string]Task, names ...string) ([]Task, error) {
 			if len(path) > 1 {
 				err = fmt.Errorf("task %q depends on unknown task %q", path[len(path)-2], name)
 			}
-			if suggestion := closestName(name, slices.Collect(maps.Keys(library))); suggestion != "" {
-				err = fmt.Errorf("%w (did you mean %q?)", err, suggestion)
-			}
-			return err
+			return withSuggestion(err, name, slices.Collect(maps.Keys(library)), "")
 		}
 
 		state[name] = visiting
@@ -283,45 +278,12 @@ func closestName(name string, candidates []string) string {
 
 	slices.Sort(candidates) // stable result on ties
 	for _, candidate := range candidates {
-		if d := editDistance(name, candidate); d < bestDistance {
+		if d := typo.Distance(name, candidate); d < bestDistance {
 			best, bestDistance = candidate, d
 		}
 	}
 
 	return best
-}
-
-// editDistance is the Damerau-Levenshtein (optimal string alignment) distance between a
-// and b: the number of single character insertions, deletions, substitutions and adjacent
-// swaps needed to turn one into the other.
-func editDistance(a, b string) int {
-	s, t := []rune(a), []rune(b)
-
-	d := make([][]int, len(s)+1)
-	for i := range d {
-		d[i] = make([]int, len(t)+1)
-		d[i][0] = i
-	}
-	for j := range d[0] {
-		d[0][j] = j
-	}
-
-	for i := 1; i <= len(s); i++ {
-		for j := 1; j <= len(t); j++ {
-			cost := 1
-			if s[i-1] == t[j-1] {
-				cost = 0
-			}
-
-			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost)
-
-			if i > 1 && j > 1 && s[i-1] == t[j-2] && s[i-2] == t[j-1] {
-				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
-			}
-		}
-	}
-
-	return d[len(s)][len(t)]
 }
 
 // ServersPipeline returns every server, by name, with its tasks resolved into run order.

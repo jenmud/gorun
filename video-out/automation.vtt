@@ -1,0 +1,310 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:00.695
+Welcome back!
+
+2
+00:00:00.695 --> 00:00:04.222
+So far, you've run gorun yourself, from the terminal or a browser.
+
+3
+00:00:04.222 --> 00:00:08.016
+Today, we're going to let a machine do it: a CI job, a script, or cron.
+
+4
+00:00:08.016 --> 00:00:14.643
+We'll run without the picker, fail a pipeline properly, aim a run at the right servers, and check before we change anything.
+
+5
+00:00:14.643 --> 00:00:20.040
+Then we'll handle secrets, see how gorun records who ran what, and look at a GitHub Actions workflow.
+
+6
+00:00:20.040 --> 00:00:21.697
+Same synthetic voice as before.
+
+7
+00:00:21.697 --> 00:00:28.216
+The servers in this demo are stand-ins on one machine that only sleep, but the commands and the output are the real thing.
+
+8
+00:00:29.237 --> 00:00:33.094
+By default, gorun opens the picker, and nothing runs until you choose it.
+
+9
+00:00:33.094 --> 00:00:35.947
+A CI job has no terminal, so there's nobody to choose.
+
+10
+00:00:35.947 --> 00:00:41.072
+If you run gorun like that, it stops with an error, rather than run something you didn't ask for.
+
+11
+00:00:41.072 --> 00:00:43.450
+The fix is gorun run, which skips the picker.
+
+12
+00:00:43.450 --> 00:00:49.791
+Add dash dash plain for simple text output, and that's also what you get automatically when the output isn't a terminal.
+
+13
+00:00:49.791 --> 00:00:54.440
+You get the plan, one line for every task as it finishes, and a summary line at the end.
+
+14
+00:00:54.440 --> 00:00:57.610
+It's always the last line, so it's easy to read and to grep.
+
+15
+00:00:58.628 --> 00:01:00.881
+Now, what happens when something fails?
+
+16
+00:01:00.881 --> 00:01:04.000
+Here, the smoke test on prod two gets a five oh three.
+
+17
+00:01:04.000 --> 00:01:10.297
+gorun shows the task, the exit code, and the end of the error output, then carries on with the other servers.
+
+18
+00:01:10.297 --> 00:01:13.821
+The summary says one failed, and gorun exits with status one.
+
+19
+00:01:13.821 --> 00:01:18.790
+That's all a pipeline needs: the job goes red, and the log says exactly what happened.
+
+20
+00:01:18.790 --> 00:01:20.465
+A run that passes exits zero.
+
+21
+00:01:20.465 --> 00:01:24.856
+And if someone presses control C twice, gorun quits at once with one thirty.
+
+22
+00:01:25.902 --> 00:01:28.932
+In a pipeline, you almost always want to aim a run.
+
+23
+00:01:28.932 --> 00:01:31.130
+Dash S picks servers by name or glob.
+
+24
+00:01:31.130 --> 00:01:35.170
+Dash T and dash G pick by tag and group, and dash X leaves some out.
+
+25
+00:01:35.170 --> 00:01:38.735
+Name a task or a bundle after gorun run, and only that runs.
+
+26
+00:01:38.735 --> 00:01:42.418
+Mistype a name, and gorun stops, and suggests the closest one.
+
+27
+00:01:42.418 --> 00:01:43.428
+It never guesses.
+
+28
+00:01:43.428 --> 00:01:46.696
+Dash dash parallel limits how many servers run at once.
+
+29
+00:01:46.696 --> 00:01:51.271
+To see what a command would do, run gorun list servers with the same filters.
+
+30
+00:01:51.271 --> 00:01:54.657
+Here are the two prod servers, and their tasks, in order.
+
+31
+00:01:54.657 --> 00:01:56.796
+And here's the run for just staging.
+
+32
+00:01:56.796 --> 00:02:01.192
+The filters make a job's intent obvious, right there in the pipeline file.
+
+33
+00:02:02.486 --> 00:02:05.276
+Before you change anything, ask what would change.
+
+34
+00:02:05.276 --> 00:02:08.901
+Gorun check runs only the checks, and says which tasks would run.
+
+35
+00:02:08.901 --> 00:02:11.133
+Nothing is copied, installed or changed.
+
+36
+00:02:11.133 --> 00:02:12.416
+Here, twelve would run.
+
+37
+00:02:12.416 --> 00:02:18.106
+After a real run, the migrate task's check finds nothing to do, so it's unchanged, and nine would run.
+
+38
+00:02:18.106 --> 00:02:19.110
+One thing to know.
+
+39
+00:02:19.110 --> 00:02:23.740
+A check run exits zero even when tasks would run, so a pipeline doesn't fail on it.
+
+40
+00:02:23.740 --> 00:02:29.430
+Read the last line, or use it as a preview step, so a person can see what a deployment is about to do.
+
+41
+00:02:29.430 --> 00:02:33.000
+Just make sure your checks only look, and never change anything.
+
+42
+00:02:34.146 --> 00:02:34.572
+Secrets.
+
+43
+00:02:34.572 --> 00:02:38.401
+CI keeps them for you, and hands them to a job as environment variables.
+
+44
+00:02:38.401 --> 00:02:44.252
+In the Gorunfile, write a dollar sign and the variable's name, and gorun fills it in from its own environment.
+
+45
+00:02:44.252 --> 00:02:46.698
+The deploy task here reads its token that way.
+
+46
+00:02:46.698 --> 00:02:48.985
+The token itself never appears in the file.
+
+47
+00:02:48.985 --> 00:02:50.900
+And it stays out of everything else.
+
+48
+00:02:50.900 --> 00:02:58.080
+gorun sends the value to the task over standard input, so it doesn't show up in the logs, the history, the events, or the process list.
+
+49
+00:02:58.080 --> 00:03:01.697
+Here I searched the log file for the token, and found it zero times.
+
+50
+00:03:02.769 --> 00:03:06.222
+Once pipelines run things, you want to know which one ran what.
+
+51
+00:03:06.222 --> 00:03:08.086
+gorun records that with every run.
+
+52
+00:03:08.086 --> 00:03:14.609
+It recognises GitHub Actions, GitLab, Jenkins, Buildkite and CircleCI, and any other system that sets the C I variable.
+
+53
+00:03:14.609 --> 00:03:19.323
+To show you what that looks like, I've set the variables GitHub Actions sets, by hand.
+
+54
+00:03:19.323 --> 00:03:20.803
+Nothing here ran on GitHub.
+
+55
+00:03:20.803 --> 00:03:24.804
+In the history, the run is marked with the C I system and who started it.
+
+56
+00:03:24.804 --> 00:03:33.246
+Open it, and under who and where, there's the system, the user, a link to the job when the system provides one, the machine, the command, and the version.
+
+57
+00:03:33.246 --> 00:03:37.796
+And you can add your own labels with G O R U N labels, like a change ticket number.
+
+58
+00:03:37.796 --> 00:03:41.468
+They show up here, on the run's traces, and on its NATS events too.
+
+59
+00:03:42.607 --> 00:03:45.526
+Here's what a GitHub Actions workflow could look like.
+
+60
+00:03:45.526 --> 00:03:49.041
+It's an example for you to adapt, and I haven't run it on GitHub.
+
+61
+00:03:49.041 --> 00:03:52.718
+Check out the repository, and install gorun with the install script.
+
+62
+00:03:52.718 --> 00:03:54.177
+Add its folder to the path.
+
+63
+00:03:54.177 --> 00:03:58.719
+Then a dry run, with gorun check, aimed at prod, so the log shows what would change.
+
+64
+00:03:58.719 --> 00:03:59.584
+Then the deploy.
+
+65
+00:03:59.584 --> 00:04:05.045
+The token comes from a repository secret, and the ticket comes from the workflow's input, as a label.
+
+66
+00:04:05.045 --> 00:04:11.047
+Your job also needs a way to reach the servers: an S S H key kept as a secret, or a runner inside your network.
+
+67
+00:04:12.125 --> 00:04:12.483
+No CI?
+
+68
+00:04:12.483 --> 00:04:16.836
+You can run gorun run from cron, and the history still records every run.
+
+69
+00:04:16.836 --> 00:04:21.309
+Or keep gorun web running, and put your jobs in the Gorunfile as schedules.
+
+70
+00:04:21.309 --> 00:04:26.377
+That gives you pause and skip, and a dashboard of every run, as we saw in video four.
+
+71
+00:04:27.256 --> 00:04:28.932
+So that's gorun in automation.
+
+72
+00:04:28.932 --> 00:04:30.665
+Skip the picker with gorun run.
+
+73
+00:04:30.665 --> 00:04:32.005
+Let the exit code speak.
+
+74
+00:04:32.005 --> 00:04:34.631
+Aim with filters, and preview with gorun check.
+
+75
+00:04:34.631 --> 00:04:38.375
+Keep secrets in the environment, and let gorun record who ran what.
+
+76
+00:04:38.375 --> 00:04:41.839
+The written docs cover every option, and they're linked below.
+
+77
+00:04:41.839 --> 00:04:44.577
+Thanks so much for watching, and happy deploying!
+

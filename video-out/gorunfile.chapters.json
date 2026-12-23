@@ -1,0 +1,57 @@
+{
+ "duration": 447.9,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 32.1,
+   "title": "The five concepts"
+  },
+  {
+   "t": 55.7,
+   "title": "Step 1: your first Gorunfile"
+  },
+  {
+   "t": 106.6,
+   "title": "Step 2: more tasks, in order"
+  },
+  {
+   "t": 134.2,
+   "title": "Step 3: real servers and groups"
+  },
+  {
+   "t": 163.9,
+   "title": "Step 4: sudo, retries and copies"
+  },
+  {
+   "t": 194.8,
+   "title": "Step 5: bundles, groups and tags"
+  },
+  {
+   "t": 233.8,
+   "title": "Check before you run"
+  },
+  {
+   "t": 251.6,
+   "title": "The picker"
+  },
+  {
+   "t": 326.5,
+   "title": "The live view"
+  },
+  {
+   "t": 376.0,
+   "title": "History"
+  },
+  {
+   "t": 394.6,
+   "title": "Scripts and CI"
+  },
+  {
+   "t": 429.3,
+   "title": "Wrap up"
+  }
+ ]
+}

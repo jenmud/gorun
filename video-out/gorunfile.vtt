@@ -1,0 +1,498 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:00.668
+Welcome back!
+
+2
+00:00:00.668 --> 00:00:04.062
+In the first video, we looked at what gorun is, and why it exists.
+
+3
+00:00:04.062 --> 00:00:06.993
+In this one, we're going to learn how to actually use it.
+
+4
+00:00:06.993 --> 00:00:10.232
+We'll write a Gorunfile from scratch, one small step at a time.
+
+5
+00:00:10.232 --> 00:00:14.757
+We'll keep it as a file and run it from the terminal, the quickest way to see each step.
+
+6
+00:00:14.757 --> 00:00:19.230
+Everything works the same in the web dashboard, which keeps Gorunfiles in its database.
+
+7
+00:00:19.230 --> 00:00:24.423
+Then we'll take the terminal interface for a proper spin: the picker, the live view, and the history.
+
+8
+00:00:24.423 --> 00:00:27.919
+And just so you know, this is the same synthetic voice as last time.
+
+9
+00:00:27.919 --> 00:00:31.004
+It lets us keep these tutorials up to date as gorun changes.
+
+10
+00:00:32.116 --> 00:00:35.319
+Before we write anything, let's get five words straight.
+
+11
+00:00:35.319 --> 00:00:37.492
+A task is a shell command with a name.
+
+12
+00:00:37.492 --> 00:00:39.494
+A server is a machine to run it on.
+
+13
+00:00:39.494 --> 00:00:44.355
+A group holds what servers have in common, like how to log in, or which tasks to run.
+
+14
+00:00:44.355 --> 00:00:47.444
+A tag is a label, so you can pick servers by it later.
+
+15
+00:00:47.444 --> 00:00:49.903
+And a bundle is a name for a list of tasks.
+
+16
+00:00:49.903 --> 00:00:51.505
+That's the whole vocabulary.
+
+17
+00:00:51.505 --> 00:00:54.593
+Everything in a Gorunfile is one of those five things.
+
+18
+00:00:55.694 --> 00:00:58.980
+Step one: the smallest Gorunfile that does something.
+
+19
+00:00:58.980 --> 00:01:02.080
+Make a folder, and create a file called Gorunfile.
+
+20
+00:01:02.080 --> 00:01:02.948
+First, a task.
+
+21
+00:01:02.948 --> 00:01:06.421
+We'll call it hello, and a task is just a shell command.
+
+22
+00:01:06.421 --> 00:01:09.893
+We mark it local, which lets it run on your own machine.
+
+23
+00:01:09.893 --> 00:01:13.923
+Next, the servers section lists the tasks that every server runs.
+
+24
+00:01:13.923 --> 00:01:15.412
+We only have one: hello.
+
+25
+00:01:15.412 --> 00:01:17.768
+And finally, one server, called local.
+
+26
+00:01:17.768 --> 00:01:22.294
+It has no SSH settings, so gorun runs it right here, on your own machine.
+
+27
+00:01:23.490 --> 00:01:24.244
+Let's run it.
+
+28
+00:01:24.244 --> 00:01:24.881
+Type gorun.
+
+29
+00:01:24.881 --> 00:01:30.560
+It finds the Gorunfile in this folder, and the picker opens, and nothing runs until you choose it.
+
+30
+00:01:30.560 --> 00:01:33.283
+Press space to pick the server, and then enter.
+
+31
+00:01:33.283 --> 00:01:36.412
+It shows what's about to run, and enter again runs it.
+
+32
+00:01:36.412 --> 00:01:37.108
+There it is.
+
+33
+00:01:37.108 --> 00:01:37.397
+Done.
+
+34
+00:01:37.397 --> 00:01:41.569
+If you don't want the picker, type gorun run, and it runs straight away.
+
+35
+00:01:41.569 --> 00:01:45.394
+And with dash v, you can see the output too: hello from my laptop.
+
+36
+00:01:46.557 --> 00:01:48.745
+Step two: more tasks, in the right order.
+
+37
+00:01:48.745 --> 00:01:50.666
+Tasks on a server run one at a time.
+
+38
+00:01:50.666 --> 00:01:53.868
+When a task needs another one first, say so with depends on.
+
+39
+00:01:53.868 --> 00:02:00.485
+Here, write file depends on make dir, so make dir always runs first, even though the server only lists hello and write file.
+
+40
+00:02:00.485 --> 00:02:05.181
+A description shows up in the picker, the live view and the lists, so it's worth adding.
+
+41
+00:02:05.181 --> 00:02:07.369
+Check your work without running anything.
+
+42
+00:02:07.369 --> 00:02:13.185
+Gorun list tasks shows the dependency tree, and gorun list servers shows what each server will run, in order.
+
+43
+00:02:14.205 --> 00:02:15.657
+Step three: real servers.
+
+44
+00:02:15.657 --> 00:02:18.792
+A server runs over SSH as soon as it has SSH settings.
+
+45
+00:02:18.792 --> 00:02:24.657
+And you can leave out anything that's already in your SSH config, like the user, the port or the key.
+
+46
+00:02:24.657 --> 00:02:29.650
+Repeating the login for every server gets old fast, so put it in a server group, once.
+
+47
+00:02:29.650 --> 00:02:35.224
+Here, a group called ubuntu holds the user and the key, and each server joins the group by name.
+
+48
+00:02:35.224 --> 00:02:38.186
+Notice that the tasks aren't marked local any more.
+
+49
+00:02:38.186 --> 00:02:42.889
+Tasks marked local only run on local servers, and every other task runs over SSH.
+
+50
+00:02:43.937 --> 00:02:45.864
+Step four: tasks that do real work.
+
+51
+00:02:45.864 --> 00:02:50.048
+Sudo true runs the command with sudo, so your login needs passwordless sudo.
+
+52
+00:02:50.048 --> 00:02:55.444
+A timeout stops one hung server from holding up the whole run, and retries are for flaky networks.
+
+53
+00:02:55.444 --> 00:03:00.784
+To put a file on a server, add a copy: a source on your machine, and a destination on the server.
+
+54
+00:03:00.784 --> 00:03:04.528
+Copies run before the command, as the login user, and not with sudo.
+
+55
+00:03:04.528 --> 00:03:08.547
+So we copy to temp first, and then the command moves the file into place.
+
+56
+00:03:08.547 --> 00:03:13.777
+And for longer commands, point cmd file at a script, and gorun sends it over and runs it there.
+
+57
+00:03:14.808 --> 00:03:17.022
+Step five: keeping it tidy as you grow.
+
+58
+00:03:17.022 --> 00:03:21.848
+A bundle names a list of tasks, and you use it anywhere a task goes, with an at sign.
+
+59
+00:03:21.848 --> 00:03:25.198
+Our web app bundle is engine X, the site, and a smoke test.
+
+60
+00:03:25.198 --> 00:03:29.911
+Dependencies still work: update runs first, even though the bundle doesn't list it.
+
+61
+00:03:29.911 --> 00:03:31.500
+Groups say what servers run.
+
+62
+00:03:31.500 --> 00:03:35.872
+The web group runs the web app bundle, and the db group runs update and disk.
+
+63
+00:03:35.872 --> 00:03:38.030
+A server's tasks come from its groups.
+
+64
+00:03:38.030 --> 00:03:38.938
+Tags are labels.
+
+65
+00:03:38.938 --> 00:03:44.219
+A server gets the tags of its groups, plus its own, so we can pick out prod or staging later.
+
+66
+00:03:44.219 --> 00:03:47.512
+And when one server is different, change just that server.
+
+67
+00:03:47.512 --> 00:03:49.102
+Web four adds the disk task.
+
+68
+00:03:49.102 --> 00:03:52.452
+You can skip tasks as well, or replace the list completely.
+
+69
+00:03:53.776 --> 00:03:56.879
+Before you run anything, ask gorun what it's going to do.
+
+70
+00:03:56.879 --> 00:04:01.725
+List servers shows each server, its groups and tags, and the tasks it will run, in order.
+
+71
+00:04:01.725 --> 00:04:06.951
+Notice that the database server only runs update and disk, and web four has the extra disk task.
+
+72
+00:04:06.951 --> 00:04:10.707
+If a server isn't doing what you expect, this is where you'll see it.
+
+73
+00:04:11.571 --> 00:04:13.058
+Now, the terminal interface.
+
+74
+00:04:13.058 --> 00:04:15.076
+Run gorun again, and the picker opens.
+
+75
+00:04:15.076 --> 00:04:18.104
+Along the top are three tabs: Servers, Tasks and History.
+
+76
+00:04:18.104 --> 00:04:21.556
+You can jump to any of them with the number in front of its name.
+
+77
+00:04:21.556 --> 00:04:27.452
+On the Servers tab, the servers are on the left, and the tasks of the server under the cursor are on the right.
+
+78
+00:04:27.452 --> 00:04:30.533
+And the line at the bottom always shows the keys you need.
+
+79
+00:04:31.499 --> 00:04:33.982
+Move around with the arrow keys, or j and k.
+
+80
+00:04:33.982 --> 00:04:35.168
+Space picks a server.
+
+81
+00:04:35.168 --> 00:04:39.514
+Open the Groups row, and picking a group, like web, picks all of its servers.
+
+82
+00:04:39.514 --> 00:04:40.813
+Tags work the same way.
+
+83
+00:04:40.813 --> 00:04:42.055
+Press slash to search.
+
+84
+00:04:42.055 --> 00:04:46.006
+The match is fuzzy, so typing web narrows the list to the web servers.
+
+85
+00:04:46.006 --> 00:04:48.546
+Enter keeps the search, and escape clears it.
+
+86
+00:04:48.546 --> 00:04:51.312
+And the letter a picks everything that's showing.
+
+87
+00:04:52.407 --> 00:04:55.958
+The right-hand pane shows the tasks for the server under the cursor.
+
+88
+00:04:55.958 --> 00:05:00.187
+Press tab to move into it, and space unticks a task, to leave it out of this run.
+
+89
+00:05:00.187 --> 00:05:04.887
+Here I've unticked engine X, and the tasks that need it, site and smoke, are unticked too.
+
+90
+00:05:04.887 --> 00:05:07.080
+The server row now says one of four tasks.
+
+91
+00:05:07.080 --> 00:05:12.510
+And press the right arrow on a server to see its details: its address, user, port, key, groups and tags.
+
+92
+00:05:13.419 --> 00:05:19.152
+The Tasks tab shows the bundles first, then every task, with its description, command and settings beside it.
+
+93
+00:05:19.152 --> 00:05:20.520
+Check a bundle with space.
+
+94
+00:05:20.520 --> 00:05:25.727
+Then go back to Servers and pick the hosts, and that bundle runs instead of each server's own list.
+
+95
+00:05:26.532 --> 00:05:28.246
+When you're happy, press enter.
+
+96
+00:05:28.246 --> 00:05:34.439
+gorun shows what's about to run, and you can press d for a dry run, which changes nothing, or enter to go ahead.
+
+97
+00:05:34.439 --> 00:05:39.914
+Every server runs at the same time, each with its own progress bar, and the task it's on right now.
+
+98
+00:05:39.914 --> 00:05:44.282
+Use the arrow keys to move between servers, and enter to show a server's tasks.
+
+99
+00:05:44.282 --> 00:05:47.047
+A real install takes longer, so I've sped this up.
+
+100
+00:05:47.047 --> 00:05:50.862
+Press v for the verbose view, which lists every task on every server.
+
+101
+00:05:50.862 --> 00:05:54.788
+Enter on a task opens its details and output, like the disk usage here.
+
+102
+00:05:55.820 --> 00:06:00.541
+If a task fails, the tasks that depend on it are skipped, and the other servers carry on.
+
+103
+00:06:00.541 --> 00:06:06.535
+gorun shows a red box with the reason, the end of the error output, and, when it knows the error, the likely fix.
+
+104
+00:06:06.535 --> 00:06:09.930
+Here, the smoke test on web three couldn't reach the web server.
+
+105
+00:06:09.930 --> 00:06:15.182
+And because gorun exits with a non-zero status, your scripts and CI know that something went wrong.
+
+106
+00:06:16.041 --> 00:06:16.965
+Every run is saved.
+
+107
+00:06:16.965 --> 00:06:23.430
+Open the History tab, or run gorun history, and you'll see your past runs, whether they passed, how long they took, and who ran them.
+
+108
+00:06:23.430 --> 00:06:24.402
+The newest is first.
+
+109
+00:06:24.402 --> 00:06:29.798
+Press enter to open one, and a failed run goes straight to the task that went wrong, with its output beside it.
+
+110
+00:06:29.798 --> 00:06:33.687
+When something fails in the middle of the night, this is where you find out why.
+
+111
+00:06:34.581 --> 00:06:38.359
+Sometimes you don't want a picker at all, like in scripts and CI.
+
+112
+00:06:38.359 --> 00:06:41.672
+Gorun run skips the picker, and runs everything selected.
+
+113
+00:06:41.672 --> 00:06:46.554
+You can aim it with filters: a server, with a glob like web star, a tag, or a group.
+
+114
+00:06:46.554 --> 00:06:49.170
+And name a task or a bundle to run just that.
+
+115
+00:06:49.170 --> 00:06:51.669
+Add dash dash plain for simple text output.
+
+116
+00:06:51.669 --> 00:06:52.832
+One word of warning.
+
+117
+00:06:52.832 --> 00:06:57.714
+A task you name runs on every selected server, even ones that don't normally run it.
+
+118
+00:06:57.714 --> 00:07:00.155
+So aim it with a server, a tag or a group.
+
+119
+00:07:01.262 --> 00:07:03.341
+Here's a cheat sheet of the keys we used.
+
+120
+00:07:03.341 --> 00:07:05.673
+Pause the video if you want to copy them down.
+
+121
+00:07:05.673 --> 00:07:08.512
+And inside gorun, the question mark key shows every key.
+
+122
+00:07:09.313 --> 00:07:15.471
+So that's the basics: a Gorunfile with tasks, servers, groups, bundles and tags, and the terminal interface to pick and run them.
+
+123
+00:07:15.471 --> 00:07:24.589
+In the next video, we'll make a deployment reliable, with checks that skip work that's already done, secrets that stay out of your file, and templates that give every server its own settings.
+
+124
+00:07:24.589 --> 00:07:27.071
+Thanks so much for watching, and I'll see you there!
+

@@ -1,0 +1,45 @@
+{
+ "duration": 285.6,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 29.2,
+   "title": "No picker"
+  },
+  {
+   "t": 58.6,
+   "title": "Failing a pipeline"
+  },
+  {
+   "t": 85.9,
+   "title": "Aiming a run"
+  },
+  {
+   "t": 122.5,
+   "title": "Checking first"
+  },
+  {
+   "t": 154.1,
+   "title": "Secrets"
+  },
+  {
+   "t": 182.8,
+   "title": "Who ran it"
+  },
+  {
+   "t": 222.6,
+   "title": "A GitHub Actions workflow"
+  },
+  {
+   "t": 252.1,
+   "title": "Cron and schedules"
+  },
+  {
+   "t": 267.3,
+   "title": "Wrap up"
+  }
+ ]
+}

@@ -62,7 +62,7 @@ NARRATION = {
         "Without that option, doctor checks the servers too, and changes nothing. It starts with the file's errors and warnings, then connects to each server, "
         "and checks who it logs in as, which distribution and release it runs, and whether every task has a part for it. "
         "Then passwordless sudo, free disk space, the clock, and systemd, or open R C on Alpine.\n"
-        "Every problem comes with what to run to fix it. Here, sudo asks for a password, and the disk is nearly full.\n"
+        "Every problem comes with what to run to fix it. Here, sudo asks for a password, so it gives the line that allows it.\n"
         "It warns about a release older than the library supports, and about a distro setting that doesn't match what the server really runs, "
         "because then the wrong part would run. In the browser, that's Check, Your servers."
     ),

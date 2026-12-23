@@ -8,6 +8,7 @@ await p.goto(base + "/history"); await p.waitForTimeout(1500);
 await p.screenshot({ path: `${out}/history.png` });
 await p.click("a[href^='/history/']"); await p.waitForTimeout(1500);
 await p.screenshot({ path: `${out}/run-page.png` });
-await p.locator("summary:has-text('Who and where')").first().click(); await p.waitForTimeout(800);
+const who = p.locator("summary:has-text('Who and where')").first();
+await who.click(); await who.evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - 100)); await p.waitForTimeout(800);
 await p.screenshot({ path: `${out}/run-origin.png` });
 await b.close();

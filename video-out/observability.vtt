@@ -1,0 +1,286 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:00.725
+Welcome back!
+
+2
+00:00:00.725 --> 00:00:03.459
+So far, we've watched gorun from its own screens.
+
+3
+00:00:03.459 --> 00:00:06.138
+Today, we're going to watch it from the outside.
+
+4
+00:00:06.138 --> 00:00:09.932
+First, OpenTelemetry: sending gorun's traces and metrics to Grafana.
+
+5
+00:00:09.932 --> 00:00:16.739
+Then NATS: the message bus gorun publishes every event on, and how to start one embedded, or join one that already exists.
+
+6
+00:00:16.739 --> 00:00:18.469
+Same synthetic voice as before.
+
+7
+00:00:18.469 --> 00:00:25.946
+The servers in this demo are stand-ins on one machine that only sleep, but Grafana, NATS and everything you'll see are the real thing.
+
+8
+00:00:26.980 --> 00:00:31.380
+OpenTelemetry is a standard way for programs to report what they're doing.
+
+9
+00:00:31.380 --> 00:00:36.672
+The instrumented build of gorun, which is what the install script gives you, supports it.
+
+10
+00:00:36.672 --> 00:00:38.277
+The standard build doesn't.
+
+11
+00:00:38.277 --> 00:00:40.536
+It's off until you point it somewhere.
+
+12
+00:00:40.536 --> 00:00:46.006
+Set O T E L exporter O T L P endpoint to your collector, and gorun sends traces and metrics.
+
+13
+00:00:46.006 --> 00:00:48.385
+G O R U N name becomes the service name.
+
+14
+00:00:48.385 --> 00:00:52.309
+One tip: use this with gorun web, or a program that stays running.
+
+15
+00:00:52.309 --> 00:00:56.649
+A one-shot command can exit before the last batch of spans has been sent.
+
+16
+00:00:57.765 --> 00:01:02.471
+Here's Grafana, with a collector, Tempo, Prometheus and Loki running in one container.
+
+17
+00:01:02.471 --> 00:01:04.551
+In Tempo, each gorun run is one trace.
+
+18
+00:01:04.551 --> 00:01:06.411
+Three runs from the web dashboard.
+
+19
+00:01:06.411 --> 00:01:09.148
+Open one, and the shape of the run is right there.
+
+20
+00:01:09.148 --> 00:01:10.789
+The top span is the whole run.
+
+21
+00:01:10.789 --> 00:01:14.948
+Under it, one span for each server, and under those, one span for each task.
+
+22
+00:01:14.948 --> 00:01:18.451
+You can see which server was slow, and which task took the time.
+
+23
+00:01:18.451 --> 00:01:22.281
+Click the run span, and the attributes tell you who ran it, and where.
+
+24
+00:01:22.281 --> 00:01:27.206
+The trigger is web, here, and it could also be the command line, a schedule, or a library.
+
+25
+00:01:27.206 --> 00:01:32.733
+You also get the run id, the version, the Gorunfile, and the totals, including how many tasks failed.
+
+26
+00:01:33.926 --> 00:01:35.345
+gorun also sends metrics.
+
+27
+00:01:35.345 --> 00:01:43.125
+There's a counter of task executions, labelled by server, task and status, a histogram of task durations, and a counter of skipped tasks.
+
+28
+00:01:43.125 --> 00:01:45.055
+Here are executions in Prometheus.
+
+29
+00:01:45.055 --> 00:01:48.178
+Web three has an error, and every other server is fine.
+
+30
+00:01:48.178 --> 00:01:51.983
+And here's the ninety fifth percentile of how long each task takes.
+
+31
+00:01:51.983 --> 00:01:54.141
+The slow ones stand out straight away.
+
+32
+00:01:54.141 --> 00:02:01.466
+These are the numbers you'd put on a dashboard, or alert on: a task that suddenly fails everywhere, or one that's getting slower.
+
+33
+00:02:02.506 --> 00:02:04.729
+Logs come along too, with no extra setup.
+
+34
+00:02:04.729 --> 00:02:11.614
+Every log line gorun writes is also sent to the collector, and each one carries the id of the trace and the span it belongs to.
+
+35
+00:02:11.614 --> 00:02:13.349
+Here's Loki, filtered to errors.
+
+36
+00:02:13.349 --> 00:02:18.066
+These are the failed smoke tests, with the exit code, the reason, and the error output.
+
+37
+00:02:18.066 --> 00:02:22.186
+Copy the trace id from one of them, and you can open the exact run in Tempo.
+
+38
+00:02:22.186 --> 00:02:24.842
+Traces, metrics and logs, all from the same runs.
+
+39
+00:02:25.813 --> 00:02:26.387
+Now, NATS.
+
+40
+00:02:26.387 --> 00:02:28.167
+It's a small, fast message bus.
+
+41
+00:02:28.167 --> 00:02:33.392
+Programs publish messages on a subject, and anyone listening on that subject receives them.
+
+42
+00:02:33.392 --> 00:02:43.497
+gorun publishes every event of a run on the subject gorun dot events, as JSON: when a run starts, each server's plan, every change in a task's state, and when the run finishes.
+
+43
+00:02:43.497 --> 00:02:46.196
+That's how the web dashboard's live view works.
+
+44
+00:02:46.196 --> 00:02:47.516
+And you can listen too.
+
+45
+00:02:47.516 --> 00:02:51.708
+This short Go program subscribes to gorun dot events and prints each one.
+
+46
+00:02:51.708 --> 00:02:53.545
+Here it is, while a run goes by.
+
+47
+00:02:53.545 --> 00:02:58.081
+Notice that a task's state is a number: two means done, and three means failed.
+
+48
+00:02:59.240 --> 00:03:01.258
+Where does the NATS server come from?
+
+49
+00:03:01.258 --> 00:03:08.892
+When you start gorun web, and nothing is listening on port four two two two, gorun starts a NATS server of its own, inside the same process.
+
+50
+00:03:08.892 --> 00:03:10.365
+You don't install anything.
+
+51
+00:03:10.365 --> 00:03:14.182
+Under Set up, Settings has a NATS panel that shows how it's connected.
+
+52
+00:03:14.182 --> 00:03:15.382
+Here it says embedded.
+
+53
+00:03:15.382 --> 00:03:23.671
+And a run you start from a terminal on the same machine finds that server too, so it shows up on the dashboard, live, just like a run from the web page.
+
+54
+00:03:23.671 --> 00:03:30.051
+To let other machines publish to it, give the embedded server a config file, and set G O R U N N A T S server config.
+
+55
+00:03:30.051 --> 00:03:31.960
+Here it listens on every interface.
+
+56
+00:03:31.960 --> 00:03:34.686
+There's no login, so keep it on a trusted network.
+
+57
+00:03:34.686 --> 00:03:38.013
+And remember, the embedded server stops when gorun web stops.
+
+58
+00:03:39.203 --> 00:03:42.547
+The other way is to join a NATS server that's already running.
+
+59
+00:03:42.547 --> 00:03:44.596
+Maybe you run one for your whole team.
+
+60
+00:03:44.596 --> 00:03:45.998
+Start it any way you like.
+
+61
+00:03:45.998 --> 00:03:47.939
+Here it's the official Docker image.
+
+62
+00:03:47.939 --> 00:03:53.224
+Then set G O R U N NATS client U R L to its address, and gorun uses it, and doesn't start its own.
+
+63
+00:03:53.224 --> 00:03:55.003
+The NATS panel now says external.
+
+64
+00:03:55.003 --> 00:04:00.126
+Point every machine's gorun at the same address, and one dashboard shows runs from all of them.
+
+65
+00:04:00.126 --> 00:04:04.872
+A few other settings are there too: the client name, reconnect behaviour, and a timeout.
+
+66
+00:04:04.872 --> 00:04:08.592
+And G O R U N skip NATS turns it all off, for when you don't want it.
+
+67
+00:04:09.724 --> 00:04:11.532
+So that's gorun from the outside.
+
+68
+00:04:11.532 --> 00:04:14.820
+OpenTelemetry gives you traces, metrics and logs in Grafana.
+
+69
+00:04:14.820 --> 00:04:19.972
+And NATS gives you every event as it happens, from an embedded server, or one you already run.
+
+70
+00:04:19.972 --> 00:04:23.095
+The written tutorial, with every option, is linked below.
+
+71
+00:04:23.095 --> 00:04:25.780
+Thanks so much for watching, and happy deploying!
+

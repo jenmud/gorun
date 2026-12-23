@@ -477,43 +477,6 @@ function gorunLive() {
 	setInterval(tick, 1000);
 }
 
-// A run started from this browser that passes gets a small burst of confetti, once.
-function gorunCelebrate() {
-	var board = document.getElementById('dashboard'), key = 'gorunStarted', watching = new Set();
-	try { if (!sessionStorage.getItem(key)) { return; } sessionStorage.removeItem(key); } catch (e) { return; }
-	function look() {
-		document.querySelectorAll('[data-run]').forEach(function (el) {
-			var id = el.dataset.run, state = el.dataset.state;
-			if (state === 'running') { watching.add(id); return; }
-			if (watching.delete(id) && state === 'passed') { burst(); }
-		});
-	}
-	function burst() {
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
-		var box = document.createElement('div');
-		box.className = 'gorun-confetti';
-		box.setAttribute('aria-hidden', 'true');
-		var colours = ['#8b5cf6', '#2dd4bf', '#fbbf24', '#f472b6', '#60a5fa'];
-		for (var i = 0; i < 70; i++) {
-			var bit = document.createElement('i');
-			bit.style.background = colours[i % colours.length];
-			bit.style.left = '50%';
-			bit.style.top = '30%';
-			var x = (Math.random() - 0.5) * innerWidth * 0.9, up = -80 - Math.random() * 220;
-			bit.animate([
-				{ transform: 'translate(0, 0)', opacity: 1 },
-				{ transform: 'translate(' + x * 0.6 + 'px, ' + up + 'px) rotate(' + Math.random() * 360 + 'deg)', opacity: 1, offset: 0.3, easing: 'ease-in' },
-				{ transform: 'translate(' + x + 'px, ' + innerHeight * 0.7 + 'px) rotate(' + Math.random() * 1080 + 'deg)', opacity: 0 },
-			], { duration: 1600 + Math.random() * 900, easing: 'ease-out', fill: 'forwards' });
-			box.appendChild(bit);
-		}
-		document.body.appendChild(box);
-		setTimeout(function () { box.remove(); }, 2600);
-	}
-	new MutationObserver(look).observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
-	look();
-}
-
 // The Run page: only the list for the choice made shows and counts, and the bar at the bottom says
 // what pressing the button will do.
 function gorunRunPicker(form) {
@@ -546,7 +509,6 @@ function gorunRunPicker(form) {
 		say();
 	}
 	form.addEventListener('change', show);
-	form.addEventListener('submit', function () { try { sessionStorage.setItem('gorunStarted', '1'); } catch (e) {} });
 	show();
 }
 
@@ -580,6 +542,6 @@ document.addEventListener('DOMContentLoaded', function () {
 	gorunRunIndicator();
 	var picker = document.querySelector('[data-run-picker]');
 	if (picker) { gorunRunPicker(picker); }
-	if (document.getElementById('dashboard')) { gorunLive(); gorunCelebrate(); }
+	if (document.getElementById('dashboard')) { gorunLive(); }
 	gorunLock();
 });

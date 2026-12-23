@@ -116,10 +116,6 @@
 .gorun-ring .track { stroke: rgb(var(--zinc-800)); }
 .gorun-ring .bar { transition: stroke-dashoffset 0.4s ease; }
 
-/* The burst when a run started here passes (ui.js). */
-.gorun-confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
-.gorun-confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; }
-
 /* Anything that posts somewhere the viewer may not (ui.js). */
 [data-locked] { opacity: 0.4; cursor: not-allowed !important; }
 a[data-locked] { pointer-events: none; }

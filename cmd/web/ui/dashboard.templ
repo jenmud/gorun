@@ -120,7 +120,7 @@ templ attentionBox(issues []Attention) {
 
 // processCard is one run. It starts collapsed to its summary line; the problems stay visible.
 templ processCard(p *ProcessState, e *Expected) {
-	<div id={ "run-" + p.UUID } data-run={ p.UUID } data-state={ runStateLabel(p) } data-run-filter={ runFilterText(p) } data-failed={ boolAttr(processHasFailed(p) || (p.Finished && !p.Success)) }>
+	<div id={ "run-" + p.UUID } data-run={ p.UUID } data-run-filter={ runFilterText(p) } data-failed={ boolAttr(processHasFailed(p) || (p.Finished && !p.Success)) }>
 	<details data-key={ p.UUID } class={ "group/run " + runCardClass(processHasFailed(p), p.Finished) }>
 		<summary class="fold flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-5">
 			<div class="min-w-[12rem] flex-1">

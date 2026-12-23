@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 const [base, out] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
-const ctx = await b.newContext({ viewport: { width: 1280, height: 1500 }, deviceScaleFactor: 2, timezoneId: "UTC" });
+const ctx = await b.newContext({ colorScheme: "dark", viewport: { width: 1280, height: 1500 }, deviceScaleFactor: 2, timezoneId: "UTC" });
 const p = await ctx.newPage();
 const explore = (ds, type, query, extra = {}) => `${base}/explore?schemaVersion=1&orgId=1&panes=` + encodeURIComponent(JSON.stringify({
   a: { datasource: ds, queries: [{ refId: "A", datasource: { type, uid: ds }, ...extra, ...(type === "tempo" ? { queryType: "traceql", query } : { expr: query }) }], range: { from: "now-30m", to: "now" } } }));

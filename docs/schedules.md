@@ -9,7 +9,7 @@ the schedule sits next to the tasks it runs.
 Parsing, validation, next-run times and the scheduler are built. The library's
 `gorun.NewScheduler` has start, stop, pause, resume, skip and status. `gorun web` starts one
 for the loaded Gorunfile, with pause, resume and skip on the Schedules page. Skipped and missed
-runs appear in History. Schedules can be added, edited and removed in Gorunfile → Schedules.
+runs appear in History. Schedules can be added, edited and removed in Set up → Schedules.
 
 ## Syntax
 
@@ -169,9 +169,9 @@ Loading fails with an error when:
 
 ## Adding and removing
 
-Gorunfile → Schedules adds, edits and removes schedules. The add dialog asks for
+Set up → Schedules adds, edits and removes schedules. The add dialog asks for
 the name, target, cron or once-at time, time zone, missed setting and description. Its time zone
-dropdown starts on the zone the header's **Times in** picker shows times in, which is the
+dropdown starts on the zone the menu's **Times in** picker shows times in, which is the
 browser's unless another is picked. A schedule with both cron and once-at, or a target that
 doesn't exist, is refused before it is queued. Saving writes the `[[schedule]]` table into its
 file and reloads the config.

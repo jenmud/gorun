@@ -61,12 +61,12 @@ func CPUPanel(d CPUData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if d.On {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<input type=\"hidden\" name=\"on\" value=\"off\"> <button class=\"rounded-lg border border-zinc-700 px-3 py-1 text-zinc-200 transition hover:bg-zinc-800\">Use the GPU when found</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<input type=\"hidden\" name=\"on\" value=\"off\"> <button class=\"btn btn-soft btn-sm\">Use the GPU when found</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<input type=\"hidden\" name=\"on\" value=\"on\"> <button class=\"rounded-lg border border-zinc-700 px-3 py-1 text-zinc-200 transition hover:bg-zinc-800\">Run on the CPU only</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<input type=\"hidden\" name=\"on\" value=\"on\"> <button class=\"btn btn-soft btn-sm\">Run on the CPU only</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

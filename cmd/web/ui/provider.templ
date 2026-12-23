@@ -3,9 +3,8 @@ package ui
 // ProviderPanel lets an admin pick who answers the assistant: the built-in model, Claude, or an
 // OpenAI-compatible API such as OpenAI's own or Ollama. Saving switches at once.
 templ ProviderPanel(d ProviderData) {
-	<details id="assistant-provider" class="group/provider rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-zinc-300">
-			<span class="inline-block text-zinc-500 transition group-open/provider:rotate-90">▸</span>
+	<details id="assistant-provider" class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs">
+		<summary class="fold items-center gap-2 text-zinc-300">
 			<span class="font-semibold text-zinc-200">Provider</span>
 			<span class="text-zinc-500">{ providerLabel(d.Kind) + providerSource(d.Saved) }</span>
 		</summary>
@@ -36,9 +35,9 @@ templ ProviderPanel(d ProviderData) {
 				<p class="text-amber-300">The history database isn't open, so this is used until gorun stops.</p>
 			}
 			<div class="flex flex-wrap items-center gap-2">
-				<button class="rounded-lg bg-accent px-3 py-1.5 font-medium text-white transition hover:opacity-90">Save and switch</button>
+				<button class="btn btn-primary hover:opacity-90">Save and switch</button>
 				if d.Saved {
-					<button name="reset" value="1" formnovalidate class="rounded-lg border border-zinc-700 px-3 py-1.5 text-zinc-200 transition hover:bg-zinc-800">Use gorun's environment settings</button>
+					<button name="reset" value="1" formnovalidate class="btn btn-soft">Use gorun's environment settings</button>
 				}
 			</div>
 		</form>

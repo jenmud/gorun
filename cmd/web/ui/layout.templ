@@ -7,441 +7,181 @@ import (
 	"github.com/jenmud/gorun/cmd/web/static"
 )
 
-// nats says how the page reaches NATS: the header shows the mode and address, or why it is off.
+// Layout is the frame around every page: the header, the tabs under it, the menu, and on a phone
+// the bar at the bottom. nats says how the page reaches NATS, or why it is off.
 templ Layout(title string, active string, nats NATSStatus, body templ.Component) {
 	<!DOCTYPE html>
-	<html lang="en" class="dark">
+	<html lang="en">
 		<head>
 			<meta charset="UTF-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 			<title>{ title } · gorun</title>
 			<link rel="stylesheet" href={ static.CSSHref() }/>
+			<script src={ static.UISrc() }></script>
 			<script type="module" src={ static.DatastarSrc() }></script>
 			@templ.Raw(gorunfileKeysScript())
 			<script type="module" src={ static.EditorSrc() }></script>
-			@timeZoneScript()
-			<script>
-// A task picker shows its comma separated field as labels, with the tasks and bundles to pick
-// from below them; the field stays the one the form posts.
-function gorunTaskPicker(root) {
-	var field = root.querySelector('[data-picker-value]');
-	var chips = root.querySelector('[data-picker-chips]');
-	var empty = root.querySelector('[data-picker-empty]');
-	var search = root.querySelector('[data-picker-search]');
-	var options = root.querySelectorAll('[data-picker-option]');
-	var required = field.required;
-	var picked = field.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-	field.required = false;
-	field.hidden = true;
-	root.querySelector('[data-picker-ui]').hidden = false;
-	function render() {
-		field.value = picked.join(', ');
-		chips.querySelectorAll('[data-chip]').forEach(function (c) { c.remove(); });
-		empty.hidden = picked.length > 0;
-		picked.forEach(function (name, i) {
-			var chip = document.createElement('span');
-			chip.dataset.chip = name;
-			var bundle = name.charAt(0) === '@';
-			chip.className = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs ' +
-				(bundle ? 'bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/30' : 'bg-accent/20 text-violet-100 ring-1 ring-accent/40');
-			chip.appendChild(document.createTextNode(name));
-			var x = document.createElement('button');
-			x.type = 'button';
-			x.className = 'text-zinc-400 hover:text-white';
-			x.setAttribute('aria-label', 'Remove ' + name);
-			x.textContent = '×';
-			x.onclick = function () { picked.splice(i, 1); render(); };
-			chip.appendChild(x);
-			chips.insertBefore(chip, empty);
-		});
-		options.forEach(function (o) {
-			var on = picked.indexOf(o.dataset.pickerOption) !== -1;
-			o.disabled = on;
-			o.classList.toggle('opacity-40', on);
-		});
-	}
-	options.forEach(function (o) {
-		o.onclick = function () {
-			if (picked.indexOf(o.dataset.pickerOption) === -1) { picked.push(o.dataset.pickerOption); }
-			chips.classList.remove('border-red-500');
-			render();
-		};
-	});
-	search.oninput = function () {
-		var terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-		options.forEach(function (o) {
-			var ok = terms.every(function (t) { return o.dataset.pickerOption.toLowerCase().indexOf(t) !== -1; });
-			o.parentElement.style.display = ok ? '' : 'none';
-		});
-	};
-	search.onkeydown = function (ev) {
-		if (ev.key === 'Escape') { search.value = ''; search.oninput(); }
-		if (ev.key === 'Enter') {
-			ev.preventDefault(); // pick the first match instead of submitting the form
-			var first = Array.prototype.find.call(options, function (o) { return o.parentElement.style.display !== 'none' && !o.disabled; });
-			if (first) { first.click(); search.value = ''; search.oninput(); }
-		}
-	};
-	root.closest('form').addEventListener('submit', function (ev) {
-		if (required && picked.length === 0) {
-			ev.preventDefault();
-			chips.classList.add('border-red-500');
-			empty.textContent = 'Pick at least one task or bundle.';
-			search.focus();
-		}
-	});
-	render();
-}
-// A chip select shows its comma separated field as chips, with a dropdown of the names not
-// picked yet; the field stays the one the form posts.
-function gorunChipSelect(root) {
-	var field = root.querySelector('[data-chip-value]');
-	var add = root.querySelector('[data-chip-add]');
-	var prompt = add.options[0].textContent;
-	var all = Array.prototype.slice.call(add.options, 1).map(function (o) { return o.value; });
-	var picked = field.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-	field.hidden = true;
-	add.hidden = false;
-	function render() {
-		field.value = picked.join(', ');
-		root.querySelectorAll('[data-chip]').forEach(function (c) { c.remove(); });
-		picked.forEach(function (name, i) {
-			var chip = document.createElement('span');
-			chip.dataset.chip = name;
-			chip.className = 'inline-flex items-center gap-1 rounded-md bg-accent/20 py-0.5 pl-2 pr-1 font-mono text-xs text-violet-100 ring-1 ring-accent/40';
-			chip.appendChild(document.createTextNode(name));
-			var x = document.createElement('button');
-			x.type = 'button';
-			x.className = 'rounded px-1 text-zinc-400 hover:bg-white/10 hover:text-white';
-			x.setAttribute('aria-label', 'Remove ' + name);
-			x.textContent = '×';
-			x.onclick = function () { picked.splice(i, 1); render(); add.focus(); };
-			chip.appendChild(x);
-			root.insertBefore(chip, add);
-		});
-		var left = all.filter(function (n) { return picked.indexOf(n) === -1; });
-		add.replaceChildren();
-		var first = new Option(left.length ? prompt : (all.length ? 'Every task is picked' : 'No other tasks'), '');
-		add.appendChild(first);
-		left.forEach(function (n) { add.appendChild(new Option(n, n)); });
-		add.disabled = left.length === 0;
-	}
-	add.onchange = function () {
-		if (add.value) { picked.push(add.value); }
-		render();
-		add.focus();
-	};
-	render();
-}
-document.addEventListener('DOMContentLoaded', function () {
-	document.querySelectorAll('[data-task-picker]').forEach(gorunTaskPicker);
-	document.querySelectorAll('[data-chip-select]').forEach(gorunChipSelect);
-});
-function gorunFilter(input, listId) {
-	// every word typed must appear in a row, so "deploy sudo" finds sudo tasks about deploys
-	var terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-	var rows = document.querySelectorAll('#' + listId + ' [data-filter]');
-	var shown = 0;
-	rows.forEach(function (row) {
-		var ok = terms.every(function (t) { return row.dataset.filter.indexOf(t) !== -1; });
-		row.style.display = ok ? '' : 'none';
-		if (ok) shown++;
-	});
-	var count = document.getElementById(listId + '-count');
-	if (count) count.textContent = terms.length ? shown + ' of ' + rows.length + ' shown' : '';
-}
-// esc in a filter box clears it and shows every row again
-function gorunFilterKey(event, input, listId) {
-	if (event.key === 'Escape') { input.value = ''; gorunFilter(input, listId); }
-}
-// Sections on the live page rebuild with every event. Remember which ones the person opened and
-// reopen them after each update.
-(function () {
-	var open = new Set();
-	try { JSON.parse(sessionStorage.getItem('gorunOpen') || '[]').forEach(function (k) { open.add(k); }); } catch (e) {}
-	function save() { try { sessionStorage.setItem('gorunOpen', JSON.stringify(Array.from(open))); } catch (e) {} }
-	document.addEventListener('click', function (ev) {
-		var sum = ev.target.closest && ev.target.closest('summary');
-		var d = sum && sum.parentElement;
-		if (!d || !d.dataset.key) { return; }
-		if (d.open) { open.delete(d.dataset.key); } else { open.add(d.dataset.key); }
-		save();
-	});
-	function restore() {
-		document.querySelectorAll('details[data-key]:not([data-key=""])').forEach(function (d) {
-			var want = open.has(d.dataset.key);
-			if (d.open !== want) { d.open = want; }
-		});
-	}
-	document.addEventListener('DOMContentLoaded', restore);
-	new MutationObserver(restore).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
-})();
-// Opening a task or bundle link expands that item and scrolls to it.
-function gorunOpenHash() {
-	var id = decodeURIComponent(location.hash.slice(1));
-	var el = id ? document.getElementById(id) : null;
-	if (!el) { return; }
-	var card = el.querySelector(':scope > details');
-	if (card) {
-		card.open = true;
-		gorunFocusHash();
-	}
-	el.classList.add('ring-2', 'ring-accent', 'bg-accent/10');
-	setTimeout(function () { el.classList.remove('ring-2', 'ring-accent', 'bg-accent/10'); }, 2000);
-	el.scrollIntoView({ block: 'center' });
-}
-// gorunFocusHash puts the keyboard on the linked card's summary.
-function gorunFocusHash() {
-	var id = decodeURIComponent(location.hash.slice(1));
-	var summary = id ? document.querySelector('#' + CSS.escape(id) + ' > details > summary') : null;
-	if (summary) { summary.focus({ preventScroll: true }); }
-}
-document.addEventListener('DOMContentLoaded', gorunOpenHash);
-window.addEventListener('hashchange', gorunOpenHash);
-// A page opened by a click can lose focus after DOMContentLoaded, so focus again once loaded.
-window.addEventListener('load', function () { if (document.activeElement === document.body) { gorunFocusHash(); } });
-// Tasks and bundles can't be run together: ticking one clears the other list.
-function gorunExclusive(box, otherId) {
-	if (!box.checked) { return; }
-	document.querySelectorAll('#' + otherId + ' input[type=checkbox]').forEach(function (b) { b.checked = false; });
-}
-function gorunSelect(formId, on) {
-	document.querySelectorAll('#' + formId + ' [data-filter]').forEach(function (row) {
-		if (row.style.display === 'none') { return; }
-		var box = row.querySelector('input[type=checkbox]');
-		if (box) { box.checked = on; }
-	});
-}
-			</script>
 		</head>
 		<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-accent/30" data-can-change={ boolAttr(canChange(ctx)) } data-can-run={ boolAttr(viewer(ctx).CanRun) } data-admin={ boolAttr(viewer(ctx).Admin) } data-login={ boolAttr(viewer(ctx).LoginOn) } data-open-posts={ strings.Join(viewer(ctx).OpenPosts, ",") } data-run-paths={ strings.Join(viewer(ctx).RunPaths, ",") } data-admin-paths={ strings.Join(viewer(ctx).AdminPaths, ",") }>
-			<div data-topbar class="gorun-topbar sticky top-0 z-40 bg-zinc-950/90 backdrop-blur">
-			<header class="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur">
-				<div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 md:gap-4 md:px-6">
-					<a href="/" class="rounded bg-accent px-2 py-0.5 text-sm font-bold text-white">gorun</a>
-					<button type="button" data-menu-button aria-expanded="false" aria-controls="gorun-menu" class="gorun-menu-button order-1 ml-auto flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800">
-						<svg aria-hidden="true" viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M3 5h14v1.5H3zM3 9.25h14v1.5H3zM3 13.5h14V15H3z"></path></svg>
-						<span data-menu-label>Menu</span>
-					</button>
-					<div id="gorun-menu" class="gorun-menu">
-					<nav aria-label="Pages" class="flex flex-wrap gap-1 text-sm">
-						@navLink("/", "Live", active == "live")
-						if !noGorunfile(ctx) {
-							@navLink("/run", "Run", active == "run")
-						}
-						@navLink("/stats", "Stats", active == "stats")
-						@navLink("/history", "History", active == "history")
-						if !noGorunfile(ctx) {
-							@navLink("/config", "Gorunfile", inSection(gorunfileTabs, active))
-							@navLink("/lint", "Check", inSection(checkTabs, active))
-						}
-						@navLink("/assistant", "Assistant", active == "assistant")
-						@navLink("/help", "Help", active == "help")
-						if name, ok := storedName(ctx); ok && name != "" {
-							<a href="/gorunfiles" title="The open Gorunfile, kept in the history database: open the list to switch" class="self-center rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs text-zinc-300 hover:bg-zinc-700">{ name }</a>
+			<header data-topbar class="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-xl">
+				<div class="relative mx-auto flex max-w-7xl items-center gap-2 px-4 py-2.5 md:px-6">
+					<a href="/" class="mr-2 flex items-center gap-2 text-lg font-extrabold tracking-tight text-zinc-50">
+						<span class="btn-primary grid h-8 w-8 place-items-center rounded-xl text-sm">
+							@icon("run")
+						</span>
+						gorun
+					</a>
+					<nav aria-label="Pages" class="gorun-nav flex items-center gap-0.5">
+						for _, p := range pages(ctx) {
+							@navLink(p, active)
 						}
 					</nav>
-					</div>
-					if nats.Mode != "off" {
-						<span class="flex items-center gap-2 text-xs text-emerald-400 md:ml-auto" title={ "Live updates on: NATS is " + natsModeLabel(nats.Mode) + " at " + nats.URL }>
-							<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
-							<span class="max-sm:sr-only">live</span>
-						</span>
-					} else {
-						<span class="text-xs text-amber-400 md:ml-auto" title={ "NATS is off: " + nats.Reason }><span class="md:hidden">live updates off</span><span class="hidden md:inline">runs and live updates are off ({ nats.Reason })</span></span>
-					}
-					@runIndicator()
-					<div class="gorun-menu gorun-menu-extras">
-					@timeZonePicker()
-					if v := viewer(ctx); v.LoginOn && v.User != "" {
-						<span class="flex items-center gap-2 text-xs text-zinc-400">
-							signed in as <span class="font-mono text-zinc-200">{ v.User }</span>
-							if !v.Proxy {
-								<form method="post" action="/logout"><button class="underline underline-offset-2 hover:text-white">Sign out</button></form>
+					<div class="ml-auto flex items-center gap-2">
+						@runIndicator()
+						@liveDot(nats)
+						if v := viewer(ctx); !v.LoginOn {
+							<a href="/login" title="No login is set up yet: nobody can run tasks" class="btn btn-sm notice-warn border">Set up login</a>
+						} else if v.User == "" {
+							<span class="text-xs text-zinc-500 max-sm:hidden" title="You can look at everything; changing anything needs you signed in">view only</span>
+							<a href={ templ.SafeURL("/login?" + loginQuery(v.Path)) } class="btn btn-primary btn-sm">Sign in</a>
+						}
+						<button type="button" data-menu-button aria-expanded="false" aria-controls="gorun-menu" aria-label="Menu" class="btn btn-soft btn-sm max-lg:hidden">
+							if v := viewer(ctx); v.User != "" {
+								@icon("user")
+								{ v.User }
+							} else {
+								@icon("menu")
 							}
-						</span>
-					} else if v.LoginOn {
-						<span class="text-xs text-zinc-500" title="You can look at everything; changing anything needs you signed in">view only</span>
-						<a href={ templ.SafeURL("/login?" + loginQuery(v.Path)) } class="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-200 hover:bg-zinc-800">Sign in</a>
-					} else {
-						<a href="/login" title="No login is set up yet: nobody can run tasks" class="rounded border border-amber-700/60 px-2 py-0.5 text-xs text-amber-300 hover:bg-zinc-800">Set up login</a>
-					}
-					if viewer(ctx).Users {
-						<a href="/webhooks" class={ "text-xs underline underline-offset-2 hover:text-white " + map[bool]string{true: "text-zinc-100", false: "text-zinc-400"}[active == "webhooks"] }>Webhooks</a>
-					}
-					if v := viewer(ctx); v.Admin && v.Users {
-						<a href="/users" class={ "text-xs underline underline-offset-2 hover:text-white " + map[bool]string{true: "text-zinc-100", false: "text-zinc-400"}[active == "users"] }>Users</a>
-					}
-					<a href="https://github.com/jenmud/gorun" target="_blank" rel="noopener noreferrer" class="text-xs text-zinc-400 underline underline-offset-2 hover:text-white">GitHub</a>
+						</button>
 					</div>
 				</div>
+				@sectionNav(active)
 			</header>
-			@sectionNav(active)
-			</div>
-			@menuScript()
-			<main class="mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6">
+			@menu(active)
+			<main class="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
 				@body
 			</main>
-			@lockScript()
+			<nav aria-label="Main pages" class="gorun-dock">
+				for _, p := range dockPages(ctx) {
+					<a href={ templ.SafeURL(p.Href) } if p.on(active) { aria-current="page" }>
+						@icon(p.Icon)
+						{ p.Label }
+					</a>
+				}
+				<button type="button" data-menu-button aria-expanded="false" aria-controls="gorun-menu">
+					@icon("menu")
+					Menu
+				</button>
+			</nav>
 		</body>
 	</html>
 }
 
-// sectionNav is the row of tabs under the header for the pages a menu item groups: the
-// Gorunfile's parts, or the two checks.
+templ navLink(p navPage, active string) {
+	<a href={ templ.SafeURL(p.Href) } class="nav-link" if p.on(active) { aria-current="page" }>
+		@icon(p.Icon)
+		{ p.Label }
+	</a>
+}
+
+// menu holds what isn't a daily page: who is signed in, the look and the time zone, and the admin
+// pages. On a phone it has the pages too, as the bar shows only some.
+templ menu(active string) {
+	<div id="gorun-menu" class="space-y-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-3">
+		<nav aria-label="All pages" class="gorun-menu-pages grid grid-cols-2 gap-1">
+			for _, p := range pages(ctx) {
+				@navLink(p, active)
+			}
+		</nav>
+		if name, ok := storedName(ctx); ok && name != "" {
+			<a href="/gorunfiles" title="The open Gorunfile: open the list to switch" class="menu-item">
+				@icon("files")
+				<span class="min-w-0 truncate">Open: <span class="font-mono">{ name }</span></span>
+			</a>
+		}
+		<div class="flex items-center justify-between gap-3 px-2.5 text-sm text-zinc-300">
+			Look
+			<div class="flex gap-0.5 rounded-xl bg-zinc-950 p-1" role="group" aria-label="Light or dark">
+				@themeButton("auto", "auto", "As this device is set")
+				@themeButton("light", "sun", "Light")
+				@themeButton("dark", "moon", "Dark")
+			</div>
+		</div>
+		@timeZonePicker()
+		<div class="border-t border-zinc-800 pt-2">
+			if viewer(ctx).Users {
+				<a href="/webhooks" class="menu-item" if active == "webhooks" { aria-current="page" }>
+					@icon("webhooks")
+					Webhooks
+				</a>
+			}
+			if v := viewer(ctx); v.Admin && v.Users {
+				<a href="/users" class="menu-item" if active == "users" { aria-current="page" }>
+					@icon("users")
+					Users
+				</a>
+			}
+			<a href="https://github.com/jenmud/gorun" target="_blank" rel="noopener noreferrer" class="menu-item">
+				@icon("globe")
+				GitHub
+			</a>
+			if v := viewer(ctx); v.User != "" && !v.Proxy {
+				<form method="post" action="/logout">
+					<button class="menu-item">
+						@icon("signout")
+						Sign out { v.User }
+					</button>
+				</form>
+			}
+		</div>
+	</div>
+}
+
+templ themeButton(theme, symbol, label string) {
+	<button type="button" data-theme={ theme } title={ label } aria-label={ label } class="grid h-8 w-9 place-items-center rounded-lg text-zinc-400 hover:text-zinc-50 aria-pressed:bg-zinc-800 aria-pressed:text-zinc-50">
+		@icon(symbol)
+	</button>
+}
+
+// liveDot says whether live updates reach the page, or why they are off.
+templ liveDot(nats NATSStatus) {
+	if nats.Mode != "off" {
+		<span class="flex items-center gap-2 px-1 text-xs font-medium text-emerald-400" title={ "Live updates on: NATS is " + natsModeLabel(nats.Mode) + " at " + nats.URL }>
+			<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
+			<span class="max-xl:sr-only">live</span>
+		</span>
+	} else {
+		<span class="text-xs text-amber-400" title={ "NATS is off, so runs and live updates are off: " + nats.Reason }>live updates off</span>
+	}
+}
+
+// sectionNav is the row of tabs under the header for the pages a menu item groups: the setup's
+// parts, or the two checks.
 templ sectionNav(active string) {
 	if tabs := sectionTabs(ctx, active); len(tabs) > 0 {
-		<nav aria-label="Section" data-section-tabs class="gorun-tabs mx-auto flex max-w-7xl gap-1 border-b border-zinc-800 px-4 pt-3 text-sm max-md:overflow-x-auto md:flex-wrap md:px-6">
+		<nav aria-label="Section" data-section-tabs class="gorun-tabs mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 md:px-6">
 			for _, t := range tabs {
-				<a href={ templ.SafeURL(t.Href) } class={ sectionTabClass(t.Key == active) } if t.Key == active { aria-current="page" }>{ t.Label }</a>
+				@navLink(t, active)
 			}
 		</nav>
 	}
 }
 
-// menuScript opens and closes the header's menu on a phone, where the pages, the time zone and
-// signing in fold behind one button. On a wider screen the menu is always shown and the button
-// hidden (see .gorun-menu in app.css). It also scrolls the section tabs to the one shown.
-templ menuScript() {
-	<script>
-(function () {
-	var btn = document.querySelector('[data-menu-button]');
-	var header = btn && btn.closest('header');
-	if (!btn) { return; }
-	var label = btn.querySelector('[data-menu-label]');
-	function set(open) {
-		header.toggleAttribute('data-menu-open', open);
-		btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-		label.textContent = open ? 'Close' : 'Menu';
-	}
-	btn.addEventListener('click', function () { set(!header.hasAttribute('data-menu-open')); });
-	document.addEventListener('keydown', function (ev) {
-		if (ev.key === 'Escape' && header.hasAttribute('data-menu-open')) { set(false); btn.focus(); }
-	});
-	// The header and tabs stick to the top: keep their height in --gorun-header, so a link to a
-	// part of a page (scroll-padding-top in app.css) and sticky side panels stop below them.
-	var bar = document.querySelector('[data-topbar]');
-	function measure() { document.documentElement.style.setProperty('--gorun-header', bar.offsetHeight + 'px'); }
-	measure();
-	if (window.ResizeObserver) { new ResizeObserver(measure).observe(bar); } else { window.addEventListener('resize', measure); }
-	var tabs = document.querySelector('[data-section-tabs]');
-	var on = tabs && tabs.querySelector('[aria-current]');
-	if (on && tabs.scrollWidth > tabs.clientWidth) { tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 16; }
-})();
-	</script>
-}
-
-templ navLink(href string, label string, on bool) {
-	<a href={ href } class={ navClass(on) } if on { aria-current="page" }>{ label }</a>
-}
-
 // runIndicator shows, on every page, that runs are going: how many, their tasks done, and a bar
-// that moves while they work. It asks /runs/active every two seconds, and hides when none are.
+// that moves while they work. ui.js asks /runs/active every two seconds, and hides it when none are.
 templ runIndicator() {
-	<a id="run-indicator" href="/" title="Runs in progress: open Live" class="hidden relative items-center gap-2 overflow-hidden rounded border border-violet-800/60 px-2 py-0.5 text-xs text-violet-200 hover:bg-zinc-800">
-		<span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
-		<span><span data-run-count></span><span class="max-sm:hidden">{ " running" }</span><span data-run-tasks></span><span class="max-sm:hidden">{ " tasks" }</span></span>
-		<span class="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-zinc-800">
-			<span data-run-bar class="block h-full bg-accent transition-all" style="width: 0%"></span>
+	<a id="run-indicator" href="/" title="Runs in progress: open Live" class="hidden relative items-center gap-2 overflow-hidden rounded-xl bg-accent/15 px-3 py-1.5 text-xs font-medium text-violet-200 hover:bg-accent/25">
+		<span class="h-2 w-2 animate-pulse rounded-full bg-violet-400"></span>
+		<span><span data-run-count></span><span class="max-xl:hidden">{ " running" }</span><span data-run-tasks></span><span class="max-xl:hidden">{ " tasks" }</span></span>
+		<span class="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
+			<span data-run-bar class="block h-full bg-violet-400 transition-all" style="width: 0%"></span>
 			<span class="gorun-working"></span>
 		</span>
 	</a>
-	<script>
-(function () {
-	var el = document.getElementById('run-indicator');
-	if (!el || el.dataset.started) return;
-	el.dataset.started = '1';
-	var count = el.querySelector('[data-run-count]');
-	var tasks = el.querySelector('[data-run-tasks]');
-	var bar = el.querySelector('[data-run-bar]');
-	function update() {
-		if (document.hidden) return;
-		fetch('/runs/active', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (a) {
-			// a class, not the hidden attribute, which Tailwind's display classes override
-			el.classList.toggle('hidden', !a.runs);
-			el.classList.toggle('flex', !!a.runs);
-			if (!a.runs) return;
-			// a phone shows "1 run · 2/4", a wider screen "1 run running · 2/4 tasks"
-			count.textContent = a.runs === 1 ? '1 run' : a.runs + ' runs';
-			tasks.textContent = ' · ' + a.done + '/' + a.total;
-			bar.style.width = (a.total ? Math.round(a.done * 100 / a.total) : 0) + '%';
-		}, function () {});
-	}
-	update();
-	setInterval(update, 2000);
-	document.addEventListener('visibilitychange', update);
-})();
-	</script>
 }
 
-// lockScript disables every control that posts somewhere the viewer may not: changes when not
-// signed in, starting runs without a user, and admin actions for others. It runs again on what
-// live updates add, so every page and tab follows the same rule; the server refuses them anyway.
-templ lockScript() {
-	<style>[data-locked] { opacity: .4; cursor: not-allowed !important; } a[data-locked] { pointer-events: none; }</style>
-	<script>
-(function () {
-	var b = document.body, d = b.dataset;
-	var can = d.canChange === 'true', run = d.canRun === 'true', admin = d.admin === 'true', login = d.login === 'true';
-	if (can && run && admin) { return; }
-	function list(s) { return (s || '').split(',').filter(Boolean); }
-	var open = list(d.openPosts), runs = list(d.runPaths), admins = list(d.adminPaths);
-	// why a path is off limits, or '' when the viewer may post to it
-	function why(path) {
-		if (open.indexOf(path) !== -1) { return ''; }
-		if (runs.indexOf(path) !== -1) { return run ? '' : login ? 'Sign in to run tasks' : 'Add a user and sign in to run tasks'; }
-		var adm = admins.some(function (p) { p = p.replace(/\/$/, ''); return path === p || path.indexOf(p + '/') === 0; });
-		if (adm) { return admin ? '' : can ? 'Only an admin can do this' : 'Sign in as an admin to do this'; }
-		return can ? '' : 'Sign in to do this';
-	}
-	function pathOf(u) { try { return new URL(u, location.href).pathname; } catch (e) { return ''; } }
-	function lock(el, msg) {
-		if (el.dataset.locked) { return; }
-		el.dataset.locked = '1';
-		if ('disabled' in el) { el.disabled = true; }
-		el.setAttribute('aria-disabled', 'true');
-		if (!el.title) { el.title = msg; }
-	}
-	var action = /@(post|put|patch|delete)\(\s*['"`]([^'"`]+)/;
-	function gate(root) {
-		if (root.nodeType !== 1) { return; }
-		var els = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
-		els.forEach(function (el) {
-			if (el.tagName === 'FORM' && (el.getAttribute('method') || '').toLowerCase() === 'post') {
-				var msg = why(pathOf(el.getAttribute('action') || location.href));
-				if (!msg) { return; }
-				Array.prototype.forEach.call(el.elements, function (c) { if (c.type !== 'hidden') { lock(c, msg); } });
-				if (!el.dataset.lockedForm) {
-					el.dataset.lockedForm = '1';
-					el.addEventListener('submit', function (ev) { ev.preventDefault(); }, true);
-				}
-				return;
-			}
-			if (el.dataset.post) {
-				var m0 = why(pathOf(el.dataset.post));
-				if (m0) { lock(el, m0); }
-				return;
-			}
-			for (var i = 0; i < el.attributes.length; i++) {
-				var a = el.attributes[i];
-				if (a.name.indexOf('data-on') !== 0) { continue; }
-				var m = action.exec(a.value);
-				if (!m) { continue; }
-				var msg2 = why(pathOf(m[2]));
-				if (msg2) { lock(el, msg2); }
-			}
-		});
-	}
-	gate(b);
-	new MutationObserver(function (muts) {
-		muts.forEach(function (mu) { mu.addedNodes.forEach(gate); });
-	}).observe(b, { childList: true, subtree: true });
-})();
-	</script>
-}
-
-// when shows an instant as a <time> that timeZoneScript rewrites into the zone picked in the
-// header (the browser's by default). format is one of the time* constants in timezone.go.
+// when shows an instant as a <time> that ui.js rewrites into the zone picked in the menu (the
+// browser's by default). format is one of the time* constants in timezone.go.
 templ when(t time.Time, format string) {
 	if t.IsZero() {
 		<span>—</span>
@@ -450,120 +190,13 @@ templ when(t time.Time, format string) {
 	}
 }
 
-// timeZonePicker is the header's time zone choice. Every date and time on every page shows in
-// it; the first choice follows the browser. timeZoneScript fills in the zones and keeps the pick.
+// timeZonePicker is the zone every date and time on every page shows in. The first choice
+// follows the browser; ui.js fills in the rest and keeps the pick.
 templ timeZonePicker() {
-	<label class="flex items-center gap-1 text-xs text-zinc-400" title="Dates and times on every page show in this time zone">
-		Times in
-		<select data-tz-picker aria-label="Time zone for dates and times" class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-200 focus:border-accent focus:outline-none" style="max-width: 12rem">
+	<label class="flex items-center justify-between gap-3 px-2.5 text-sm text-zinc-300" title="Dates and times on every page show in this time zone">
+		<span class="whitespace-nowrap">Times in</span>
+		<select data-tz-picker aria-label="Time zone for dates and times" class="field min-w-0 max-w-[11rem] py-1.5">
 			<option value="">browser time zone</option>
 		</select>
 	</label>
-}
-
-// timeZoneScript shows every date and time on the page in one time zone: the one picked in the
-// header, kept in localStorage, or else the browser's. Times are <time data-utc data-fmt>
-// elements (see when); it rewrites their text on load, when the zone changes and whenever live
-// updates add or change one. It only writes text that differs, so its own MutationObserver
-// doesn't loop. Other scripts use window.gorunZone() and window.gorunFormatTime(date, fmt), and
-// hear a change as the gorun:timezone event.
-templ timeZoneScript() {
-	<script>
-(function () {
-	var KEY = 'gorunTimeZone';
-	var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-	var formats = {};
-	function browserZone() {
-		try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
-	}
-	function formatter(zone) {
-		if (!formats[zone]) {
-			formats[zone] = new Intl.DateTimeFormat('en-US', {
-				timeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
-				hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
-			});
-			// the zone's short name in the browser's language, which knows AEDT where en-US says GMT+11
-			formats[zone].names = new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: 'short' });
-		}
-		return formats[zone];
-	}
-	function valid(zone) {
-		try { formatter(zone); return true; } catch (e) { return false; }
-	}
-	function saved() {
-		var z = '';
-		try { z = localStorage.getItem(KEY) || ''; } catch (e) {}
-		return z && valid(z) ? z : '';
-	}
-	// gorunZone is the zone times show in: the one picked, or the browser's.
-	window.gorunZone = function () { return saved() || browserZone(); };
-	// gorunFormatTime writes a Date in a zone (the picked one when left out), in one of the
-	// formats of timezone.go: short, datetime, seconds or zone.
-	window.gorunFormatTime = function (d, fmt, zone) {
-		var p = {};
-		var f = formatter(zone || window.gorunZone());
-		f.formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
-		if (fmt === 'zone') { f.names.formatToParts(d).forEach(function (x) { if (x.type === 'timeZoneName') { p.timeZoneName = x.value; } }); }
-		var date = p.year + '-' + p.month + '-' + p.day, hm = p.hour + ':' + p.minute;
-		switch (fmt) {
-		case 'short': return p.weekday + ' ' + (+p.day) + ' ' + MONTHS[+p.month - 1] + ' ' + hm;
-		case 'seconds': return date + ' ' + hm + ':' + p.second;
-		case 'zone': return date + ' ' + hm + ' ' + p.timeZoneName;
-		}
-		return date + ' ' + hm;
-	};
-	function renderOne(el, zone) {
-		var d = new Date(el.getAttribute('data-utc'));
-		if (isNaN(d.getTime())) { return; }
-		var text = window.gorunFormatTime(d, el.getAttribute('data-fmt'), zone);
-		if (el.textContent !== text) { el.textContent = text; }
-		var title = window.gorunFormatTime(d, 'seconds', zone) + ' ' + zone;
-		if (el.title !== title) { el.title = title; }
-	}
-	// gorunRenderTimes rewrites the times in root (the whole page when left out).
-	window.gorunRenderTimes = function (root, zone) {
-		root = root || document;
-		zone = zone || window.gorunZone();
-		if (root.nodeType === 1 && root.matches('time[data-utc]')) { renderOne(root, zone); }
-		if (root.querySelectorAll) { root.querySelectorAll('time[data-utc]').forEach(function (el) { renderOne(el, zone); }); }
-	};
-	function changed() {
-		var zone = window.gorunZone();
-		window.gorunRenderTimes(document, zone);
-		document.querySelectorAll('select[data-tz-picker]').forEach(function (sel) { sel.value = saved(); });
-		window.dispatchEvent(new CustomEvent('gorun:timezone', { detail: zone }));
-	}
-	function fill(sel) {
-		var browser = browserZone(), cur = saved();
-		var zones = (typeof Intl.supportedValuesOf === 'function') ? Intl.supportedValuesOf('timeZone').slice() : [];
-		if (zones.indexOf('UTC') === -1) { zones.unshift('UTC'); }
-		if (cur && zones.indexOf(cur) === -1) { zones.unshift(cur); }
-		sel.replaceChildren(new Option('browser (' + browser + ')', ''));
-		zones.forEach(function (z) { sel.appendChild(new Option(z, z)); });
-		sel.value = cur;
-		sel.addEventListener('change', function () {
-			try {
-				if (sel.value) { localStorage.setItem(KEY, sel.value); } else { localStorage.removeItem(KEY); }
-			} catch (e) {}
-			changed();
-		});
-	}
-	// another tab picked a zone
-	window.addEventListener('storage', function (ev) { if (ev.key === KEY) { changed(); } });
-	document.addEventListener('DOMContentLoaded', function () {
-		document.querySelectorAll('select[data-tz-picker]').forEach(fill);
-		var zone = window.gorunZone();
-		window.gorunRenderTimes(document, zone);
-		new MutationObserver(function (muts) {
-			var zone = window.gorunZone();
-			muts.forEach(function (mu) {
-				var t = mu.target.nodeType === 1 ? mu.target : mu.target.parentElement;
-				var host = t && t.closest && t.closest('time[data-utc]');
-				if (host) { renderOne(host, zone); }
-				mu.addedNodes.forEach(function (n) { if (n.nodeType === 1) { window.gorunRenderTimes(n, zone); } });
-			});
-		}).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-utc', 'data-fmt'] });
-	});
-})();
-	</script>
 }

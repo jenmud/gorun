@@ -89,7 +89,7 @@ func (a *app) sourceSave(w http.ResponseWriter, r *http.Request) {
 		a.page(w, r, "Edit as text", "config", ui.SourcePage(d))
 	}
 	if d.Pending > 0 {
-		fail("Save or discard the unsaved changes under Gorunfile first.")
+		fail("Save or discard the unsaved changes under Set up first.")
 		return
 	}
 

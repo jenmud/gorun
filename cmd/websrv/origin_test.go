@@ -30,7 +30,7 @@ func TestHistoryShowsWhoStartedARun(t *testing.T) {
 		}
 	}
 	page := get(t, a, "/history/run-o").Body.String()
-	for _, want := range []string{"by jen@laptop", "Who and where", "/home/jen/infra/Gorunfile", "gorun Gorunfile -r",
+	for _, want := range []string{"by sam from a terminal in github-actions", "laptop · linux/amd64", "Who and where", "/home/jen/infra/Gorunfile", "gorun Gorunfile -r",
 		`href="https://github.com/o/r/actions/runs/7"`, "main @ abc1234def5678 (uncommitted changes)", "Label ticket", "CHG-42"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("run page does not show %q", want)

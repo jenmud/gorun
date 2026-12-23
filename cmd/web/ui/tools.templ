@@ -3,14 +3,15 @@ package ui
 import "strings"
 
 templ LintPage(d LintPageData) {
-	<div class="mb-6 max-w-3xl">
-		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Lint @helpLink("doctor")</h1>
-		<p class="mt-1 text-sm text-zinc-400">Mistakes and risks in the open Gorunfile that loading it doesn't catch: tasks nothing uses, commands that need sudo, secrets written into the file, tasks that always run, files that can't be read and a private key anyone can read. The same as <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">gorun doctor --no-ssh</code>.</p>
-	</div>
+	@pageHead("Check your Gorunfile", "doctor") {
+		Finds mistakes and risks before they bite: secrets written into the file, tasks nothing uses, commands that would stop and wait. The same as <code class="code">gorun doctor --no-ssh</code>.
+	}
 	if !d.Loaded {
 		@notLoaded()
 	} else if len(d.Findings) == 0 {
-		<p class="rounded-lg border border-emerald-900 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-300">No problems found in { d.Path }.</p>
+		@emptyState("ok", "Everything looks good") {
+			No problems found in { d.Path }.
+		}
 	} else {
 		<p class="mb-3 text-sm text-zinc-400">
 			<span class="text-red-300">{ plural(d.Errors, "error") }</span>,
@@ -18,7 +19,7 @@ templ LintPage(d LintPageData) {
 			<span>{ plural(d.Notes, "suggestion") }</span>
 			in <span class="font-mono text-xs text-zinc-300">{ d.Path }</span>
 		</p>
-		<ul class="divide-y divide-zinc-800 rounded-2xl border border-zinc-800 bg-zinc-900/40">
+		<ul class="card divide-y divide-zinc-800">
 			for _, f := range d.Findings {
 				<li class="flex flex-wrap items-baseline gap-3 px-4 py-3">
 					<span class={ "w-16 shrink-0 text-xs font-semibold uppercase " + severityClass(f.Severity) }>{ f.Severity }</span>
@@ -30,7 +31,7 @@ templ LintPage(d LintPageData) {
 					<span class="min-w-0 flex-1 text-sm text-zinc-400">
 						{ f.Message }
 						if f.Line != "" {
-							<code class="mt-1 block whitespace-pre-wrap break-all rounded bg-zinc-950 px-2 py-0.5 font-mono text-xs text-zinc-200">{ f.Line }</code>
+							<code class="well mt-1 block whitespace-pre-wrap break-all">{ f.Line }</code>
 						}
 					</span>
 				</li>
@@ -40,36 +41,38 @@ templ LintPage(d LintPageData) {
 }
 
 templ DoctorPage(d DoctorPageData) {
-	<div class="mb-6 max-w-3xl">
-		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Doctor @helpLink("doctor")</h1>
-		<p class="mt-1 text-sm text-zinc-400">Checks that each server can run your tasks: it connects, who it logs in as, its distribution and release, passwordless sudo, free disk space and the clock. It changes nothing on them. The same as <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">gorun doctor</code>.</p>
-		<div class="mt-3">@releaseList()</div>
-	</div>
+	@pageHead("Check your servers", "doctor") {
+		Can gorun reach each server and run your tasks there? This looks, and changes nothing. The same as <code class="code">gorun doctor</code>.
+	}
 	if d.Error != "" {
-		<p class="mb-4 rounded-lg border border-red-900 bg-red-950/40 px-4 py-2 text-sm text-red-300">{ d.Error }</p>
+		<p class="notice notice-bad mb-4">{ d.Error }</p>
 	}
 	if !d.Loaded {
 		@notLoaded()
 	} else {
-		<form method="post" action="/doctor" class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-			<ul class="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+		<form method="post" action="/doctor" class="card mb-6 p-4">
+			<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 				for _, s := range d.Servers {
 					<li>
-						<label class="flex items-center gap-2 text-sm text-zinc-200">
-							<input type="checkbox" name="server" value={ s.Name } checked?={ s.Checked }/>
-							<span class="font-mono">{ s.Name }</span>
-							<span class="text-xs text-zinc-500">{ s.Address }</span>
+						<label class="tile">
+							<input type="checkbox" name="server" value={ s.Name } checked?={ s.Checked } class="mt-0.5"/>
+							<span class="min-w-0">
+								<span class="block truncate text-sm font-semibold text-zinc-100">{ s.Name }</span>
+								<span class="block truncate text-xs text-zinc-400">{ s.Address }</span>
+							</span>
 						</label>
 					</li>
 				}
 			</ul>
-			<p class="mt-3 text-xs text-zinc-500">Each server is asked a few quick questions over SSH, with the keys in your Gorunfile. A server that doesn't answer takes up to 15 seconds.</p>
-			<button class="mt-3 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-1.5 text-sm text-zinc-200 transition hover:bg-zinc-700">Check the ticked servers</button>
+			<div class="mt-4 flex flex-wrap items-center gap-3">
+				<button class="btn btn-primary max-sm:w-full">Check the ticked servers</button>
+				<p class="text-xs text-zinc-400">A server that doesn't answer takes up to 15 seconds.</p>
+			</div>
 		</form>
 		if d.Ran {
 			<div class="space-y-3">
 				for _, r := range d.Reports {
-					<section class="rounded-2xl border border-zinc-800 bg-zinc-900/40">
+					<section class="card">
 						<header class="flex flex-wrap items-baseline gap-3 border-b border-zinc-800 px-4 py-3">
 							<span class="font-mono text-sm text-zinc-100">{ r.Server }</span>
 							<span class="text-xs text-zinc-500">{ r.Address }</span>
@@ -94,13 +97,15 @@ templ DoctorPage(d DoctorPageData) {
 			</div>
 		}
 	}
+	<div class="mt-6">
+		@releaseList()
+	</div>
 }
 
 templ CatalogPage(d CatalogPageData) {
-	<div class="mb-6 max-w-3xl">
-		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Task library @helpLink("library")</h1>
-		<p class="mt-1 text-sm text-zinc-400">Ready-made tasks for Linux servers, written for each distribution's package manager and init system. Added for every distribution, a task has a part per distribution and each server runs its own, so it fits a mix of servers. Each has a check that skips it when there is nothing to do and a verify that confirms the change took. Fill in the values and add one to your Gorunfile; it is saved to the file straight away. The same as <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">gorun add</code>.</p>
-	</div>
+	@pageHead("Task library", "library") {
+		Ready-made tasks that work on every common Linux. Add one, fill in the blanks, and it is in your Gorunfile. Each skips itself when there is nothing to do and checks that it worked. The same as <code class="code">gorun add</code>.
+	}
 	@pageNotes(d.Notice, d.Error)
 	if !d.Loaded {
 		@notLoaded()
@@ -114,18 +119,13 @@ templ CatalogPage(d CatalogPageData) {
 			</select>
 			<noscript><button class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-200">Show</button></noscript>
 		</form>
-		<div class="mb-4">@releaseList()</div>
-		<ul class="space-y-2">
+		<ul class="grid gap-3 lg:grid-cols-2">
 			for _, e := range d.Entries {
-				<li class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-					<div class="flex flex-wrap items-baseline gap-3">
-						<span class="font-mono text-sm text-zinc-100">{ e.ID }</span>
-						<span class="text-sm text-zinc-300">{ e.Title }</span>
-						<span class="ml-auto text-xs text-zinc-500">{ e.Families }</span>
-					</div>
+				<li class="card flex flex-col p-4">
+					<h2 class="text-base font-semibold text-zinc-50">{ e.Title }</h2>
 					<p class="mt-1 text-sm text-zinc-400">{ e.Description }</p>
-					<p class="mt-1 text-xs text-zinc-500">Adds: <span class="font-mono">{ strings.Join(e.Tasks, ", ") }</span></p>
-					<form method="post" action="/catalog/add" class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+					<p class="mt-1 text-xs text-zinc-500">Adds <span class="font-mono text-zinc-400">{ strings.Join(e.Tasks, ", ") }</span> · { e.Families }</p>
+					<form method="post" action="/catalog/add" class="mt-auto grid gap-2 pt-3 sm:grid-cols-2">
 						<input type="hidden" name="entry" value={ e.ID }/>
 						<input type="hidden" name="distro" value={ d.Family }/>
 						for _, p := range e.Params {
@@ -145,6 +145,9 @@ templ CatalogPage(d CatalogPageData) {
 				</li>
 			}
 		</ul>
+		<div class="mt-6">
+			@releaseList()
+		</div>
 	}
 }
 
@@ -152,11 +155,10 @@ templ InitPage(d InitPageData) {
 	if d.Flash != "" {
 		@flash(d.Flash, d.FlashBad)
 	}
-	<div class="mb-6 max-w-3xl">
-		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">New Gorunfile, guided @helpLink("init")</h1>
-		<p class="mt-1 text-sm text-zinc-400">Answer a few questions and gorun writes a Gorunfile for your servers, with the tasks you pick, and opens it. The same as <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">gorun init</code>. After it opens, use Doctor to check the servers and Lint to check the file.</p>
-	</div>
-	<form method="post" action="/gorunfiles/init" class="max-w-3xl space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+	@pageHead("Set up with a few questions", "init") {
+		Tell gorun about your servers and tick what you want done. It writes the Gorunfile for you and opens it. The same as <code class="code">gorun init</code>.
+	}
+	<form method="post" action="/gorunfiles/init" class="card max-w-3xl space-y-4 p-4">
 		<label class="block text-sm text-zinc-300">Name it is kept under
 			<input name="name" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" value={ d.Name } placeholder="e.g. web-fleet" class={ inputClass() }/>
 			<span class="text-[11px] text-zinc-500">Letters, digits, - and _.</span>

@@ -17,9 +17,9 @@ across restarts, every save is a version, and every gorun on a shared database s
 keep several, each with a name:
 
 - **The first start** saves a starter Gorunfile called `default`, with only a title. Add servers,
-  tasks, bundles and schedules on their tabs under Gorunfile, or have the [assistant](#assistant) write and
+  tasks, bundles and schedules on their tabs under Set up, or have the [assistant](#assistant) write and
   change tasks.
-- **Gorunfile → All Gorunfiles** lists them. **Open** one, and the Run, Tasks, Bundles, Schedules,
+- **Set up → All Gorunfiles** lists them. **Open** one, and the Run, Tasks, Bundles, Schedules,
   Config and Assistant pages show it; the menu names the open one. **Create and open** adds a new
   one, and **Delete** removes one that isn't open and no other includes. Gorun starts on the one
   saved most recently.
@@ -38,11 +38,11 @@ keep several, each with a name:
   other files, its scripts and config files, are kept with it, and its tasks run in a folder that
   holds them (see [Config](#config)); without them, relative paths such as a copy's `src` are
   relative to the folder gorun was started in, so use absolute paths.
-- **Import and export**: Gorunfile → Settings imports a Gorunfile into the open one, a checked-out folder
+- **Import and export**: Set up → Settings imports a Gorunfile into the open one, a checked-out folder
   of one (pick the folder, then its Gorunfile), or a zip, and exports it as a zip with each task
   and bundle in a file of its own; see [Config](#config). Each Gorunfile's saved versions, with
   what changed between two of them, are on the **Gorunfiles** page under **Versions**.
-- **Gorunfile → Settings** names the open one, with **Switch or create**, **Export as zip** and
+- **Set up → Settings** names the open one, with **Switch or create**, **Export as zip** and
   **Import**. It has no file browser: to use a Gorunfile file as it is, start
   `gorun web` in its folder (or `gorun web -f FILE`); to bring one into the database, import it.
 
@@ -92,7 +92,7 @@ hover it for how NATS is reached:
 - `off`: no connection, with the reason (for example `GORUN_SKIP_NATS` is set). Runs and live
   updates are off.
 
-**Gorunfile → Settings** has a NATS panel with the same facts: the mode, the address, the config file
+**Set up → Settings** has a NATS panel with the same facts: the mode, the address, the config file
 the embedded server was started with (or the defaults), and how many clients are connected to it.
 
 ```bash
@@ -111,7 +111,7 @@ that moves while they work, linking to **Live**; it hides when none are. On Live
 run's progress bar moves and its running tasks pulse, so a long task still shows it is working.
 
 Every date and time in the web UI (History, Stats, Schedules, saved Gorunfile versions, users,
-training data) shows in your browser's time zone. **Times in**, in the header, picks another zone
+training data) shows in your browser's time zone. **Times in**, in the menu at the top right, picks another zone
 for every page at once; hover a time to see it with seconds and the zone. The browser remembers
 the pick, and **browser** at the top of the list goes back to following the browser's zone.
 
@@ -153,7 +153,7 @@ assistant. Changes need **Sign in**, at the top right. Until then the header say
 and every button, form and field that would change something is disabled on every page and tab,
 with a tooltip saying why (Stop and Clear finished on Live, deleting runs in History, editing the
 Gorunfile, saving what the assistant wrote, and so on). The same goes for admin actions for a user
-who isn't an admin, and for **Run selected** without a signed-in user:
+who isn't an admin, and for **Run now** without a signed-in user:
 
 | | Anyone | User | Admin |
 |---|---|---|---|
@@ -323,13 +323,16 @@ docker push youruser/gorun:0.34.0
 
 ## The pages
 
-The menu holds **Live**, **Run**, **Stats**, **History**, **Gorunfile**, **Check**, **Assistant** and **Help**.
-**Gorunfile** has a tab for each of its parts: [Get started](#get-started), Servers ([Config](#config)),
+The header holds **Live**, **Run**, **History**, **Stats**, **Set up**, **Check**, **Assistant** and **Help**.
+**Set up** has a tab for each of its parts: [Get started](#get-started), Servers ([Config](#config)),
 [Tasks](#tasks), [Bundles](#bundles), [Schedules](#schedules), the [Library](#library), Settings
-([Config](#config)) and, for stored Gorunfiles, All Gorunfiles. **Check** has two: the Gorunfile ([Lint](#lint)) and the servers
-([Doctor](#doctor)). The open stored Gorunfile's name sits after Help and opens the Gorunfiles
-page; a dot shows whether live updates are on (hover it for the NATS address), and admins find
-**Users** on the right.
+([Config](#config)) and, for stored Gorunfiles, All Gorunfiles. **Check** has two: **Your servers** ([Doctor](#doctor)) and
+**Your Gorunfile** ([Lint](#lint)). The open stored Gorunfile's name sits after Help and opens the Gorunfiles
+page, and a dot shows whether live updates are on (hover it for the NATS address).
+
+The button at the top right, with your name on it once you are signed in, opens a menu: light or
+dark, the time zone, Webhooks, Users (for admins), GitHub and signing out. **Look** follows your
+device until you pick light or dark; the browser remembers.
 
 Every task and bundle name in the UI is a link to its card. The link opens the card and scrolls to
 it, so you can click through from a schedule to its target, from a bundle to its tasks, or from a
@@ -338,10 +341,9 @@ task to the bundles that include it.
 ### On a phone
 
 The header and a page's section tabs stay at the top while the page scrolls, on any screen.
-Every page works on a phone, and wider screens look as before. Below 768px wide the header is one
-row: the logo, the live dot, the run indicator and a **Menu** button, which opens the pages, the
-time zone picker, signing in, Webhooks, Users and GitHub. The Gorunfile and Check tabs scroll
-sideways in one row. History puts each run's start time, servers and tasks under its title,
+Every page works on a phone or tablet. Below 1024px wide the pages used most move to a bar at the
+bottom, and its **Menu** button opens the rest, with light or dark, the time zone picker, signing
+in, Webhooks, Users and GitHub. The Set up and Check tabs scroll sideways in one row. History puts each run's start time, servers and tasks under its title,
 Schedules scrolls sideways, and on Stats a tap on a chart shows its numbers (a tap elsewhere or a
 scroll hides them). Form fields use 16px text on a touch screen, so the phone doesn't zoom in when
 one is tapped.
@@ -364,7 +366,7 @@ help is built into gorun and works offline.
 
 ### Get started
 
-**Gorunfile → Get started** (`/setup`) walks someone new through their first run in three steps.
+**Set up → Get started** (`/setup`) walks someone new through their first run in three steps.
 Live offers it while the open Gorunfile has no server reached over SSH.
 
 1. **Add your first server**: its address (`host` or `host:port`), a name, the SSH user and the
@@ -383,8 +385,8 @@ Live offers it while the open Gorunfile has no server reached over SSH.
 ### Live
 
 The front page (`/`) shows what is running now: runs started from the Run page, from the
-terminal, or by a schedule. A strip of numbers at the top counts what is going on: runs going,
-servers busy and tasks running at this moment, the tasks done of the running runs, the failed
+terminal, or by a schedule. The panel at the top says in words how things are going, with a ring
+that fills as tasks finish, over numbers: runs going, servers busy and tasks running at this moment, the tasks done of the running runs, the failed
 tasks on the page, and the runs finished. **Needs attention** lists every failed task and every
 server that could not run, each linking to its run, with **ask why** to start the assistant on it.
 
@@ -395,7 +397,7 @@ finished task that took more than twice its usual time is marked **slow** (the u
 medians of the last 50 finished runs in History). The bar under each run is split into done,
 failed, skipped and running tasks.
 
-**Filter** keeps the runs whose title, id, servers, tasks or who started them match every word
+**Find a run or server** keeps the runs whose title, id, servers, tasks or who started them match every word
 typed, and **Failures only** keeps the runs with a failure; both stay set as the page updates.
 Runs are listed newest first, each run's servers in the order it planned them, and, once a run is
 over, each server's tasks slowest first. Each run, server and task starts collapsed. A task that is
@@ -431,8 +433,9 @@ answers JSON.
 
 ### Run
 
-The picker (`/run`): tick servers, then tasks or bundles (not both), and press **Run selected**.
-It needs a signed-in user, recorded on the run (see [signing in](#signing-in)).
+The Run page (`/run`) asks three questions. **Where?** tick servers. **What?** pick **Their usual
+tasks** (each server's own list), **A bundle** or **Tasks I pick**. **How?** pick **Normal**,
+**Check only** or **Force**. The bar at the bottom sums it up; press **Run now**. It needs a signed-in user, recorded on the run (see [signing in](#signing-in)).
 The run starts and the page moves to **Live** to watch it. **Force** runs every task even when its
 [check](gorunfile.md#checks-run-only-when-needed) says there is nothing to do, and **Check only**
 is a dry run that only runs the checks: its tasks end *unchanged* or *would run*, and the run is
@@ -530,7 +533,7 @@ has no field for. Saving replaces the item with that TOML. It must be the one it
 name: to rename one, add it under the new name and remove the old. Edits typed in the form
 aren't carried over to Raw, or back. The browser remembers which one you used last.
 
-**Filter tasks** searches each task's name, description, details, command, copies, check, verify,
+**Find a task** searches each task's name, description, details, command, copies, check, verify,
 dependencies, flags and source file. Every word typed must match, so `deploy sudo` finds the sudo
 tasks that mention deploy. The count under the box says how many are shown, and **esc** clears it.
 
@@ -538,7 +541,7 @@ tasks that mention deploy. The count under the box says how many are shown, and 
 
 Each bundle, its tasks in order, and what it expands to, with **Run this bundle**.
 
-**Filter bundles** searches each bundle's name, description, source file, the tasks it expands to,
+**Find a bundle** searches each bundle's name, description, source file, the tasks it expands to,
 and the bundles that use it, with the same word matching and count as the Tasks page.
 
 - **Add a bundle**: name, tasks, description, file.
@@ -590,7 +593,7 @@ to the task or bundle, to fix it.
 
 Each `[[schedule]]` with its target, timing, zone, status and next run.
 
-- Times are stored in UTC and shown in the zone picked at the top of the page (**Times in**),
+- Times are stored in UTC and shown in the zone picked in the menu (**Times in**),
   which starts as your browser's.
 - **Pause**, **Resume** and **Skip next run** act on one schedule. A paused schedule's runs are
   reported as missed, and `missed = "run"` catches them up once when it resumes.
@@ -636,7 +639,7 @@ whose target can't run on a server (for example, a task that isn't `local = true
 server) appears as a failed run.
 
 Tick runs and press **Delete selected** to delete them, or **Delete this run** on a run's own
-page. **Trim history** keeps as many of the newest runs as you ask (10 to start with) and
+page. **Delete old runs**, below the list, keeps as many of the newest runs as you ask (10 to start with) and
 deletes the rest; both ask first, and a run still going is never deleted. Nothing is trimmed
 automatically.
 
@@ -655,12 +658,12 @@ replaces the mark. A run this server started and is still going is cancelled ins
 
 ### Config
 
-**Gorunfile → Servers** (`/config`) adds, edits and removes servers and server groups. Tasks,
+**Set up → Servers** (`/config`) adds, edits and removes servers and server groups. Tasks,
 bundles and schedules are on their own tabs, each with its add form above its list and **Remove**
-on each one, saved at once; **Generate tasks** is on Tasks. **Gorunfile → Settings**
+on each one, saved at once; **Generate tasks** is on Tasks. **Set up → Settings**
 (`/config/settings`) has the files, loading, import and export, and NATS. Changes on Servers, and
 tasks the model wrote, wait as unsaved changes, shown in a bar with **Save** and **Discard** on
-every Gorunfile tab; Tasks lists the unsaved tasks to review. Adding a
+every Set up tab; Tasks lists the unsaved tasks to review. Adding a
 server, and a server's Edit form, ask for its **Distribution**: pick one to write it as the
 server's `distro`, or leave it on *Detect it* and gorun reads `/etc/os-release` when it needs to
 (a run with parts per distribution, Doctor, or the assistant before it writes tasks) and keeps what
@@ -692,7 +695,7 @@ the zip loads anywhere. Git includes are kept, with `Gorunfile.lock`, and so are
 an imported Gorunfile (see Import), so an import exports as it came in. Unsaved changes, comments,
 and other files tasks copy or run aren't in the zip.
 
-**Import**, on the Gorunfile tab and shown when the open Gorunfile is one kept in the history database, replaces it with an
+**Import**, on Set up → Settings and shown when the open Gorunfile is one kept in the history database, replaces it with an
 uploaded Gorunfile, a zip holding one and the files it includes, such as an export or a repository
 from GitHub's **Code → Download ZIP**, or a checked-out folder: pick the folder and then the
 Gorunfile in it. The folder's tasks, includes, scripts and files all come in, but git's files and

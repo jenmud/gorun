@@ -39,36 +39,36 @@ templ CapturesPage(d CapturesPageData) {
 	}
 	<div class="mb-6 max-w-3xl">
 		<p class="text-sm"><a href="/assistant" class="text-accent hover:underline">← Assistant</a></p>
-		<h1 class="mt-1 flex items-center gap-2 text-xl font-semibold text-zinc-100">Training data @helpLink("assistant")</h1>
+		<h1 class="page-title mt-1">Training data @helpLink("assistant")</h1>
 		<p class="mt-1 text-sm text-zinc-400">With capture on, every assistant answer is kept in the history database, rated or not: the whole conversation up to it with the system prompt the model got (your Gorunfile and recent runs included, never env vars or template variables), the reply, whether its tasks loaded or needed fixing, whether someone saved them, how they ran after, and the 👍 or 👎 the asker gave. Nothing leaves this machine until you export it.</p>
 	</div>
 	if d.NoStore {
 		<p class="text-sm text-zinc-400">The history database isn't open, so nothing can be kept.</p>
 	} else {
-		<section class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 text-sm">
+		<section class="card mb-6 flex flex-wrap items-center gap-3 p-4 text-sm">
 			if d.On {
 				<span class="rounded bg-emerald-950/60 px-2 py-0.5 text-emerald-300">Capture is on</span>
 			} else {
-				<span class="rounded bg-zinc-800 px-2 py-0.5 text-zinc-300">Capture is off</span>
+				<span class="tag">Capture is off</span>
 			}
 			if d.ByEnv {
 				<span class="text-zinc-500">GORUN_ASSISTANT_CAPTURE turned it on; unset it to turn it off.</span>
 			} else {
 				<form method="post" action="/assistant/captures/toggle">
 					if d.On {
-						<button class="rounded-lg border border-zinc-700 px-3 py-1 text-zinc-200 hover:bg-zinc-800">Turn off</button>
+						<button class="btn btn-soft btn-sm">Turn off</button>
 					} else {
 						<input type="hidden" name="on" value="on"/>
-						<button class="rounded-lg bg-accent px-3 py-1 font-medium text-white hover:bg-violet-600">Turn on</button>
+						<button class="btn btn-primary btn-sm">Turn on</button>
 					}
 				</form>
 			}
 			<span class="ml-auto text-zinc-400">{ plural(d.Total, "answer") } kept</span>
 			if d.Total > 0 {
-				<a href="/assistant/captures/export" class="rounded-lg border border-zinc-700 px-3 py-1 text-zinc-200 hover:bg-zinc-800">Export JSONL</a>
+				<a href="/assistant/captures/export" class="btn btn-soft btn-sm">Export JSONL</a>
 				<form method="post" action="/assistant/captures/delete" onsubmit="return confirm('Delete every kept answer? This can\'t be undone.')">
 					<input type="hidden" name="all" value="yes"/>
-					<button class="rounded-lg px-3 py-1 text-red-300 hover:bg-red-950/40">Delete all</button>
+					<button class="btn btn-danger btn-sm">Delete all</button>
 				</form>
 			}
 		</section>
@@ -78,10 +78,10 @@ templ CapturesPage(d CapturesPageData) {
 		}
 		<ul class="space-y-2">
 			for _, c := range d.Rows {
-				<li class="rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3 text-sm">
+				<li class="card px-4 py-3 text-sm">
 					<div class="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
 						<span>@when(c.When, timeDateTime)</span>
-						<span class="rounded bg-zinc-800 px-1.5 py-0.5 text-zinc-300">{ c.Kind }</span>
+						<span class="tag">{ c.Kind }</span>
 						if c.User != "" {
 							<span>{ c.User }</span>
 						}
@@ -120,7 +120,7 @@ templ CapturesPage(d CapturesPageData) {
 					<p class="mt-1 whitespace-pre-wrap text-zinc-100">{ c.Question }</p>
 					<details class="mt-1">
 						<summary class="cursor-pointer text-xs text-zinc-400">Reply</summary>
-						<pre class="mt-1 max-h-80 overflow-auto whitespace-pre-wrap rounded bg-zinc-950 p-2 font-mono text-xs text-zinc-300">{ c.Reply }</pre>
+						<pre class="well mt-1 max-h-80 overflow-auto whitespace-pre-wrap">{ c.Reply }</pre>
 					</details>
 				</li>
 			}

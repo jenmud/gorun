@@ -157,7 +157,7 @@ gorun web  # open http://localhost:8080
 ```
 
 1. Open **Users** and add yourself: running tasks needs a signed-in user.
-2. Open **Gorunfile → Get started**. It adds your first server, checks gorun can reach it, and runs
+2. Open **Set up → Get started**. It adds your first server, checks gorun can reach it, and runs
    a harmless sample task.
 3. Add tasks from the **Library**, tick servers on **Run**, and watch them on **Live**.
 

@@ -14,37 +14,35 @@ templ ConfigPage(d ConfigPageData) {
 			return
 		}
 	}
-	<div class="mb-6 max-w-3xl">
-		if d.Settings {
-			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Settings @helpLink("servers")</h1>
+	if d.Settings {
+		@pageHead("Settings", "servers") {
 			if d.Stored {
-				<p class="mt-1 text-sm text-zinc-400">The Gorunfile <span class="font-semibold text-zinc-200">{ d.StoredName }</span> is kept in gorun's history database, not in a file. Switch to another, export it, or bring one in here, and see how gorun reaches NATS.</p>
+				The Gorunfile <strong class="text-zinc-200">{ d.StoredName }</strong> is kept in gorun's history database. Switch to another, export it, or bring one in.
 			} else {
-				<p class="mt-1 text-sm text-zinc-400">The files of your Gorunfile, and loading another one, and how gorun reaches NATS.</p>
-			}
-		} else {
-			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Servers @helpLink("servers")</h1>
-			if d.Stored {
-				<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers and server groups in the Gorunfile <span class="font-semibold text-zinc-200">{ d.StoredName }</span>. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which saves them as a new version. Runs use the saved version.</p>
-			} else {
-				<p class="mt-1 text-sm text-zinc-400">Add, remove and edit the servers and server groups in your Gorunfile. Changes stay here until you press <span class="font-semibold text-zinc-200">Save</span>, which writes each one back to the file it came from. Comments and layout elsewhere in each file are kept. Runs use the saved file.</p>
+				Where your Gorunfile lives, how to open another one, and gorun's connection.
 			}
 		}
-		if d.Loaded {
-			<a href="/config/source" class="mt-3 inline-block rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Edit as text</a>
+	} else {
+		@pageHead("Servers", "servers") {
+			The machines gorun looks after. Changes wait until you press <strong class="text-zinc-200">Save</strong>.
 		}
-	</div>
+	}
+	if d.Loaded {
+		<p class="-mt-3 mb-5">
+			<a href="/config/source" class="btn btn-soft btn-sm">Edit as text</a>
+		</p>
+	}
 	@unsavedPanel(Unsaved{Changes: d.Pending, Back: settingsBack(d.Settings)})
 	<div class="min-w-0 space-y-4">
 		if d.Settings {
 			if d.Stored {
 				@storedPanel(d)
 			} else {
-				<section class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+				<section class="card p-4">
 					<div class="flex items-center justify-between gap-2">
-						<h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Files</h2>
+						<h2 class="eyebrow">Files</h2>
 						if d.Loaded {
-							<a href="/config/export" download title="The saved Gorunfile, with each task and bundle in a file of its own. Unsaved changes aren't in it." class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Export as zip</a>
+							<a href="/config/export" download title="The saved Gorunfile, with each task and bundle in a file of its own. Unsaved changes aren't in it." class="btn btn-soft btn-sm">Export as zip</a>
 						}
 					</div>
 					if d.Loaded {
@@ -62,7 +60,7 @@ templ ConfigPage(d ConfigPageData) {
 			@natsPanel(d.NATS)
 		} else {
 			if !d.Loaded && !d.Stored {
-				<p class="rounded-lg border border-amber-900 bg-amber-950/30 px-4 py-2 text-sm text-amber-300">No Gorunfile loaded yet. <a href="/config/settings#load" class="underline">Load one in Settings</a>.</p>
+				<p class="notice notice-warn">No Gorunfile loaded yet. <a href="/config/settings#load" class="underline">Load one in Settings</a>.</p>
 			}
 			if d.Loaded {
 				@addServerForm(d.Files, d.Targets)
@@ -80,12 +78,12 @@ templ ConfigPage(d ConfigPageData) {
 // storedPanel is the Gorunfile kept in the history database: which one is open, and how to
 // switch, bring one in or take it out.
 templ storedPanel(d ConfigPageData) {
-	<section class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+	<section class="card p-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Gorunfile</h2>
+			<h2 class="eyebrow">Gorunfile</h2>
 			<div class="flex flex-wrap gap-2">
-				<a href="/gorunfiles" class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Switch or create</a>
-				<a href="/config/export" download title="The saved version, with each task and bundle in a file of its own. Unsaved changes aren't in it." class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Export as zip</a>
+				<a href="/gorunfiles" class="btn btn-soft btn-sm">Switch or create</a>
+				<a href="/config/export" download title="The saved version, with each task and bundle in a file of its own. Unsaved changes aren't in it." class="btn btn-soft btn-sm">Export as zip</a>
 			</div>
 		</div>
 		<p class="mt-2 text-sm text-zinc-200"><span class="font-mono font-semibold">{ d.StoredName }</span> <span class="text-zinc-500">· kept in the history database · <a href={ templ.SafeURL("/gorunfiles/versions?name=" + d.StoredName) } class="underline underline-offset-2 hover:text-zinc-300" title="Every save, with diffs, and switching back to an older one">{ plural(d.StoredVersions, "saved version") }</a></span></p>
@@ -106,7 +104,7 @@ templ storedPanel(d ConfigPageData) {
 			<p class="text-xs text-zinc-500">Bring in a Gorunfile from your computer, or a zip of one with the files it includes (such as an export). It replaces this one; the current one is kept as an earlier version.</p>
 			<div class="mt-2 flex flex-wrap items-center gap-2">
 				<input type="file" name="file" required accept=".zip,.toml,text/plain,application/zip" class="min-w-0 flex-1 text-xs text-zinc-300 file:mr-2 file:rounded-lg file:border file:border-zinc-700 file:bg-transparent file:px-3 file:py-1 file:text-xs file:text-zinc-300"/>
-				<button class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">Import</button>
+				<button class="btn btn-soft btn-sm">Import</button>
 			</div>
 		</form>
 		<form method="post" action="/config/import" enctype="multipart/form-data" id="folder-import" class="mt-4 border-t border-zinc-800 pt-3">
@@ -116,7 +114,7 @@ templ storedPanel(d ConfigPageData) {
 				<select id="folder-root" name="root" class={ inputClass() } disabled>
 					<option value="">Pick a folder first</option>
 				</select>
-				<button id="folder-go" disabled class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-40">Import folder</button>
+				<button id="folder-go" disabled class="btn btn-soft btn-sm disabled:opacity-40">Import folder</button>
 			</div>
 			<p id="folder-status" class="mt-2 text-xs text-zinc-500"></p>
 		</form>
@@ -187,8 +185,8 @@ templ folderImportScript() {
 // with no value of its own starts on the browser's zone.
 // natsPanel says how the web service reaches NATS, and for an embedded server, what it is doing.
 templ natsPanel(n NATSStatus) {
-	<section class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">NATS</h2>
+	<section class="card p-4">
+		<h2 class="eyebrow">NATS</h2>
 		if n.Mode == "off" {
 			<p class="mt-2 text-sm text-amber-300">Off: { n.Reason }. Runs and live updates are off.</p>
 		} else {
@@ -270,8 +268,8 @@ templ zoneSelect(name string, value string) {
 }
 
 templ addScheduleForm(action string, files []FileOption, targets []string) {
-	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a schedule</summary>
+	<details class="card group/add p-4">
+		<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-100">Add a schedule</summary>
 		<p class="mt-1 text-xs text-zinc-500">Runs a task or bundle on every server, on a cron pattern or once at a time. Fill in either cron or once at, not both.</p>
 		<form method="post" action={ templ.SafeURL(action) } class="mt-3 space-y-2">
 			<input type="hidden" name="kind" value="schedule"/>
@@ -300,20 +298,20 @@ templ addScheduleForm(action string, files []FileOption, targets []string) {
 }
 
 templ entityTable(title string, kind string, key string, rows []EntityRow) {
-	<section class="rounded-2xl border border-zinc-800 bg-zinc-900/40">
+	<section class="card">
 		<header class="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
 			<h2 class="text-sm font-semibold text-zinc-100">{ title }</h2>
 			<span class="text-xs text-zinc-500">{ itoa(len(rows)) }</span>
 		</header>
 		if len(rows) == 0 {
-			<p class="px-4 py-6 text-center text-sm text-zinc-500">None yet.</p>
+			<p class="px-4 py-8 text-center text-sm text-zinc-400">None yet. Add the first one above.</p>
 		} else {
 			<ul class="divide-y divide-zinc-800">
 				for _, r := range rows {
 					<li class={ entityRowClass(r.Pending) }>
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center gap-2">
-								<span class="truncate font-mono text-sm text-zinc-100">{ r.Name }</span>
+								<span class="truncate text-sm font-semibold text-zinc-100">{ r.Name }</span>
 								if r.Pending != "" {
 									<span class={ pendingBadgeClass(r.Pending) }>{ r.Pending }</span>
 								}
@@ -324,11 +322,11 @@ templ entityTable(title string, kind string, key string, rows []EntityRow) {
 							}
 						</div>
 						<div class="flex gap-1">
-							<a href={ editPath(kind, r.Name) } class="rounded-lg px-2.5 py-1 text-xs text-accent transition hover:bg-violet-950/40">Edit</a>
+							<a href={ editPath(kind, r.Name) } class="btn btn-quiet btn-sm">Edit</a>
 							<form method="post" action="/config/remove" class="contents">
 								<input type="hidden" name="kind" value={ kind }/>
 								<input type="hidden" name="name" value={ r.Name }/>
-								<button type="submit" class="rounded-lg px-2.5 py-1 text-xs text-red-300 transition hover:bg-red-950/40">Remove</button>
+								<button type="submit" class="btn btn-danger btn-sm">Remove</button>
 							</form>
 						</div>
 					</li>
@@ -355,11 +353,11 @@ templ unsavedPanel(u Unsaved) {
 				<div class="flex gap-2">
 					<form method="post" action="/config/save">
 						<input type="hidden" name="back" value={ u.Back }/>
-						<button class="rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save</button>
+						<button class="btn btn-primary">Save</button>
 					</form>
 					<form method="post" action="/config/discard">
 						<input type="hidden" name="back" value={ u.Back }/>
-						<button class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Discard</button>
+						<button class="btn btn-soft">Discard</button>
 					</form>
 				</div>
 			</div>
@@ -378,8 +376,8 @@ templ serverTasksHint() {
 }
 
 templ addServerForm(files []FileOption, targets []string) {
-	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a server</summary>
+	<details class="card group/add p-4">
+		<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-100">Add a server</summary>
 		<p class="mt-1 text-xs text-zinc-500">Leave the SSH user empty for a server that runs on this machine.</p>
 		<form method="post" action="/config/add" class="mt-3 space-y-2">
 			<input type="hidden" name="kind" value="host"/>
@@ -403,8 +401,8 @@ templ addServerForm(files []FileOption, targets []string) {
 
 // generateTasksForm asks a language model for tasks; they arrive as unsaved changes to review.
 templ generateTasksForm(files []FileOption, model string, servers []string) {
-	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Generate tasks <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wider text-zinc-400">experimental</span></summary>
+	<details class="card group/add p-4">
+		<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-100">Generate tasks <span class="tag">experimental</span></summary>
 		<p class="mt-1 text-xs text-zinc-500">Describe what the tasks should do and a language model writes them: { model }. They are added as unsaved changes. Read every one before you save; the model gets things wrong.</p>
 		<form method="post" action="/config/generate" class="mt-3 space-y-2" onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Generating…';">
 			<textarea name="request" required rows="3" placeholder="e.g. install postgres and back it up every night" class={ inputClass() }></textarea>
@@ -416,8 +414,8 @@ templ generateTasksForm(files []FileOption, model string, servers []string) {
 }
 
 templ addGroupForm(files []FileOption, targets []string) {
-	<details class="group/add rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a server group</summary>
+	<details class="card group/add p-4">
+		<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-100">Add a server group</summary>
 		<p class="mt-1 text-xs text-zinc-500">Settings servers share by joining the group.</p>
 		<form method="post" action="/config/add" class="mt-3 space-y-2">
 			<input type="hidden" name="kind" value="group"/>
@@ -466,12 +464,12 @@ templ fileSelect(files []FileOption) {
 
 // filePicker browses the folders of the machine running gorun and loads the Gorunfile picked.
 templ filePicker(b Browser, current string) {
-	<section id="load" class="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+	<section id="load" class="card p-4">
 		<h2 class="text-sm font-semibold text-zinc-100">Load a Gorunfile</h2>
 		<p class="mt-1 text-xs text-zinc-500">Pick a file on the machine running gorun. Unsaved changes are dropped when you load.</p>
 		<div class="mt-3 flex items-center gap-2">
 			if b.Parent != "" {
-				<a href={ browsePath(b.Parent) } title="Up one folder" class="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-700">↑</a>
+				<a href={ browsePath(b.Parent) } title="Up one folder" class="btn btn-soft btn-sm">↑</a>
 			}
 			<span class="min-w-0 truncate font-mono text-xs text-zinc-300" title={ b.Dir }>{ b.Dir }</span>
 		</div>
@@ -487,7 +485,7 @@ templ filePicker(b Browser, current string) {
 				<li data-filter={ strings.ToLower(e.Name) }>
 					if e.Dir {
 						<a href={ browsePath(e.Path) } class="flex items-center gap-2 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800/60">
-							<span class="text-zinc-500">▸</span>
+							<span class="text-zinc-500">›</span>
 							<span class="truncate font-mono">{ e.Name }/</span>
 						</a>
 					} else {

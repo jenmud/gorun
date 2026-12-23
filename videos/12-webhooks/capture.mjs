@@ -47,7 +47,7 @@ main{padding:18px 24px;display:grid;gap:12px}.p{border:1px solid #27272a;border-
 }).join("")}</main>`;
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
-const ctx = await b.newContext({ viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
+const ctx = await b.newContext({ colorScheme: "dark", viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
 const p = await ctx.newPage();
 p.on("dialog", (d) => d.accept());
 const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });

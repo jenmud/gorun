@@ -19,7 +19,7 @@ built-in task library: Docker, fail2ban, a firewall port, chrony and more, for U
 RHEL, Rocky, Alma and Fedora, Alpine and Arch) and writes
 the Gorunfile. `gorun doctor --no-ssh` checks the file for mistakes and risks, and
 `gorun doctor` shows the lint errors and warnings, then checks that each server can be reached, has passwordless sudo, and has
-disk space and a right clock. The web UI has the same: the Library under **Gorunfile**, and Lint and Doctor under **Check**. See
+disk space and a right clock. The web UI has the same: the Library under **Set up**, and both checks under **Check**. See
 [running gorun](running.md#linting-and-the-doctor).
 
 ## A run failed. How do I find out why?
@@ -32,7 +32,7 @@ the failed servers** runs only what didn't finish there. See
 
 ## A run says a server has no tasks. What do I do?
 
-Say what it should run: pick its **Tasks** on its form under **Gorunfile → Servers** in the web UI, or give
+Say what it should run: pick its **Tasks** on its form under **Set up → Servers** in the web UI, or give
 it `tasks = ["nginx"]` in the Gorunfile. Or put it in a server group that has tasks, or tick tasks or a bundle
 as well as the server on **Run**.
 
@@ -157,7 +157,7 @@ In `gorun web`'s database, the main way: start `gorun web` without a Gorunfile a
 them in its history database (SQLite, Postgres or MySQL), every save a version, shared by every
 gorun on the same database. Keep one as a file when you run it from a terminal, a script or CI
 (`gorun run`), or want it in git next to its scripts; `gorun web` in its folder serves that
-file too. Import a file in Gorunfile → Settings to move it into the database, or a zip, such as a
+file too. Import a file in Set up → Settings to move it into the database, or a zip, such as a
 repository downloaded from GitHub, with the scripts and files its tasks use; export a zip to take
 one out. See [the web UI](web.md).
 

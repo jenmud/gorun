@@ -8,10 +8,9 @@ templ SetupPage(d SetupPageData) {
 	if d.Flash != "" {
 		@flash(d.Flash, d.FlashBad)
 	}
-	<div class="mb-6 max-w-3xl">
-		<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Get started @helpLink("setup")</h1>
-		<p class="mt-1 text-sm text-zinc-400">Three steps to your first run: add a server, check gorun can reach it over SSH, then run a sample task that only reads, and see what it printed. Each step saves straight to the open Gorunfile.</p>
-	</div>
+	@pageHead("Get started", "setup") {
+		Three small steps to your first run. The sample task only looks, and changes nothing on your server.
+	}
 	if !d.Loaded {
 		@notLoaded()
 	} else {
@@ -49,7 +48,7 @@ templ setupServerStep(d SetupPageData) {
 				<a href="/setup" class="ml-auto text-xs text-accent hover:underline">Use another server</a>
 			</div>
 		} else {
-			<p class="mt-2 text-sm text-zinc-400">Any Linux or macOS machine you can reach with <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">ssh</code> from the machine gorun runs on. gorun logs in with the private key you give here, or the IdentityFile your <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">~/.ssh/config</code> names for the server. Its public half goes in the user's <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">~/.ssh/authorized_keys</code> on the server.</p>
+			<p class="mt-2 text-sm text-zinc-400">Any Linux or macOS machine you can reach with <code class="code">ssh</code> from the machine gorun runs on. gorun logs in with the private key you give here, or the IdentityFile your <code class="code">~/.ssh/config</code> names for the server. Its public half goes in the user's <code class="code">~/.ssh/authorized_keys</code> on the server.</p>
 			<form method="post" action="/setup/server" class="mt-4 space-y-3">
 				<label class="block text-sm text-zinc-300">Address
 					<input name="address" required value={ d.Form.Address } placeholder="e.g. 10.0.0.5, web1.example.com or 10.0.0.5:2222" autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() }/>
@@ -72,7 +71,7 @@ templ setupServerStep(d SetupPageData) {
 					@distroSelect("distro", d.Form.Distro)
 					<span class="text-[11px] text-zinc-500">Which Linux it runs, so tasks use its package manager: apt-get, dnf, apk or pacman. Not sure? Leave it on Detect, and the next step reads it from the server.</span>
 				</label>
-				<button class="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-600 sm:w-auto">Add the server</button>
+				<button class="btn btn-primary w-full sm:w-auto">Add the server</button>
 			</form>
 			if servers := d.Servers; len(servers) > 0 {
 				<form method="get" action="/setup" class="mt-4 flex flex-wrap items-end gap-2 border-t border-zinc-800 pt-4">
@@ -83,7 +82,7 @@ templ setupServerStep(d SetupPageData) {
 							}
 						</select>
 					</label>
-					<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-1.5 text-sm text-zinc-200 transition hover:bg-zinc-700">Use it</button>
+					<button class="btn btn-soft">Use it</button>
 				</form>
 			}
 		}
@@ -93,11 +92,11 @@ templ setupServerStep(d SetupPageData) {
 templ setupTestStep(d SetupPageData) {
 	<li class={ stepCardClass(d.stepState(2)) }>
 		@setupStepHeader(2, d.stepState(2), "Check gorun can reach it")
-		<p class="mt-2 text-sm text-zinc-400">Connects over SSH and asks a few quick questions: who it logs in as, the distribution, passwordless sudo, free disk space and the clock. It changes nothing. The same as Check → the servers, or <code class="rounded bg-zinc-900 px-1 font-mono text-xs text-zinc-200">gorun doctor</code>.</p>
+		<p class="mt-2 text-sm text-zinc-400">Connects over SSH and asks a few quick questions: who it logs in as, the distribution, passwordless sudo, free disk space and the clock. It changes nothing. The same as Check → Your servers, or <code class="code">gorun doctor</code>.</p>
 		if d.Server != "" {
 			<form method="post" action="/setup/test" class="mt-3">
 				<input type="hidden" name="server" value={ d.Server }/>
-				<button class="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm text-zinc-200 transition hover:bg-zinc-700 sm:w-auto">
+				<button class="btn btn-soft w-full sm:w-auto">
 					if d.Report != nil {
 						Check again
 					} else {
@@ -130,7 +129,7 @@ templ setupTestStep(d SetupPageData) {
 				</section>
 				@setupDistro(d)
 				if r.State == "failing" {
-					<p class="mt-3 text-sm text-zinc-400">Fix what failed, then <strong class="text-zinc-200">Check again</strong>. A wrong address, user or key is changed in <a href="/config" class="text-accent hover:underline">Gorunfile → Servers</a>. You can still try the sample run below: its output shows the same error.</p>
+					<p class="mt-3 text-sm text-zinc-400">Fix what failed, then <strong class="text-zinc-200">Check again</strong>. A wrong address, user or key is changed in <a href="/config" class="text-accent hover:underline">Set up → Servers</a>. You can still try the sample run below: its output shows the same error.</p>
 				} else {
 					<p class="mt-3 text-sm text-emerald-300">gorun can reach { d.Server }. Run the sample task next.</p>
 				}
@@ -146,14 +145,14 @@ templ setupRunStep(d SetupPageData) {
 			Adds a task called <span class="font-mono text-zinc-200">{ d.Task }</span> to the Gorunfile, if it isn't there, and runs it on this server alone. It prints the server's hostname, system and uptime, and changes nothing.
 		</p>
 		if d.Server != "" {
-			<pre class="mt-3 overflow-x-auto rounded-lg bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-300">{ "echo \"Hello from $(hostname)\"\nuname -srm\nuptime" }</pre>
+			<pre class="well mt-3 overflow-x-auto">{ "echo \"Hello from $(hostname)\"\nuname -srm\nuptime" }</pre>
 			if v := viewer(ctx); !v.CanRun {
 				if v.LoginOn {
-					<p class="mt-3 rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-sm text-amber-200">
+					<p class="notice notice-warn mt-3">
 						<a href={ templ.SafeURL("/login?" + loginQuery(v.Path)) } class="underline underline-offset-2">Sign in</a> to run tasks.
 					</p>
 				} else {
-					<p class="mt-3 rounded-lg border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-sm text-amber-200">
+					<p class="notice notice-warn mt-3">
 						Running tasks needs a signed-in user, recorded on every run.
 						if v.Users {
 							<a href="/users" class="underline underline-offset-2">Add yourself on Users</a>: the first user is an admin, and this browser signs in as them. Then come back here.
@@ -165,7 +164,7 @@ templ setupRunStep(d SetupPageData) {
 			}
 			<form method="post" action="/setup/run" class="mt-3">
 				<input type="hidden" name="server" value={ d.Server }/>
-				<button class="w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-violet-600 sm:w-auto">
+				<button class="btn btn-primary w-full sm:w-auto">
 					if d.Run != nil {
 						Run it again
 					} else {
@@ -204,7 +203,7 @@ templ setupRunResult(server string, r *SetupRunView) {
 				<p class="text-xs text-zinc-500">Step 2 explains SSH problems and how to fix them.</p>
 			}
 			if r.Output != "" {
-				<pre class="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-200">{ r.Output }</pre>
+				<pre class="well overflow-x-auto whitespace-pre-wrap break-words">{ r.Output }</pre>
 			}
 			if r.Errors != "" {
 				<pre class="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-red-950/30 px-3 py-2 font-mono text-xs text-red-200">{ r.Errors }</pre>
@@ -236,7 +235,7 @@ templ setupNext() {
 
 templ setupNextLink(href, title, text string) {
 	<li>
-		<a href={ templ.SafeURL(href) } class="block h-full rounded-xl border border-zinc-800 bg-zinc-900/40 p-3 transition hover:border-accent">
+		<a href={ templ.SafeURL(href) } class="card block h-full p-3 transition hover:border-accent">
 			<span class="block text-sm font-medium text-zinc-100">{ title }</span>
 			<span class="mt-0.5 block text-xs text-zinc-400">{ text }</span>
 		</a>
@@ -250,7 +249,7 @@ templ setupHint() {
 			<p class="text-sm font-medium text-zinc-100">New to gorun?</p>
 			<p class="text-xs text-zinc-400">Add your first server, check gorun can reach it, and run a sample task, in three steps.</p>
 		</div>
-		<a href="/setup" class="w-full rounded-lg bg-accent px-3 py-1.5 text-center text-xs font-semibold text-white transition hover:bg-violet-600 sm:w-auto">Get started</a>
+		<a href="/setup" class="btn btn-primary btn-sm w-full sm:w-auto">Get started</a>
 	</div>
 }
 
@@ -260,12 +259,12 @@ templ setupDistro(d SetupPageData) {
 	if d.Distro != "" {
 		<p class="mt-3 text-sm text-zinc-400">The Gorunfile says { d.Server } runs <span class="font-mono text-zinc-200">{ d.Distro }</span>, so its tasks use that distribution's commands.</p>
 	} else if d.ReadOS != "" {
-		<form method="post" action="/setup/distro" class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/40 px-3 py-2">
+		<form method="post" action="/setup/distro" class="card mt-3 flex flex-wrap items-center gap-2 px-3 py-2">
 			<input type="hidden" name="server" value={ d.Server }/>
 			<input type="hidden" name="distro" value={ d.ReadID }/>
 			<p class="min-w-[12rem] flex-1 text-sm text-zinc-300">{ d.Server } runs <strong class="text-zinc-100">{ d.ReadOS }</strong>. gorun remembers it, and the Assistant writes tasks for it.</p>
 			if d.ReadKnown {
-				<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 transition hover:bg-zinc-700">Right: keep it in the Gorunfile</button>
+				<button class="btn btn-soft btn-sm">Right: keep it in the Gorunfile</button>
 			}
 		</form>
 	} else {
@@ -274,7 +273,7 @@ templ setupDistro(d SetupPageData) {
 			<p class="text-sm text-amber-200">gorun couldn't read which distribution { d.Server } runs. Pick it, so its tasks use the right package manager.</p>
 			<div class="flex flex-wrap items-end gap-2">
 				<div class="min-w-0 flex-1">@distroPick("distro")</div>
-				<button class="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-sm text-zinc-200 transition hover:bg-zinc-700">Keep it</button>
+				<button class="btn btn-soft">Keep it</button>
 			</div>
 		</form>
 	}

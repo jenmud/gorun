@@ -206,7 +206,7 @@
 	function spark(vals, color, h) {
 		var w = 120, max = 0;
 		vals.forEach(function (v) { if (v != null && v > max) { max = v; } });
-		if (!max) { return '<svg viewBox="0 0 120 ' + h + '" preserveAspectRatio="none" style="height:' + h + 'px;margin-top:4px"><line x1="0" x2="120" y1="' + (h - 1) + '" y2="' + (h - 1) + '" stroke="#3f3f46"/></svg>'; }
+		if (!max) { return '<svg viewBox="0 0 120 ' + h + '" preserveAspectRatio="none" style="height:' + h + 'px;margin-top:4px"><line x1="0" x2="120" y1="' + (h - 1) + '" y2="' + (h - 1) + '" stroke="var(--grid)"/></svg>'; }
 		var d = '', pen = false;
 		vals.forEach(function (v, i) {
 			if (v == null) { pen = false; return; }
@@ -275,7 +275,7 @@
 			}
 			svg += '<path d="' + d + '" fill="none" stroke="' + x.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + (x.dash ? ' stroke-dasharray="4 3"' : '') + '/>' + dots;
 		});
-		svg += '<line data-cross x1="0" x2="0" y1="' + T + '" y2="' + (T + ph) + '" stroke="#a1a1aa" stroke-dasharray="3 3" visibility="hidden"/>';
+		svg += '<line data-cross x1="0" x2="0" y1="' + T + '" y2="' + (T + ph) + '" stroke="var(--axis)" stroke-dasharray="3 3" visibility="hidden"/>';
 		svg += '<rect data-sel class="gs-sel" x="0" y="' + T + '" width="0" height="' + ph + '" visibility="hidden"/>';
 		svg += '<rect data-hit x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '" fill="transparent" style="cursor:crosshair"/>';
 		svg += '</svg>';
@@ -372,7 +372,7 @@
 			svg += '<text x="0" y="' + (r * ch + 13) + '">' + days[d] + '</text>';
 			for (var hr = 0; hr < 24; hr++) {
 				var v = h[d][hr], a = v ? 0.25 + 0.75 * v / max : 0;
-				svg += '<rect data-d="' + d + '" data-h="' + hr + '" x="' + (L + hr * cw + 1).toFixed(1) + '" y="' + (r * ch + 1) + '" width="' + (cw - 2).toFixed(1) + '" height="' + (ch - 2) + '" rx="2" fill="' + (v ? 'rgba(51,140,237,' + a.toFixed(2) + ')' : '#27272a') + '"/>';
+				svg += '<rect data-d="' + d + '" data-h="' + hr + '" x="' + (L + hr * cw + 1).toFixed(1) + '" y="' + (r * ch + 1) + '" width="' + (cw - 2).toFixed(1) + '" height="' + (ch - 2) + '" rx="2" fill="' + (v ? 'rgba(51,140,237,' + a.toFixed(2) + ')' : 'var(--grid)') + '"/>';
 			}
 		});
 		[0, 6, 12, 18].forEach(function (hr) { svg += '<text x="' + (L + hr * cw) + '" y="' + (H - 2) + '">' + String(hr).padStart(2, '0') + ':00</text>'; });

@@ -40,28 +40,42 @@ func StatsPage(history bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"gs\" class=\"gs space-y-4\" data-history=\"")
+		templ_7745c5c3_Var2 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "How your runs are going over time: how many, how long they take, and what fails most.")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = pageHead("Stats", "stats").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(boolAttr(history))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 12, Col: 67}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div id=\"gs\" class=\"gs space-y-4\" data-history=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><div class=\"gs-toolbar flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-3\"><h2 class=\"mr-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-400\">Stats ")
+		var templ_7745c5c3_Var3 string
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(boolAttr(history))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 15, Col: 67}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = helpLink("stats").Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</h2><div class=\"gs-ranges flex overflow-hidden rounded-lg border border-zinc-700\" role=\"group\" aria-label=\"Time range\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"><div class=\"card gs-toolbar flex flex-wrap items-center gap-2 p-3\"><div class=\"gs-ranges flex overflow-hidden rounded-lg border border-zinc-700\" role=\"group\" aria-label=\"Time range\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -70,12 +84,12 @@ func StatsPage(history bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(r)
+			var templ_7745c5c3_Var4 string
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(r)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 17, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 19, Col: 41}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -83,12 +97,12 @@ func StatsPage(history bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var4 string
-			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(r)
+			var templ_7745c5c3_Var5 string
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(r)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 17, Col: 47}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 19, Col: 47}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -121,7 +135,7 @@ func StatsPage(history bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<button type=\"button\" data-clear-filters class=\"hidden rounded-lg px-2 py-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200\">clear filters</button></div><div class=\"ml-auto flex items-center gap-2 text-xs text-zinc-400\"><span data-updated></span> <label class=\"flex items-center gap-1\"><span>Refresh</span> <select data-refresh class=\"rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-200\"><option value=\"0\">off</option> <option value=\"10\">10s</option> <option value=\"30\" selected>30s</option> <option value=\"60\">1m</option> <option value=\"300\">5m</option></select></label> <button type=\"button\" data-reload title=\"Refresh now\" class=\"rounded-lg border border-zinc-700 px-2 py-1 text-zinc-200 hover:bg-zinc-800\">↻</button></div></div><p class=\"text-xs text-zinc-500\">Drag across a time chart to zoom in. Click a legend entry to hide a series, or a row in a table to filter by it. Hover anything for its numbers.</p><div data-kpis class=\"grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8\"></div><div class=\"grid gap-3 lg:grid-cols-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<button type=\"button\" data-clear-filters class=\"hidden rounded-lg px-2 py-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200\">clear filters</button></div><div class=\"ml-auto flex items-center gap-2 text-xs text-zinc-400\"><span data-updated></span> <label class=\"flex items-center gap-1\"><span>Refresh</span> <select data-refresh class=\"rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-200\"><option value=\"0\">off</option> <option value=\"10\">10s</option> <option value=\"30\" selected>30s</option> <option value=\"60\">1m</option> <option value=\"300\">5m</option></select></label> <button type=\"button\" data-reload title=\"Refresh now\" class=\"btn btn-soft btn-sm\">↻</button></div></div><p class=\"text-xs text-zinc-500\">Drag across a time chart to zoom in. Click a legend entry to hide a series, or a row in a table to filter by it. Hover anything for its numbers.</p><div data-kpis class=\"grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8\"></div><div class=\"grid gap-3 lg:grid-cols-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -205,12 +219,12 @@ func StatsPage(history bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(static.StatsSrc())
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.ResolveAttributeValue(static.StatsSrc())
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 73, Col: 32}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 75, Col: 32}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -238,21 +252,21 @@ func statsFilter(name, label string) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var6 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var6 == nil {
-			templ_7745c5c3_Var6 = templ.NopComponent
+		templ_7745c5c3_Var7 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var7 == nil {
+			templ_7745c5c3_Var7 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<label class=\"flex items-center gap-1 text-zinc-400\"><span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var7 string
-		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(label)
+		var templ_7745c5c3_Var8 string
+		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 78, Col: 15}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 80, Col: 15}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -260,12 +274,12 @@ func statsFilter(name, label string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var8 string
-		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(name)
+		var templ_7745c5c3_Var9 string
+		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.ResolveAttributeValue(name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 79, Col: 32}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 81, Col: 32}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -293,21 +307,21 @@ func statsPanelBox(id, title, hint string) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var9 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var9 == nil {
-			templ_7745c5c3_Var9 = templ.NopComponent
+		templ_7745c5c3_Var10 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var10 == nil {
+			templ_7745c5c3_Var10 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<section class=\"min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4\" data-panel=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<section class=\"card min-w-0 p-4\" data-panel=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var10 string
-		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
+		var templ_7745c5c3_Var11 string
+		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 86, Col: 95}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 88, Col: 50}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -315,12 +329,12 @@ func statsPanelBox(id, title, hint string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var11 string
-		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(title)
+		var templ_7745c5c3_Var12 string
+		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 88, Col: 58}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 90, Col: 58}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -328,12 +342,12 @@ func statsPanelBox(id, title, hint string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var12 string
-		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(hint)
+		var templ_7745c5c3_Var13 string
+		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(hint)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/web/ui/stats.templ`, Line: 91, Col: 46}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `stats.templ`, Line: 93, Col: 46}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -363,12 +377,12 @@ func statsStyle() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var13 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var13 == nil {
-			templ_7745c5c3_Var13 = templ.NopComponent
+		templ_7745c5c3_Var14 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var14 == nil {
+			templ_7745c5c3_Var14 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<style>\n.gs, .gs-tip { --s-pass:#0aac23; --s-fail:#dc3c3d; --s-warn:#fbb315; --s-run:#338ced; --s-check:#00a888; --s-stop:#71717a;\n\t--c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;\n\t--grid:#27272a; --axis:#71717a; --ink:#f4f4f5; --ink2:#a1a1aa; }\n.gs-ranges button { padding:.25rem .6rem; font-size:.75rem; color:#a1a1aa; }\n.gs-ranges button:hover { background:#27272a; color:#f4f4f5; }\n.gs-ranges button[aria-pressed=true] { background:#7C3AED; color:#fff; }\n.gs svg { display:block; width:100%; overflow:visible; font-family:inherit; }\n.gs svg text { fill:var(--axis); font-size:10px; }\n.gs-chart { position:relative; user-select:none; }\n.gs-chart .gs-sel { fill:#7C3AED; fill-opacity:.18; stroke:#7C3AED; stroke-opacity:.6; }\n.gs-legend { display:flex; flex-wrap:wrap; gap:.25rem .75rem; margin-top:.5rem; font-size:.75rem; color:var(--ink2); }\n.gs-legend button { display:flex; align-items:center; gap:.35rem; }\n.gs-legend button[aria-pressed=false] { opacity:.35; text-decoration:line-through; }\n.gs-sw { display:inline-block; width:.65rem; height:.65rem; border-radius:2px; }\n.gs-tip { position:fixed; z-index:50; pointer-events:none; max-width:22rem; padding:.5rem .6rem; border-radius:.5rem;\n\tbackground:#18181b; border:1px solid #3f3f46; box-shadow:0 10px 25px rgba(0,0,0,.5); font-size:.75rem; color:#e4e4e7; }\n.gs-tip b { color:#fff; font-weight:600; }\n.gs-tip .row { display:flex; align-items:center; gap:.4rem; justify-content:space-between; }\n.gs-tip .row span:last-child { font-variant-numeric:tabular-nums; color:#fff; }\n.gs-kpi { border:1px solid #27272a; background:rgba(24,24,27,.4); border-radius:1rem; padding:.75rem; min-width:0; }\n.gs-kpi .l { font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:#71717a; }\n.gs-kpi .v { font-size:1.5rem; font-weight:600; color:#f4f4f5; font-variant-numeric:tabular-nums; }\n.gs-kpi .d { font-size:.7rem; color:#71717a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.gs-kpi .up { color:#4ade80; } .gs-kpi .down { color:#f87171; }\n.gs-table { width:100%; font-size:.8rem; border-collapse:collapse; }\n.gs-table th { text-align:left; font-weight:500; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:#71717a;\n\tpadding:.35rem .5rem; border-bottom:1px solid #27272a; cursor:pointer; white-space:nowrap; }\n.gs-table th[aria-sort] { color:#e4e4e7; }\n.gs-table td { padding:.35rem .5rem; border-bottom:1px solid #18181b; color:#d4d4d8; white-space:nowrap; font-variant-numeric:tabular-nums; }\n.gs-table tbody tr { cursor:pointer; } .gs-table tbody tr:hover { background:rgba(39,39,42,.6); }\n.gs-table .num { text-align:right; }\n.gs-table .name { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#f4f4f5; max-width:18rem; overflow:hidden; text-overflow:ellipsis; }\n.gs-table a { color:#c4b5fd; } .gs-table a:hover { text-decoration:underline; }\n.gs-bad { color:#f87171 !important; } .gs-dim { color:#71717a !important; }\n.gs-bars { display:flex; flex-direction:column; gap:.4rem; }\n.gs-bar { display:grid; grid-template-columns:minmax(0,9rem) 1fr auto; gap:.5rem; align-items:center; font-size:.8rem; cursor:pointer; }\n.gs-bar:hover .gs-track { background:#3f3f46; }\n.gs-bar .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#e4e4e7; }\n.gs-track { display:flex; height:.65rem; border-radius:3px; background:#27272a; overflow:hidden; gap:2px; }\n.gs-track span { height:100%; }\n.gs-bar .c { font-variant-numeric:tabular-nums; color:#a1a1aa; font-size:.75rem; }\n.gs-empty { padding:2rem 0; text-align:center; font-size:.85rem; color:#71717a; }\n.gs-list { display:flex; flex-direction:column; gap:.25rem; font-size:.8rem; }\n.gs-list a { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.5rem; align-items:center; padding:.3rem .4rem; border-radius:.4rem; color:#d4d4d8; }\n.gs-list a:hover { background:rgba(39,39,42,.6); }\n.gs-list .t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n.gs-list .m { color:#71717a; font-size:.7rem; }\n\t</style>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<style>\n.gs, .gs-tip { --s-pass:#0aac23; --s-fail:#dc3c3d; --s-warn:#fbb315; --s-run:#338ced; --s-check:#00a888; --s-stop:#7a7a85;\n\t--c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;\n\t--grid:rgb(var(--zinc-800)); --axis:rgb(var(--zinc-500)); --ink:rgb(var(--zinc-100)); --ink2:rgb(var(--zinc-400)); }\n.gs-ranges button { padding:.25rem .6rem; font-size:.75rem; color:rgb(var(--zinc-400)); }\n.gs-ranges button:hover { background:rgb(var(--zinc-800)); color:rgb(var(--zinc-100)); }\n.gs-ranges button[aria-pressed=true] { background:#7C3AED; color:#fff; }\n.gs svg { display:block; width:100%; overflow:visible; font-family:inherit; }\n.gs svg text { fill:var(--axis); font-size:10px; }\n.gs-chart { position:relative; user-select:none; }\n.gs-chart .gs-sel { fill:#7C3AED; fill-opacity:.18; stroke:#7C3AED; stroke-opacity:.6; }\n.gs-legend { display:flex; flex-wrap:wrap; gap:.25rem .75rem; margin-top:.5rem; font-size:.75rem; color:var(--ink2); }\n.gs-legend button { display:flex; align-items:center; gap:.35rem; }\n.gs-legend button[aria-pressed=false] { opacity:.35; text-decoration:line-through; }\n.gs-sw { display:inline-block; width:.65rem; height:.65rem; border-radius:2px; }\n.gs-tip { position:fixed; z-index:50; pointer-events:none; max-width:22rem; padding:.5rem .6rem; border-radius:.5rem;\n\tbackground:rgb(var(--zinc-900)); border:1px solid rgb(var(--zinc-700)); box-shadow:0 10px 25px rgba(0,0,0,.5); font-size:.75rem; color:rgb(var(--zinc-200)); }\n.gs-tip b { color:rgb(var(--zinc-50)); font-weight:600; }\n.gs-tip .row { display:flex; align-items:center; gap:.4rem; justify-content:space-between; }\n.gs-tip .row span:last-child { font-variant-numeric:tabular-nums; color:rgb(var(--zinc-50)); }\n.gs-kpi { border:1px solid rgb(var(--zinc-800)); background:rgb(var(--zinc-900) / .6); border-radius:1rem; padding:.75rem; min-width:0; }\n.gs-kpi .l { font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:rgb(var(--zinc-500)); }\n.gs-kpi .v { font-size:1.5rem; font-weight:600; color:rgb(var(--zinc-100)); font-variant-numeric:tabular-nums; }\n.gs-kpi .d { font-size:.7rem; color:rgb(var(--zinc-500)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.gs-kpi .up { color:rgb(var(--emerald-400)); } .gs-kpi .down { color:rgb(var(--red-400)); }\n.gs-table { width:100%; font-size:.8rem; border-collapse:collapse; }\n.gs-table th { text-align:left; font-weight:500; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:rgb(var(--zinc-500));\n\tpadding:.35rem .5rem; border-bottom:1px solid rgb(var(--zinc-800)); cursor:pointer; white-space:nowrap; }\n.gs-table th[aria-sort] { color:rgb(var(--zinc-200)); }\n.gs-table td { padding:.35rem .5rem; border-bottom:1px solid rgb(var(--zinc-900)); color:rgb(var(--zinc-300)); white-space:nowrap; font-variant-numeric:tabular-nums; }\n.gs-table tbody tr { cursor:pointer; } .gs-table tbody tr:hover { background:rgb(var(--zinc-800) / .6); }\n.gs-table .num { text-align:right; }\n.gs-table .name { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:rgb(var(--zinc-100)); max-width:18rem; overflow:hidden; text-overflow:ellipsis; }\n.gs-table a { color:rgb(var(--violet-400)); } .gs-table a:hover { text-decoration:underline; }\n.gs-bad { color:rgb(var(--red-400)) !important; } .gs-dim { color:rgb(var(--zinc-500)) !important; }\n.gs-bars { display:flex; flex-direction:column; gap:.4rem; }\n.gs-bar { display:grid; grid-template-columns:minmax(0,9rem) 1fr auto; gap:.5rem; align-items:center; font-size:.8rem; cursor:pointer; }\n.gs-bar:hover .gs-track { background:rgb(var(--zinc-700)); }\n.gs-bar .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:rgb(var(--zinc-200)); }\n.gs-track { display:flex; height:.65rem; border-radius:3px; background:rgb(var(--zinc-800)); overflow:hidden; gap:2px; }\n.gs-track span { height:100%; }\n.gs-bar .c { font-variant-numeric:tabular-nums; color:rgb(var(--zinc-400)); font-size:.75rem; }\n.gs-empty { padding:2rem 0; text-align:center; font-size:.85rem; color:rgb(var(--zinc-500)); }\n.gs-list { display:flex; flex-direction:column; gap:.25rem; font-size:.8rem; }\n.gs-list a { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.5rem; align-items:center; padding:.3rem .4rem; border-radius:.4rem; color:rgb(var(--zinc-300)); }\n.gs-list a:hover { background:rgb(var(--zinc-800) / .6); }\n.gs-list .t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n.gs-list .m { color:rgb(var(--zinc-500)); font-size:.7rem; }\n\t</style>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

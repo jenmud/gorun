@@ -106,7 +106,7 @@ func TestHistoryShowsMultiLineCommands(t *testing.T) {
 		}
 	}
 	m.focusRight = true
-	m.sectionsOpen["task:host-1\x00jj-config:command"] = true
+	m.toggled["host-1:jj-config:command"] = true
 
 	view := ansi.Strip(m.View().Content)
 	for _, want := range []string{"$ #!/bin/sh", "set -e", "if [ -d ~/.config/jj ]; then", "echo ok", "fi"} {
@@ -255,7 +255,10 @@ func TestHistoryTaskInspectorExpandsAndScrollsSections(t *testing.T) {
 	if strings.Contains(view, "command-line-000") || !strings.Contains(view, "Command") || !strings.Contains(view, "Run env vars") || !strings.Contains(view, "Task env vars") || !strings.Contains(view, "Task vars") {
 		t.Fatalf("task sections should be listed collapsed by default:\n%s", view)
 	}
-	if !strings.Contains(view, "Task details") {
+	if !strings.Contains(view, "Exit code: 7") || !strings.Contains(view, "✗ failed · 3s") || !strings.Contains(view, "stderr text") {
+		t.Errorf("a failed task should show how it went and its output without opening anything:\n%s", view)
+	}
+	if !strings.Contains(view, "What happened") {
 		t.Fatalf("history details should use the two-pane inspector:\n%s", view)
 	}
 
@@ -278,10 +281,8 @@ func TestHistoryTaskInspectorExpandsAndScrollsSections(t *testing.T) {
 	next, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = next.(historyModel)
 	view = ansi.Strip(m.View().Content)
-	for _, want := range []string{"command-line-000", "Exit code: 7", "3s"} {
-		if !strings.Contains(view, want) {
-			t.Errorf("expanded task inspector should show %q, got:\n%s", want, view)
-		}
+	if !strings.Contains(view, "command-line-000") {
+		t.Errorf("the opened command should show from its first line, got:\n%s", view)
 	}
 
 	for i := 0; i < 120; i++ {
@@ -328,7 +329,7 @@ func TestHistoryShowsWhoStartedARun(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.runs = runs
-	if list := ansi.Strip(m.View().Content); !strings.Contains(list, "[jen@laptop · tui]") {
+	if list := ansi.Strip(m.View().Content); !strings.Contains(list, "jen@laptop · tui") {
 		t.Errorf("the runs list should say who and where, got:\n%s", list)
 	}
 

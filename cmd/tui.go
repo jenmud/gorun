@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image/color"
 	"os"
 	"strings"
 	"sync"
@@ -18,29 +19,7 @@ import (
 
 	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/history"
-)
-
-var (
-	colorAccent = lipgloss.Color("#7C3AED")
-	colorOK     = lipgloss.Color("#22C55E")
-	colorFail   = lipgloss.Color("#EF4444")
-	colorSkip   = lipgloss.Color("#F59E0B")
-	colorMuted  = lipgloss.Color("#6B7280")
-	colorTime   = lipgloss.Color("#38BDF8")
-
-	titleStyle       = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFFFFF")).Background(colorAccent).Padding(0, 1)
-	serverStyle      = lipgloss.NewStyle().Bold(true)
-	mutedStyle       = lipgloss.NewStyle().Foreground(colorMuted)
-	timeStyle        = lipgloss.NewStyle().Foreground(colorTime).Bold(true)
-	okStyle          = lipgloss.NewStyle().Foreground(colorOK)
-	failStyle        = lipgloss.NewStyle().Foreground(colorFail).Bold(true)
-	skipStyle        = lipgloss.NewStyle().Foreground(colorSkip)
-	copyStyle        = lipgloss.NewStyle().Foreground(colorAccent).Bold(true)
-	cursorStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("#DDD6FE")).Bold(true)
-	selectedRowStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#FFFFFF")).Background(lipgloss.Color("#3B2A66")).Bold(true)
-
-	outputBoxStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colorMuted).Padding(0, 1)
-	failBoxStyle   = outputBoxStyle.BorderForeground(colorFail)
+	"github.com/jenmud/gorun/internal/hints"
 )
 
 // how many lines of output to show in a box before truncating from the top
@@ -152,6 +131,7 @@ type tuiModel struct {
 	helpOpen  bool
 	chord     keyChord
 	spinner   spinner.Model
+	runBar    progress.Model
 	okBar     progress.Model
 	failBar   progress.Model
 	copyBar   progress.Model // a copy's progress, in one solid colour
@@ -177,6 +157,7 @@ type tuiModel struct {
 	started   time.Time
 	elapsed   time.Duration
 	done      bool
+	askStop   bool // q was pressed during the run, and waits for a yes
 	quitting  bool
 	forceQuit bool
 }
@@ -194,10 +175,18 @@ func newTUIModel(title string, verbose bool, cancel context.CancelFunc) tuiModel
 		width:     80,
 		height:    24,
 		spinner:   spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(cursorStyle)),
-		okBar:     progress.New(progress.WithColors(colorAccent, colorOK), progress.WithFillCharacters('■', '□'), progress.WithoutPercentage()),
-		failBar:   progress.New(progress.WithColors(colorFail), progress.WithFillCharacters('■', '□'), progress.WithoutPercentage()),
-		copyBar:   progress.New(progress.WithColors(colorAccent), progress.WithFillCharacters('■', '□'), progress.WithoutPercentage()),
+		runBar:    newBar(colorAccent, colorGlow),
+		okBar:     newBar(colorOK),
+		failBar:   newBar(colorFail),
+		copyBar:   newBar(colorAccent),
 	}
+}
+
+// newBar is a slim progress bar filled with colors.
+func newBar(colors ...color.Color) progress.Model {
+	bar := progress.New(progress.WithColors(colors...), progress.WithFillCharacters('━', '━'), progress.WithoutPercentage())
+	bar.EmptyColor = lipgloss.Color("#3F4451")
+	return bar
 }
 
 // Init starts the spinner.
@@ -294,11 +283,8 @@ func (m tuiModel) applyEvent(event any) tuiModel {
 		if s := m.server(msg.Server); s != nil {
 			if t := s.task(msg.Task); t != nil {
 				// keep cached counters in sync
-				switch t.state {
-				case gorun.TaskRunning:
-					if s.runningCount > 0 {
-						s.runningCount--
-					}
+				if t.state == gorun.TaskRunning && s.runningCount > 0 {
+					s.runningCount--
 				}
 				t.state = msg.State
 				t.event = msg
@@ -386,10 +372,16 @@ func (m tuiModel) keyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.helpOpen = false
 		return m, nil
 	}
+	if m.askStop && !m.quitting && !m.done && key != "ctrl+c" {
+		m.askStop = false
+		if key == "q" || key == "y" {
+			m.cancel()
+			m.quitting = true
+		}
+		return m, nil
+	}
 	if m.filtering && key != "ctrl+c" {
-		var done bool
-		m.query, done = editQuery(m.query, msg)
-		m.filtering = !done
+		m.query, m.filtering = editQuery(m.query, msg)
 		m.selected, m.cursor, m.scroll, m.follow = 0, 0, 0, false
 		return m, nil
 	}
@@ -409,146 +401,101 @@ func (m tuiModel) keyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case navHelp:
 		m.helpOpen = true
 		return m, nil
-	case navHalfUp, navHalfDown:
-		half := max(m.compactHeight()/2, 1)
-		if act == navHalfUp {
-			half = -half
-		}
-		if m.verbose {
-			m.cursor = max(0, min(len(m.flatTasks())-1, m.cursor+half))
-		} else {
-			m.scroll = max(0, min(m.compactMaxScroll(), m.compactScroll()+half))
-			m.follow = false
-		}
-		return m, nil
 	default:
 		if k := keyFor(act); k != "" {
 			key = k
 		}
 	}
-	{
-		switch key {
-		case "ctrl+c", "q", "esc":
-			if m.forceQuit {
-				return m, tea.Quit
-			}
-			if !m.quitting {
-				m.cancel()
-				m.quitting = true
-				return m, nil
-			}
+	switch key {
+	case "ctrl+c", "q", "esc":
+		switch {
+		case m.quitting:
 			m.forceQuit = true
 			return m, tea.Quit
-		case "v":
-			m.verbose = !m.verbose
-		case "up", "k":
-			switch {
-			case m.verbose:
-				m.cursor = max(m.cursor-1, 0)
-			case m.selectedServer() > 0:
-				m.selected = m.selectedServer() - 1
-				m.showSelected()
-			default:
-				m.scroll = max(0, m.compactScroll()-1)
-				m.follow = false
-			}
-		case "down", "j":
-			switch {
-			case m.verbose:
-				m.cursor = min(m.cursor+1, len(m.flatTasks())-1)
-			case m.selectedServer() < len(m.shown())-1:
-				m.selected = m.selectedServer() + 1
-				m.showSelected()
-			default:
-				// past the last server, keep scrolling down to the failure boxes
-				m.scroll = min(m.compactMaxScroll(), m.compactScroll()+1)
-				m.follow = false
-			}
-		case "pgup":
-			if m.verbose {
-				m.cursor = max(0, m.cursor-5)
-			} else {
-				m.scroll = max(0, m.scroll-5)
-				m.follow = false
-			}
-		case "pgdown":
-			if m.verbose {
-				m.cursor = min(len(m.flatTasks())-1, m.cursor+5)
-			} else {
-				m.scroll = min(m.compactMaxScroll(), m.scroll+5)
-				m.follow = false
-			}
-		case "home":
-			if m.verbose {
-				m.cursor = 0
-			} else {
-				m.selected = 0
-				m.scroll = 0
-				m.follow = false
-			}
-		case "end":
-			if m.verbose {
-				if tasks := m.flatTasks(); len(tasks) > 0 {
-					m.cursor = len(tasks) - 1
-				}
-			} else {
-				m.selected = max(0, len(m.shown())-1)
-				m.scroll = m.compactMaxScroll()
-				m.follow = true
-			}
-		case "enter", "space":
-			if tasks := m.flatTasks(); m.verbose && m.cursor < len(tasks) {
-				tasks[m.cursor].expanded = !tasks[m.cursor].expanded
-			} else if shown := m.shown(); !m.verbose && len(shown) > 0 {
-				m.setOpen(!shown[m.selectedServer()].open)
-			}
-		case "right", "l":
-			if !m.verbose && len(m.shown()) > 0 {
-				m.setOpen(true)
-			}
-		case "left", "h":
-			if !m.verbose && len(m.shown()) > 0 {
-				m.setOpen(false)
-			}
-		case "e":
-			if m.verbose {
-				if tasks := m.flatTasks(); m.cursor >= 0 && m.cursor < len(tasks) {
-					tasks[m.cursor].expanded = true
-				}
-			} else if len(m.shown()) > 0 {
-				m.setOpen(true)
-			}
-		case "E":
-			if m.verbose {
-				for _, t := range m.flatTasks() {
-					t.expanded = true
-				}
-			} else {
-				for _, s := range m.shown() {
-					s.open = true
-				}
-			}
-		case "c":
-			if m.verbose {
-				if tasks := m.flatTasks(); m.cursor >= 0 && m.cursor < len(tasks) {
-					tasks[m.cursor].expanded = false
-				}
-			} else if len(m.shown()) > 0 {
-				m.setOpen(false)
-			}
-		case "C":
-			if m.verbose {
-				for _, t := range m.flatTasks() {
-					t.expanded = false
-				}
-			} else {
-				for _, s := range m.shown() {
-					s.open = false
-				}
-			}
+		case key != "ctrl+c" && !m.done:
+			m.askStop = true // stopping a run half way is rarely meant
+			return m, nil
+		}
+		m.cancel()
+		m.quitting = true
+		if m.done {
+			return m, tea.Quit
 		}
 		return m, nil
+	case "v":
+		m.verbose = !m.verbose
+		return m, nil
 	}
+	if m.verbose {
+		m.verboseKey(key)
+	} else {
+		m.compactKey(key)
+	}
+	return m, nil
+}
+
+// verboseKey handles a key in the verbose view: it moves between tasks, and opens and closes them.
+func (m *tuiModel) verboseKey(key string) {
+	tasks := m.flatTasks()
+	if len(tasks) == 0 {
+		return
+	}
+	m.cursor = max(0, min(m.cursor, len(tasks)-1))
+	switch key {
+	case "enter", "space":
+		tasks[m.cursor].expanded = !tasks[m.cursor].expanded
+	case "right", "e":
+		tasks[m.cursor].expanded = true
+	case "left", "c":
+		tasks[m.cursor].expanded = false
+	case "E", "C":
+		for _, t := range tasks {
+			t.expanded = key == "E"
+		}
+	default:
+		m.cursor = max(0, min(m.cursor+rowDelta(key, len(tasks), max(m.compactHeight()/2, 1)), len(tasks)-1))
+	}
+}
+
+// compactKey handles a key in the compact view: it moves between servers, and opens and closes them.
+func (m *tuiModel) compactKey(key string) {
+	shown := m.shown()
+	switch key {
+	case "enter", "space":
+		if len(shown) > 0 {
+			m.setOpen(!shown[m.selectedServer()].open)
+		}
+	case "right", "e":
+		m.setOpen(true)
+	case "left", "c":
+		m.setOpen(false)
+	case "E", "C":
+		for _, s := range shown {
+			s.open = key == "E"
+		}
+	case "home":
+		m.selected, m.scroll, m.follow = 0, 0, false
+	case "end":
+		m.selected, m.follow = max(0, len(shown)-1), true
+	case "up", "down":
+		delta := rowDelta(key, 0, 0)
+		if next := m.selectedServer() + delta; next >= 0 && next < len(shown) {
+			m.selected = next
+			m.showSelected()
+			return
+		}
+		// past the last server, keep scrolling down to the failure boxes
+		m.scrollBy(delta)
+	default:
+		delta, _ := pageKeys(key, m.compactHeight())
+		m.scrollBy(delta)
+	}
+}
+
+// scrollBy scrolls the compact view by delta lines.
+func (m *tuiModel) scrollBy(delta int) {
+	m.scroll = max(0, min(m.compactMaxScroll(), m.compactScroll()+delta))
+	m.follow = false
 }
 
 // update handles everything but key presses.
@@ -619,28 +566,75 @@ func (m tuiModel) View() tea.View {
 
 // header draws the title line.
 func (m tuiModel) header() string {
-	header := titleStyle.Render("gorun") + " " + mutedStyle.Render(m.title)
+	header := titleStyle.Render("gorun") + " " + serverStyle.Render(m.title)
 	if m.checkOnly {
-		header += " " + skipStyle.Render("· check only: nothing will change")
+		header += " " + skipStyle.Render("· dry run: nothing will change")
 	}
-	return header
+	return truncateANSI(header, m.width)
 }
 
-// serverSummary renders the server name, progress bar and current status.
-func (m tuiModel) serverSummary(s *serverView) string {
-	total := len(s.tasks)
-	finished := s.count(gorun.TaskDone, gorun.TaskFailed, gorun.TaskSkipped, gorun.TaskUnchanged, gorun.TaskWouldRun)
+// overall draws how far the whole run has got.
+func (m tuiModel) overall() string {
+	total, finished, failed := 0, 0, false
+	for _, s := range m.servers {
+		total += len(s.tasks)
+		finished += s.finishedTasks()
+		failed = failed || s.failed()
+	}
+	percent := 0.0
+	if total > 0 {
+		percent = float64(finished) / float64(total)
+	}
+	bar := m.runBar
+	switch {
+	case failed:
+		bar = m.failBar
+	case finished == total && total > 0:
+		bar = m.okBar
+	}
+	bar.SetWidth(max(10, min(40, m.width-40)))
+	elapsed := m.elapsed
+	if !m.done {
+		elapsed = time.Since(m.started)
+	}
+	return truncateANSI("  "+bar.ViewAs(percent)+fmt.Sprintf("  %d of %s  ", finished, plural(total, "task"))+timeStyle.Render(formatDuration(elapsed)), m.width)
+}
 
+// failed reports whether the server, or any of its tasks, failed.
+func (s *serverView) failed() bool { return s.err != nil || s.failedCount > 0 }
+
+// finishedTasks is how many of the server's tasks are over, however they went.
+func (s *serverView) finishedTasks() int {
+	return s.doneCount + s.failedCount + s.skippedCount + s.unchangedCount + s.wouldRunCount
+}
+
+// nameWidth is the width of the live view's column of server names.
+func (m tuiModel) nameWidth() int {
+	w := 0
+	for _, s := range m.shown() {
+		w = max(w, lipgloss.Width(s.name))
+	}
+	return min(w, max(m.width/3, 8))
+}
+
+// serverSummary renders a server's line: its name, progress bar and current status, with its
+// address where there is room. nameWidth is the width of the names' column. Selecting it fills in
+// just the name, so the bar keeps its colours.
+func (m tuiModel) serverSummary(s *serverView, nameWidth int, selected bool) string {
+	total, finished := len(s.tasks), s.finishedTasks()
 	percent := 0.0
 	if total > 0 {
 		percent = float64(finished) / float64(total)
 	}
 
-	bar := m.okBar
-	if s.err != nil || s.count(gorun.TaskFailed) > 0 {
-		bar = m.failBar
+	bar, nameStyle := m.runBar, serverStyle
+	switch {
+	case s.failed():
+		bar, nameStyle = m.failBar, failStyle
+	case s.finished():
+		bar = m.okBar
 	}
-	bar.SetWidth(min(38, max(8, m.width-52)))
+	bar.SetWidth(max(8, min(24, m.width/5)))
 
 	var status string
 	switch {
@@ -673,65 +667,50 @@ func (m tuiModel) serverSummary(s *serverView) string {
 				break
 			}
 		}
-		if status == "" {
-			startedAny := false
-			for _, t := range s.tasks {
-				if t.state != gorun.TaskPending {
-					startedAny = true
-					break
-				}
-			}
-			if startedAny {
-				status = m.spinner.View() + mutedStyle.Render(" waiting for next task")
-			} else {
-				status = m.spinner.View() + mutedStyle.Render(" connecting to host")
-			}
+		if status == "" && finished > 0 {
+			status = m.spinner.View() + mutedStyle.Render(" waiting for next task")
+		} else if status == "" {
+			status = m.spinner.View() + mutedStyle.Render(" connecting to host")
 		}
 	}
 
-	// Make server name red if it has failed tasks
-	serverNameStyle := serverStyle
-	if s.err != nil || s.count(gorun.TaskFailed) > 0 {
-		serverNameStyle = failStyle
+	address := ""
+	if m.width >= 100 && s.address != "" && s.address != s.name {
+		address = "  " + highlightQuery(s.address, m.query, mutedStyle)
 	}
-
-	return fmt.Sprintf(
-		"%s %s\n%s %s  %s",
-		highlightQuery(s.name, m.query, serverNameStyle),
-		highlightQuery(s.address, m.query, mutedStyle),
-		mutedStyle.Render("[")+bar.ViewAs(percent)+mutedStyle.Render("]"),
-		mutedStyle.Render(fmt.Sprintf("%2d/%d", finished, total)),
-		status,
-	)
+	name := "  " + highlightQuery(truncate(s.name, nameWidth), m.query, nameStyle)
+	if selected {
+		name = highlightSelectedRow(cursorStyle.Render("▶")+name[1:], nameWidth+3)
+	}
+	return padRight(name, nameWidth+3) + " " + bar.ViewAs(percent) + mutedStyle.Render(fmt.Sprintf(" %3d/%-3d ", finished, total)) + status + address
 }
 
 // compactHead returns the lines above the server summaries.
 func (m tuiModel) compactHead() []string {
-	lines := []string{m.header(), ""}
+	lines := []string{m.header()}
 	switch {
 	case m.runErr != nil:
-		lines = append(lines, strings.Split(m.runErrorBox(), "\n")...)
+		lines = append(append(lines, ""), strings.Split(m.runErrorBox(), "\n")...)
 	case len(m.servers) == 0:
-		lines = append(lines, m.spinner.View()+" building pipelines")
+		lines = append(lines, "", "  "+m.spinner.View()+" getting ready", "")
+	default:
+		lines = append(lines, m.overall(), "")
 	}
 	return lines
 }
 
-// each server summary takes two lines plus a blank one
-const serverSummaryLines = 3
-
 // serverBlockLines is how many lines server s takes in the compact view: its
-// summary, its tasks when it is open, and a blank line.
+// summary, and its tasks when it is open.
 func serverBlockLines(s *serverView) int {
 	if s.open {
-		return serverSummaryLines + len(s.tasks)
+		return 1 + len(s.tasks)
 	}
-	return serverSummaryLines
+	return 1
 }
 
 // compactLineCount is how many lines the compact view needs in full.
 func (m tuiModel) compactLineCount() int {
-	n := len(m.compactHead()) + len(m.boxLines)
+	n := len(m.compactHead()) + 1 + len(m.boxLines) // a blank line follows the servers
 	for _, s := range m.shown() {
 		n += serverBlockLines(s)
 	}
@@ -744,29 +723,16 @@ func (m tuiModel) selectedServer() int {
 }
 
 // serverBlock renders lines [from, to) of server i's block in the compact view.
-func (m tuiModel) serverBlock(i, from, to int) []string {
+func (m tuiModel) serverBlock(i, from, to, nameWidth int) []string {
 	s := m.shown()[i]
-	n := serverBlockLines(s)
-	to = min(to, n)
 	lines := make([]string, 0, max(0, to-from))
-	if from < 2 {
-		pointer := "  "
-		selected := i == m.selectedServer() && !m.quitting
-		if selected {
-			pointer = cursorStyle.Render("▶ ")
+	for j := from; j < to; j++ {
+		switch {
+		case j > 0:
+			lines = append(lines, truncateANSI("    "+m.taskStatus(s.tasks[j-1]), m.width))
+		default:
+			lines = append(lines, truncateANSI(m.serverSummary(s, nameWidth, i == m.selectedServer() && !m.quitting), m.width))
 		}
-		summary := strings.SplitN(m.serverSummary(s), "\n", 2)
-		summary[0], summary[1] = pointer+summary[0], "  "+summary[1]
-		if selected {
-			summary[0] = highlightSelectedRow(summary[0], m.width)
-		}
-		lines = append(lines, summary[from:min(to, 2)]...)
-	}
-	for j := max(from, 2); j < min(to, n-1); j++ {
-		lines = append(lines, "    "+m.taskStatus(s.tasks[j-2]))
-	}
-	if to == n {
-		lines = append(lines, "")
 	}
 	return lines
 }
@@ -787,12 +753,14 @@ func (m tuiModel) compactWindow(from, to int) []string {
 
 	head := m.compactHead()
 	add(len(head), func(from, to int) []string { return head[from:to] })
+	nameWidth := m.nameWidth()
 	for i, s := range m.shown() {
 		if pos >= to {
 			break
 		}
-		add(serverBlockLines(s), func(from, to int) []string { return m.serverBlock(i, from, to) })
+		add(serverBlockLines(s), func(from, to int) []string { return m.serverBlock(i, from, to, nameWidth) })
 	}
+	add(1, func(int, int) []string { return []string{""} })
 	add(len(m.boxLines), func(from, to int) []string { return m.boxLines[from:to] })
 	return lines
 }
@@ -834,7 +802,7 @@ func (m *tuiModel) showSelected() {
 	for _, s := range shown[:m.selectedServer()] {
 		start += serverBlockLines(s)
 	}
-	end := start + serverBlockLines(shown[m.selectedServer()]) - 1 // without the blank line
+	end := start + serverBlockLines(shown[m.selectedServer()])
 
 	scroll := m.compactScroll()
 	if end > scroll+m.compactHeight() {
@@ -934,6 +902,9 @@ func (m tuiModel) boxSnapshot() boxSnapshot {
 			case gorun.TaskFailed:
 				snap.items = append(snap.items, boxItem{kind: failureBoxKind, server: s.name, task: *t, skipped: skipped})
 			case gorun.TaskSkipped:
+				if s.failedCount > 0 {
+					continue // the failure's box names it
+				}
 				snap.items = append(snap.items, boxItem{kind: skipBoxKind, server: s.name, task: *t})
 			}
 		}
@@ -991,10 +962,7 @@ func (m tuiModel) maybeRenderBoxes() (tea.Model, tea.Cmd) {
 
 // verboseView draws every server with a row per task, and the output of expanded tasks.
 func (m tuiModel) verboseView() string {
-	lines := []string{m.header(), ""}
-	if m.runErr != nil {
-		lines = append(lines, strings.Split(m.runErrorBox(), "\n")...)
-	}
+	lines := m.compactHead()
 
 	tasks := m.flatTasks()
 	total := len(tasks)
@@ -1010,7 +978,7 @@ func (m tuiModel) verboseView() string {
 		cursor = total - 1
 	}
 
-	footer := m.footer()
+	footer, nameWidth := m.footer(), m.nameWidth()
 	// leave room for the header, footer and the "tasks above/below" markers
 	bodyHeight := max(m.height-len(lines)-len(strings.Split(footer, "\n"))-2, 3)
 	startIdx := max(0, cursor-bodyHeight/3)
@@ -1037,13 +1005,14 @@ func (m tuiModel) verboseView() string {
 			continue
 		}
 
-		add(-1, strings.Split(m.serverSummary(s), "\n")...)
+		add(-1, truncateANSI(m.serverSummary(s, nameWidth, false), m.width))
 		if s.err != nil {
 			add(-1, strings.Split(indent(m.serverErrorBox(s), 2), "\n")...)
 		}
 
 		for _, t := range s.tasks {
-			if i >= startIdx && i < endIdx {
+			offScreen := i > cursor && len(body) >= cursorLine+bodyHeight // cropped below
+			if i >= startIdx && i < endIdx && !offScreen {
 				pointer := "  "
 				if i == cursor {
 					pointer = cursorStyle.Render("▶ ")
@@ -1056,9 +1025,11 @@ func (m tuiModel) verboseView() string {
 				add(i, line)
 
 				if t.expanded {
-					box := m.outputBox(t)
+					var box string
 					if t.state == gorun.TaskFailed {
 						box = m.failureBox(s, t)
+					} else {
+						box = m.outputBox(t)
 					}
 					if box != "" {
 						add(-1, strings.Split(indent(box, 4), "\n")...)
@@ -1094,11 +1065,7 @@ func (m tuiModel) verboseView() string {
 
 // taskRow renders a task's row, with a marker showing whether its output is open.
 func (m tuiModel) taskRow(t *taskView) string {
-	toggle := mutedStyle.Render(" ▸")
-	if t.expanded {
-		toggle = mutedStyle.Render(" ▾")
-	}
-	return m.taskStatus(t) + toggle
+	return m.taskStatus(t) + mutedStyle.Render(" "+foldMark(t.expanded))
 }
 
 // taskStatus renders a task's state, name, description and timing on one line.
@@ -1106,8 +1073,8 @@ func (m tuiModel) taskStatus(t *taskView) string {
 	var icon, detail string
 
 	attempt := ""
-	if t.event.Attempts > 1 {
-		attempt = fmt.Sprintf("%d/%d · ", t.event.Attempt, t.event.Attempts)
+	if t.event.Attempt > 1 {
+		attempt = fmt.Sprintf("attempt %d/%d · ", t.event.Attempt, t.event.Attempts)
 	}
 
 	switch t.state {
@@ -1340,9 +1307,13 @@ func (m tuiModel) renderFailureBox(server string, t *taskView, skipped []string)
 		sections = append(sections, mutedStyle.Render("stdout")+"\n"+out)
 	}
 
+	if fix := hints.For(t.event.ExitCode, t.event.Stderr+"\n"+t.event.Stdout); fix != "" {
+		sections = append(sections, okStyle.Render("Likely fix: ")+fix)
+	}
+
 	// a failure stops the rest of the server's pipeline, so name what didn't run
 	if len(skipped) > 0 {
-		sections = append(sections, skipStyle.Render(fmt.Sprintf("skipped %d tasks: ", len(skipped)))+strings.Join(skipped, ", "))
+		sections = append(sections, skipStyle.Render("skipped "+plural(len(skipped), "task")+" because of it: ")+strings.Join(skipped, ", "))
 	}
 
 	return failBoxStyle.Width(m.boxWidth()).Render(strings.Join(sections, "\n"))
@@ -1377,7 +1348,11 @@ func (m tuiModel) serverErrorBox(s *serverView) string {
 // renderServerErrorBox draws a server's error in a red box.
 func (m tuiModel) renderServerErrorBox(server string, err error) string {
 	title := failStyle.Render(fmt.Sprintf("✗ %s could not run tasks", server))
-	return failBoxStyle.Width(m.boxWidth()).Render(title + "\n" + failStyle.Render("reason: ") + err.Error())
+	body := title + "\n" + failStyle.Render("reason: ") + err.Error()
+	if fix := hints.For(-1, err.Error()); fix != "" {
+		body += "\n" + okStyle.Render("Likely fix: ") + fix
+	}
+	return failBoxStyle.Width(m.boxWidth()).Render(body)
 }
 
 // footer draws the run's totals once it is over, and the key help.
@@ -1410,10 +1385,10 @@ func (m tuiModel) footer() string {
 			}
 			summary += mutedStyle.Render(" in ") + timeStyle.Render(formatDuration(elapsed))
 		case m.checkOnly:
-			summary = okStyle.Render("✓ checked") + mutedStyle.Render(fmt.Sprintf(": %d would run, %d unchanged, nothing changed", wouldRun, unchanged)) +
-				mutedStyle.Render(" in ") + timeStyle.Render(formatDuration(elapsed))
+			summary = okStyle.Render("✓ Dry run finished") + mutedStyle.Render(" in ") + timeStyle.Render(formatDuration(elapsed)) +
+				mutedStyle.Render(fmt.Sprintf(": %d would run, %d unchanged. Nothing was changed.", wouldRun, unchanged))
 		default:
-			summary = okStyle.Render(fmt.Sprintf("✓ all %d tasks completed", total))
+			summary = okStyle.Render("✓ All done") + ": " + plural(total, "task") + " on " + plural(len(m.servers), "server")
 			if unchanged > 0 {
 				summary += mutedStyle.Render(fmt.Sprintf(", %d unchanged", unchanged))
 			}
@@ -1422,7 +1397,7 @@ func (m tuiModel) footer() string {
 
 		if m.quitting {
 			if !m.done {
-				summary += mutedStyle.Render("  (waiting for tasks to finish; q to force quit)")
+				summary += mutedStyle.Render("  (waiting for running tasks to stop; q again quits without waiting)")
 			}
 			return summary + "\n"
 		}
@@ -1431,41 +1406,41 @@ func (m tuiModel) footer() string {
 	return m.keyHelp()
 }
 
-// keyHelp is the footer's key help, or the filter while one is typed or kept.
+// keyHelp is the line at the bottom: a question, the search, or the keys that work here.
 func (m tuiModel) keyHelp() string {
-	help := "j/k select server · enter/l show tasks · h hide · e/E expand all · c/C collapse all · / filter · v verbose · ? help · q quit"
+	if m.askStop && !m.done {
+		return failStyle.Render("Stop this run?") + "  " + hintLine(m.width-16, hint{"q", "stop it"}, hint{"any other key", "keep going"})
+	}
+	quit := hint{"q", "stop"}
+	if m.done {
+		quit.does = "quit"
+	}
+	help := []hint{{"↑↓", "move"}, {"enter", "show its tasks"}, {"v", "every task"}, {"/", "search"}, quit, helpHint}
 	if m.verbose {
-		help = "j/k move · enter details/output · e/E expand all · c/C collapse all · / filter · v compact · ? help · q quit"
+		help = []hint{{"↑↓", "move"}, {"enter", "show output"}, {"v", "servers only"}, {"/", "search"}, quit, {"E", "open all"}, helpHint}
 	}
-	count := fmt.Sprintf("%d/%d servers", len(m.shown()), len(m.servers))
-	switch {
-	case m.filtering:
-		help = "/ " + m.query + "▏ · " + count + " · enter keep · esc clear · ctrl+w word · ctrl+u all"
-	case m.query != "":
-		help = "/ " + m.query + " · " + count + " · esc clear · " + help
+	if m.query == "" && !m.filtering {
+		return hintLine(m.width, help...)
 	}
-	return mutedStyle.Render(help)
+	search := searchLine(m.query, m.filtering, fmt.Sprintf("%d of %s", len(m.shown()), plural(len(m.servers), "server"))) + "   "
+	if m.filtering {
+		help = searchHints
+	} else {
+		help = append([]hint{{"esc", "clear"}}, help...)
+	}
+	return search + hintLine(max(m.width-lipgloss.Width(search), 1), help...)
 }
 
 // helpView lists every key of the live view.
 func (m tuiModel) helpView() string {
-	bold := lipgloss.NewStyle().Bold(true)
-	lines := []string{m.header(), "", "Keyboard shortcuts (any key closes)", "", bold.Render("Navigation")}
-	for _, l := range navHelpLines(false) {
-		lines = append(lines, mutedStyle.Render(l))
-	}
-	lines = append(lines, "", bold.Render("Run"))
-	for _, l := range []string{
-		"enter, space   show or hide a server's tasks; in verbose, a task's details and output",
-		"e / E          expand the selected one / all",
-		"c / C          collapse the selected one / all",
-		"v              switch between the compact and the verbose view",
-		"/              filter the servers by name or address",
-		"q, esc         clear the filter, cancel the run, or quit once it is over",
-	} {
-		lines = append(lines, mutedStyle.Render(l))
-	}
-	return strings.Join(lines, "\n") + "\n"
+	section := helpSection{"Watching a run", []hint{
+		{"enter", "show or hide a server's tasks, or a task's output"},
+		{"v", "switch between a line per server and every task"},
+		{"e / c, E / C", "open / close this one, or all of them"},
+		{"q, esc", "stop the run (it asks first), or quit once it is over"},
+		{"ctrl+c", "stop the run now"},
+	}}
+	return m.header() + "\n\n" + strings.Join(helpLines(false, section), "\n") + "\n" + mutedStyle.Render("Any key closes this.") + "\n"
 }
 
 // tail returns the last n lines of s, noting how many were cut.
@@ -1520,10 +1495,7 @@ func highlightSelectedRow(line string, width int) string {
 	}
 	plain, matched := splitMatches(line)
 	if matched == nil {
-		if width > 0 {
-			return selectedRowStyle.Width(width).Render(plain)
-		}
-		return selectedRowStyle.Render(plain)
+		return selectedRowStyle.Render(padRight(plain, width))
 	}
 	var b strings.Builder
 	runes := []rune(plain)
@@ -1684,7 +1656,7 @@ func (m tuiModel) copyStatus(ev *gorun.CopyProgressEvent, withName bool) string 
 	bar := m.copyBar
 	bar.SetWidth(12)
 	pct := ev.Percent / 100
-	out := copyStyle.Render("↑ ")
+	out := headerStyle.Render("↑ ")
 	if withName {
 		out += copyName(*ev) + " "
 	}

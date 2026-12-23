@@ -220,7 +220,7 @@ SCENES = [
      [(1, tmux("check-fresh", badge="Demo run (check only)"))]),
 
     ("picker", None,
-     [(2, tmux("picker")), (2, tmux("picker-all"))]),
+     [(2, tmux("picker")), (1, tmux("picker-all")), (1, tmux("picker-review"))]),
 
     ("live", None,
      [(1, tmux("live-2", badge="Demo run, sped up")), (1, tmux("live-4", badge="Demo run, sped up")),

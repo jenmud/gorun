@@ -94,17 +94,17 @@ def concept_cards(n):
 
 def keys_slide():
     rows = [
-        ("space", "select a server, tick a task, check a bundle"),
-        ("/", "filter: type, enter keeps it, esc clears it"),
-        ("j / k  ·  ↓ / ↑", "move"),
-        ("l / h  ·  → / ←", "show or hide details"),
+        ("space", "pick a server, tick a task, check a bundle"),
+        ("enter", "run: it asks first  (d: dry run)"),
+        ("↑ / ↓", "move"),
+        ("→ / ←", "show or hide details"),
+        ("/", "search: type, enter keeps it, esc clears it"),
         ("tab", "switch between servers and tasks"),
-        ("alt+s", "select all  (alt+d: deselect all)"),
-        ("alt+a", "select every server and run"),
+        ("a", "pick all  (n: none)"),
+        ("A", "pick every server and run"),
         ("1 – 3", "jump to a tab"),
-        ("enter", "run  ·  in the live view: open"),
-        ("v", "live view: verbose or compact"),
-        ("?", "every shortcut   ·   q: quit"),
+        ("v", "live view: every task, or a line per server"),
+        ("?", "every key   ·   q: quit"),
     ]
     body = "".join(f'<tr><td class="mono acc" style="white-space:nowrap">{html.escape(k)}</td><td>{html.escape(d)}</td></tr>' for k, d in rows)
     return page(
@@ -158,7 +158,7 @@ SCENES = [
         (2, code(STEP1, S1_HOST[0], S1_HOST[1], "Gorunfile")),
     ]),
     ("step1run", None, [
-        (2, tmux("s1-picker")), (2, tmux("s1-picked")), (1, tmux("s1-done")),
+        (2, tmux("s1-picker")), (1, tmux("s1-picked")), (1, tmux("s1-review")), (1, tmux("s1-done")),
         (3, keep([("cmd", "gorun run --plain -v")] + [("out", ln) for ln in text_file("s1-plain")], "bash")),
     ]),
     ("step2", None, [
@@ -190,7 +190,7 @@ SCENES = [
     ("tabs", None, [(3, tmux("tab-tasks")), (3, tmux("tab-bundles"))]),
     ("run", None, [(2, live("live-compact")), (2, live("live-expanded")), (2, live("live-verbose")), (2, live("live-output"))]),
     ("fail", None, [(3, live("live-failed")), (2, live("live-verbose-failed"))]),
-    ("history", None, [(2, tmux("history")), (1, tmux("history-run")), (1, tmux("history-server")), (2, tmux("history-task"))]),
+    ("history", None, [(2, tmux("history")), (2, tmux("history-run")), (1, tmux("history-task"))]),
     ("scripts", None, [(1, commands_slide())]),
     ("cheat", None, [(1, keys_slide())]),
     ("outro", None, [(1, slide("Next time", [

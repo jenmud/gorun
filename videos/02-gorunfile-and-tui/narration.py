@@ -27,7 +27,7 @@ NARRATION = {
     ),
     "step1run": (
         "Let's run it. Type gorun. It finds the Gorunfile in this folder, and the picker opens, and nothing runs until you choose it. "
-        "Press space to select the server, and then enter to run.\n"
+        "Press space to pick the server, and then enter. It shows what's about to run, and enter again runs it.\n"
         "There it is. Done.\n"
         "If you don't want the picker, type gorun run, and it runs straight away. "
         "And with dash v, you can see the output too: hello from my laptop."
@@ -77,44 +77,44 @@ NARRATION = {
         "Along the top are three tabs: Servers, Tasks and History. "
         "You can jump to any of them with the number in front of its name.\n"
         "On the Servers tab, the servers are on the left, and the tasks of the server under the cursor are on the right. "
-        "And the help line at the bottom always shows the keys you need."
+        "And the line at the bottom always shows the keys you need."
     ),
     "select": (
-        "Move around with j and k, or the arrow keys. Space selects a server. "
-        "Open the Groups row, and selecting a group, like web, selects all of its servers. Tags work the same way.\n"
-        "Press slash to filter. The match is fuzzy, so typing web narrows the list to the web servers. "
-        "Enter keeps the filter, and escape clears it. And alt S selects everything that's showing."
+        "Move around with the arrow keys, or j and k. Space picks a server. "
+        "Open the Groups row, and picking a group, like web, picks all of its servers. Tags work the same way.\n"
+        "Press slash to search. The match is fuzzy, so typing web narrows the list to the web servers. "
+        "Enter keeps the search, and escape clears it. And the letter a picks everything that's showing."
     ),
     "tasks": (
         "The right-hand pane shows the tasks for the server under the cursor. "
         "Press tab to move into it, and space unticks a task, to leave it out of this run. "
         "Here I've unticked engine X, and the tasks that need it, site and smoke, are unticked too. "
         "The server row now says one of four tasks.\n"
-        "And press the right arrow, or l, on a server to see its details: its address, user, port, key, groups and tags."
+        "And press the right arrow on a server to see its details: its address, user, port, key, groups and tags."
     ),
     "tabs": (
-        "The Tasks tab shows the bundles first, then every task as a dependency tree, with each task's description, command and settings.\n"
+        "The Tasks tab shows the bundles first, then every task, with its description, command and settings beside it.\n"
         "Check a bundle with space. Then go back to Servers and pick the hosts, "
         "and that bundle runs instead of each server's own list."
     ),
     "run": (
-        "When you're happy, press enter. Every server runs at the same time, each with its own progress bar, "
-        "and the task it's on right now. Use j and k to move between servers, and enter to show a server's tasks. "
+        "When you're happy, press enter. gorun shows what's about to run, and you can press d for a dry run, which changes nothing, or enter to go ahead. Every server runs at the same time, each with its own progress bar, "
+        "and the task it's on right now. Use the arrow keys to move between servers, and enter to show a server's tasks. "
         "A real install takes longer, so I've sped this up.\n"
         "Press v for the verbose view, which lists every task on every server. "
         "Enter on a task opens its details and output, like the disk usage here."
     ),
     "fail": (
         "If a task fails, the tasks that depend on it are skipped, and the other servers carry on. "
-        "gorun shows a red box with the reason, the exit code, and the end of the error output.\n"
+        "gorun shows a red box with the reason, the end of the error output, and, when it knows the error, the likely fix.\n"
         "Here, the smoke test on web three couldn't reach the web server. "
         "And because gorun exits with a non-zero status, your scripts and CI know that something went wrong."
     ),
     "history": (
         "Every run is saved. Open the History tab, or run gorun history, and you'll see your past runs, "
         "whether they passed, how long they took, and who ran them.\n"
-        "Press enter to open one, expand a server to see its tasks, and enter on a task to see exactly what ran, "
-        "and its exit code. When something fails in the middle of the night, this is where you find out why."
+        "The newest is first. Press enter to open one, and a failed run goes straight to the task that went wrong, "
+        "with its output beside it. When something fails in the middle of the night, this is where you find out why."
     ),
     "scripts": (
         "Sometimes you don't want a picker at all, like in scripts and CI. Gorun run skips the picker, "
@@ -125,7 +125,7 @@ NARRATION = {
     ),
     "cheat": (
         "Here's a cheat sheet of the keys we used. Pause the video if you want to copy them down. "
-        "And inside gorun, the question mark key shows every shortcut."
+        "And inside gorun, the question mark key shows every key."
     ),
     "outro": (
         "So that's the basics: a Gorunfile with tasks, servers, groups, bundles and tags, and the terminal interface to pick and run them.\n"

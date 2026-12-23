@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 	"unicode"
 
@@ -32,8 +31,6 @@ const (
 	navTab1 // navTab1+n jumps to tab n+1
 	navTab2
 	navTab3
-	navTab4
-	navTab5
 	navFilter
 	navHelp
 )
@@ -100,7 +97,7 @@ func (c *keyChord) nav(key string) (act navAction, consumed bool) {
 		return navPaneLeft, true
 	case "L":
 		return navPaneRight, true
-	case "1", "2", "3", "4", "5":
+	case "1", "2", "3":
 		return navTab1 + navAction(key[0]-'1'), true
 	case "/":
 		return navFilter, true
@@ -130,30 +127,38 @@ func keyFor(act navAction) string {
 		return "pgup"
 	case navPageDown:
 		return "pgdown"
+	case navHalfUp:
+		return "ctrl+u"
+	case navHalfDown:
+		return "ctrl+d"
+	case navFilter:
+		return "/"
 	}
 	return ""
 }
 
-// keysHelp is the navigation every screen shares, for the help screens: each line gives the vim
-// key, then the plain key, then what it does.
-var keysHelp = [][3]string{
-	{"j / k", "↓ / ↑", "move down / up"},
-	{"h / l", "← / →", "collapse or back / expand or open"},
-	{"gg / G", "home / end", "go to the top / bottom"},
-	{"ctrl+u / ctrl+d", "pgup / pgdn", "half a page up / down (pgup/pgdn: a whole page)"},
-	{"ctrl+w h/l, H / L", "tab", "move to the left / right pane"},
-	{"ctrl+w w", "tab", "move to the next pane"},
-	{"gt / gT", "shift+tab", "next / previous tab"},
-	{"1 – 3", "ctrl+s/t/h", "go to the 1st – 3rd tab (Servers, Tasks with the bundles, History)"},
-	{"/", "/", "filter: type, enter keeps it, esc clears it"},
-	{"?", "ctrl+k", "show / hide this help"},
+// keysHelp is the navigation every screen shares, for the help screens: the plain key, the vim
+// key that does the same, and what they do. tabs marks the keys that need tabs
+// and panes.
+var keysHelp = []struct {
+	plain, vim, does string
+	tabs             bool
+}{
+	{"↑ / ↓", "k / j", "move up / down", false},
+	{"← / →", "h / l", "close or go back / open", false},
+	{"home / end", "gg / G", "go to the top / bottom", false},
+	{"pgup / pgdn", "ctrl+u / ctrl+d", "move a page up / down (the vim keys: half a page)", false},
+	{"tab", "H / L, ctrl+w h/l/w", "switch between the left and right side", true},
+	{"1, 2, 3", "gt / gT", "go to a tab (shift+tab: the next one)", true},
+	{"/", "/", "search: type, enter keeps it, esc clears it", false},
+	{"?", "?", "show or hide this help", false},
 }
 
 // keyMsg is the key press for a plain key name, so a vim key can be handed on to code that
 // handles the plain key.
 func keyMsg(name string) tea.KeyPressMsg {
 	codes := map[string]rune{"up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
-		"home": tea.KeyHome, "end": tea.KeyEnd, "pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "tab": tea.KeyTab}
+		"home": tea.KeyHome, "end": tea.KeyEnd, "enter": tea.KeyEnter, "pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "tab": tea.KeyTab}
 	if code, ok := codes[name]; ok {
 		return tea.KeyPressMsg{Code: code}
 	}
@@ -163,41 +168,28 @@ func keyMsg(name string) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: []rune(name)[0], Text: name}
 }
 
-// editQuery applies a key typed into a filter and returns the new query. done is true when the
+// editQuery applies a key typed into a search and returns the new query. typing is false when the
 // key ends typing: enter keeps the query, esc clears it.
-func editQuery(query string, msg tea.KeyPressMsg) (q string, done bool) {
+func editQuery(query string, msg tea.KeyPressMsg) (q string, typing bool) {
 	switch msg.String() {
 	case "enter":
-		return query, true
+		return query, false
 	case "esc":
-		return "", true
+		return "", false
 	case "backspace":
 		if r := []rune(query); len(r) > 0 {
-			return string(r[:len(r)-1]), false
+			return string(r[:len(r)-1]), true
 		}
 	case "ctrl+w":
 		query = strings.TrimRightFunc(query, unicode.IsSpace)
-		return strings.TrimRightFunc(query, func(r rune) bool { return !unicode.IsSpace(r) }), false
+		return strings.TrimRightFunc(query, func(r rune) bool { return !unicode.IsSpace(r) }), true
 	case "ctrl+u":
-		return "", false
+		return "", true
 	default:
 		key := msg.Key()
 		if key.Text != "" && !key.Mod.Contains(tea.ModCtrl) && !key.Mod.Contains(tea.ModAlt) {
-			return query + key.Text, false
+			return query + key.Text, true
 		}
 	}
-	return query, false
-}
-
-// navHelpLines are the keysHelp rows laid out for a help screen, under a heading. Without tabs,
-// the rows that switch tabs are left out.
-func navHelpLines(tabs bool) []string {
-	lines := []string{fmt.Sprintf("%-20s %-16s %s", "vim", "other keys", "")}
-	for _, row := range keysHelp {
-		if !tabs && (row[0] == "gt / gT" || row[0] == "1 – 5") {
-			continue
-		}
-		lines = append(lines, fmt.Sprintf("%-20s %-16s %s", row[0], row[1], row[2]))
-	}
-	return lines
+	return query, true
 }

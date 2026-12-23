@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
@@ -68,15 +67,11 @@ type treeModel struct {
 	detailFocus  bool
 
 	// embedded is set when the tree is a tab of the server picker, where esc and q
-	// go back to the servers instead of quitting
+	// go back to the servers instead of quitting, and the selected task is shown beside it
 	embedded bool
 
-	// checkbox draws a checkbox before nodes it reports on, for the picker's Bundles
-	// tab
+	// checkbox draws a checkbox before nodes it reports on, for the picker's bundles
 	checkbox func(*treeNode) (checked, ok bool)
-
-	// hint is shown under the title in an embedded view that needs instructions
-	hint string
 
 	// query filters the tree to the nodes whose label or detail contains it, ignoring case. The
 	// ancestors of each match are shown, so a match is always in its place. filtering is set
@@ -196,167 +191,39 @@ func (m *treeModel) setQuery(q string) {
 	m.rebuild()
 }
 
-// filterLine is the query as it is shown above the tree: the text being typed, or the query
-// that is kept, and how many entries it shows. It is "" when there is no query.
+// filterLine is the search as it is shown above the tree, with how many entries it shows. It is ""
+// when there is no search.
 func (m treeModel) filterLine() string {
 	if m.query == "" && !m.filtering {
 		return ""
 	}
-	cursor := ""
-	if m.filtering {
-		cursor = "▏"
-	}
 	shown, total := m.matchCount()
-	return cursorStyle.Render("/") + " " + m.query + cursor + mutedStyle.Render(fmt.Sprintf("  %d of %d", shown, total))
-}
-
-// filterKey handles a key while the query is being typed: letters and spaces extend it,
-// backspace shortens it, enter keeps it and esc drops it. It reports whether the key was used.
-func (m *treeModel) filterKey(key tea.KeyPressMsg) bool {
-	switch key.String() {
-	case "enter":
-		m.filtering = false
-	case "esc":
-		m.filtering = false
-		m.setQuery("")
-	case "backspace":
-		if r := []rune(m.query); len(r) > 0 {
-			m.setQuery(string(r[:len(r)-1]))
-		}
-	default:
-		if key.Text != "" && key.Mod == 0 {
-			m.setQuery(m.query + key.Text)
-		}
-	}
-	return true
+	return " " + searchLine(m.query, m.filtering, fmt.Sprintf("%d of %d", shown, total))
 }
 
 // Init has nothing to load.
 func (m treeModel) Init() tea.Cmd { return nil }
 
+// treeListTop is the screen row of the first row of the picker's Tasks tab, under the title, the
+// search and the pane's border.
+const treeListTop = 3
+
 // pageSize is how many rows fit between the header and the footer.
 func (m treeModel) pageSize() int {
-	if m.kind == "tasks" && m.embedded {
-		return max(1, m.height-6)
+	if m.embedded {
+		return max(1, m.height-treeListTop-3)
 	}
-	header := 1
-	if hint := m.hintLines(); len(hint) > 0 {
-		header = len(hint) + 2 // blank line, box, blank line
-	}
-	return max(1, m.height-1-header-2)
+	return max(1, m.height-4)
 }
 
-// hintLines renders the hint as a bordered info box, wrapped to the screen width.
-func (m treeModel) hintLines() []string {
-	if m.hint == "" {
-		return nil
-	}
-	width := max(m.width, 20)
-	text := wrapText(m.hint, max(width-4, 10))
-
-	inner := width - 2
-	title := " Info "
-	box := []string{focusedBorderStyle.Render("┌") + headerStyle.Render(title) + focusedBorderStyle.Render(strings.Repeat("─", max(inner-lipgloss.Width(title), 0))+"┐")}
-	content := max(width-4, 1)
-	row := func(line string) string {
-		line = truncateANSI(line, content)
-		return focusedBorderStyle.Render("│") + " " + line + strings.Repeat(" ", max(content-lipgloss.Width(line), 0)) + " " + focusedBorderStyle.Render("│")
-	}
-	for _, line := range text {
-		box = append(box, row(line))
-	}
-	return append(box, focusedBorderStyle.Render("└"+strings.Repeat("─", inner)+"┘"))
-}
-
-// wrapText breaks s into lines of at most width cells, on word boundaries.
+// wrapText breaks s into lines of at most width cells, on word boundaries, keeping its line breaks.
 func wrapText(s string, width int) []string {
-	words := strings.Fields(s)
-	if len(words) == 0 {
-		return []string{""}
-	}
-	lines := []string{words[0]}
-	for _, word := range words[1:] {
-		last := len(lines) - 1
-		if lipgloss.Width(lines[last])+1+lipgloss.Width(word) > width {
-			lines = append(lines, word)
-			continue
-		}
-		lines[last] += " " + word
-	}
-	return lines
+	return strings.Split(ansi.Wrap(s, max(width, 1), ""), "\n")
 }
 
-// Update handles key presses, mouse clicks and the editor closing.
+// Update handles key presses and the mouse wheel.
 func (m treeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	oldCursor := m.cursor
-	if key, ok := msg.(tea.KeyPressMsg); ok && m.filtering && key.String() != "ctrl+c" {
-		m.filterKey(key)
-		return m, nil
-	}
-	// on its own (-list-*), the tree reads vim keys itself; in the picker, the picker does
-	if key, ok := msg.(tea.KeyPressMsg); ok && !m.embedded {
-		act, consumed := m.chord.nav(key.String())
-		switch act {
-		case navNone:
-			if consumed {
-				return m, nil
-			}
-		case navHalfUp:
-			msg = keyMsg("ctrl+u")
-		case navHalfDown:
-			msg = keyMsg("ctrl+d")
-		case navFilter:
-			msg = keyMsg("/")
-		case navPaneLeft, navPaneRight, navPaneNext, navHelp, navTabNext, navTabPrev,
-			navTab1, navTab2, navTab3, navTab4, navTab5:
-			return m, nil // one pane and no tabs on its own
-		default:
-			msg = keyMsg(keyFor(act))
-		}
-	}
-	if m.kind == "tasks" && m.embedded && m.detailFocus {
-		if key, ok := msg.(tea.KeyPressMsg); ok {
-			switch key.String() {
-			case "tab", "left", "h":
-				if key.String() == "left" || key.String() == "h" {
-					if n := m.current(); n != nil && n.task != nil && n.task.isExpanded(m.detailCursor) {
-						n.task.toggle(taskSectionAt(m.detailCursor))
-						break
-					}
-				}
-				m.detailFocus = false
-			case "up", "k":
-				m.detailCursor = max(0, m.detailCursor-1)
-				m.keepDetailCursorVisible()
-			case "down", "j":
-				m.detailCursor = min(m.detailCursor+1, int(taskSectionCount)-1)
-				m.keepDetailCursorVisible()
-			case "pgup":
-				m.detailOffset -= m.pageSize()
-			case "pgdown":
-				m.detailOffset += m.pageSize()
-			case "ctrl+u":
-				m.detailOffset -= max(m.pageSize()/2, 1)
-			case "ctrl+d":
-				m.detailOffset += max(m.pageSize()/2, 1)
-			case "home":
-				m.detailOffset = 0
-			case "end":
-				m.detailOffset = m.maxDetailOffset()
-			case "enter", "space", "right", "l":
-				if n := m.current(); n != nil && n.task != nil {
-					n.task.toggle(taskSectionAt(m.detailCursor))
-				}
-			default:
-				if key.String() == "q" || key.String() == "esc" || key.String() == "ctrl+c" {
-					return m, tea.Quit
-				}
-			}
-			m.detailOffset = max(0, min(m.detailOffset, m.maxDetailOffset()))
-			return m, nil
-		}
-	}
-
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -364,97 +231,54 @@ func (m treeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseWheelMsg:
 		switch msg.Button {
 		case tea.MouseWheelUp:
-			m.cursor = max(0, m.cursor-1)
+			m.cursor--
 		case tea.MouseWheelDown:
-			m.cursor = min(len(m.rows)-1, m.cursor+1)
+			m.cursor++
 		}
 
 	case tea.KeyPressMsg:
-		switch msg.String() {
+		key := msg.String()
+		if key == "ctrl+c" {
+			return m, tea.Quit
+		}
+		if m.filtering {
+			var query string
+			query, m.filtering = editQuery(m.query, msg)
+			m.setQuery(query)
+			return m, nil
+		}
+		// on its own (gorun list), the tree reads vim keys itself; in the picker, the picker does
+		if !m.embedded {
+			act, consumed := m.chord.nav(key)
+			if consumed {
+				if key = keyFor(act); key == "" {
+					return m, nil // the first key of gg, or one for panes, tabs or help
+				}
+			}
+		}
+		switch key {
 		case "/":
-			// from the details, / goes back to the tree to filter it
+			// from the details, / goes back to the tree to search it
 			m.detailFocus, m.filtering = false, true
 			return m, nil
-		case "esc":
-			if m.query != "" {
+		case "esc", "q":
+			if key == "esc" && m.query != "" {
 				m.setQuery("")
 				return m, nil
 			}
 			return m, tea.Quit
-		case "ctrl+c", "q":
-			return m, tea.Quit
 		case "tab":
-			if m.kind == "tasks" && m.embedded {
-				m.detailFocus = true
-				m.keepDetailCursorVisible()
-			}
-		case "up", "k":
-			m.cursor--
-		case "down", "j":
-			m.cursor++
-		case "pgup":
-			m.cursor -= m.pageSize()
-		case "pgdown":
-			m.cursor += m.pageSize()
-		case "ctrl+u":
-			m.cursor -= max(m.pageSize()/2, 1)
-		case "ctrl+d":
-			m.cursor += max(m.pageSize()/2, 1)
-		case "home":
-			m.cursor = 0
-		case "end", "G":
-			m.cursor = len(m.rows) - 1
-		case "enter", "space":
-			if n := m.current(); n != nil && n.hasChildren() {
-				if n.expanded {
-					n.expanded = false
-				} else {
-					n.expand()
-				}
-				m.rebuild()
-			}
-		case "right", "l":
-			if n := m.current(); n != nil && n.hasChildren() {
-				if n.expanded {
-					m.cursor++ // step into the first child
-				} else {
-					n.expand()
-					m.rebuild()
-				}
-			}
-		case "left", "h":
-			if n := m.current(); n != nil && n.expanded {
-				n.expanded = false
-				m.rebuild()
-			} else if n != nil {
-				m.cursor = max(0, m.rows[m.cursor].parent)
-			}
-		case "e":
-			// expand everything under the cursor
-			if n := m.current(); n != nil {
-				expandAll([]*treeNode{n})
-				m.rebuild()
-			}
-		case "E":
-			// expand the whole tree
-			expandAll(m.roots)
-			m.rebuild()
-		case "c":
-			// collapse everything under the cursor
-			if n := m.current(); n != nil {
-				collapseAll([]*treeNode{n})
-				m.rebuild()
-			}
-		case "C":
-			// collapse the whole tree, keeping the cursor on its top-level entry
-			for m.cursor >= 0 && m.cursor < len(m.rows) && m.rows[m.cursor].parent >= 0 {
-				m.cursor = m.rows[m.cursor].parent
-			}
-			collapseAll(m.roots)
-			m.rebuild()
+			m.detailFocus = m.embedded && !m.detailFocus
+			m.keepDetailCursorVisible()
+			return m, nil
 		}
-		m.cursor = max(0, min(m.cursor, len(m.rows)-1))
+		if m.detailFocus {
+			m.detailKey(key)
+			return m, nil
+		}
+		m.treeKey(key)
 	}
+	m.cursor = max(0, min(m.cursor, len(m.rows)-1))
 	if m.cursor != oldCursor {
 		m.detailOffset = 0
 		m.detailCursor = 0
@@ -462,14 +286,114 @@ func (m treeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	// keep the cursor on screen
 	page := m.pageSize()
-	if m.cursor < m.offset {
-		m.offset = m.cursor
-	}
-	if m.cursor >= m.offset+page {
-		m.offset = m.cursor - page + 1
-	}
+	m.offset = max(min(m.offset, m.cursor), m.cursor-page+1)
 	m.offset = max(0, min(m.offset, len(m.rows)-page))
 	return m, nil
+}
+
+// pageKeys is how far a paging key moves on a page of n rows.
+func pageKeys(key string, n int) (delta int, ok bool) {
+	switch key {
+	case "pgup":
+		return -n, true
+	case "pgdown":
+		return n, true
+	case "ctrl+u":
+		return -max(n/2, 1), true
+	case "ctrl+d":
+		return max(n/2, 1), true
+	}
+	return 0, false
+}
+
+// detailKey handles a key in the picker's task details: it moves between the sections, and opens,
+// closes and scrolls them.
+func (m *treeModel) detailKey(key string) {
+	var d *taskDetail
+	if n := m.current(); n != nil {
+		d = n.task
+	}
+	switch key {
+	case "up", "down":
+		m.detailCursor++
+		if key == "up" {
+			m.detailCursor -= 2
+		}
+		m.detailCursor = max(0, min(m.detailCursor, int(taskSectionCount)-1))
+		m.keepDetailCursorVisible()
+	case "home":
+		m.detailOffset = 0
+	case "end":
+		m.detailOffset = m.maxDetailOffset()
+	case "left":
+		if d == nil || !d.isExpanded(m.detailCursor) {
+			m.detailFocus = false
+			break
+		}
+		d.toggle(taskSectionAt(m.detailCursor))
+	case "enter", "space", "right":
+		if d != nil {
+			d.toggle(taskSectionAt(m.detailCursor))
+			m.keepDetailCursorVisible()
+		}
+	default:
+		delta, _ := pageKeys(key, m.pageSize())
+		m.detailOffset += delta
+	}
+	m.detailOffset = max(0, min(m.detailOffset, m.maxDetailOffset()))
+}
+
+// treeKey handles a key in the tree: it moves the cursor, and opens and closes entries.
+func (m *treeModel) treeKey(key string) {
+	n := m.current()
+	if n == nil {
+		return
+	}
+	switch key {
+	case "up":
+		m.cursor--
+	case "down":
+		m.cursor++
+	case "home":
+		m.cursor = 0
+	case "end":
+		m.cursor = len(m.rows) - 1
+	case "enter", "space":
+		if n.expanded {
+			n.expanded = false
+		} else {
+			n.expand()
+		}
+	case "right":
+		if n.expanded {
+			m.cursor++ // step into the first child
+		} else {
+			n.expand()
+		}
+	case "left":
+		if n.expanded {
+			n.expanded = false
+		} else {
+			m.cursor = max(0, m.rows[m.cursor].parent)
+		}
+	case "e":
+		expandAll([]*treeNode{n})
+	case "E":
+		expandAll(m.roots)
+	case "c":
+		collapseAll([]*treeNode{n})
+	case "C":
+		// keep the cursor on its top-level entry
+		for m.rows[m.cursor].parent >= 0 {
+			m.cursor = m.rows[m.cursor].parent
+		}
+		collapseAll(m.roots)
+	default:
+		delta, _ := pageKeys(key, m.pageSize())
+		m.cursor += delta
+		return
+	}
+	m.rebuild()
 }
 
 // taskSectionAt returns the detail section on the given line of the task pane.
@@ -491,20 +415,19 @@ func (d *taskDetail) isExpanded(i int) bool {
 	return d.expanded&taskSections(taskSectionAt(i)) != 0
 }
 
-// keepDetailCursorVisible scrolls the task pane so its cursor stays in view.
+// keepDetailCursorVisible scrolls the task pane so the section under its cursor stays in view, with
+// as much of what it shows as fits.
 func (m *treeModel) keepDetailCursorVisible() {
-	_ = m.taskDetailLines(max(m.width-m.width/2-4, 1))
+	lines := m.taskDetailLines(max(m.width-m.width/2-4, 1))
 	n := m.current()
 	if n == nil || n.task == nil {
 		return
 	}
-	row := n.task.sectionRows[m.detailCursor]
-	page := max(m.height-6, 1)
-	if row < m.detailOffset {
-		m.detailOffset = row
-	} else if row >= m.detailOffset+page {
-		m.detailOffset = row - page + 1
+	row, end := n.task.sectionRows[m.detailCursor], len(lines)
+	if m.detailCursor+1 < int(taskSectionCount) {
+		end = n.task.sectionRows[m.detailCursor+1]
 	}
+	m.detailOffset = min(row, max(m.detailOffset, end-m.pageSize()))
 }
 
 // editorFinishedMsg reports that the editor opened on a command file has closed.
@@ -572,153 +495,133 @@ func (m treeModel) current() *treeNode {
 	return m.rows[m.cursor].node
 }
 
-// View draws the tree, with the selected task's details beside it on the Tasks list.
+// View draws the tree, with the selected task's details beside it on the picker's Tasks tab.
 func (m treeModel) View() tea.View {
 	var v tea.View
 	v.AltScreen = true
-	if m.kind == "tasks" && m.embedded {
+	if m.embedded {
 		v.SetContent(m.taskView())
 		return v
 	}
-
-	lines := []string{titleStyle.Render("gorun") + " " + mutedStyle.Render(m.title+" · "+m.kind), m.filterLine()}
-	if hint := m.hintLines(); len(hint) > 0 {
-		lines = append(lines, hint...)
-		lines = append(lines, "")
-	}
-
-	// only the visible rows are rendered, so big lists stay responsive
-	end := min(len(m.rows), m.offset+m.pageSize())
-	for i := m.offset; i < end; i++ {
-		lines = append(lines, m.renderRow(i))
-	}
-	for i := end - m.offset; i < m.pageSize(); i++ {
-		lines = append(lines, "")
-	}
-
-	quit := "q quit"
-	if m.embedded {
-		quit = "esc/q back to servers · shift+tab switch"
-	}
-	lines = append(lines, "", truncateANSI(mutedStyle.Render(fmt.Sprintf("%d/%d · j/k move · h/l collapse/expand · gg/G top/bottom · e/E expand · c/C collapse · / filter · %s", m.cursor+1, len(m.rows), quit)), m.width))
-	v.SetContent(strings.Join(lines, "\n"))
+	lines := append([]string{titleStyle.Render("gorun") + " " + mutedStyle.Render(m.title+" · "+m.kind), m.filterLine()}, m.rowLines(m.width)...)
+	v.SetContent(strings.Join(append(lines, "", m.hints()), "\n"))
 	return v
 }
 
-// taskView draws the Tasks list: the tree on the left and the selected task on the right.
+// rowLines draws the rows on screen, padded to a full page. Only the visible rows are drawn, so
+// big lists stay responsive.
+func (m treeModel) rowLines(width int) []string {
+	lines := make([]string, m.pageSize())
+	for i := range lines {
+		if m.offset+i < len(m.rows) {
+			lines[i] = m.renderRow(m.offset+i, width)
+		}
+	}
+	return lines
+}
+
+// hints is the line of keys under the tree.
+func (m treeModel) hints() string {
+	hints := []hint{{"↑↓", "move"}, {"→", "open"}, {"←", "close"}}
+	switch {
+	case m.filtering:
+		hints = searchHints
+	case !m.embedded:
+		hints = append(hints, hint{"/", "search"}, hint{"E", "open all"}, hint{"C", "close all"}, hint{"q", "quit"})
+	case m.detailFocus:
+		hints = []hint{{"↑↓", "move"}, {"enter", "open/close"}, {"tab", "back to the list"}, {"ctrl+e", "edit its file"}, {"esc", "back to servers"}, helpHint}
+	default:
+		if m.checkbox != nil {
+			hints = append([]hint{{"space", "check a bundle"}}, hints...)
+		}
+		hints = append(hints, hint{"tab", "details"}, hint{"/", "search"}, hint{"esc", "back to servers"}, helpHint)
+	}
+	return hintLine(m.width, hints...)
+}
+
+// taskView draws the Tasks tab: the tree on the left and the selected task on the right.
 func (m treeModel) taskView() string {
-	leftWidth := m.width / 2
-	if leftWidth < 2 {
-		leftWidth = 2
-	}
+	leftWidth := max(m.width/2, 2)
 	rightWidth := max(m.width-leftWidth, 2)
-	bodyHeight := max(m.height-6, 1)
+	height := m.pageSize()
 
-	left := m
-	left.width = max(leftWidth-2, 1)
-	start := max(m.offset, 0)
-	if m.cursor < start {
-		start = m.cursor
-	}
-	if m.cursor >= start+bodyHeight {
-		start = m.cursor - bodyHeight + 1
-	}
-	start = min(start, max(0, len(m.rows)-bodyHeight))
-	end := min(len(m.rows), start+bodyHeight)
-	leftLines := make([]string, 0, bodyHeight)
-	for i := start; i < end; i++ {
-		leftLines = append(leftLines, left.renderRow(i))
-	}
-	for len(leftLines) < bodyHeight {
-		leftLines = append(leftLines, "")
-	}
-	leftBox := paneBox("Tasks", leftLines, leftWidth, bodyHeight, !m.detailFocus)
-
-	detailWidth := max(rightWidth-4, 1)
-	detailLines := m.taskDetailLines(detailWidth)
-	detailStart := min(max(m.detailOffset, 0), max(0, len(detailLines)-bodyHeight))
-	detailEnd := min(len(detailLines), detailStart+bodyHeight)
-	visibleDetails := append([]string(nil), detailLines[detailStart:detailEnd]...)
-	for len(visibleDetails) < bodyHeight {
-		visibleDetails = append(visibleDetails, "")
-	}
-	name := "Task details"
+	details := m.taskDetailLines(max(rightWidth-4, 1))
+	details = details[min(max(m.detailOffset, 0), max(0, len(details)-height)):]
+	name := "Details"
 	if n := m.current(); n != nil {
 		name = "Task · " + n.label
 		if strings.HasPrefix(n.label, gorun.BundlePrefix) {
 			name = "Bundle · " + n.label
 		}
 	}
-	rightBox := paneBox(name, visibleDetails, rightWidth, bodyHeight, m.detailFocus)
+	left := paneBox("Tasks", m.rowLines(leftWidth-2), leftWidth, height, !m.detailFocus)
+	right := paneBox(name, details, rightWidth, height, m.detailFocus)
 
 	lines := []string{titleStyle.Render("gorun") + " " + mutedStyle.Render(m.title+" · tasks"), m.filterLine()}
-	for i := range leftBox {
-		lines = append(lines, leftBox[i]+rightBox[i])
+	for i := range left {
+		lines = append(lines, left[i]+right[i])
 	}
-	help := fmt.Sprintf("%d/%d · j/k move · L or tab details · h/l expand · ctrl+e edit file · e/E/c/C tree · / filter · ? help", m.cursor+1, len(m.rows))
-	if m.detailFocus {
-		help = fmt.Sprintf("%d/%d · j/k section · enter/l expand · h collapse · H or tab tree · ctrl+u/d scroll · ctrl+e edit file · ? help", m.cursor+1, len(m.rows))
-	}
-	if m.embedded {
-		help += " · esc/q servers · shift+tab switch"
-	} else {
-		help += " · q quit"
-	}
-	lines = append(lines, "", truncateANSI(mutedStyle.Render(help), m.width))
-	return strings.Join(lines, "\n")
+	return strings.Join(append(lines, "", m.hints()), "\n")
 }
 
 // taskDetailLines renders the selected task's details, width cells wide.
 func (m treeModel) taskDetailLines(width int) []string {
 	n := m.current()
-	if n != nil && m.checkbox != nil && strings.HasPrefix(n.label, gorun.BundlePrefix) {
-		text := "A bundle: the tasks under it, in order. Space checks it, and the servers you pick then run its tasks instead of their own. alt+s checks every bundle, alt+d unchecks them."
-		if n.detail != "" {
-			text = n.detail + ". " + text
-		}
-		return wrapText(text, width)
+	if n == nil || n.task == nil && !strings.HasPrefix(n.label, gorun.BundlePrefix) {
+		return []string{"", mutedStyle.Render("  Move to a task to see what it runs.")}
 	}
-	if n == nil || n.task == nil {
-		return []string{mutedStyle.Render("Select a task to see its command and variables.")}
+	if n.task == nil {
+		text := "A bundle is a ready-made list of tasks. Press space to check it, then go to Servers and pick where: they run its tasks, in this order, instead of their own."
+		if n.detail != "" {
+			text = n.detail + ".\n\n" + text
+		}
+		lines := append([]string{""}, wrapText(text, width-2)...)
+		lines = append(append(lines, ""), bundleTaskLines(n, 0)...)
+		for i := range lines {
+			lines[i] = "  " + lines[i]
+		}
+		return lines
 	}
 	return n.task.lines(width, m.detailCursor, m.detailFocus)
 }
+
+// bundleTaskLines lists the tasks a bundle's node holds, with those of the bundles in it under them.
+func bundleTaskLines(n *treeNode, depth int) []string {
+	if n.load != nil {
+		n.children, n.load = n.load(), nil
+	}
+	lines := []string{}
+	for _, c := range n.children {
+		if c.label == expandsTo {
+			continue
+		}
+		line := strings.Repeat("  ", depth) + mutedStyle.Render("• ") + c.label
+		if c.detail != "" {
+			line += mutedStyle.Render("  " + c.detail)
+		}
+		lines = append(lines, line)
+		if strings.HasPrefix(c.label, gorun.BundlePrefix) {
+			lines = append(lines, bundleTaskLines(c, depth+1)...)
+		}
+	}
+	return lines
+}
+
+// expandsTo labels the line listing every task a bundle of bundles comes to.
+const expandsTo = "→"
 
 // maxDetailOffset is how far the task pane can scroll.
 func (m treeModel) maxDetailOffset() int {
 	rightWidth := max(m.width-m.width/2, 2)
 	lines := m.taskDetailLines(max(rightWidth-4, 1))
-	return max(0, len(lines)-max(m.height-6, 1))
-}
-
-// wrapDetailText wraps text to width, keeping its line breaks.
-func wrapDetailText(text string, width int) []string {
-	text = strings.ReplaceAll(text, "\r\n", "\n")
-	wrapped := []string{}
-	for _, line := range strings.Split(text, "\n") {
-		if line == "" {
-			wrapped = append(wrapped, "")
-			continue
-		}
-		wrapped = append(wrapped, strings.Split(ansi.Hardwrap(line, max(width, 1), true), "\n")...)
-	}
-	return wrapped
-}
-
-// formatTaskVars renders a task's vars as indented JSON.
-func formatTaskVars(vars map[string]any) string {
-	data, err := json.MarshalIndent(vars, "", "  ")
-	if err != nil {
-		return fmt.Sprintf("%v", vars)
-	}
-	return string(data)
+	return max(0, len(lines)-m.pageSize())
 }
 
 // taskDetail is what the task pane shows for one task.
 type taskDetail struct {
 	description   string
 	details       string
-	execution     []taskOption
+	execution     [][2]string
 	check, verify string   // the task's check (with its copy comparison) and verify; "" for none
 	copies        []string // what the task copies to the server before its command, one per copy
 	command       string
@@ -765,6 +668,7 @@ func newTaskDetail(cfg *gorun.Config, task gorun.Task) *taskDetail {
 		copies:        task.CopySummaries(),
 		commandSource: "none",
 		commandLoaded: true,
+		expanded:      taskSections(taskSectionCommand), // what it runs matters most
 		envVars:       map[string]string{},
 		configVars:    maps.Clone(cfg.Vars),
 		taskVars:      maps.Clone(task.Vars),
@@ -799,14 +703,8 @@ func commandText(t gorun.Task) string {
 	return t.Cmd
 }
 
-// taskOption is one execution setting of a task, as a label and a value.
-type taskOption struct {
-	name  string
-	value string
-}
-
 // taskExecutionOptions lists a task's execution settings: timeout, retries, shell, sudo and so on.
-func taskExecutionOptions(task gorun.Task) []taskOption {
+func taskExecutionOptions(task gorun.Task) [][2]string {
 	timeout := task.TimeoutDuration().String()
 	if task.Timeout <= 0 {
 		timeout += " (default)"
@@ -832,28 +730,23 @@ func taskExecutionOptions(task gorun.Task) []taskOption {
 		dependsOn = "none"
 	}
 	copies := len(task.Copy) + len(task.Copies) + len(task.Upload) + len(task.Files)
-	attempts := task.Attempts()
-	attemptNoun := "attempts"
-	if attempts == 1 {
-		attemptNoun = "attempt"
-	}
 
-	return []taskOption{
-		{name: "Timeout", value: timeout},
-		{name: "Retries", value: fmt.Sprintf("%d extra · %d %s", task.Retries, attempts, attemptNoun)},
-		{name: "Retry delay", value: retryDelay},
-		{name: "Rerun", value: rerun},
-		{name: "Retry unsafe", value: yesNo(task.RetryUnsafe)},
-		{name: "Shell", value: shell},
-		{name: "Sudo", value: yesNo(task.Sudo)},
-		{name: "Local only", value: yesNo(task.Local)},
-		{name: "Log level", value: logLevel},
-		{name: "Depends on", value: dependsOn},
-		{name: "File copies", value: fmt.Sprint(copies)},
-		{name: "Check", value: cmp.Or(task.Check, "none")},
-		{name: "Check copies", value: yesNo(task.CheckCopies)},
-		{name: "Verify", value: cmp.Or(task.Verify, "none")},
-		{name: "Templates", value: templatesLabel(task.Raw)},
+	return [][2]string{
+		{"Timeout", timeout},
+		{"Retries", fmt.Sprintf("%d extra · %s", task.Retries, plural(task.Attempts(), "attempt"))},
+		{"Retry delay", retryDelay},
+		{"Rerun", rerun},
+		{"Retry unsafe", yesNo(task.RetryUnsafe)},
+		{"Shell", shell},
+		{"Sudo", yesNo(task.Sudo)},
+		{"Local only", yesNo(task.Local)},
+		{"Log level", logLevel},
+		{"Depends on", dependsOn},
+		{"File copies", fmt.Sprint(copies)},
+		{"Check", cmp.Or(task.Check, "none")},
+		{"Check copies", yesNo(task.CheckCopies)},
+		{"Verify", cmp.Or(task.Verify, "none")},
+		{"Templates", templatesLabel(task.Raw)},
 	}
 }
 
@@ -885,117 +778,95 @@ func (d *taskDetail) toggle(section taskSection) {
 	d.renderedLines = nil
 }
 
-// lines renders the visible part of the tree.
-func (d *taskDetail) lines(width, cursor int, focused bool) []string {
-	if d.expanded&taskSections(taskSectionCommand) != 0 {
-		d.loadCommand()
+// section is one part of the task pane: its heading, and what it shows when open.
+func (d *taskDetail) section(section taskSection, width int) (heading string, content func() []string) {
+	text := func(text, about string) func() []string {
+		return func() []string {
+			lines := wrapText(text, width)
+			if about != "" {
+				lines = append(lines, mutedStyle.Render(about))
+			}
+			return lines
+		}
 	}
+	// a check, verify or copy names itself in the heading, so it shows even when closed
+	step := func(label, command, about, none string) (string, func() []string) {
+		if command == "" {
+			return label + " · none", text(none, "")
+		}
+		return label + " · " + firstLine(command), text(command, about)
+	}
+	vars := func(vars map[string]any) func() []string {
+		if len(vars) == 0 {
+			return text("(none configured)", "")
+		}
+		return text(strings.Join(varsTableLines(vars), "\n"), "")
+	}
+
+	switch section {
+	case taskSectionCommand:
+		return "Command · " + d.commandSource, func() []string {
+			d.loadCommand()
+			return wrapText(expandCommandPreview(d.command, d.envVars), width)
+		}
+	case taskSectionCopies:
+		copies := strings.Join(d.copies, "\n")
+		heading, content := step("Copies", copies, "copied to the server before the command runs, as the login user", "(the task copies no files)")
+		if len(d.copies) > 1 {
+			heading = fmt.Sprintf("Copies · %d", len(d.copies))
+		}
+		return heading, content
+	case taskSectionCheck:
+		return step("Check", d.check, "runs first: exit 0 means nothing to do, so the task is skipped as unchanged", "(none: the task always runs)")
+	case taskSectionVerify:
+		return step("Verify", d.verify, "runs after the command: a non-zero exit fails the task", "(none)")
+	case taskSectionExecution:
+		return "Execution settings", func() []string { return tableLines("SETTING", "VALUE", d.execution, width, true) }
+	case taskSectionEnvVars:
+		return fmt.Sprintf("Env vars · config + task (%d)", len(d.envVars)), func() []string {
+			if len(d.envVars) == 0 {
+				return []string{"(none configured)"}
+			}
+			rows := [][2]string{}
+			for _, key := range slices.Sorted(maps.Keys(d.envVars)) {
+				rows = append(rows, [2]string{key, d.envVars[key]})
+			}
+			return tableLines("NAME", "VALUE", rows, width, true)
+		}
+	case taskSectionConfigVars:
+		return fmt.Sprintf("Config vars · server templates (%d)", len(d.configVars)), vars(d.configVars)
+	}
+	return fmt.Sprintf("Task vars (%d)", len(d.taskVars)), vars(d.taskVars)
+}
+
+// lines renders the task pane, width cells wide, with the cursor on a section when it is focused.
+func (d *taskDetail) lines(width, cursor int, focused bool) []string {
 	if d.renderedLines == nil || d.renderedWidth != width || d.renderedState != d.expanded {
-		lines := []string{}
-		appendTextBlock := func(title, text string) {
-			lines = append(lines, "", "  "+headerStyle.Render(title))
-			for _, line := range wrapDetailText(text, max(width-4, 1)) {
-				lines = append(lines, "    "+line)
-			}
-		}
-		if d.description != "" {
-			appendTextBlock("Description", d.description)
-		}
-		if d.details != "" {
-			appendTextBlock("Details", d.details)
-		}
-		if d.description != "" || d.details != "" {
-			lines = append(lines, "")
-		}
-
-		appendSection := func(index int, section taskSection, heading string, content []string) {
-			d.sectionRows[index] = len(lines)
-			marker, action := "▸", "[expand]"
-			if d.expanded&taskSections(section) != 0 {
-				marker, action = "▾", "[collapse]"
-			}
-			headingLine := truncateANSI(headerStyle.Render(marker+" "+heading+" "+action), max(width-2, 1))
-			lines = append(lines, "  "+headingLine)
-			if d.expanded&taskSections(section) != 0 {
-				for _, line := range content {
-					lines = append(lines, "    "+line)
-				}
-			}
-			lines = append(lines, "")
-		}
-
-		var commandContent []string
-		if d.expanded&taskSections(taskSectionCommand) != 0 {
-			commandContent = wrapDetailText(expandCommandPreview(d.command, d.envVars), max(width-4, 1))
-		}
-		appendSection(0, taskSectionCommand, "Command · "+d.commandSource, commandContent)
-
-		// a check or verify names its command in the heading, so it shows even when folded
-		stepSection := func(index int, section taskSection, label, command, about, none string) {
-			if command == "" {
-				appendSection(index, section, label+" · none", []string{none})
+		inner := max(width-4, 1)
+		lines := []string{""}
+		block := func(style lipgloss.Style, text string) {
+			if text == "" {
 				return
 			}
-			heading := label + " · " + firstLine(command)
-			appendSection(index, section, heading, append(wrapDetailText(command, max(width-4, 1)), mutedStyle.Render(about)))
-		}
-		// copies run before the command: a single one names itself in the heading
-		switch len(d.copies) {
-		case 0:
-			appendSection(1, taskSectionCopies, "Copies · none", []string{"(the task copies no files)"})
-		default:
-			heading := fmt.Sprintf("Copies · %d", len(d.copies))
-			if len(d.copies) == 1 {
-				heading = "Copies · " + d.copies[0]
+			for _, line := range wrapText(text, inner) {
+				lines = append(lines, "  "+style.Render(line))
 			}
-			content := []string{}
-			for _, c := range d.copies {
-				content = append(content, wrapDetailText(c, max(width-4, 1))...)
-			}
-			content = append(content, mutedStyle.Render("copied to the server before the command runs, as the login user"))
-			appendSection(1, taskSectionCopies, heading, content)
+			lines = append(lines, "")
 		}
-		stepSection(2, taskSectionCheck, "Check", d.check, "runs first: exit 0 means nothing to do, so the task is skipped as unchanged",
-			"(none: the task always runs)")
-		stepSection(3, taskSectionVerify, "Verify", d.verify, "runs after the command: a non-zero exit fails the task", "(none)")
+		block(serverStyle, d.description)
+		block(mutedStyle, d.details)
 
-		executionRows := make([][2]string, 0, len(d.execution))
-		for _, option := range d.execution {
-			executionRows = append(executionRows, [2]string{option.name, option.value})
-		}
-		var executionContent []string
-		if d.expanded&taskSections(taskSectionExecution) != 0 {
-			executionContent = detailTableLines("SETTING", "VALUE", executionRows, max(width-4, 1))
-		}
-		appendSection(4, taskSectionExecution, "Execution settings", executionContent)
-
-		envRows := make([][2]string, 0, len(d.envVars))
-		for _, key := range slices.Sorted(maps.Keys(d.envVars)) {
-			envRows = append(envRows, [2]string{key, d.envVars[key]})
-		}
-		var envContent []string
-		if d.expanded&taskSections(taskSectionEnvVars) != 0 {
-			envContent = detailTableLines("NAME", "VALUE", envRows, max(width-4, 1))
-		}
-		appendSection(5, taskSectionEnvVars, fmt.Sprintf("Env vars · config + task (%d)", len(d.envVars)), envContent)
-
-		var configVarsContent []string
-		if d.expanded&taskSections(taskSectionConfigVars) != 0 {
-			configVarsContent = wrapDetailText(formatTaskVars(d.configVars), max(width-4, 1))
-			if len(d.configVars) == 0 {
-				configVarsContent = []string{"(none configured)"}
+		for i := range int(taskSectionCount) {
+			d.sectionRows[i] = len(lines)
+			heading, content := d.section(taskSectionAt(i), inner)
+			lines = append(lines, truncateANSI("  "+headerStyle.Render(foldMark(d.isExpanded(i))+" "+heading), max(width, 1)))
+			if d.isExpanded(i) {
+				for _, line := range content() {
+					lines = append(lines, "    "+line)
+				}
+				lines = append(lines, "")
 			}
 		}
-		appendSection(6, taskSectionConfigVars, fmt.Sprintf("Config vars · server templates (%d)", len(d.configVars)), configVarsContent)
-
-		var taskVarsContent []string
-		if d.expanded&taskSections(taskSectionTaskVars) != 0 {
-			taskVarsContent = wrapDetailText(formatTaskVars(d.taskVars), max(width-4, 1))
-			if len(d.taskVars) == 0 {
-				taskVarsContent = []string{"(none configured)"}
-			}
-		}
-		appendSection(7, taskSectionTaskVars, fmt.Sprintf("Task vars (%d)", len(d.taskVars)), taskVarsContent)
 		d.renderedWidth, d.renderedState, d.renderedLines = width, d.expanded, lines
 	}
 
@@ -1031,55 +902,14 @@ func expandCommandPreview(command string, envVars map[string]string) string {
 	return out.String()
 }
 
-// detailTableLines renders rows as a two-column table, width cells wide.
-func detailTableLines(keyHeading, valueHeading string, rows [][2]string, width int) []string {
-	if len(rows) == 0 {
-		return []string{"(none configured)"}
-	}
-	keyWidth := lipgloss.Width(keyHeading)
-	for _, row := range rows {
-		keyWidth = max(keyWidth, lipgloss.Width(row[0]))
-	}
-	keyWidth = min(keyWidth, max(1, (width-9)/2))
-	valueWidth := max(width-keyWidth-7, 1)
-	pad := func(text string, columnWidth int) string {
-		text = truncateANSI(text, columnWidth)
-		return text + strings.Repeat(" ", max(columnWidth-lipgloss.Width(text), 0))
-	}
-	rule := func(left, middle, right string) string {
-		return left + strings.Repeat("─", keyWidth+2) + middle + strings.Repeat("─", valueWidth+2) + right
-	}
-	lines := []string{mutedStyle.Render(rule("┌", "┬", "┐"))}
-	lines = append(lines, headerStyle.Render("│ ")+headerStyle.Render(pad(keyHeading, keyWidth))+headerStyle.Render(" │ ")+headerStyle.Render(pad(valueHeading, valueWidth))+headerStyle.Render(" │"))
-	lines = append(lines, mutedStyle.Render(rule("├", "┼", "┤")))
-	for _, row := range rows {
-		keys := wrapDetailText(row[0], keyWidth)
-		values := wrapDetailText(row[1], valueWidth)
-		for i := 0; i < max(len(keys), len(values)); i++ {
-			key, value := "", ""
-			if i < len(keys) {
-				key = keys[i]
-			}
-			if i < len(values) {
-				value = values[i]
-			}
-			lines = append(lines, "│ "+pad(key, keyWidth)+" │ "+pad(value, valueWidth)+" │")
-		}
-	}
-	return append(lines, mutedStyle.Render(rule("└", "┴", "┘")))
-}
-
-// renderRow renders row i of the tree.
-func (m treeModel) renderRow(i int) string {
+// renderRow renders row i of the tree, at most width cells wide.
+func (m treeModel) renderRow(i, width int) string {
 	row := m.rows[i]
 	n := row.node
 
 	marker := "  "
 	if n.hasChildren() {
-		marker = "▸ "
-		if n.expanded {
-			marker = "▾ "
-		}
+		marker = foldMark(n.expanded) + " "
 	}
 
 	labelStyle := lipgloss.NewStyle()
@@ -1107,18 +937,17 @@ func (m treeModel) renderRow(i int) string {
 	check := ""
 	if m.checkbox != nil && row.depth == 0 {
 		if checked, ok := m.checkbox(n); ok {
+			check = checkbox(0, 1) + " "
 			if checked {
-				check = okStyle.Render("[x]") + " "
-			} else {
-				check = mutedStyle.Render("[ ]") + " "
+				check = checkbox(1, 1) + " "
 			}
 		}
 	}
 
 	line := pointer + check + mutedStyle.Render(row.prefix) + marker + label
-	line = truncateANSI(line, m.width)
-	if i == m.cursor {
-		line = highlightSelectedRow(line, m.width)
+	line = truncateANSI(line, width)
+	if i == m.cursor && !m.detailFocus {
+		line = highlightSelectedRow(line, width)
 	}
 	return line
 }
@@ -1143,37 +972,39 @@ func runTreeTUI(title, kind string, roots []*treeNode) error {
 // top, each expanding to the tasks that depend on it.
 func taskTreeNodes(cfg *gorun.Config, shown map[string]bool) []*treeNode {
 	roots, children := taskDependents(cfg, shown)
+	return taskNodes(cfg, roots, children, map[string]*taskDetail{})
+}
 
-	details := make(map[string]*taskDetail, len(cfg.Tasks))
-	var node func(name string) *treeNode
-	node = func(name string) *treeNode {
-		task := cfg.Tasks[name]
-		detail, ok := details[name]
-		if !ok {
-			detail = newTaskDetail(cfg, task)
-			details[name] = detail
+// taskNodes makes a node for each of the named tasks, expanding to the tasks that depend on it.
+// details holds the task panes made so far, shared by every node of the same task.
+func taskNodes(cfg *gorun.Config, names []string, children map[string][]string, details map[string]*taskDetail) []*treeNode {
+	nodes := make([]*treeNode, 0, len(names))
+	for _, name := range names {
+		if details[name] == nil {
+			details[name] = newTaskDetail(cfg, cfg.Tasks[name])
 		}
-		n := &treeNode{label: name, detail: strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(taskLabel(cfg, name), name), " — ")), task: detail}
+		n := &treeNode{label: name, detail: strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(taskLabel(cfg, name), name), " — ")), task: details[name]}
 		if n.detail == name {
 			n.detail = "" // a description that only repeats the name adds nothing
 		}
-		if kids := children[name]; len(kids) > 0 {
-			n.load = func() []*treeNode {
-				nodes := make([]*treeNode, 0, len(kids))
-				for _, kid := range kids {
-					nodes = append(nodes, node(kid))
-				}
-				return nodes
-			}
+		if strings.HasPrefix(n.detail, "(") {
+			n.detailSep = " "
 		}
-		return n
-	}
-
-	nodes := make([]*treeNode, 0, len(roots))
-	for _, root := range roots {
-		nodes = append(nodes, node(root))
+		if kids := children[name]; len(kids) > 0 {
+			n.load = func() []*treeNode { return taskNodes(cfg, kids, children, details) }
+		}
+		nodes = append(nodes, n)
 	}
 	return nodes
+}
+
+// pickerTaskNodes lists what the picker's Tasks tab shows: the bundles, then every task once, by
+// name, expanding to the tasks that depend on it.
+func pickerTaskNodes(cfg *gorun.Config) (bundles, tasks []*treeNode) {
+	details := map[string]*taskDetail{}
+	_, children := taskDependents(cfg, nil)
+	tasks = taskNodes(cfg, slices.Sorted(maps.Keys(cfg.Tasks)), children, details)
+	return bundleNodes(cfg, details), tasks
 }
 
 // serverTreeNodes builds the gorun list servers tree: each server expands to its
@@ -1199,44 +1030,29 @@ func serverTreeNodes(servers map[string]gorun.Server) []*treeNode {
 
 // tagTreeNodes builds the gorun list tags tree: each tag expands to its servers.
 func tagTreeNodes(cfg *gorun.Config, servers []gorun.Server, filtered bool) []*treeNode {
-	members := tagMembers(cfg, servers, filtered)
-	addresses := make(map[string]string, len(servers))
-	for _, s := range servers {
-		addresses[s.Name] = s.Address()
-	}
-
-	nodes := make([]*treeNode, 0, len(members))
-	for _, tag := range slices.Sorted(maps.Keys(members)) {
-		names := members[tag]
-		n := &treeNode{label: tag, detail: fmt.Sprintf("%d servers", len(names))}
-		if len(names) == 0 {
-			n.detail = "no servers"
-		}
-		for _, name := range names {
-			n.children = append(n.children, &treeNode{label: name, detail: addresses[name]})
-		}
-		nodes = append(nodes, n)
-	}
-	return nodes
+	return memberTreeNodes(tagMembers(cfg, servers, filtered), servers)
 }
 
 // groupTreeNodes builds the gorun list groups tree: each group expands to its servers.
 func groupTreeNodes(cfg *gorun.Config, servers []gorun.Server, filtered bool) []*treeNode {
-	members := groupMembers(cfg, servers, filtered)
+	return memberTreeNodes(groupMembers(cfg, servers, filtered), servers)
+}
+
+// memberTreeNodes makes a node for each group or tag, expanding to the servers it names.
+func memberTreeNodes(members map[string][]string, servers []gorun.Server) []*treeNode {
 	addresses := make(map[string]string, len(servers))
 	for _, s := range servers {
 		addresses[s.Name] = s.Address()
 	}
 
 	nodes := make([]*treeNode, 0, len(members))
-	for _, group := range slices.Sorted(maps.Keys(members)) {
-		names := members[group]
-		n := &treeNode{label: group, detail: fmt.Sprintf("%d servers", len(names))}
-		if len(names) == 0 {
-			n.detail = "no servers"
-		}
-		for _, name := range names {
-			n.children = append(n.children, &treeNode{label: name, detail: addresses[name]})
+	for _, label := range slices.Sorted(maps.Keys(members)) {
+		n := &treeNode{label: label, detail: "no servers"}
+		if names := members[label]; len(names) > 0 {
+			n.detail = plural(len(names), "server")
+			for _, name := range names {
+				n.children = append(n.children, &treeNode{label: name, detail: addresses[name]})
+			}
 		}
 		nodes = append(nodes, n)
 	}
@@ -1247,13 +1063,21 @@ func groupTreeNodes(cfg *gorun.Config, servers []gorun.Server, filtered bool) []
 // tasks, with included bundles expandable in turn, then the task names it
 // expands to when it includes other bundles.
 func bundleTreeNodes(cfg *gorun.Config) []*treeNode {
+	return bundleNodes(cfg, map[string]*taskDetail{})
+}
+
+// bundleNodes is bundleTreeNodes with the task panes made so far.
+func bundleNodes(cfg *gorun.Config, details map[string]*taskDetail) []*treeNode {
 	var entries func(refs []string) []*treeNode
 	entries = func(refs []string) []*treeNode {
 		nodes := make([]*treeNode, 0, len(refs))
 		for _, ref := range refs {
 			n := &treeNode{label: ref}
 			if task, ok := cfg.Tasks[ref]; ok {
-				n.detail = task.Description
+				if details[ref] == nil {
+					details[ref] = newTaskDetail(cfg, task)
+				}
+				n.detail, n.task = task.Description, details[ref]
 			}
 			// Load rejects cyclic and unknown bundles, so this terminates
 			if name, ok := strings.CutPrefix(ref, gorun.BundlePrefix); ok {
@@ -1276,7 +1100,7 @@ func bundleTreeNodes(cfg *gorun.Config) []*treeNode {
 		})
 		if nested {
 			if names, err := cfg.ExpandTaskRefs(gorun.BundlePrefix + name); err == nil {
-				n.children = append(n.children, &treeNode{label: "→", detail: strings.Join(names, ", "), detailSep: " "})
+				n.children = append(n.children, &treeNode{label: expandsTo, detail: strings.Join(names, ", "), detailSep: " "})
 			}
 		}
 		nodes = append(nodes, n)

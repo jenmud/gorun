@@ -21,8 +21,9 @@ start "$here/record" check; sleep 3; snap check-fresh
 
 # the picker, then a real run
 start "$here/demo"; snap picker
-tmux send-keys -t vid M-s; sleep .6; snap picker-all
-start "$here/record"; tmux send-keys -t vid M-a; sleep .4
+tmux send-keys -t vid a; sleep .6; snap picker-all
+tmux send-keys -t vid Enter; sleep .6; snap picker-review
+start "$here/record"; tmux send-keys -t vid A; sleep .4; tmux send-keys -t vid Enter; sleep .4
 for i in 2 4 7 10 14; do sleep $((i == 2 ? 2 : i == 4 ? 2 : i == 7 ? 3 : i == 10 ? 3 : 4)); snap live-$i; done
 sleep 4; snap live-done
 

@@ -14,6 +14,17 @@ the release notes when a version is cut.
   Gorunfile** and **Your servers**. Every page's address is the same.
 - The assistant's page starts with the chat; its model and provider are under **Assistant settings**.
 - **Needs attention** on Live starts open, as it was meant to.
+- The terminal screens have a new look and simpler words: tabs you can see, one short line of the
+  keys that matter, and a help page (**?**) that starts with the plain keys. The vim keys still work.
+- **Enter in the picker asks before it runs.** It shows what will run and where, and offers a **dry
+  run**. Plain letters replace the alt keys, which still work: **a** picks all, **n** none, **A** runs all, **v** shows every
+  server's tasks, **e** / **c** show and hide details.
+- The live view shows the whole run's progress and a line per server, and a failure's box gives the
+  likely fix. **q** asks before it stops a run; ctrl+c still stops it at once.
+- History lists the newest run first, opens a failed run on what went wrong, shows a task's output
+  without another key, and asks before deleting a run.
+- The picker's Tasks tab lists each task once and explains bundles, and clicks work there and in
+  History.
 
 ## v0.67.0 (since v0.66.2)
 

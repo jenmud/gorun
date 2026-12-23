@@ -101,7 +101,7 @@ NARRATION = {
     "picker": (
         "Now for the fun part. Run gorun in the folder with the Gorunfile, and the picker opens. Nothing runs until I say so.\n"
         "I can select servers, groups or tags, and even leave out individual tasks. "
-        "I'll select all five, and hit enter."
+        "I'll pick all five, and hit enter. It shows me what's about to run, and enter again starts it."
     ),
     "live": (
         "And off it goes! All five servers are working at the same time, each with its own progress bar, "

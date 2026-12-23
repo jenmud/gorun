@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -96,8 +97,17 @@ func TestTUIStaysResponsive(t *testing.T) {
 		t.Errorf("event batch took %s to handle and render, at best of three", fastest)
 	}
 
-	next, cmd := m.Update(keyPress("q"))
-	_ = cmd
+	// q asks before it stops a run, and any other key carries on
+	next, _ := m.Update(keyPress("q"))
+	if m = next.(tuiModel); m.quitting || !strings.Contains(ansi.Strip(m.footer()), "Stop this run?") {
+		t.Fatalf("q should ask before it stops the run, got %q", ansi.Strip(m.footer()))
+	}
+	next, _ = m.Update(keyPress("x"))
+	if m = next.(tuiModel); m.quitting || m.askStop {
+		t.Fatal("another key should keep the run going")
+	}
+	next, _ = m.Update(keyPress("q"))
+	next, _ = next.Update(keyPress("q"))
 	if !next.(tuiModel).quitting {
 		t.Fatal("q did not cancel")
 	}
@@ -154,8 +164,10 @@ func BenchmarkTUICompactView(b *testing.B) {
 }
 
 // TestCompactWindow checks the windowed compact view matches rendering every
-// line and slicing, for any scroll offset.
-func TestCompactWindow(t *testing.T) {
+// line and slicing, for any scroll offset. The fake clock keeps the elapsed time the same in both.
+func TestCompactWindow(t *testing.T) { synctest.Test(t, testCompactWindow) }
+
+func testCompactWindow(t *testing.T) {
 	m := newTUIModel("small", false, func() {})
 	m.width, m.height = 120, 12
 	next, cmd := m.Update(tuiBatchMsg{events: []any{
@@ -175,29 +187,20 @@ func TestCompactWindow(t *testing.T) {
 
 		full := m.compactHead()
 		for i, s := range m.servers {
-			pointer := "  "
-			if i == 0 {
-				pointer = cursorStyle.Render("▶ ")
-			}
-			summary := strings.Split(m.serverSummary(s), "\n")
-			full = append(full, pointer+summary[0], "  "+summary[1])
-			if i == 0 {
-				full[len(full)-2] = highlightSelectedRow(full[len(full)-2], m.width)
-			}
+			full = append(full, truncateANSI(m.serverSummary(s, m.nameWidth(), i == 0), m.width))
 			if s.open {
 				for _, t := range s.tasks {
 					full = append(full, "    "+m.taskStatus(t))
 				}
 			}
-			full = append(full, "")
 		}
+		full = append(full, "")
 		full = append(full, strings.Split(m.failureBox(m.servers[0], m.servers[0].tasks[0]), "\n")...)
-		full = append(full, strings.Split(m.skipBox("a", m.servers[0].tasks[1]), "\n")...)
 		full = append(full, strings.Split(m.serverErrorBox(m.servers[1]), "\n")...)
 		if got := m.compactLineCount(); got != len(full) {
 			t.Fatalf("open %v: line count = %d, want %d", open, got, len(full))
 		}
-		if !strings.Contains(strings.Join(full, "\n"), "skipped 1 tasks") {
+		if !strings.Contains(strings.Join(full, "\n"), "skipped 1 task because of it: ") {
 			t.Error("failure box does not name the skipped task")
 		}
 
@@ -282,7 +285,7 @@ func TestVerboseViewFitsScreen(t *testing.T) {
 		if !strings.Contains(view, "▶ ") {
 			t.Errorf("cursor %d: selected task is not on screen", cursor)
 		}
-		if !strings.Contains(view, "q quit") {
+		if !strings.Contains(ansi.Strip(view), "q stop") {
 			t.Errorf("cursor %d: footer is not on screen", cursor)
 		}
 	}

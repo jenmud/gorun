@@ -36,108 +36,118 @@ A bare `gorun` starts in the picker. **Nothing runs until you select it.**
 
 ![the server picker with groups and tags selected and one server's tasks expanded](screenshot-picker.png)
 
-1. **Select servers** with **space** (or a click). Selecting a **group** or **tag** selects all of
-   its servers.
-2. **Press / to filter**, then type. The match is fuzzy: `wp` finds `web-prod-1`. **enter**
-   keeps the filter and goes back to moving around; **esc** clears it.
+1. **Pick servers** with **space** (or a click). Picking a **group** or **tag** picks all of its
+   servers, and **a** picks everything shown.
+2. **Search** with **/**, then type. The match is fuzzy: `wp` finds `web-prod-1`. **enter** keeps
+   the search and goes back to moving around; **esc** clears it.
 3. **Check the tasks.** The right-hand pane lists the tasks of the server under the cursor. Press
    **tab** to move into it, then untick a task to leave it out of this run; tasks that need it are
-   unticked too. **alt+v** lists every server's tasks at once instead.
-4. **Press enter** to run.
+   unticked too. **v** lists every server's tasks at once instead.
+4. **Press enter**, or click **Run**. gorun shows what is about to run and where, and asks:
+   **enter** again runs it, **d** does a dry run, which says what would change and changes nothing,
+   and **esc** goes back with your choices kept.
 
-![the picker filtered to the web servers](screenshot-picker-filter.png)
+![Ready to run? with the servers and tasks about to run](screenshot-review.png)
 
-A checkbox shows `[x]` when all of a group's servers are selected, `[-]` when some are, and `[ ]`
-when none are. A server's row shows how many of its tasks are ticked, e.g. `11/15 tasks`.
+The line above the panes says what to do next, then how much is picked. The bottom line shows the
+keys you need most, and **?** the rest.
 
-Press **→** (or **l**) on a server to see its details: hostname, SSH user, port, identity file, groups, tags
-and vars. A password shows as `********`. Env vars are listed in a table that opens with space or
-enter.
-The **Tasks** tab keeps the dependency tree on the left and previews the selected task on the
-right: its description, details, command (including command-file contents), execution settings,
-config/task env vars, and config/task vars. Command previews substitute configured `${NAME}` values;
-unresolved placeholders stay as written. Under the command are the task's **Copies**, **Check** and
-**Verify**: each heading names what it does (a single copy shows its source and destination),
-so it shows even folded, and a task without one says `none`. In the live view, an expanded task
-lists its copies before its command, and marks them *copying…* while they upload. Description and details stay open; the other sections start collapsed. Execution settings and env vars appear as tables when expanded. Press **tab** to
-focus the details pane (or **L**), **↑/↓** to select a section, and **enter** or **→** to expand/collapse it.
-Use **pgup/pgdn**, **ctrl+u/ctrl+d** or **home/end** to scroll the details, then press **tab** (or **H**) to return to the tree.
-Press **ctrl+e** on a file-backed task to open its `cmd_file` in `$EDITOR`
-(`vi` if unset); gorun exits when the editor closes.
+![the picker searched for the web servers](screenshot-picker-filter.png)
 
-![the Tasks tab with task details and execution settings beside the dependency tree](screenshot-tasks.png)
+A checkbox shows `[✓]` when all of a group's servers are picked, `[-]` when some are, and `[ ]`
+when none are. A server's row shows how many of its tasks are ticked when some are left out, e.g.
+`11/15 tasks`.
 
-Press **/** on the Tasks tab to filter the tree. Type to narrow it: a task or bundle
+Press **→** on a server to see its details: hostname, SSH user, port, identity file, groups, tags
+and vars. A password shows as `********`. Env vars are listed in a table that opens and closes with
+space or enter.
+
+The **Tasks** tab lists the bundles (each marked `@`), then every task once, by name. Open a task
+with **→** to see the tasks that need it; `gorun list tasks` shows the whole dependency tree. Beside
+the list is the selected one: for a bundle, the tasks it runs; for a task, its description, its
+command (a command file's contents too), and its **Copies**, **Check**, **Verify**, execution
+settings, env vars and vars, which open one by one. Command previews substitute configured
+`${NAME}` values; unresolved placeholders stay as written. The headings name what each part does (a
+single copy shows its source and destination), so it shows even folded, and a task without one says
+`none`. In the live view, an expanded task lists its copies before its command, and marks them
+*copying…* while they upload. Press **tab** to move to the details, **↑/↓** to choose a part and
+**enter** to open or close it, then **tab** to go back. Press **ctrl+e** on a file-backed task to
+open its `cmd_file` in `$EDITOR` (`vi` if unset); gorun exits when the editor closes.
+
+![the Tasks tab with a task's details beside the list](screenshot-tasks.png)
+
+Press **/** on the Tasks tab to search it. Type to narrow it: a task or bundle
 shows when its name, description, command, copies, check or verify matches, along with the
-entries it sits under. **enter** keeps the filter and returns to moving around, and **esc**
+entries it sits under. **enter** keeps the search and returns to moving around, and **esc**
 clears it (a second **esc** goes back to the servers). While you type, letters are text, so
 **q** and the other keys don't act on the tree.
 
-The **Tasks** tab lists the bundles first (each marked `@`, with the tasks it runs under it),
-then every task. Press **space** on a bundle to check it, then go back to **Servers** and
-select the hosts to run it against. The tasks pane lists only the checked bundles' tasks (and
+Press **space** on a bundle to check it, then go back to **Servers** and
+pick the hosts to run it against. The tasks pane lists only the checked bundles' tasks (and
 their dependencies), and that is what runs instead of each server's own pipeline. Each server
 still runs only the tasks of its kind: [`local = true`](gorunfile.md#local-only-tasks) tasks on
 local servers, the rest over SSH. Press **space** on the bundle again to uncheck it. **History**
-shows [past runs](#history). Press **shift+tab** (or **gt**) to move between tabs, or the number shown before a tab's name to
-jump to it, and **?** or **ctrl+k** for a list of every shortcut.
+shows [past runs](#history). Press the number shown before a tab's name to go to it, or
+**shift+tab** for the next one.
 
 Command-line filters narrow what the picker offers: `gorun run baseline -t prod`
 opens a picker with just those servers and tasks.
 
-Every screen moves the same way, with [vim keys or the arrow keys](#moving-around).
+Every screen moves the same way, with [the arrow keys or vim keys](#moving-around), and the mouse works
+too: click a row, a checkbox, a tab or a button, and scroll with the wheel.
 
 | Key | Does |
 |---|---|
-| / | filter; while you type, backspace deletes a letter, ctrl+w a word and ctrl+u the lot |
-| j / k, ↑ / ↓, mouse wheel | move |
-| space, click | select the row under the cursor (in the tasks pane, tick or untick a task; on Tasks, check a bundle) |
-| tab, L / H, ctrl+w l / h | switch between the servers and tasks panes |
-| l / h, → / ← | show / hide a server's details; open / close its env vars |
-| alt+v | tasks pane: the server under the cursor / every server |
-| alt+e / alt+E | show the details of this server / every server |
-| alt+c / alt+C | hide the details of this server / every server |
-| alt+s | select all: every server shown (again to deselect them); in the tasks pane, all of this server's tasks; on Tasks, every bundle shown |
-| alt+d | deselect all: every server; in the tasks pane, all of this server's tasks; on Tasks, every bundle |
-| enter | run the selection |
-| alt+a | select every server and run |
-| shift+tab, gt / gT | next / previous tab |
-| 1 – 3, ctrl+s / t / h | jump to Servers / Tasks (with the bundles) / History |
-| ?, ctrl+k | show all shortcuts |
-| esc, q | clear the filter, then quit |
+| space, click | pick what is under the cursor: a server, group, tag or task; on Tasks, check a bundle |
+| a | pick everything shown, again for nothing: every server; in the tasks pane, all of this server's tasks; on Tasks, every bundle |
+| n | pick nothing |
+| enter, r | run what is picked: it asks first, and offers a dry run |
+| A | pick every server and run |
+| tab | switch between the servers and tasks panes |
+| → / ← | show / hide a server's details, env vars or vars; open / close groups and tags |
+| e / c, E / C | show / hide the details of this server, or of every server |
+| v | tasks pane: every server's tasks / the server under the cursor |
+| / | search; while you type, backspace deletes a letter, ctrl+w a word and ctrl+u the lot |
+| 1, 2, 3 | go to Servers / Tasks (with the bundles) / History |
+| ? | show every key |
+| esc, q | clear the search, then quit |
 | ctrl+c | quit without running anything |
+
+The older alt+letter keys (alt+s, alt+d, alt+a, alt+v, alt+e, alt+c), and ctrl+s / t / h for the
+tabs, still work.
 
 ### Moving around
 
 Every screen (the picker and its tabs, the live view, the history and the `gorun list` trees) takes
-vim keys and the plain keys that do the same, so use whichever you know:
+the plain keys and the vim keys that do the same, so use whichever you know:
 
-| Vim | Plain | Does |
+| Key | Vim | Does |
 |---|---|---|
-| j / k | ↓ / ↑ | move down / up |
-| h / l | ← / → | collapse or go back / expand or open |
-| gg / G | home / end | go to the top / bottom |
-| ctrl+u / ctrl+d | pgup / pgdn | half a page up / down (pgup and pgdn move a whole page) |
-| ctrl+w h / l, H / L | tab | move to the left / right pane |
-| ctrl+w w | tab | move to the next pane |
-| gt / gT | shift+tab | next / previous tab |
-| 1 – 3 | ctrl+s / t / h | go to the 1st to 3rd tab |
-| / | / | filter what the screen lists: type, **enter** keeps it, **esc** clears it |
-| ? | ctrl+k | show or hide the help |
+| ↑ / ↓ | k / j | move up / down |
+| ← / → | h / l | close or go back / open |
+| home / end | gg / G | go to the top / bottom |
+| pgup / pgdn | ctrl+u / ctrl+d | move a page up / down (the vim keys move half a page) |
+| tab | H / L, ctrl+w h / l / w | switch between the left and right pane |
+| 1, 2, 3 or shift+tab | gt / gT | go to a tab, or the next one |
+| / | / | search what the screen lists: type, **enter** keeps it, **esc** clears it |
+| ? or ctrl+k | ? | show or hide the help |
 
-The filter's matches are picked out in the list, including on the row under the cursor.
-While a filter is being typed, every key is text, so **q**, **j** and the rest go into the filter.
+What a search matches is picked out in the list, including on the row under the cursor.
+While a search is being typed, every key is text, so **q**, **j** and the rest go into it.
 
 ## Watching a run
 
-The live view shows a progress bar per server and what each one is doing:
+The live view shows how far the whole run has got, then a line per server: its progress, and the task
+it is on.
 
 ![gorun provisioning ten servers in parallel](screenshot.png)
 
-- **j / k** (or **↑ / ↓**) move between servers, **enter** or **l** shows a server's tasks, **h** hides them.
-- **/** filters the servers by name or address, and **?** lists every key.
-- **v** switches to the verbose view, which lists every task. There, **enter** opens a task's output.
-- The view stays open when the run ends, so you can read the output. **q** quits.
+- **↑ / ↓** move between servers, and **enter** shows or hides a server's tasks.
+- **v** switches to the verbose view, which lists every task. There, **enter** opens a task's output,
+  and the view stays open when the run ends, so you can read it.
+- **/** searches the servers by name or address, and **?** lists every key.
+- **q** stops the run. It asks first: **q** again stops it, and any other key keeps it going.
+  **ctrl+c** stops it at once. gorun then waits for the running tasks to stop.
 
 ![verbose view listing every server's tasks](screenshot-verbose.png)
 
@@ -151,8 +161,8 @@ and the rate (see [upload progress](gorunfile.md#upload-progress)):
 A spinner on a server means no task is running there right now: it's `connecting to host`, or
 `waiting for next task`.
 
-**When a task fails,** a red box shows the reason, the exit code and the end of stderr. The rest of
-that server's tasks are skipped, the other servers carry on, and gorun exits with status 1.
+**When a task fails,** a red box shows the reason, the exit code, the end of stderr, the likely fix
+when gorun knows the error, and the tasks skipped because of it. The other servers carry on, and gorun exits with status 1.
 
 ![a failed task, with the tasks it caused to be skipped](screenshot-failure.png)
 
@@ -401,26 +411,28 @@ web UI's History page shows the run in more detail with the same likely fixes, a
 Every run is saved: the servers, every task's command, output, exit code and duration, and
 whether the run succeeded.
 
-Open it from the picker's **History** tab (**ctrl+h**), or with `gorun history`:
+Open it from the picker's **History** tab (**3**), or with `gorun history`:
 
 ![the History tab listing recent runs](screenshot-history.png)
 
-Press **enter** to open a run, then expand a server to see its tasks, slowest first. Expand a task
-to see exactly what ran:
+The newest run is first. Press **enter** to open one. A failed run opens on the first task that
+failed, with its output and, when gorun knows the error, the likely fix. Otherwise open a server to see its tasks,
+slowest first; the pane on the right shows how the selected one went and what it printed, with its
+command and vars one key away:
 
-![a run's details with a multi-line command expanded](screenshot-history-run.png)
+![a failed run opened on the task that failed](screenshot-history-run.png)
 
 | Key | Does |
 |---|---|
-| j / k, ↑ / ↓ | move |
-| enter, l | open a run; expand a server or task |
-| tab, L / H | move between the servers and tasks and the details |
-| / | filter the runs, or an opened run's servers and tasks |
+| ↑ / ↓ | move |
+| enter | open a run, a server's tasks, or a detail |
+| tab | move between the servers and tasks and the details |
+| / | search the runs, or an opened run's servers and tasks |
 | y | copy the task's command to the clipboard |
-| d | delete the run |
-| t | keep only the N most recent runs (asks for N) |
-| esc, q | clear the filter, then go back |
-| ?, ctrl+k | show all shortcuts |
+| d | delete the run (asks first: **y** deletes it) |
+| t | keep only the newest runs (asks how many) |
+| esc, q | clear the search, then go back |
+| ? | show every key |
 
 **Where it's stored:** a SQLite file: `GORUN_DB_PATH` when it is set (created if it doesn't exist
 yet), otherwise `~/.gorun/gorun.db`. A `gorun.db` in the folder you run from is not used.

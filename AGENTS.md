@@ -26,8 +26,9 @@
 - `cmd/commands.go` is the command line: each subcommand, its help text and options, finding the
   Gorunfile, and the "did you mean" hints; `main.go` dispatches. Exit 2 means a command-line
   mistake.
-- `cmd/` Bubble Tea TUI: `select.go`/`selectpanes.go` (picker), `tui.go` (live view),
-  `listview.go` (`gorun list` trees), `historyview.go`, `plain.go` (`--plain`, used when stdout is not a
+- `cmd/` Bubble Tea TUI: `theme.go` (colours, key hints, tables, panes and help every screen
+  shares), `select.go`/`selectkeys.go`/`selectpanes.go` (picker), `review.go` (its Ready to run?
+  question), `tui.go` (live view), `listview.go` (`gorun list` trees), `historyview.go`, `plain.go` (`--plain`, used when stdout is not a
   terminal). `cmd/websrv` is the web server, `cmd/web/ui` the templ components,
   `internal/store` the history (SQLite, Postgres or MySQL, with
   per-database migrations in `internal/store/migrations/`) and the wire event, `internal/nats` the NATS client,

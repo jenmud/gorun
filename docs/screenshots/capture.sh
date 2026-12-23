@@ -25,13 +25,14 @@ env=(GORUN_SKIP_NATS=1 GORUN_LOG_FILE="$work/gorun.log" GORUN_DB_PATH="$work/his
 # made-up one (in an unprivileged user namespace) so the shots don't show yours
 gorun="unshare --map-root-user --uts sh -c 'hostname deploy-box && exec \"\$0\" \"\$@\"' $work/gorun"
 
-# start <cols> <rows> <dir> <args...>: run gorun in a fresh tmux session
+# start <cols> <rows> <dir> <args...>: run gorun in a fresh tmux session, hidden from gorun so
+# it uses its full colours
 start() {
 	local cols=$1 rows=$2 dir=$3
 	shift 3
 	tmux kill-session -t gorun-shots 2>/dev/null || true
 	tmux new-session -d -s gorun-shots -x "$cols" -y "$rows" \
-		"cd '$dir' && env ${env[*]} $gorun $* ; sleep 600"
+		"cd '$dir' && env ${env[*]} TERM=xterm-256color TMUX= COLORTERM=truecolor $gorun $* ; sleep 600"
 	sleep 1.5
 }
 
@@ -63,22 +64,27 @@ shot() {
 	echo "docs/$name.png"
 }
 
-# the picker: groups and tags selected, one server expanded with a task left out
-start 112 58 "$repo/recipes/04-dev-server"
-keys Down Space         # the eu group
-down 13; keys Space     # the web tag
-down 9; keys Right      # expand worker-eu-a
-down 5; keys Space      # leave out neovim-install (and the tasks that need it)
+# the picker: a group picked, one server expanded with a task left out
+start 112 40 "$here"
+keys Up Up Enter        # open the groups
+down 1; keys Space      # the db group
+down 6; keys Space Right   # server1, with its details
+keys Tab; down 3; keys Space Tab   # leave out neovim-install (and the tasks that need it)
 shot screenshot-picker
 
-# the picker's fuzzy filter
+# enter asks before anything runs
+start 112 24 "$here"
+keys Space Down Space Enter
+shot screenshot-review
+
+# the picker's fuzzy search
 start 100 26 "$repo/recipes/04-dev-server"
 keys / s e r v e r 1
 shot screenshot-picker-filter
 
-# the Tasks tab keeps the tree on the left and shows the selected task on the right
+# the Tasks tab keeps the list on the left and shows the selected task on the right
 start 112 38 "$here"
-keys BTab; down 24; keys Tab Down Enter
+keys 2; down 14; keys Tab; down 4; keys Enter
 shot screenshot-tasks
 
 # a run: compact view part way, then the finished run with its failure
@@ -103,10 +109,7 @@ shot screenshot-output
 
 # the History tab, then a run's details with a multi-line command
 start 110 40 "$here"
-keys C-h
+keys 3
 shot screenshot-history
-keys Up Up Up           # the full run with the failure
-keys Enter
-down 3; keys Enter      # expand server1
-down 8; keys Enter      # its jj-config task (tasks are listed alphabetically), a multi-line script
+down 2; keys Enter      # the full run: it opens on the task that failed
 shot screenshot-history-run

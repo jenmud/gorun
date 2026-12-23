@@ -101,7 +101,7 @@ def browser(host, ip):
     )
 
 
-def dump_head(n=14):
+def dump_head(n=13):
     try:
         out = subprocess.run([GORUN, "init", "--example"], capture_output=True, text=True, timeout=20).stdout
     except OSError:
@@ -130,6 +130,7 @@ G_START, G_END = block("[tasks.docker-group]")
 F_START = block("[tasks.app-dir]")[0]
 CU_START, F_END = block("[tasks.compose-up]")
 B_START = block("[bundles.docker]")[0]
+H_START = block("[servers.hosts.node-1]")[0]
 S_END = block("[servers.hosts.node-2]")[1]
 FILE_END = len(DEMO.rstrip("\n").split("\n"))
 
@@ -176,14 +177,14 @@ SCENES = [
          ("bad", "It runs commands, it doesn't enforce state", ""),
          ("bad", "No modules, facts or automatic drift detection", ""),
          ("bad", "No dynamic inventories or secrets vault", ""),
-         ("", "Checks, not enforcement", "a task's check skips it when there's nothing to do; -check is a dry run, and checks must only look"),
+         ("", "Checks, not enforcement", "a task's check skips it when there's nothing to do; gorun check is a dry run, and checks must only look"),
          ("warn", "Big fleets that must stay converged?", "use Ansible, Salt, Puppet or Nix"),
      ]))]),
 
     ("install", None,
      [(3, shell([("cmd", "curl -fsSL https://raw.githubusercontent.com/jenmud/gorun/master/scripts/install.sh | sh")],
                 "Install")),
-      (3, shell([("cmd", "gorun init --example > Gorunfile"), ("cmd", "head -14 Gorunfile")] +
+      (3, shell([("cmd", "gorun init --example > Gorunfile"), ("cmd", "head -13 Gorunfile")] +
                 [("out", ln) for ln in dump_head()[:2000].split("\n")], "Quick start"))]),
 
     ("concepts", None,
@@ -208,7 +209,7 @@ SCENES = [
       (3, code(DEMO, CU_START, F_END, "Gorunfile", font=27))]),
 
     ("wire", None,
-     [(1, code(DEMO, B_START, FILE_END, "Gorunfile"))]),
+     [(2, code(DEMO, B_START, H_START - 1, "Gorunfile", window_lines=9)), (1, code(DEMO, H_START, FILE_END, "Gorunfile", window_lines=19))]),
 
     ("list", None,
      [(1, shell([("cmd", "gorun list servers")] + [("out", ln) for ln in [

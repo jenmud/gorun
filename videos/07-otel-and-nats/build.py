@@ -13,6 +13,7 @@ import html
 import os
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 # same pace as the other videos (~196 words/min)
@@ -76,6 +77,7 @@ def startup(name):
     lines = text_file(name)
     lines[0] = "gorun is serving on http://localhost:8080 (listening on :8080, all interfaces)"
     lines = [ln.replace("/home/dev/web/h.db", "/home/dev/.gorun/gorun.db").replace("/home/dev/web/gorun.log", "/home/dev/.gorun/gorun.log") for ln in lines]
+    lines = [w for ln in lines for w in textwrap.wrap(ln, 92, subsequent_indent=" " * 13, drop_whitespace=True, replace_whitespace=False)]
     return [("out", ln) for ln in lines if not ln.startswith("Terminated") and not ln.strip().startswith(("mount", "hostname", "cd ", "exec", "printf"))]
 
 
@@ -136,7 +138,7 @@ SCENES = [
     ]),
     ("natsembedded", None, [
         (6, shell([("cmd", "gorun web")] + startup("serve-embedded"))),
-        (4, shot("embedded-header", "gorun -serve: Gorunfile → Servers and settings says how it reaches NATS", badge=False, height=300)),
+        (4, shot("embedded-header", "gorun web: Set up → Settings says how it reaches NATS", badge=False, height=300)),
         (5, shot("embedded-live", "a run started from a terminal shows up on the Live page (stand-in servers)", badge=False)),
         (6, shell([("cmd", "cat nats.conf")] + [("out", ln) for ln in NATSCONF.strip().split("\n")]
                   + [("cmd", "GORUN_NATS_SERVER_CONFIG=nats.conf gorun web")])),

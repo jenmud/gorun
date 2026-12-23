@@ -15,7 +15,7 @@ NARRATION = {
         "The first question downloads what it needs: llama dot c p p, which runs the model, and the model itself, "
         "gorun's own fine-tune of Qwen three, four B, about two and a half gigabytes, under the Apache license. "
         "It's kept in gorun's cache folder, so that only happens once. It uses your graphics card when there's room, "
-        "and Assistant settings, under the chat, shows where it's running, and how fast. Here, the graphics card was busy, so it says, in amber, that it's on the C P U, which is slower. "
+        "and Assistant settings, under the chat, shows where it's running, and how fast. Here, it's on the graphics card. When the card is busy, it says, in amber, that it's on the C P U, which is slower. "
         "And in a virtual machine, whose emulated graphics card is often slower still, an admin can turn on Run on the C P U only.\n"
         "And it's private. The model runs on this machine, so your Gorunfile and your run history never leave it. "
         "Your environment variables and template variables are never sent to the model at all."
@@ -28,31 +28,32 @@ NARRATION = {
     ),
     "summary": (
         "It can summarise, too. Ask it to sum up the recent runs, and you get each one, newest first, "
-        "with how many tasks failed, were skipped and passed, instead of clicking through every run. Then ask about the one that failed.\n"
+        "with how many tasks failed or were skipped, instead of clicking through every run. Then ask about the one that failed.\n"
         "And it knows your Gorunfile. Ask which tasks run on which servers, and it lists each server's tasks, in the order they run."
     ),
     "write": (
         "Now let's have it write some tasks. This is what we trained it hardest on.\n"
         "Ask for redis, installed and kept running, and it writes small tasks, one step each: install it, then enable and start it. "
         "Every task gets a check, so it's skipped when the step is already done, and a verify, so it fails if the step didn't work.\n"
-        "For something bigger, like postgres with a nightly backup at one a.m., it splits the job into an install task and a backup task, and adds the schedule. "
+        "For something bigger, like postgres with a nightly backup at one a.m., it splits the job into four tasks: install it, keep it running, create the database, and back it up. And it adds the schedule. "
         "gorun checks that every task loads, and sends a reply back to the model if a task is missing its check or verify.\n"
         "Press Save, and they're in your Gorunfile straight away, ready on the Tasks page.\n"
-        "But read them first. The backup's check skips it whenever last night's dump file is there, "
+        "But read them first. The backup's check skips it whenever a dump file is there, "
         "so after the first night, it would never run again. "
-        "That's exactly the kind of mistake a small model still makes."
+        "And it wrote apt get, although we asked for db one, which runs Rocky. "
+        "Those are exactly the kind of mistakes a small model still makes."
     ),
     "distro": (
-        "It also knows which distribution each server runs, from the server's distro setting, from what the latest runs read, or from Doctor. "
-        "Here, db one runs Rocky, so when we ask for chrony on it, it uses dnf, not apt get. "
-        "On a mixed fleet, a task gets a part for each family. And a task that uses a package manager none of your servers has goes straight back to the model.\n"
+        "It's told which distribution each server runs, from the server's distro setting, from what the latest runs read, or from Doctor. "
+        "Ask for chrony on db one, and this time it gets it right: it gives us gorun's own tested task, with a part for each family. "
+        "db one runs Rocky, so it gets the part that uses dnf. And a task that uses a package manager none of your servers has goes straight back to the model.\n"
         "Every task it writes is tested before you see it. Each command is parsed, and one that doesn't parse goes back to be fixed. "
         "To go further, pick a server in Try their checks on. gorun runs only the new tasks' checks there, which change nothing, "
         "and a check the server can't run goes back to the model too. If it's still broken, you get it in amber, to fix by hand."
     ),
     "schedules": (
         "It sets up schedules too, and it can change the ones you have. Ask it to move nightly disk to half past four, Sydney time, "
-        "and it rewrites that schedule under the same name, with only the time and zone changed.\n"
+        "and it rewrites that schedule under the same name, with only the time changed.\n"
         "gorun checks every schedule the way it checks the Gorunfile: the target has to exist, and the timing and time zone have to be real. "
         "Save, and it's on the Schedules page, where you can still pause it, skip a run, or edit it.\n"
         "And the postgres backup's schedule is right too: zero one, star star star, one a.m. every night. "
@@ -62,12 +63,13 @@ NARRATION = {
         "It knows what it's for. Ask it for a banana bread recipe, and it politely declines: "
         "it's here for gorun, your tasks and runs, and Linux servers.\n"
         "And when a request is too vague to act on, like set up my servers, it doesn't guess. "
-        "It asks which servers, which distribution and release, and what they should run, before it writes a single task."
+        "It asks which servers, which distribution, and what they should do, before it writes a single task."
     ),
     "generate": (
         "The Tasks page has the same thing as a form. Open Generate tasks, describe what you need, "
         "like backing up a folder every night, and press Generate. "
-        "The tasks it writes are checked, and listed right there, not saved yet, for you to review before you save."
+        "The tasks it writes are checked, and listed right there, not saved yet, for you to review before you save. "
+        "Here, it wrote the backup task, but not the nightly schedule, so we'd add that ourselves."
     ),
     "experimental": (
         "So, how good is it? This is version ten of the model. On a hundred and twenty test questions, it gets a hundred and three right, up from ninety nine for version eight. "

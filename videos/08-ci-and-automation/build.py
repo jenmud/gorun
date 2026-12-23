@@ -44,7 +44,7 @@ def out(cmd, name, exit_code=True, keep=None, env="", lead=""):
     rows = [("cmd", (env + " " if env else "") + cmd)] + ([("out", lead)] if lead else []) + lines
     if exit_code:
         rows += [("cmd", "echo $?"), ("out", rc(name))]
-    return shell(rows)
+    return shell(rows, lh=1.32 if len(rows) > 18 else 1.5)  # a long run would touch the edges
 
 
 def title_slide():
@@ -137,8 +137,8 @@ SCENES = [
                  0, 5, "crontab  (an example)", lang="sh", window_lines=8, font=30)),
     ]),
     ("outro", None, [(1, slide("Recap", [
-        ("", "-r --plain", "no picker, plain output"),
-        ("", "Exit code and filters", "fail the job, aim the run, preview with --check"),
+        ("", "gorun run --plain", "no picker, plain output"),
+        ("", "Exit code and filters", "fail the job, aim the run, preview with gorun check"),
         ("", "$VAR and labels", "secrets from the environment, who ran what recorded"),
     ]))]),
 ]

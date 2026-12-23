@@ -56,7 +56,7 @@ tmuxrun "$r" "$hist" 104 34; keys A Enter
 sleep 3; snap live-compact
 keys Down Enter; snap live-expanded
 keys v; snap live-verbose
-keys Home Down Enter; snap live-output
+keys Home Down Enter; sleep 2; snap live-output
 sleep 25; snap live-verbose-failed
 # the same run, compact, left alone to the end
 tmuxrun "$r" "$hist" 104 34; keys A Enter; sleep 27; snap live-failed

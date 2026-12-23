@@ -86,12 +86,12 @@ SCENES = [
     ]),
     ("write", None, [
         (12, shot("write", "Small tasks, each with a check and a verify")),
-        (14, shot("complex", "A bigger job: read it first, its check would skip every backup")),
+        (14, shot("complex", "A bigger job: read it first, its check would skip later backups")),
         (5, shot("complex-saved", "Save these tasks: saved straight away")),
         (6, shot("tasks-saved", "Ready on the Tasks page")),
     ]),
     ("distro", None, [
-        (8, shot("distro", "db-1 runs Rocky: dnf, not apt-get")),
+        (8, shot("distro", "A part for each distribution: db-1 runs Rocky, so it uses dnf")),
         (6, shot("try-checks", "Try their checks on: only the checks run, nothing changes")),
         (6, slide("Tested before you see them", [
             ("", "Every command is parsed", "sh -n: one that doesn't parse goes back to the model"),

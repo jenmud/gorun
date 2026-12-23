@@ -24,7 +24,7 @@ NARRATION = {
         "In the web dashboard, the Gorunfiles page has the same thing, as a guided form."
     ),
     "setup": (
-        "Brand new to gorun, with just one server? In the browser, Gorunfile, Get started, takes you through your first run in three steps. "
+        "Brand new to gorun, with just one server? In the browser, Set up, Get started, takes you through your first run in three steps. "
         "Give the server's address, a name, the S S H user and the key, and pick its distribution, so its tasks use the right package manager. "
         "Not sure which? Leave it on detect, and gorun reads it from the server.\n"
         "Step two connects over S S H and runs the same checks as doctor: who it logs in as, the distribution, sudo, disk space and the clock, "
@@ -56,7 +56,7 @@ NARRATION = {
         "a task that uses another distribution's tools, and tasks that nothing runs.\n"
         "Each finding says why it matters, and shows the line it's about. Here, piping a download straight into a shell "
         "runs whatever that U R L serves, every time. So download it, check its checksum, then run it.\n"
-        "It exits with one on an error, so it fits a C I pipeline. And in the browser, Check shows the same."
+        "It exits with one on an error, so it fits a C I pipeline. And in the browser, it's under Check, Your Gorunfile."
     ),
     "doctor": (
         "Without that option, doctor checks the servers too, and changes nothing. It starts with the file's errors and warnings, then connects to each server, "
@@ -64,7 +64,7 @@ NARRATION = {
         "Then passwordless sudo, free disk space, the clock, and systemd, or open R C on Alpine.\n"
         "Every problem comes with what to run to fix it. Here, sudo asks for a password, and the disk is nearly full.\n"
         "It warns about a release older than the library supports, and about a distro setting that doesn't match what the server really runs, "
-        "because then the wrong part would run. Check, in the browser, does the same."
+        "because then the wrong part would run. In the browser, that's Check, Your servers."
     ),
     "why": (
         "And when a run fails? Here, two servers can't install nginx, and the run ends by saying how to see why. "

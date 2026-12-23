@@ -8,7 +8,7 @@ NARRATION = {
         "Same synthetic voice as before. The servers here are stand-ins on one machine that only sleep, but the dashboard is the real thing."
     ),
     "page": (
-        "Everything lives on one page: Webhooks, in the header. It's in two halves. "
+        "Everything lives on one page: Webhooks, in the menu at the top right. It's in two halves. "
         "At the top, tokens that start runs. Below, the webhooks gorun posts to. Both are kept in the history database.\n"
         "Making a token starts runs, so it needs a signed-in user, just like the Run button. "
         "Here, we've added ourselves on the Users page, as alice."

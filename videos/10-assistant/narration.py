@@ -15,7 +15,7 @@ NARRATION = {
         "The first question downloads what it needs: llama dot c p p, which runs the model, and the model itself, "
         "gorun's own fine-tune of Qwen three, four B, about two and a half gigabytes, under the Apache license. "
         "It's kept in gorun's cache folder, so that only happens once. It uses your graphics card when there's room, "
-        "and the Model panel shows where it's running, and how fast. Here, the graphics card was busy, so it says, in amber, that it's on the C P U, which is slower. "
+        "and Assistant settings, under the chat, shows where it's running, and how fast. Here, the graphics card was busy, so it says, in amber, that it's on the C P U, which is slower. "
         "And in a virtual machine, whose emulated graphics card is often slower still, an admin can turn on Run on the C P U only.\n"
         "And it's private. The model runs on this machine, so your Gorunfile and your run history never leave it. "
         "Your environment variables and template variables are never sent to the model at all."
@@ -56,8 +56,7 @@ NARRATION = {
         "gorun checks every schedule the way it checks the Gorunfile: the target has to exist, and the timing and time zone have to be real. "
         "Save, and it's on the Schedules page, where you can still pause it, skip a run, or edit it.\n"
         "And the postgres backup's schedule is right too: zero one, star star star, one a.m. every night. "
-        "The model now works out each cron field from what you asked, minute, hour, day, month and weekday, before it writes the pattern, "
-        "and it got every schedule in our tests right."
+        "The model works out each cron field from what you asked, minute, hour, day, month and weekday, before it writes the pattern."
     ),
     "sysadmin": (
         "It knows what it's for. Ask it for a banana bread recipe, and it politely declines: "
@@ -71,8 +70,8 @@ NARRATION = {
         "The tasks it writes are checked, and listed right there, not saved yet, for you to review before you save."
     ),
     "experimental": (
-        "So, how good is it? This is version eight of the model. On almost a thousand held-out tests, it gets eighty seven percent right. "
-        "It writes working tasks about nine times in ten, gets every schedule right, and explains failed runs and summarises them almost every time. "
+        "So, how good is it? This is version ten of the model. On a hundred and twenty test questions, it gets a hundred and three right, up from ninety nine for version eight. "
+        "It wrote every one of the twenty tasks we asked for in the chat, but it still slips on quoting, and gorun sends those back for it to fix. "
         "But it's still weak on general questions about gorun. gorun hands it the matching sections of its docs, "
         "and it still makes up options and settings that don't exist. "
         "Check those against the docs, on go dash run dot dev.\n"
@@ -80,7 +79,7 @@ NARRATION = {
         "It never runs anything or changes your servers by itself."
     ),
     "models": (
-        "You can also have someone else answer. In the Provider panel, an admin picks the built-in model, Claude with an Anthropic A P I key, "
+        "You can also have someone else answer. Under Assistant settings, in the Provider panel, an admin picks the built-in model, Claude with an Anthropic A P I key, "
         "or OpenAI or any OpenAI compatible A P I, such as Ollama. It switches at once, and lasts across restarts. "
         "With a hosted A P I, your Gorunfile and run output are sent there, and the page says the chat isn't private.\n"
         "Or use another local model. The Models panel lists every model on this machine. "

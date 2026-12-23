@@ -19,12 +19,16 @@ async function signIn(page) {
   await page.request.post(base + "/login", { form: { ...form, next: "/" } });
 }
 await signIn(p);
-const top = async () => { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); };
+// settings opens Assistant settings under the chat and scrolls to one of its panels
+const settings = async (sel) => {
+  await p.evaluate(() => { document.getElementById("assistant-settings").open = true; });
+  await p.locator(sel).evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - 140)); await p.waitForTimeout(400);
+};
 
 async function run(servers, pick) {
   await go("/run");
   for (const s of servers) await p.check(`input[name=server][value=${s}]`);
-  await p.check("input[name=what][value=tasks]");
+  await p.check(`input[name=what][value=${pick.includes("name=bundle") ? "bundle" : "tasks"}]`);
   await p.check(pick);
   await p.click("button:has-text('Run now')");
   await p.waitForTimeout(9000);
@@ -66,9 +70,9 @@ await ask("diagnose", "Why did this run fail, and how do I fix it?");
 await go("/assistant"); await shot("assistant");
 await ask("summary", "Summarise the recent runs");
 await ask("servers", "Which tasks run on which servers?");
-await top(); await shot("assistant-stats");
+await settings("#assistant-stats"); await shot("assistant-stats");
 // the Provider panel: built in, Claude, or an OpenAI-compatible API (shown with Claude picked, nothing saved)
-await p.evaluate(() => { document.getElementById("assistant-provider").open = true; });
+await settings("#assistant-provider"); await p.evaluate(() => { document.getElementById("assistant-provider").open = true; });
 await p.selectOption("#assistant-provider select[data-provider-kind]", "claude"); await p.waitForTimeout(400);
 await p.locator("#assistant-provider").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 160)); await shot("provider");
 await go("/assistant");
@@ -98,7 +102,7 @@ await p.waitForTimeout(1200); await shot("generate-done");
 
 // the Models panel: what is downloaded, and a Hugging Face search (nothing is downloaded)
 await go("/assistant");
-await p.evaluate(() => { document.getElementById("assistant-models").open = true; });
+await settings("#assistant-models"); await p.evaluate(() => { document.getElementById("assistant-models").open = true; });
 await p.locator("#assistant-models").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 120)); await shot("models-panel");
 await p.fill("[data-hub-search] input[name=q]", "qwen3 4b instruct");
 await p.click("[data-hub-search] button");

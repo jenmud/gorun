@@ -12,11 +12,11 @@ src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d)
 trap 'stop_ours "$work"; rm -rf "$work" /tmp/gorun-v4; rm -f "$here"/steps/gitinc/Gorunfile.lock' EXIT
-(cd "$src" && go build -o "$work/gorun" ./cmd)
+(cd "$src" && go build ${VERSION:+-ldflags "-X main.version=$VERSION"} -o "$work/gorun" ./cmd)
 export GORUN_CACHE_DIR="$work/cache"
 rm -rf /tmp/gorun-v4; mkdir -p /tmp/gorun-v4
 
-g() { unshare --map-root-user --uts sh -c 'hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH="$0" GORUN_LOG_FILE="$1" "$2" "${@:3}"' \
+g() { unshare --map-root-user --uts bash -c 'hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH="$0" GORUN_LOG_FILE="$1" "$2" "${@:3}"' \
     "$work/h.db" "$work/g.log" "$work/gorun" "$@"; }
 plain() { local dir=$1 name=$2; shift 2; (cd "$dir" && g "$@" --plain) > "$out/$name.txt" 2>&1 || true; }
 s=$here/steps
@@ -57,6 +57,6 @@ rm -f "$s/gitinc/Gorunfile.lock" "$s/gitbad/Gorunfile.lock"
 # schedules
 plain "$s/schedbad" sched-bad run
 port=$((20000 + RANDOM % 20000)); cp -r "$s/schedules" "$work/sched"
-(cd "$work/sched" && unshare --map-root-user --uts sh -c "hostname laptop && exec env HOME=/home/dev USER=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH='$work/s.db' GORUN_LOG_FILE='$work/s.log' GORUN_ADDRESS=127.0.0.1:$port '$work/gorun' web" > "$work/srv.log" 2>&1 &)
+(cd "$work/sched" && unshare --map-root-user --uts sh -c "hostname laptop && exec env HOME=/home/dev USER=dev GORUN_NATS_CLIENT_URL=nats://127.0.0.1:$((port + 1)) GORUN_DB_PATH='$work/s.db' GORUN_LOG_FILE='$work/s.log' GORUN_ADDRESS=127.0.0.1:$port '$work/gorun' web" > "$work/srv.log" 2>&1 &)
 for _ in $(seq 40); do curl -fsS "http://127.0.0.1:$port/schedules" >/dev/null 2>&1 && break; sleep 0.5; done
-TZ=UTC chromium --headless --no-sandbox --hide-scrollbars --window-size=1500,430 --virtual-time-budget=4000 --screenshot="$out/web-schedules.png" "http://127.0.0.1:$port/schedules" >/dev/null 2>&1
+TZ=UTC chromium --headless --no-sandbox --hide-scrollbars --window-size=1500,560 --blink-settings=preferredColorScheme=0 --virtual-time-budget=4000 --screenshot="$out/web-schedules.png" "http://127.0.0.1:$port/schedules" >/dev/null 2>&1

@@ -50,7 +50,7 @@ NARRATION = {
     "natsembedded": (
         "Where does the NATS server come from? When you start gorun web, and nothing is listening on port four two two two, "
         "gorun starts a NATS server of its own, inside the same process. You don't install anything.\n"
-        "Under Gorunfile, Servers and settings has a NATS panel that shows how it's connected. Here it says embedded. "
+        "Under Set up, Settings has a NATS panel that shows how it's connected. Here it says embedded. "
         "And a run you start from a terminal on the same machine finds that server too, so it shows up on the dashboard, live, just like a run from the web page.\n"
         "To let other machines publish to it, give the embedded server a config file, and set G O R U N N A T S server config. "
         "Here it listens on every interface. There's no login, so keep it on a trusted network. "

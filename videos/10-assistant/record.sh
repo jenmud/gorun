@@ -12,7 +12,7 @@ src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 cache=${GORUN_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/gorun}
 work=/tmp/gorun-demo; mkdir -p "$work"; trap 'stop_ours "$work"; rm -rf "$work"' EXIT
-(cd "$src" && go build -o "$work/gorun" ./cmd)
+(cd "$src" && go build ${VERSION:+-ldflags "-X main.version=$VERSION"} -o "$work/gorun" ./cmd)
 cp "$here/record/Gorunfile" "$work/"
 port=$((20000 + RANDOM % 20000))
 # the real cache is mounted at /home/dev/.cache/gorun, so the Model panel shows no real home folder

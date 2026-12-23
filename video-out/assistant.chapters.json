@@ -1,0 +1,57 @@
+{
+ "duration": 455.4,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 38.9,
+   "title": "Starting the assistant"
+  },
+  {
+   "t": 88.2,
+   "title": "Why did it fail?"
+  },
+  {
+   "t": 108.0,
+   "title": "Summaries and questions"
+  },
+  {
+   "t": 126.3,
+   "title": "Writing tasks"
+  },
+  {
+   "t": 177.2,
+   "title": "Distributions, and checks tried first"
+  },
+  {
+   "t": 217.7,
+   "title": "Schedules"
+  },
+  {
+   "t": 252.2,
+   "title": "Declines, and asks first"
+  },
+  {
+   "t": 269.5,
+   "title": "Generate tasks"
+  },
+  {
+   "t": 288.4,
+   "title": "How good is it?"
+  },
+  {
+   "t": 323.1,
+   "title": "Other models"
+  },
+  {
+   "t": 405.6,
+   "title": "Help train it"
+  },
+  {
+   "t": 440.1,
+   "title": "Wrap up"
+  }
+ ]
+}

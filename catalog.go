@@ -1,10 +1,10 @@
 package gorun
 
 import (
+	"cmp"
 	"embed"
 	"fmt"
 	"io/fs"
-	"maps"
 	"reflect"
 	"regexp"
 	"slices"
@@ -184,10 +184,7 @@ func (e CatalogEntry) Render(family string, values map[string]string) (string, e
 		return "", fmt.Errorf("%s has no tasks for %s; it has them for %s", e.ID, FamilyLabel(family), familyList(e.Families()))
 	}
 	for _, p := range e.Params {
-		v, ok := values[p.Name]
-		if !ok || v == "" {
-			v = p.Default
-		}
+		v := cmp.Or(values[p.Name], p.Default)
 		if v == "" {
 			return "", fmt.Errorf("%s needs %s: %s", e.ID, p.Name, p.Help)
 		}
@@ -232,75 +229,70 @@ func (e CatalogEntry) renderAll(values map[string]string) (string, error) {
 			return "", err
 		}
 	}
-	first := perFamily[families[0]]
-	names := slices.Sorted(maps.Keys(first))
+	names := sortedKeys(perFamily[families[0]])
 	for _, f := range families[1:] {
-		if got := slices.Sorted(maps.Keys(perFamily[f])); !slices.Equal(got, names) {
+		if got := sortedKeys(perFamily[f]); !slices.Equal(got, names) {
 			return "", fmt.Errorf("%s writes tasks %v for %s but %v for %s: every family must write the same tasks", e.ID, names, families[0], got, f)
 		}
 	}
 
 	var out []string
 	for _, name := range names {
-		body := map[string]any{}
-		keys := map[string]bool{}
+		settings := map[string]map[string]any{}
 		for _, f := range families {
-			for k := range perFamily[f][name] {
-				keys[k] = true
-			}
+			settings[f] = perFamily[f][name]
 		}
-		for _, k := range slices.Sorted(maps.Keys(keys)) {
-			if !variantKeys[k] {
-				if v, ok := first[name][k]; ok {
-					body[k] = v
-				}
-				continue
-			}
-			shared, v0 := len(families) == len(Families), first[name][k]
-			for _, f := range families {
-				v, ok := perFamily[f][name][k]
-				shared = shared && ok && reflect.DeepEqual(v, v0)
-			}
-			if shared {
-				body[k] = v0
-				continue
-			}
-			for _, f := range families {
-				if v, ok := perFamily[f][name][k]; ok {
-					table, _ := body[f].(map[string]any)
-					if table == nil {
-						table = map[string]any{}
-						body[f] = table
-					}
-					table[k] = v
-				}
-			}
-		}
-		// the task's own settings, then each family's table in the order of Families
-		tables := map[string]any{}
-		for _, f := range Families {
-			if t, ok := body[f]; ok {
-				tables[f] = t
-				delete(body, f)
-			}
-		}
+		body, tables := splitShared(families, settings)
 		lines, err := encodeTable([]string{"tasks"}, name, body)
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", e.ID, err)
 		}
-		parts := []string{strings.Join(lines, "\n")}
-		for _, f := range Families {
+		out = append(out, strings.Join(lines, "\n"))
+		for _, f := range families {
 			if t, ok := tables[f]; ok {
 				lines, err := encodeTable([]string{"tasks", name}, f, t)
 				if err != nil {
 					return "", fmt.Errorf("%s: %w", e.ID, err)
 				}
-				parts = append(parts, strings.Join(lines, "\n"))
+				out = append(out, strings.Join(lines, "\n"))
 			}
 		}
-		out = append(out, strings.Join(parts, "\n\n"))
 	}
 	return strings.Join(out, "\n\n") + "\n", nil
+}
+
+// splitShared splits one task's settings, by family, into those written once on the task and a
+// table for each family that needs its own.
+func splitShared(families []string, settings map[string]map[string]any) (body map[string]any, tables map[string]map[string]any) {
+	body, tables = map[string]any{}, map[string]map[string]any{}
+	first := settings[families[0]]
+	for _, f := range families {
+		for k, v := range settings[f] {
+			if !variantKeys[k] {
+				continue
+			}
+			// a setting some family lacks, or has differently, goes in each family's own table
+			shared := len(families) == len(Families)
+			for _, other := range families {
+				o, ok := settings[other][k]
+				shared = shared && ok && reflect.DeepEqual(o, v)
+			}
+			if shared {
+				body[k] = v
+				continue
+			}
+			if tables[f] == nil {
+				tables[f] = map[string]any{}
+			}
+			tables[f][k] = v
+		}
+	}
+	for k, v := range first {
+		if !variantKeys[k] {
+			body[k] = v
+		}
+	}
+	return body, tables
 }
 
 // TaskNames returns the names of the tasks Render writes for family and values.
@@ -313,7 +305,7 @@ func (e CatalogEntry) TaskNames(family string, values map[string]string) ([]stri
 	if err != nil {
 		return nil, err
 	}
-	return slices.Sorted(maps.Keys(tasks)), nil
+	return sortedKeys(tasks), nil
 }
 
 // catalogTasks decodes the tasks of rendered catalog TOML.
@@ -361,7 +353,7 @@ func (c *Config) AddCatalog(file, family string, entries ...InitEntry) ([]string
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", e.ID, err)
 		}
-		for _, name := range slices.Sorted(maps.Keys(tasks)) {
+		for _, name := range sortedKeys(tasks) {
 			if _, dup := c.Tasks[name]; dup || slices.Contains(names, name) {
 				return nil, fmt.Errorf("a task named %s exists already: give %s another name", name, e.ID)
 			}
@@ -378,17 +370,9 @@ func (c *Config) AddCatalog(file, family string, entries ...InitEntry) ([]string
 // DistroFamily returns the family its servers' tags name, as gorun init tags them, when they
 // all name the same one.
 func (c *Config) DistroFamily() (string, bool) {
-	found := ""
+	var tags []string
 	for _, s := range c.Servers {
-		for _, tag := range s.Tags {
-			if !slices.Contains(Families, tag) {
-				continue
-			}
-			if found != "" && found != tag {
-				return "", false
-			}
-			found = tag
-		}
+		tags = append(tags, s.Tags...)
 	}
-	return found, found != ""
+	return familyTag(tags)
 }

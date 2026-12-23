@@ -1,6 +1,7 @@
 package gorun
 
 import (
+	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -27,7 +28,7 @@ var releaseMinimum = map[string]string{
 func SupportedRelease(id, version string, likes ...string) (family string, ok bool, reason string) {
 	family, known := DistroFamily(id, likes...)
 	if !known {
-		return "", false, fmt.Sprintf("%s isn't a distribution the catalog has tasks for", cmpOrName(id))
+		return "", false, fmt.Sprintf("%s isn't a distribution the catalog has tasks for", cmp.Or(id, "this distribution"))
 	}
 	key := strings.ToLower(strings.TrimSpace(id))
 	if family == FamilyArch {
@@ -35,13 +36,13 @@ func SupportedRelease(id, version string, likes ...string) (family string, ok bo
 	}
 	min, ok := releaseMinimum[key]
 	if !ok {
-		return family, false, fmt.Sprintf("%s isn't a release the catalog is written for", cmpOrName(id))
+		return family, false, fmt.Sprintf("%s isn't a release the catalog is written for", cmp.Or(id, "this distribution"))
 	}
 	if version == "" {
-		return family, false, fmt.Sprintf("%s doesn't say which release it is", cmpOrName(id))
+		return family, false, fmt.Sprintf("%s doesn't say which release it is", cmp.Or(id, "this distribution"))
 	}
 	if compareReleases(version, min) < 0 {
-		return family, false, fmt.Sprintf("%s %s is older than %s, the oldest the catalog supports", cmpOrName(id), version, min)
+		return family, false, fmt.Sprintf("%s %s is older than %s, the oldest the catalog supports", cmp.Or(id, "this distribution"), version, min)
 	}
 	return family, true, ""
 }
@@ -94,13 +95,6 @@ func releaseName(id string) string {
 		"almalinux": "AlmaLinux", "ol": "Oracle Linux", "centos": "CentOS Stream", "fedora": "Fedora", "alpine": "Alpine"}
 	if n, ok := names[id]; ok {
 		return n
-	}
-	return id
-}
-
-func cmpOrName(id string) string {
-	if id == "" {
-		return "this distribution"
 	}
 	return id
 }

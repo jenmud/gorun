@@ -109,63 +109,7 @@ func (p *plainPrinter) event(event any) {
 
 	switch ev := event.(type) {
 	case gorun.TaskEvent:
-		attempt := ""
-		if ev.Attempts > 1 {
-			attempt = fmt.Sprintf(", attempt %d/%d", ev.Attempt, ev.Attempts)
-		}
-		if ev.Variant != "" {
-			attempt += ", " + ev.Variant + " part" // which distribution's commands ran
-		}
-		switch ev.State {
-		case gorun.TaskRunning:
-			if ev.Attempt > 1 {
-				fmt.Fprintf(p.w, "%s: %s retrying (attempt %d/%d)\n", ev.Server, ev.Task, ev.Attempt, ev.Attempts)
-				if ev.Err != nil {
-					fmt.Fprintf(p.w, "    previous attempt: %v\n", ev.Err)
-				}
-			}
-		case gorun.TaskDone:
-			p.ok++
-			verified := ""
-			if ev.Verify != nil {
-				verified = "verified, "
-			}
-			fmt.Fprintf(p.w, "%s: %s ok (%s%s%s)\n", ev.Server, ev.Task, verified, ev.Duration.Round(time.Millisecond), attempt)
-			if p.verbose {
-				p.output("stdout", ev.Stdout, outputTailLines)
-				p.output("stderr", ev.Stderr, outputTailLines)
-			}
-		case gorun.TaskFailed:
-			fmt.Fprintf(p.w, "%s: %s FAILED (exit code %d, %s%s)\n", ev.Server, ev.Task, ev.ExitCode, ev.Duration.Round(time.Millisecond), attempt)
-			if ev.Err != nil {
-				fmt.Fprintf(p.w, "    reason: %v\n", ev.Err)
-			}
-			if p.verbose {
-				p.output("stdout", ev.Stdout, outputTailLines)
-			}
-			if ev.Err == nil || strings.TrimSpace(ev.Stderr) != ev.Err.Error() {
-				p.output("stderr", ev.Stderr, failTailLines)
-			}
-		case gorun.TaskUnchanged:
-			fmt.Fprintf(p.w, "%s: %s unchanged (check found nothing to do, %s%s)\n", ev.Server, ev.Task, ev.Duration.Round(time.Millisecond), attempt)
-			if p.verbose && ev.Check != nil {
-				p.output("check output", ev.Check.Stdout+ev.Check.Stderr, outputTailLines)
-			}
-		case gorun.TaskWouldRun:
-			why := "no check, so it always runs"
-			if ev.Check != nil {
-				why = "check found something to do"
-			}
-			fmt.Fprintf(p.w, "%s: %s would run (%s)\n", ev.Server, ev.Task, why)
-			if p.verbose && ev.Check != nil {
-				p.output("check output", ev.Check.Stdout+ev.Check.Stderr, outputTailLines)
-			}
-		case gorun.TaskSkipped:
-			fmt.Fprintf(p.w, "%s: %s skipped\n", ev.Server, ev.Task)
-			if ev.Err != nil {
-				fmt.Fprintf(p.w, "    reason: %v\n", ev.Err)
-			}
-		}
+		p.task(ev)
 	case gorun.ServerErrorEvent:
 		fmt.Fprintf(p.w, "%s: FAILED: %v\n", ev.Server, ev.Err)
 	case gorun.ProcessStartedEvent:
@@ -182,6 +126,73 @@ func (p *plainPrinter) event(event any) {
 			p.servers, ev.TotalTasks, p.ok, ev.Unchanged, ev.Skipped, ev.Failed, ev.Duration.Round(time.Millisecond))
 	case gorun.CopyProgressEvent:
 		p.copyProgress(ev)
+	}
+}
+
+// task prints what a task's event means: nothing until it ends, unless it is being retried.
+func (p *plainPrinter) task(ev gorun.TaskEvent) {
+	attempt := ""
+	if ev.Attempts > 1 {
+		attempt = fmt.Sprintf(", attempt %d/%d", ev.Attempt, ev.Attempts)
+	}
+	if ev.Variant != "" {
+		attempt += ", " + ev.Variant + " part" // which distribution's commands ran
+	}
+	switch ev.State {
+	case gorun.TaskRunning:
+		if ev.Attempt > 1 {
+			fmt.Fprintf(p.w, "%s: %s retrying (attempt %d/%d)\n", ev.Server, ev.Task, ev.Attempt, ev.Attempts)
+			if ev.Err != nil {
+				fmt.Fprintf(p.w, "    previous attempt: %v\n", ev.Err)
+			}
+		}
+	case gorun.TaskDone:
+		p.ok++
+		verified := ""
+		if ev.Verify != nil {
+			verified = "verified, "
+		}
+		fmt.Fprintf(p.w, "%s: %s ok (%s%s%s)\n", ev.Server, ev.Task, verified, ev.Duration.Round(time.Millisecond), attempt)
+		if p.verbose {
+			p.output("stdout", ev.Stdout, outputTailLines)
+			p.output("stderr", ev.Stderr, outputTailLines)
+		}
+	case gorun.TaskFailed:
+		fmt.Fprintf(p.w, "%s: %s FAILED (exit code %d, %s%s)\n", ev.Server, ev.Task, ev.ExitCode, ev.Duration.Round(time.Millisecond), attempt)
+		p.reason(ev.Err)
+		if p.verbose {
+			p.output("stdout", ev.Stdout, outputTailLines)
+		}
+		if ev.Err == nil || strings.TrimSpace(ev.Stderr) != ev.Err.Error() {
+			p.output("stderr", ev.Stderr, failTailLines)
+		}
+	case gorun.TaskUnchanged:
+		fmt.Fprintf(p.w, "%s: %s unchanged (check found nothing to do, %s%s)\n", ev.Server, ev.Task, ev.Duration.Round(time.Millisecond), attempt)
+		p.checkOutput(ev.Check)
+	case gorun.TaskWouldRun:
+		why := "no check, so it always runs"
+		if ev.Check != nil {
+			why = "check found something to do"
+		}
+		fmt.Fprintf(p.w, "%s: %s would run (%s)\n", ev.Server, ev.Task, why)
+		p.checkOutput(ev.Check)
+	case gorun.TaskSkipped:
+		fmt.Fprintf(p.w, "%s: %s skipped\n", ev.Server, ev.Task)
+		p.reason(ev.Err)
+	}
+}
+
+// reason prints why a task failed or was skipped, when it is known.
+func (p *plainPrinter) reason(err error) {
+	if err != nil {
+		fmt.Fprintf(p.w, "    reason: %v\n", err)
+	}
+}
+
+// checkOutput prints what a task's check printed, for -v.
+func (p *plainPrinter) checkOutput(check *gorun.StepResult) {
+	if p.verbose && check != nil {
+		p.output("check output", check.Stdout+check.Stderr, outputTailLines)
 	}
 }
 

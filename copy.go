@@ -305,7 +305,7 @@ func copyOne(ctx context.Context, client *ssh.Client, server any, task *Task, c 
 		if err != nil {
 			return err
 		}
-		return text(data)
+		return text([]byte(data))
 	case c.Src == "":
 		return fmt.Errorf("no source for copy")
 	}

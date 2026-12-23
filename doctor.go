@@ -75,10 +75,8 @@ func (c *Config) Doctor(ctx context.Context, servers []Server, onReport func(Doc
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, doctorParallel)
 	for i, s := range servers {
-		wg.Add(1)
 		slots <- struct{}{}
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			defer func() { <-slots }()
 			start := time.Now()
 			r := inspectServer(ctx, s, tasks[s.Name])
@@ -89,7 +87,7 @@ func (c *Config) Doctor(ctx context.Context, servers []Server, onReport func(Doc
 			if onReport != nil {
 				onReport(r)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	return reports
@@ -98,6 +96,19 @@ func (c *Config) Doctor(ctx context.Context, servers []Server, onReport func(Doc
 // probe runs a command on a server and returns what it printed and its exit code. err is set
 // only when the command couldn't run at all.
 type probe func(ctx context.Context, command string) (out string, code int, err error)
+
+// probeFor returns the probe that runs commands over client, or on this machine when it is nil.
+func probeFor(client *ssh.Client) probe {
+	if client == nil {
+		return runLocalProbe
+	}
+	return func(ctx context.Context, command string) (string, int, error) {
+		return runRemoteProbe(ctx, client, command)
+	}
+}
+
+// addCheck adds one check's outcome to a server's report.
+type addCheck func(name string, st DoctorStatus, detail, fix string)
 
 // inspectServer runs the checks on s, which runs tasks.
 func inspectServer(ctx context.Context, s Server, tasks []Task) DoctorReport {
@@ -117,14 +128,14 @@ func inspectServer(ctx context.Context, s Server, tasks []Task) DoctorReport {
 		r.Checks = append(r.Checks, DoctorCheck{name, st, detail, fix})
 	}
 
-	var run probe
+	var client *ssh.Client
 	if s.IsLocal() {
-		run = runLocalProbe
 		add("connect", DoctorOK, "this machine, no SSH needed", "")
 	} else {
 		start := time.Now()
 		cctx, cancel := context.WithTimeout(ctx, probeTimeout)
-		client, err := NewSSHClient(cctx, s)
+		var err error
+		client, err = NewSSHClient(cctx, s)
 		cancel()
 		if err != nil {
 			add("connect", DoctorFail, err.Error(), connectFix(err, s))
@@ -132,10 +143,8 @@ func inspectServer(ctx context.Context, s Server, tasks []Task) DoctorReport {
 		}
 		defer closeSSHClient(client)
 		add("connect", DoctorOK, fmt.Sprintf("logged in over SSH in %s", time.Since(start).Round(time.Millisecond)), "")
-		run = func(ctx context.Context, command string) (string, int, error) {
-			return runRemoteProbe(ctx, client, command)
-		}
 	}
+	run := probeFor(client)
 
 	user := ""
 	if out, code, err := run(ctx, "id -un"); err != nil || code != 0 {
@@ -173,7 +182,7 @@ func inspectServer(ctx context.Context, s Server, tasks []Task) DoctorReport {
 }
 
 // variantCheck reports the tasks with distribution variants that have no command for family.
-func variantCheck(tasks []Task, family string, add func(name string, st DoctorStatus, detail, fix string)) {
+func variantCheck(tasks []Task, family string, add addCheck) {
 	var missing, fine []string
 	for _, t := range tasks {
 		if !t.HasVariants() {
@@ -204,7 +213,7 @@ func plural(n int, one, many string) string {
 
 // systemCheck reads the server's distribution and returns it. Its Family is "" when the
 // catalog has no tasks for it.
-func systemCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) OS {
+func systemCheck(ctx context.Context, run probe, add addCheck) OS {
 	sys, err := readOS(ctx, run)
 	if err != nil {
 		add("system", DoctorWarn, err.Error(), "")
@@ -224,7 +233,7 @@ func systemCheck(ctx context.Context, run probe, add func(name string, st Doctor
 	return sys
 }
 
-func sudoCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string), user string, needsSudo bool, family string) {
+func sudoCheck(ctx context.Context, run probe, add addCheck, user string, needsSudo bool, family string) {
 	if user == "root" {
 		add("sudo", DoctorOK, "logs in as root, so sudo isn't needed", "")
 		return
@@ -245,7 +254,7 @@ func sudoCheck(ctx context.Context, run probe, add func(name string, st DoctorSt
 	add("sudo", status, detail, fix)
 }
 
-func diskCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) {
+func diskCheck(ctx context.Context, run probe, add addCheck) {
 	out, code, err := run(ctx, `df -P / | awk 'NR==2 {print $5, $4}'`)
 	if err != nil || code != 0 {
 		add("disk", DoctorWarn, "can't read disk usage: "+probeFailure(out, code, err), "")
@@ -267,7 +276,7 @@ func diskCheck(ctx context.Context, run probe, add func(name string, st DoctorSt
 	}
 }
 
-func clockCheck(ctx context.Context, run probe, add func(name string, st DoctorStatus, detail, fix string)) {
+func clockCheck(ctx context.Context, run probe, add addCheck) {
 	before := time.Now()
 	out, code, err := run(ctx, "date +%s")
 	after := time.Now()

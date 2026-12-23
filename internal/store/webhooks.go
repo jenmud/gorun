@@ -73,20 +73,7 @@ const hookTokenCols = `id, name, token_hash, prefix, gorunfiles, servers, target
 
 // HookTokens lists the tokens, newest first.
 func (s *Store) HookTokens(ctx context.Context) ([]HookToken, error) {
-	rows, err := s.query(ctx, `SELECT `+hookTokenCols+` FROM hook_tokens ORDER BY created_at DESC, id`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []HookToken
-	for rows.Next() {
-		t, err := scanHookToken(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
+	return list(ctx, s, scanHookToken, `SELECT `+hookTokenCols+` FROM hook_tokens ORDER BY created_at DESC, id`)
 }
 
 // HookTokenByHash returns the token with that hash, and false when there is none.
@@ -98,7 +85,7 @@ func (s *Store) HookTokenByHash(ctx context.Context, hash string) (HookToken, bo
 	return t, err == nil, err
 }
 
-func scanHookToken(row interface{ Scan(...any) error }) (HookToken, error) {
+func scanHookToken(row scanner) (HookToken, error) {
 	var t HookToken
 	var gorunfiles, servers sql.NullString
 	var created, used string
@@ -107,8 +94,8 @@ func scanHookToken(row interface{ Scan(...any) error }) (HookToken, error) {
 	}
 	fromJSON(gorunfiles, &t.Gorunfiles)
 	fromJSON(servers, &t.Servers)
-	t.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
-	t.LastUsedAt, _ = time.Parse(time.RFC3339Nano, used)
+	t.CreatedAt = readTime(created)
+	t.LastUsedAt = readTime(used)
 	return t, nil
 }
 
@@ -133,22 +120,15 @@ func (s *Store) AddHookCall(ctx context.Context, c HookCall) error {
 
 // HookCalls lists the latest calls, newest first, at most limit of them.
 func (s *Store) HookCalls(ctx context.Context, limit int) ([]HookCall, error) {
-	rows, err := s.query(ctx, `SELECT id, token_id, token_name, called_at, client, status, run_id, message FROM hook_calls ORDER BY called_at DESC, id LIMIT ?`, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []HookCall
-	for rows.Next() {
+	return list(ctx, s, func(row scanner) (HookCall, error) {
 		var c HookCall
 		var at string
-		if err := rows.Scan(&c.ID, &c.TokenID, &c.TokenName, &at, &c.Client, &c.Status, &c.RunID, &c.Message); err != nil {
-			return nil, err
+		if err := row.Scan(&c.ID, &c.TokenID, &c.TokenName, &at, &c.Client, &c.Status, &c.RunID, &c.Message); err != nil {
+			return c, err
 		}
-		c.CalledAt, _ = time.Parse(time.RFC3339Nano, at)
-		out = append(out, c)
-	}
-	return out, rows.Err()
+		c.CalledAt = readTime(at)
+		return c, nil
+	}, `SELECT id, token_id, token_name, called_at, client, status, run_id, message FROM hook_calls ORDER BY called_at DESC, id LIMIT ?`, limit)
 }
 
 // AddWebhook keeps a new outbound webhook, and returns its id.
@@ -163,25 +143,18 @@ func (s *Store) AddWebhook(ctx context.Context, h Webhook) (string, error) {
 
 // Webhooks lists the outbound webhooks by name.
 func (s *Store) Webhooks(ctx context.Context) ([]Webhook, error) {
-	rows, err := s.query(ctx, `SELECT id, name, url, format, events, secret, base_url, created_by, created_at, last_at, last_status, last_error FROM webhooks ORDER BY name, id`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []Webhook
-	for rows.Next() {
+	return list(ctx, s, func(row scanner) (Webhook, error) {
 		var h Webhook
 		var events sql.NullString
 		var created, last string
-		if err := rows.Scan(&h.ID, &h.Name, &h.URL, &h.Format, &events, &h.Secret, &h.BaseURL, &h.CreatedBy, &created, &last, &h.LastStatus, &h.LastError); err != nil {
-			return nil, err
+		if err := row.Scan(&h.ID, &h.Name, &h.URL, &h.Format, &events, &h.Secret, &h.BaseURL, &h.CreatedBy, &created, &last, &h.LastStatus, &h.LastError); err != nil {
+			return h, err
 		}
 		fromJSON(events, &h.Events)
-		h.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
-		h.LastAt, _ = time.Parse(time.RFC3339Nano, last)
-		out = append(out, h)
-	}
-	return out, rows.Err()
+		h.CreatedAt = readTime(created)
+		h.LastAt = readTime(last)
+		return h, nil
+	}, `SELECT id, name, url, format, events, secret, base_url, created_by, created_at, last_at, last_status, last_error FROM webhooks ORDER BY name, id`)
 }
 
 // SetWebhookResult notes how the latest delivery to a webhook went.

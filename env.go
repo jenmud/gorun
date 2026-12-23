@@ -61,7 +61,7 @@ func EnvLine(vars map[string]string) (string, error) {
 			return "", fmt.Errorf("envvar %s must not contain a newline", name)
 		}
 
-		fmt.Fprintf(&b, " %s='%s'", name, strings.ReplaceAll(v, "'", `'\''`))
+		fmt.Fprintf(&b, " %s=%s", name, shellQuote(v))
 	}
 
 	return b.String(), nil

@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"time"
 )
@@ -28,7 +30,7 @@ func (o OS) String() string {
 	case o.Version != "":
 		return o.ID + " " + o.Version
 	}
-	return cmpOrName(o.ID)
+	return cmp.Or(o.ID, "this distribution")
 }
 
 // TaskVariant is a task's settings for one distribution family, written as
@@ -197,12 +199,8 @@ func mergeMaps[V any](base, over map[string]V) map[string]V {
 		return base
 	}
 	out := make(map[string]V, len(base)+len(over))
-	for k, v := range base {
-		out[k] = v
-	}
-	for k, v := range over {
-		out[k] = v
-	}
+	maps.Copy(out, base)
+	maps.Copy(out, over)
 	return out
 }
 
@@ -245,9 +243,12 @@ func ReadServerOS(ctx context.Context, s Server) (OS, error) {
 		return OS{}, err
 	}
 	defer func() { _ = closeSSHClient(client) }()
-	return readOS(ctx, func(ctx context.Context, command string) (string, int, error) {
-		return runRemoteProbe(ctx, client, command)
-	})
+	return readOS(ctx, probeFor(client))
+}
+
+// unknownDistro is the error for a distro setting that names no distribution gorun knows.
+func unknownDistro(distro string) error {
+	return fmt.Errorf("distro %q isn't a distribution gorun knows: use one of %s, or a distribution such as ubuntu or rocky", distro, strings.Join(Families, ", "))
 }
 
 // parseOS reads osReleaseCommand's output.
@@ -267,7 +268,7 @@ func serverOS(ctx context.Context, server Server, run probe) (OS, error) {
 	if server.Distro != "" {
 		family, ok := DistroFamily(server.Distro)
 		if !ok {
-			return OS{}, fmt.Errorf("distro %q isn't a distribution gorun knows: use one of %s, or a distribution such as ubuntu or rocky", server.Distro, strings.Join(Families, ", "))
+			return OS{}, unknownDistro(server.Distro)
 		}
 		return OS{ID: server.Distro, Family: family}, nil
 	}
@@ -305,10 +306,5 @@ func fillInOS(ctx context.Context, server *Server, run probe, prepare func(*Serv
 }
 
 func hasOSTasks(tasks []Task) bool {
-	for _, t := range tasks {
-		if t.NeedsOS() {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(tasks, Task.NeedsOS)
 }

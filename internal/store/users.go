@@ -23,20 +23,7 @@ var ErrUserExists = errors.New("a user with that name exists")
 
 // Users lists the web UI's users by name.
 func (s *Store) Users(ctx context.Context) ([]User, error) {
-	rows, err := s.query(ctx, `SELECT name, password_hash, admin, created_at FROM users ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []User
-	for rows.Next() {
-		u, err := scanUser(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, u)
-	}
-	return out, rows.Err()
+	return list(ctx, s, scanUser, `SELECT name, password_hash, admin, created_at FROM users ORDER BY name`)
 }
 
 // User returns the user called name, and false when there is none.
@@ -48,7 +35,7 @@ func (s *Store) User(ctx context.Context, name string) (User, bool, error) {
 	return u, err == nil, err
 }
 
-func scanUser(row interface{ Scan(...any) error }) (User, error) {
+func scanUser(row scanner) (User, error) {
 	var u User
 	var admin int
 	var created string
@@ -56,7 +43,7 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 		return User{}, err
 	}
 	u.Admin = admin != 0
-	u.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
+	u.CreatedAt = readTime(created)
 	return u, nil
 }
 
@@ -68,12 +55,8 @@ func (s *Store) AddUser(ctx context.Context, u User) error {
 		}
 		return err
 	}
-	admin := 0
-	if u.Admin {
-		admin = 1
-	}
 	return s.exec(ctx, `INSERT INTO users (name, password_hash, admin, created_at) VALUES (?, ?, ?, ?)`,
-		u.Name, u.PasswordHash, admin, u.CreatedAt.UTC().Format(time.RFC3339Nano))
+		u.Name, u.PasswordHash, boolInt(u.Admin), stamp(u.CreatedAt))
 }
 
 // SetUserPassword replaces a user's password hash.

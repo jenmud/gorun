@@ -8,17 +8,18 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/BurntSushi/toml"
+	"github.com/jenmud/gorun/internal/atomicfile"
 	"github.com/jenmud/gorun/internal/envvars"
 )
 
@@ -188,7 +189,7 @@ func (g *gitIncludes) files(pattern string) ([]string, error) {
 	if len(matches) == 0 {
 		return nil, fmt.Errorf("include %q: no files match %s in %s at %s", pattern, filepath.ToSlash(spec.path), spec.repo, short(commit))
 	}
-	sort.Strings(matches)
+	slices.Sort(matches)
 	return matches, nil
 }
 
@@ -242,16 +243,9 @@ func (g *gitIncludes) writeLock() error {
 			entries[key] = lockEntry{Source: source, Ref: ref, Commit: commit}
 		}
 	}
-	for key, e := range g.used {
-		entries[key] = e
-	}
-	keys := make([]string, 0, len(entries))
-	for key := range entries {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	maps.Copy(entries, g.used)
 	var lf lockFile
-	for _, key := range keys {
+	for _, key := range sortedKeys(entries) {
 		lf.Include = append(lf.Include, entries[key])
 	}
 
@@ -260,7 +254,7 @@ func (g *gitIncludes) writeLock() error {
 	if err := toml.NewEncoder(&buf).Encode(lf); err != nil {
 		return err
 	}
-	if err := writeFileAtomic(g.lockPath, buf.Bytes()); err != nil {
+	if err := atomicfile.Write(g.lockPath, buf.Bytes()); err != nil {
 		return fmt.Errorf("write %s: %w", filepath.Base(g.lockPath), err)
 	}
 	return nil

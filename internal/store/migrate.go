@@ -108,7 +108,6 @@ func (s *Store) migrate(ctx context.Context) error {
 
 // migrateLocked applies the migrations in all that schema_migrations doesn't list yet.
 func (s *Store) migrateLocked(ctx context.Context, conn *sql.Conn, all []migration) error {
-
 	if _, err := conn.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version INTEGER NOT NULL PRIMARY KEY,
 		applied_at VARCHAR(64) NOT NULL
@@ -169,7 +168,7 @@ func (s *Store) apply(ctx context.Context, conn *sql.Conn, m migration) error {
 		}
 	}
 	if _, err := ex.ExecContext(ctx, s.dialect.rebind(`INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`),
-		m.version, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+		m.version, stamp(time.Now())); err != nil {
 		return err
 	}
 	if tx != nil {

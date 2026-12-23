@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -153,14 +154,7 @@ func printDoctor(w io.Writer, reports []gorun.DoctorReport) {
 func doctorTreeNodes(reports []gorun.DoctorReport) []*treeNode {
 	nodes := make([]*treeNode, 0, len(reports))
 	for _, r := range reports {
-		state := "ready"
-		switch {
-		case r.Failed():
-			state = "FAILING"
-		case r.Warned():
-			state = "warnings"
-		}
-		n := &treeNode{label: r.Server, detail: r.Address + " — " + state, expanded: true}
+		n := &treeNode{label: r.Server, detail: r.Address + " — " + doctorState(r, "ready"), expanded: true}
 		for _, c := range r.Checks {
 			child := &treeNode{label: strings.ToUpper(string(c.Status)) + " " + c.Name, detail: c.Detail, expanded: true}
 			if c.Fix != "" {
@@ -176,15 +170,19 @@ func doctorTreeNodes(reports []gorun.DoctorReport) []*treeNode {
 // doctorProgress reports each server on stderr as its check finishes.
 func doctorProgress(w io.Writer) func(gorun.DoctorReport) {
 	return func(r gorun.DoctorReport) {
-		state := "ok"
-		switch {
-		case r.Failed():
-			state = "FAILING"
-		case r.Warned():
-			state = "warnings"
-		}
-		fmt.Fprintf(w, "checked %s: %s\n", r.Server, state)
+		fmt.Fprintf(w, "checked %s: %s\n", r.Server, doctorState(r, "ok"))
 	}
+}
+
+// doctorState says how a server's checks went, with ok for a server that passed them all.
+func doctorState(r gorun.DoctorReport, ok string) string {
+	switch {
+	case r.Failed():
+		return "FAILING"
+	case r.Warned():
+		return "warnings"
+	}
+	return ok
 }
 
 // runDoctor lints the Gorunfile, checks the selected servers, and shows both as a tree or as
@@ -215,13 +213,7 @@ func runDoctor(ctx context.Context, cfg *gorun.Config, o *options, interactive b
 
 // problems is the errors and warnings among findings, leaving out suggestions.
 func problems(findings []gorun.Finding) []gorun.Finding {
-	var out []gorun.Finding
-	for _, f := range findings {
-		if f.Severity != gorun.SeverityInfo {
-			out = append(out, f)
-		}
-	}
-	return out
+	return slices.DeleteFunc(findings, func(f gorun.Finding) bool { return f.Severity == gorun.SeverityInfo })
 }
 
 // lintSummary says how many errors and warnings the Gorunfile has.
@@ -360,6 +352,7 @@ func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f in
 	if err := file.Close(); err != nil {
 		return err
 	}
+	ff := fileFlag(path)
 	if interactive {
 		fmt.Fprintf(out, "\nwrote %s\n", path)
 		if len(spec.Entries) > 0 {
@@ -373,7 +366,6 @@ func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f in
 				}
 			}
 		}
-		ff := fileFlag(path)
 		next := [][2]string{
 			{"gorun" + ff, "pick servers and tasks, and run them"},
 			{"gorun web" + ff, "the same in your browser, at http://localhost:8080"},
@@ -389,7 +381,6 @@ func runInit(ctx context.Context, in io.Reader, out io.Writer, path string, f in
 		}
 		return nil
 	}
-	ff := fileFlag(path)
 	fmt.Fprintf(out, "wrote %s\nnext: %-*s  checks the Gorunfile and that the servers are ready\n      %-*s  picks servers and runs\n", path, len(ff)+12, "gorun doctor"+ff, len(ff)+12, "gorun"+ff)
 	return nil
 }

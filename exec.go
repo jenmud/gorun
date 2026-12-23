@@ -72,13 +72,7 @@ func NewTaskExec(server *ssh.Client, task ...Task) ([]*TaskExec, error) {
 	// when it needs it.
 	target := &Server{Name: "localhost"}
 	if hasOSTasks(task) {
-		run := runLocalProbe
-		if server != nil {
-			run = func(ctx context.Context, command string) (string, int, error) {
-				return runRemoteProbe(ctx, server, command)
-			}
-		}
-		sys, err := serverOS(context.Background(), *target, run)
+		sys, err := serverOS(context.Background(), *target, probeFor(server))
 		if err != nil {
 			return nil, err
 		}
@@ -528,5 +522,5 @@ func sudoWrap(command string) string {
 
 // shWrap runs command through sh, single-quoting it.
 func shWrap(command string) string {
-	return "sh -c '" + strings.ReplaceAll(command, "'", `'\''`) + "'"
+	return "sh -c " + shellQuote(command)
 }

@@ -277,7 +277,7 @@ func (s *Scheduler) tick(now time.Time) {
 			continue
 		}
 		occ := st.next.UTC()
-		next, ok, err := nextAfter(st.sched, now)
+		next, ok, err := st.sched.Next(now)
 		st.next, st.hasNext = next, ok
 		if err != nil {
 			st.hasNext = false
@@ -360,7 +360,7 @@ func (s *Scheduler) finish(st *scheduleState, occ time.Time, err error) {
 // prime sets each schedule's next occurrence after now. Callers hold s.mu.
 func (s *Scheduler) prime(now time.Time) error {
 	for _, st := range s.states {
-		next, ok, err := nextAfter(st.sched, now)
+		next, ok, err := st.sched.Next(now)
 		if err != nil {
 			return err
 		}
@@ -413,9 +413,4 @@ func (s *Scheduler) emit(events []ScheduleEvent) {
 	for _, ev := range events {
 		s.onEvent(ev)
 	}
-}
-
-// nextAfter returns the schedule's next occurrence after the given time, and whether one is left.
-func nextAfter(sched Schedule, after time.Time) (time.Time, bool, error) {
-	return sched.Next(after)
 }

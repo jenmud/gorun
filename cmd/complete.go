@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sort"
 
 	"github.com/jenmud/gorun"
 )
@@ -17,13 +16,13 @@ func completionNames(kind, filename string) ([]string, error) {
 	case "commands":
 		return visibleCommandNames(), nil
 	case "kinds":
-		return []string{"servers", "tasks", "bundles", "groups", "tags"}, nil
+		return slices.Clone(listKinds), nil
 	case "library":
 		var names []string
 		for _, e := range gorun.Catalog() {
 			names = append(names, e.ID)
 		}
-		sort.Strings(names)
+		slices.Sort(names)
 		return names, nil
 	}
 	if filename == "" {
@@ -48,25 +47,14 @@ func completionNames(kind, filename string) ([]string, error) {
 			}
 		}
 	case "tags":
-		seen := map[string]bool{}
-		for _, server := range cfg.Servers {
-			for _, tag := range server.Tags {
-				seen[tag] = true
-			}
-		}
-		for _, group := range cfg.Groups {
-			for _, tag := range group.Tags {
-				seen[tag] = true
-			}
-		}
-		names = slices.Collect(maps.Keys(seen))
+		names = slices.Collect(maps.Keys(tagMembers(&cfg, cfg.Servers, false)))
 	case "groups":
 		names = slices.Collect(maps.Keys(cfg.Groups))
 	default:
 		return nil, fmt.Errorf("unknown completion kind %q (want commands, kinds, library, tasks, bundles, servers, tags or groups)", kind)
 	}
 
-	sort.Strings(names)
+	slices.Sort(names)
 	return slices.Compact(names), nil
 }
 

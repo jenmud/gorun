@@ -1,6 +1,7 @@
 package gorun
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"net/url"
@@ -38,24 +39,24 @@ func (c *Config) origin() *Origin {
 	o := c.Origin
 	o.Labels = maps.Clone(o.Labels)
 	if u, err := user.Current(); err == nil {
-		o.User = cmpOr(o.User, u.Username)
-		o.UID = cmpOr(o.UID, u.Uid)
+		o.User = cmp.Or(o.User, u.Username)
+		o.UID = cmp.Or(o.UID, u.Uid)
 	}
-	o.User = cmpOr(o.User, envvars.Get("USER"), envvars.Get("USERNAME"))
+	o.User = cmp.Or(o.User, envvars.Get("USER"), envvars.Get("USERNAME"))
 	host, _ := os.Hostname()
-	o.Hostname = cmpOr(o.Hostname, host)
-	o.OS = cmpOr(o.OS, runtime.GOOS)
-	o.Arch = cmpOr(o.Arch, runtime.GOARCH)
+	o.Hostname = cmp.Or(o.Hostname, host)
+	o.OS = cmp.Or(o.OS, runtime.GOOS)
+	o.Arch = cmp.Or(o.Arch, runtime.GOARCH)
 	if o.PID == 0 {
 		o.PID = os.Getpid()
 	}
-	o.Version = cmpOr(o.Version, moduleVersion())
+	o.Version = cmp.Or(o.Version, moduleVersion())
 	if c.Schedule != "" {
 		o.Trigger = "schedule"
 	}
-	o.Trigger = cmpOr(o.Trigger, "library")
+	o.Trigger = cmp.Or(o.Trigger, "library")
 	wd, _ := os.Getwd()
-	o.WorkDir = cmpOr(o.WorkDir, wd)
+	o.WorkDir = cmp.Or(o.WorkDir, wd)
 	if o.Gorunfile == "" && c.Path != "" {
 		o.Gorunfile = c.Path
 		if _, stored := StoredName(c.Path); !stored {
@@ -66,7 +67,7 @@ func (c *Config) origin() *Origin {
 		o.Command = os.Args
 	}
 	if conn := strings.Fields(envvars.Get("SSH_CONNECTION")); len(conn) > 0 {
-		o.SSHClient = cmpOr(o.SSHClient, conn[0])
+		o.SSHClient = cmp.Or(o.SSHClient, conn[0])
 	}
 	if o.CI == "" {
 		o.CI, o.CIUser, o.CIURL = detectCI()
@@ -83,16 +84,6 @@ func (c *Config) origin() *Origin {
 		}
 	}
 	return &o
-}
-
-// cmpOr returns the first value that isn't empty.
-func cmpOr(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
-	}
-	return ""
 }
 
 // moduleVersion is the gorun module's version from the build info: a tagged release's
@@ -128,7 +119,7 @@ func detectCI() (name, who, link string) {
 	case get("JENKINS_URL") != "":
 		return "jenkins", get("BUILD_USER_ID"), get("BUILD_URL")
 	case get("BUILDKITE") == "true":
-		return "buildkite", cmpOr(get("BUILDKITE_BUILD_CREATOR_EMAIL"), get("BUILDKITE_BUILD_CREATOR")), get("BUILDKITE_BUILD_URL")
+		return "buildkite", cmp.Or(get("BUILDKITE_BUILD_CREATOR_EMAIL"), get("BUILDKITE_BUILD_CREATOR")), get("BUILDKITE_BUILD_URL")
 	case get("CIRCLECI") == "true":
 		return "circleci", get("CIRCLE_USERNAME"), get("CIRCLE_BUILD_URL")
 	case get("CI") != "" && get("CI") != "false" && get("CI") != "0":

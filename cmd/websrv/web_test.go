@@ -585,7 +585,7 @@ func TestLiveAndRunPagesAreSeparate(t *testing.T) {
 
 func TestTaskEventPushesAreCoalesced(t *testing.T) {
 	a, _ := newTestApp(t)
-	c := a.hub.add()
+	c := a.hub.add(false)
 	defer a.hub.remove(c)
 
 	send := func(js string) { a.applyEvent([]byte(js)) }

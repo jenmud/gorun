@@ -283,13 +283,7 @@ func (r *run) runServer(ctx context.Context, server Server) {
 		defer func() { _ = closeSSHClient(client) }()
 	}
 
-	run := runLocalProbe
-	if client != nil {
-		run = func(ctx context.Context, command string) (string, int, error) {
-			return runRemoteProbe(ctx, client, command)
-		}
-	}
-	if err := fillInOS(ctx, &server, run, c.prepareTask); err != nil {
+	if err := fillInOS(ctx, &server, probeFor(client), c.prepareTask); err != nil {
 		fail(err)
 		return
 	}
@@ -351,47 +345,70 @@ type serverRun struct {
 	results map[string]error
 }
 
-// runTask runs one task once the tasks it depends on have finished, retrying it as its retries
-// allow. It is skipped when one of those tasks failed or was skipped, or the run is cancelled.
-func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
+// event is a task event for task in the given state, with what every event of it carries.
+func (sr *serverRun) event(task *TaskExec, state TaskState) TaskEvent {
 	c, server, name := sr.cfg, sr.server, task.task.Name
-	logger := sr.logger.With(slog.String("task", name))
-	event := func(state TaskState) TaskEvent {
-		// envvars as written in the Gorunfile, not expanded, so secrets stay out of events
-		env := make(map[string]string, len(server.EnvVars))
-		for _, layer := range []map[string]string{server.EnvVars, c.Tasks[name].EnvVars} {
-			for k, v := range layer {
-				env[strings.ToUpper(k)] = v
-			}
+	// envvars as written in the Gorunfile, not expanded, so secrets stay out of events
+	env := make(map[string]string, len(server.EnvVars))
+	for _, layer := range []map[string]string{server.EnvVars, c.Tasks[name].EnvVars} {
+		for k, v := range layer {
+			env[strings.ToUpper(k)] = v
 		}
-		ev := TaskEvent{Type: "task", GorunUUID: c.GorunUUID, Server: server.Name, Task: name, State: state, EnvVars: env, Vars: task.task.Vars,
-			Variant: task.task.Variant}
-		if server.OS.ID != "" {
-			ev.OS = server.OS.String()
+	}
+	ev := TaskEvent{Type: "task", GorunUUID: c.GorunUUID, Server: server.Name, Task: name, State: state, EnvVars: env,
+		Vars: task.task.Vars, Variant: task.task.Variant}
+	if server.OS.ID != "" {
+		ev.OS = server.OS.String()
+	}
+	return ev
+}
+
+// running is the event sent as a phase of task starts: check, run or verify.
+func (sr *serverRun) running(task *TaskExec, phase Phase) TaskEvent {
+	ev := sr.event(task, TaskRunning)
+	ev.Phase = phase
+	switch phase {
+	case PhaseCheck:
+		ev.Command = task.task.Check
+		if task.task.CheckCopies {
+			ev.Command = strings.TrimSuffix("compare copies (md5); "+task.task.Check, "; ")
 		}
 		return ev
+	case PhaseVerify:
+		ev.Command = task.task.Verify
+		ev.Stdout, ev.Stderr = string(task.stdout), string(task.stderr) // the command has run
+	default:
+		ev.Command, _ = task.task.CommandFor(sr.server)
 	}
-	finish := func(err error) {
-		sr.mu.Lock()
-		sr.results[name] = err
-		sr.mu.Unlock()
-		close(sr.done[name])
-	}
-	skip := func(err error) {
-		ev := event(TaskSkipped)
-		ev.Command, _ = task.task.CommandFor(server)
-		ev.Stderr, ev.Err = err.Error(), err
-		c.emit(ev)
-		sr.skipped.Add(1)
-		taskSkipped.Add(ctx, 1, metric.WithAttributes(attribute.String("task.name", name), attribute.String("server.name", server.Name)))
-		finish(err)
-	}
-	cancelled := func() {
-		logger.WarnContext(ctx, "task skipped due to cancellation", slog.String("reason", ctx.Err().Error()))
-		skip(ctx.Err())
-	}
+	ev.Check = task.check // the check has run: views can show how it went
+	return ev
+}
 
-	for _, dep := range task.task.DependsOn {
+// finish records how the named task went and lets the tasks that depend on it go on.
+func (sr *serverRun) finish(name string, err error) {
+	sr.mu.Lock()
+	sr.results[name] = err
+	sr.mu.Unlock()
+	close(sr.done[name])
+}
+
+// skip reports a task that doesn't run because of err.
+func (sr *serverRun) skip(ctx context.Context, task *TaskExec, err error) {
+	name := task.task.Name
+	ev := sr.event(task, TaskSkipped)
+	ev.Command, _ = task.task.CommandFor(sr.server)
+	ev.Stderr, ev.Err = err.Error(), err
+	sr.cfg.emit(ev)
+	sr.skipped.Add(1)
+	taskSkipped.Add(ctx, 1, metric.WithAttributes(attribute.String("task.name", name), attribute.String("server.name", sr.server.Name)))
+	sr.finish(name, err)
+}
+
+// waitForTurn waits for the tasks that task depends on, then for a free slot, which the caller
+// gives back. It returns an error when the task can't run: ctx's when the run is cancelled, or
+// one that names the dependency that failed or was skipped.
+func (sr *serverRun) waitForTurn(ctx context.Context, task Task) error {
+	for _, dep := range task.DependsOn {
 		if ch, ok := sr.done[dep]; ok {
 			select {
 			case <-ch:
@@ -400,32 +417,37 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 		}
 	}
 	if ctx.Err() != nil {
-		cancelled()
-		return
+		return ctx.Err()
 	}
 	sr.mu.Lock()
-	failedDep := ""
-	for _, dep := range task.task.DependsOn {
-		if sr.results[dep] != nil {
-			failedDep = dep
-			break
-		}
-	}
+	i := slices.IndexFunc(task.DependsOn, func(dep string) bool { return sr.results[dep] != nil })
 	sr.mu.Unlock()
-	if failedDep != "" {
-		err := fmt.Errorf("dependent task (%s) failed, aborting task (%s)", failedDep, name)
-		logger.ErrorContext(ctx, "error with running tasks", slog.String("reason", err.Error()))
-		skip(err)
-		return
+	if i >= 0 {
+		return fmt.Errorf("dependent task (%s) failed, aborting task (%s)", task.DependsOn[i], task.Name)
 	}
-
 	select {
 	case sr.slots <- struct{}{}:
-		defer func() { <-sr.slots }()
+		return nil
 	case <-ctx.Done():
-		cancelled()
+		return ctx.Err()
+	}
+}
+
+// runTask runs one task once the tasks it depends on have finished, retrying it as its retries
+// allow. It is skipped when one of those tasks failed or was skipped, or the run is cancelled.
+func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
+	c, server, name := sr.cfg, sr.server, task.task.Name
+	logger := sr.logger.With(slog.String("task", name))
+	if err := sr.waitForTurn(ctx, task.task); err != nil {
+		if err == ctx.Err() {
+			logger.WarnContext(ctx, "task skipped due to cancellation", slog.String("reason", err.Error()))
+		} else {
+			logger.ErrorContext(ctx, "error with running tasks", slog.String("reason", err.Error()))
+		}
+		sr.skip(ctx, task, err)
 		return
 	}
+	defer func() { <-sr.slots }()
 
 	task.progress = func(p CopyProgress) {
 		c.emit(CopyProgressEvent{
@@ -454,40 +476,21 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 	var err error
 	attempt := 1
 	for ; ; attempt++ {
-		// a running event is sent as each phase of the attempt starts: check, run and verify
 		var previous TaskEvent
 		if attempt > 1 {
-			// carry the previous attempt's failure, to explain why the task is running again
+			// the attempt's first event carries the last one's failure, to explain why the task
+			// is running again
 			previous.ExitCode, previous.Stderr, previous.Err = task.exitCode, string(task.stderr), err
 			task.resetForRetry()
 		}
-		first := true
 		task.onPhase = func(phase Phase) {
-			running := event(TaskRunning)
-			running.Phase = phase
-			switch phase {
-			case PhaseCheck:
-				running.Command = task.task.Check
-				if task.task.CheckCopies {
-					running.Command = strings.TrimSuffix("compare copies (md5); "+task.task.Check, "; ")
-				}
-			case PhaseVerify:
-				running.Command = task.task.Verify
-			default:
-				running.Command, _ = task.task.CommandFor(server)
+			ev := sr.running(task, phase)
+			numbered(&ev, attempt)
+			if previous.Err != nil {
+				ev.ExitCode, ev.Stderr, ev.Err = previous.ExitCode, previous.Stderr, previous.Err
+				previous = TaskEvent{}
 			}
-			if phase != PhaseCheck {
-				running.Check = task.check // the check has run: views can show how it went
-			}
-			if phase == PhaseVerify {
-				running.Stdout, running.Stderr = string(task.stdout), string(task.stderr) // and so has the command
-			}
-			numbered(&running, attempt)
-			if first {
-				running.ExitCode, running.Stderr, running.Err = previous.ExitCode, previous.Stderr, previous.Err
-				first = false
-			}
-			c.emit(running)
+			c.emit(ev)
 		}
 
 		err = task.Execute(ctx)
@@ -506,7 +509,7 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 		}
 	}
 
-	ev := event(TaskDone)
+	ev := sr.event(task, TaskDone)
 	numbered(&ev, attempt)
 	switch {
 	case err != nil:
@@ -526,7 +529,7 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 	ev.Stdout, ev.Stderr, ev.ExitCode = string(task.stdout), string(task.stderr), task.exitCode
 	ev.Duration = time.Since(started)
 	c.emit(ev)
-	finish(err)
+	sr.finish(name, err)
 }
 
 // quietRuns holds the configs whose runs aren't published to NATS: trial runs no one watches,

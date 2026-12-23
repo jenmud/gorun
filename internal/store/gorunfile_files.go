@@ -25,7 +25,7 @@ func (s *Store) SaveGorunfileFiles(ctx context.Context, name string, files []Gor
 	if _, err := tx.ExecContext(ctx, s.dialect.rebind(`DELETE FROM gorunfile_files WHERE name = ?`), name); err != nil {
 		return err
 	}
-	saved := at.UTC().Format(time.RFC3339Nano)
+	saved := stamp(at)
 	insert := s.dialect.rebind(`INSERT INTO gorunfile_files (name, path, mode, content, saved_at) VALUES (?, ?, ?, ?, ?)`)
 	for _, f := range files {
 		if _, err := tx.ExecContext(ctx, insert, name, f.Path, int64(f.Mode.Perm()), f.Content, saved); err != nil {
@@ -37,22 +37,15 @@ func (s *Store) SaveGorunfileFiles(ctx context.Context, name string, files []Gor
 
 // GorunfileFiles returns the files kept with the Gorunfile called name, by path.
 func (s *Store) GorunfileFiles(ctx context.Context, name string) ([]GorunfileFile, error) {
-	rows, err := s.query(ctx, `SELECT path, mode, content FROM gorunfile_files WHERE name = ? ORDER BY path`, name)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []GorunfileFile
-	for rows.Next() {
+	return list(ctx, s, func(row scanner) (GorunfileFile, error) {
 		var f GorunfileFile
 		var mode int64
-		if err := rows.Scan(&f.Path, &mode, &f.Content); err != nil {
-			return nil, err
+		if err := row.Scan(&f.Path, &mode, &f.Content); err != nil {
+			return f, err
 		}
 		f.Mode = fs.FileMode(mode).Perm()
-		out = append(out, f)
-	}
-	return out, rows.Err()
+		return f, nil
+	}, `SELECT path, mode, content FROM gorunfile_files WHERE name = ? ORDER BY path`, name)
 }
 
 // GorunfileFilesStamp identifies the set of files kept with the Gorunfile called name, so a copy
@@ -78,20 +71,13 @@ type GorunfileVersion struct {
 
 // GorunfileHistory returns every saved version of the Gorunfile called name, the newest first.
 func (s *Store) GorunfileHistory(ctx context.Context, name string) ([]GorunfileVersion, error) {
-	rows, err := s.query(ctx, `SELECT id, content, saved_at FROM gorunfiles WHERE `+gorunfileName+` = ? ORDER BY id DESC`, name)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []GorunfileVersion
-	for rows.Next() {
+	return list(ctx, s, func(row scanner) (GorunfileVersion, error) {
 		var v GorunfileVersion
 		var saved string
-		if err := rows.Scan(&v.ID, &v.Content, &saved); err != nil {
-			return nil, err
+		if err := row.Scan(&v.ID, &v.Content, &saved); err != nil {
+			return v, err
 		}
-		v.SavedAt, _ = time.Parse(time.RFC3339Nano, saved)
-		out = append(out, v)
-	}
-	return out, rows.Err()
+		v.SavedAt = readTime(saved)
+		return v, nil
+	}, `SELECT id, content, saved_at FROM gorunfiles WHERE `+gorunfileName+` = ? ORDER BY id DESC`, name)
 }

@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/cmd/web/ui"
 	"github.com/jenmud/gorun/internal/llm"
@@ -119,9 +120,14 @@ func (a *app) modelsPanel(w http.ResponseWriter, r *http.Request, errText string
 }
 
 func (a *app) drawModels(w http.ResponseWriter, r *http.Request, d ui.ModelsData) {
+	a.renderPart(w, r, ui.ModelsList(d))
+}
+
+// renderPart draws c alone, for the page to swap in.
+func (a *app) renderPart(w http.ResponseWriter, r *http.Request, c templ.Component) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_ = ui.ModelsList(d).Render(a.pageCtx(r), w)
+	_ = c.Render(a.pageCtx(r), w)
 }
 
 // modelsHandler draws the models list.
@@ -285,9 +291,7 @@ func (a *app) hubDownloadHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) renderHub(w http.ResponseWriter, r *http.Request, res ui.HubResults) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = ui.HubResultsList(res).Render(a.pageCtx(r), w)
+	a.renderPart(w, r, ui.HubResultsList(res))
 }
 
 func hubRow(m llm.HubModel) ui.HubModelRow {

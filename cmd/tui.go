@@ -1011,7 +1011,8 @@ func (m tuiModel) verboseView() string {
 		}
 
 		for _, t := range s.tasks {
-			if i >= startIdx && i < endIdx {
+			offScreen := i > cursor && len(body) >= cursorLine+bodyHeight // cropped below
+			if i >= startIdx && i < endIdx && !offScreen {
 				pointer := "  "
 				if i == cursor {
 					pointer = cursorStyle.Render("▶ ")
@@ -1024,9 +1025,11 @@ func (m tuiModel) verboseView() string {
 				add(i, line)
 
 				if t.expanded {
-					box := m.outputBox(t)
+					var box string
 					if t.state == gorun.TaskFailed {
 						box = m.failureBox(s, t)
+					} else {
+						box = m.outputBox(t)
 					}
 					if box != "" {
 						add(-1, strings.Split(indent(box, 4), "\n")...)

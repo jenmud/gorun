@@ -1,0 +1,526 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:01.176
+Hey there, and welcome!
+
+2
+00:00:01.176 --> 00:00:05.473
+In this first video, I'm going to show you what gorun is, and why you might want it.
+
+3
+00:00:05.473 --> 00:00:08.183
+I'll also be upfront about when you shouldn't use it.
+
+4
+00:00:08.183 --> 00:00:14.628
+Then we'll roll up our sleeves and set up five brand new Ubuntu servers, with Docker and a little web page, all from one file.
+
+5
+00:00:15.481 --> 00:00:16.860
+Quick note before we dive in.
+
+6
+00:00:16.860 --> 00:00:18.666
+The voice you're hearing is synthetic.
+
+7
+00:00:18.666 --> 00:00:21.518
+I know that can feel a bit soulless, so here's why we do it.
+
+8
+00:00:21.518 --> 00:00:29.503
+gorun is a small open source project, and a generated voice lets us make tutorials quickly, and re-record them whenever something changes, so they don't go out of date.
+
+9
+00:00:29.503 --> 00:00:36.110
+What's on screen is the real thing: the Gorunfile and the commands are all in the repository, so you can check them, and try them yourself.
+
+10
+00:00:36.110 --> 00:00:41.005
+And if the voice isn't for you, there are captions, and a written tutorial that covers the same ground.
+
+11
+00:00:41.943 --> 00:00:42.953
+So, what is gorun?
+
+12
+00:00:42.953 --> 00:00:49.408
+It's a single Go program that runs plain shell commands on a whole pile of servers, all at the same time, over SSH.
+
+13
+00:00:49.408 --> 00:00:51.485
+And you get to watch it happen, live.
+
+14
+00:00:51.485 --> 00:00:55.021
+You describe the work in a small TOML file, called a Gorunfile.
+
+15
+00:00:55.021 --> 00:01:02.823
+Most people keep theirs in gorun's web dashboard, which stores every version in its database, and runs and schedules them from the browser.
+
+16
+00:01:02.823 --> 00:01:08.100
+You can also keep one as a plain file, for the terminal and C I, which is what we'll do today.
+
+17
+00:01:08.100 --> 00:01:10.513
+There's nothing to install on your servers.
+
+18
+00:01:10.513 --> 00:01:12.365
+No agents, no daemons, no Python.
+
+19
+00:01:12.365 --> 00:01:15.284
+If you can SSH into a machine, gorun can work on it.
+
+20
+00:01:16.433 --> 00:01:17.541
+Why might you like it?
+
+21
+00:01:17.541 --> 00:01:24.390
+Well, think about the last time you had a handful of servers to set up, and all you wanted was to run the same few commands on each one.
+
+22
+00:01:24.390 --> 00:01:26.455
+In gorun, a task is just a shell command.
+
+23
+00:01:26.455 --> 00:01:32.246
+So when something goes wrong, you copy it, paste it into a terminal, and debug it by hand, just like you always do.
+
+24
+00:01:32.246 --> 00:01:33.757
+There are no modules to learn.
+
+25
+00:01:33.757 --> 00:01:37.030
+Every server runs at once, and if one fails, the others carry on.
+
+26
+00:01:37.030 --> 00:01:40.455
+You pick the servers in a picker first, so nothing runs by accident.
+
+27
+00:01:40.455 --> 00:01:44.534
+And every run is saved, so you can look back later and see exactly what happened.
+
+28
+00:01:45.586 --> 00:01:47.665
+Now, how does that compare with Ansible?
+
+29
+00:01:47.665 --> 00:01:51.198
+Honestly, Ansible is a fantastic tool, and I'm not here to knock it.
+
+30
+00:01:51.198 --> 00:01:54.887
+You describe the state you want, and it works out what needs to change.
+
+31
+00:01:54.887 --> 00:01:56.082
+That's really powerful.
+
+32
+00:01:56.082 --> 00:01:58.057
+But it's also the reason gorun exists.
+
+33
+00:01:58.057 --> 00:02:04.188
+We wanted to be in control of what runs on the remote server, and how it runs, with no hidden abstractions in between.
+
+34
+00:02:04.188 --> 00:02:09.748
+When something fails, we wanted a clear, actionable error, so you know exactly what the original error was.
+
+35
+00:02:09.748 --> 00:02:13.333
+You can copy the command, paste it on the server, and run it by hand.
+
+36
+00:02:13.333 --> 00:02:18.997
+And we were tired of keeping Python, modules and virtual environments up to date, just to run a few commands.
+
+37
+00:02:18.997 --> 00:02:21.179
+So gorun trades that power for simplicity.
+
+38
+00:02:21.179 --> 00:02:25.596
+If your thinking is, just run these commands over there, gorun stays out of your way.
+
+39
+00:02:25.596 --> 00:02:29.961
+If it's, make sure this whole fleet looks like that, then Ansible is the better fit.
+
+40
+00:02:31.232 --> 00:02:34.049
+So let's be honest about what gorun is not good for.
+
+41
+00:02:34.049 --> 00:02:34.970
+It runs commands.
+
+42
+00:02:34.970 --> 00:02:38.925
+It doesn't enforce state, and it won't keep a fleet converged on its own.
+
+43
+00:02:38.925 --> 00:02:44.777
+That means no modules, no facts, no automatic drift detection, no dynamic inventories, and no secrets vault.
+
+44
+00:02:44.777 --> 00:02:46.348
+What it does have are checks.
+
+45
+00:02:46.348 --> 00:02:51.440
+A task can carry a check, and if the check proves there's nothing to do, gorun skips the task.
+
+46
+00:02:51.440 --> 00:02:57.129
+And the check option gives you a dry run: only the checks run, and gorun tells you which tasks would run.
+
+47
+00:02:57.129 --> 00:03:00.759
+Just make sure your checks only look, and never change the machine.
+
+48
+00:03:00.759 --> 00:03:07.640
+And if you manage hundreds of machines that have to stay converged on a declared state, reach for Ansible, Salt, Puppet or Nix.
+
+49
+00:03:07.640 --> 00:03:09.482
+Plenty of people happily use both.
+
+50
+00:03:10.669 --> 00:03:11.987
+Installing is a one-liner.
+
+51
+00:03:11.987 --> 00:03:14.824
+This script drops the binary into your local bin folder.
+
+52
+00:03:14.824 --> 00:03:19.131
+You can also grab a build from the releases page, or build it yourself with go build.
+
+53
+00:03:19.131 --> 00:03:25.617
+Once it's in, run gorun init dash dash example, and it writes out a starting Gorunfile, with every option explained in comments.
+
+54
+00:03:25.617 --> 00:03:29.874
+It even runs as is, on your own machine, which makes it a lovely way to poke around.
+
+55
+00:03:30.777 --> 00:03:32.611
+Let's talk about the Gorunfile.
+
+56
+00:03:32.611 --> 00:03:34.622
+It has just four kinds of section.
+
+57
+00:03:34.622 --> 00:03:35.392
+First, tasks.
+
+58
+00:03:35.392 --> 00:03:42.373
+A task is a named shell command, with options like sudo, a timeout, retries, a check, and dependencies on other tasks.
+
+59
+00:03:42.373 --> 00:03:43.202
+Next, bundles.
+
+60
+00:03:43.202 --> 00:03:49.473
+A bundle is just a name for a list of tasks, so you can say at-docker, instead of listing them one by one.
+
+61
+00:03:49.473 --> 00:03:50.597
+Then server groups.
+
+62
+00:03:50.597 --> 00:03:56.159
+These hold what a set of servers have in common, like which tasks they run, and how to log in.
+
+63
+00:03:56.159 --> 00:04:01.306
+And finally, the servers themselves: a name, an address, and the groups they belong to.
+
+64
+00:04:01.306 --> 00:04:02.667
+That's the whole model.
+
+65
+00:04:03.900 --> 00:04:05.778
+Alright, let's build something real.
+
+66
+00:04:05.778 --> 00:04:10.632
+I've got five brand new Ubuntu servers, and I can log in to each of them over SSH with a key.
+
+67
+00:04:10.632 --> 00:04:19.973
+I want Docker on every one, my user in the docker group so I don't need sudo, and a Docker Compose file running Caddy, serving a small web page that shows the machine's resources.
+
+68
+00:04:20.777 --> 00:04:24.302
+We'll start with a title, and our first task: installing Docker.
+
+69
+00:04:24.302 --> 00:04:27.055
+The command runs Docker's official install script.
+
+70
+00:04:27.055 --> 00:04:28.267
+But look at the check.
+
+71
+00:04:28.267 --> 00:04:30.304
+It asks, is Docker already installed?
+
+72
+00:04:30.304 --> 00:04:34.710
+If that command succeeds, gorun knows there's nothing to do, and skips the task.
+
+73
+00:04:34.710 --> 00:04:36.527
+Sudo is true, so it runs as root.
+
+74
+00:04:36.527 --> 00:04:45.118
+I've marked it safe to rerun, given it a fifteen minute timeout, and two retries, because freshly booted servers love to hold the package lock for a minute.
+
+75
+00:04:46.148 --> 00:04:48.703
+Second task: add our user to the docker group.
+
+76
+00:04:48.703 --> 00:04:50.535
+It has a check too, and a verify.
+
+77
+00:04:50.535 --> 00:04:54.367
+The verify runs after the command, to confirm the change really took.
+
+78
+00:04:54.367 --> 00:04:55.922
+If it fails, the task fails.
+
+79
+00:04:55.922 --> 00:05:02.141
+When gorun uses sudo, the original user name is in the sudo user variable, so the same line works for everybody.
+
+80
+00:05:02.141 --> 00:05:05.473
+And depends on says this has to wait for the Docker install.
+
+81
+00:05:05.473 --> 00:05:07.417
+That's how you put things in order.
+
+82
+00:05:08.450 --> 00:05:11.689
+Next, we create a directory, and copy our Compose file over.
+
+83
+00:05:11.689 --> 00:05:15.575
+A copy is simply a source on my laptop, and a destination on the server.
+
+84
+00:05:15.575 --> 00:05:20.540
+Check copies tells gorun to compare the files first, so it only copies when they've changed.
+
+85
+00:05:20.540 --> 00:05:22.537
+The Compose file runs two containers.
+
+86
+00:05:22.537 --> 00:05:30.526
+Caddy, serving a folder on port eighty, and a tiny helper that rewrites an HTML page every five seconds, with the hostname, uptime, memory and disk.
+
+87
+00:05:30.526 --> 00:05:32.523
+The last task runs docker compose up.
+
+88
+00:05:32.523 --> 00:05:38.028
+Its check asks if both containers are already running, and its verify makes sure the web page answers.
+
+89
+00:05:39.052 --> 00:05:40.560
+Now we tie it all together.
+
+90
+00:05:40.560 --> 00:05:43.410
+A bundle called docker groups our two Docker tasks.
+
+91
+00:05:43.410 --> 00:05:49.165
+A server group called ubuntu says what every server runs, and how to log in, so I only write that once.
+
+92
+00:05:49.165 --> 00:05:52.908
+Then the five servers, each with a name, an address, and the group.
+
+93
+00:05:52.908 --> 00:05:55.869
+Adding a sixth server later is just three more lines.
+
+94
+00:05:56.793 --> 00:05:59.088
+Before we run anything, let's check our work.
+
+95
+00:05:59.088 --> 00:06:03.220
+Gorun list servers shows every server, and the exact tasks it will run, in order.
+
+96
+00:06:03.220 --> 00:06:05.618
+The dependencies are already sorted out for us.
+
+97
+00:06:06.420 --> 00:06:09.791
+Now, before we touch a single server, let's do a dry run.
+
+98
+00:06:09.791 --> 00:06:11.742
+Gorun check runs only the checks.
+
+99
+00:06:11.742 --> 00:06:14.107
+Nothing is copied, nothing is installed.
+
+100
+00:06:14.107 --> 00:06:16.591
+gorun just tells us which tasks would run.
+
+101
+00:06:16.591 --> 00:06:20.375
+These servers are brand new, so all twenty five tasks would run.
+
+102
+00:06:20.375 --> 00:06:22.149
+That's exactly what we expect.
+
+103
+00:06:23.145 --> 00:06:24.374
+Now for the fun part.
+
+104
+00:06:24.374 --> 00:06:28.178
+Run gorun in the folder with the Gorunfile, and the picker opens.
+
+105
+00:06:28.178 --> 00:06:29.816
+Nothing runs until I say so.
+
+106
+00:06:29.816 --> 00:06:34.147
+I can select servers, groups or tags, and even leave out individual tasks.
+
+107
+00:06:34.147 --> 00:06:36.137
+I'll pick all five, and hit enter.
+
+108
+00:06:36.137 --> 00:06:39.589
+It shows me what's about to run, and enter again starts it.
+
+109
+00:06:40.582 --> 00:06:41.471
+And off it goes!
+
+110
+00:06:41.471 --> 00:06:47.579
+All five servers are working at the same time, each with its own progress bar, and the task it's on right now.
+
+111
+00:06:47.579 --> 00:06:52.633
+If a task fails, the tasks that depend on it are skipped, and the other servers keep going.
+
+112
+00:06:52.633 --> 00:06:56.576
+A real Docker install takes a minute or two, so I've sped this part up.
+
+113
+00:06:56.576 --> 00:06:57.520
+And there we are.
+
+114
+00:06:57.520 --> 00:06:59.075
+All twenty five tasks, done.
+
+115
+00:07:00.052 --> 00:07:01.243
+And here's the result.
+
+116
+00:07:01.243 --> 00:07:07.576
+Browse to any of the servers, and there's Caddy, serving our little page, with the hostname, uptime, memory and disk.
+
+117
+00:07:07.576 --> 00:07:09.524
+Five servers, one file, one command.
+
+118
+00:07:10.332 --> 00:07:11.861
+And remember those checks?
+
+119
+00:07:11.861 --> 00:07:14.332
+Because of them, running it again is safe.
+
+120
+00:07:14.332 --> 00:07:15.096
+Let's try it.
+
+121
+00:07:15.096 --> 00:07:20.213
+Every check passes, so every task says unchanged, and the whole run is over in a blink.
+
+122
+00:07:20.213 --> 00:07:22.330
+A dry run agrees: nothing would run.
+
+123
+00:07:22.330 --> 00:07:24.565
+Fixed a typo, or added a sixth server?
+
+124
+00:07:24.565 --> 00:07:27.447
+Just run it again, and only the new work happens.
+
+125
+00:07:28.500 --> 00:07:30.034
+So that's gorun, in a nutshell.
+
+126
+00:07:30.034 --> 00:07:34.734
+If you like plain commands, quick feedback, and not a lot of ceremony, I think you'll enjoy it.
+
+127
+00:07:34.734 --> 00:07:38.049
+You'll find the install command and the full tutorial linked below.
+
+128
+00:07:38.049 --> 00:07:44.283
+In the next video, we'll write a Gorunfile from scratch, one small step at a time, and take the terminal interface for a spin.
+
+129
+00:07:44.283 --> 00:07:48.192
+Video five shows the web dashboard, where your Gorunfiles live in its database.
+
+130
+00:07:48.192 --> 00:07:57.938
+And if you'd rather not start from an empty file, video eleven shows gorun init, the built-in task library for every distribution, and lint and doctor, which check everything before your first run.
+
+131
+00:07:57.938 --> 00:08:00.511
+Thanks so much for watching, and I'll see you there!
+

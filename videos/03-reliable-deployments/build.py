@@ -166,11 +166,11 @@ SCENES = [
     ("render", None, [
         (4, code(TEMPLATES, T_CONFIG[0], T_CONFIG[1] + 1, "Gorunfile")),
         (3, shell([("cmd", "cat app.conf.tmpl")] + [("out", ln) for ln in TMPL_FILE.rstrip().split("\n")], "app.conf.tmpl")),
-        (4, run_output("gorun run --plain -v", "templates-run", skip=12, take=28)),
+        (4, run_output("gorun run --plain -v", "templates-run", skip=18, take=30)),
     ]),
     ("fleet1", None, [
         (3, code(DEMO, NGINX[0], NGINX[1], "Gorunfile")),
-        (3, code(DEMO, ANNOUNCE[0], ANNOUNCE[1], "Gorunfile")),
+        (3, code(DEMO, ANNOUNCE[0], ANNOUNCE[1], "Gorunfile", window_lines=ANNOUNCE[1] - ANNOUNCE[0], font=18)),
         (3, tmux("f-check-fresh")),
         (3, tmux("f-run-mid")),
         (2, tmux("f-run-done")),

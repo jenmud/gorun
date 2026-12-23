@@ -1,0 +1,49 @@
+{
+ "duration": 481.5,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 41.9,
+   "title": "What is gorun?"
+  },
+  {
+   "t": 76.4,
+   "title": "Why use it, and gorun vs Ansible"
+  },
+  {
+   "t": 151.2,
+   "title": "What it's not good for"
+  },
+  {
+   "t": 190.7,
+   "title": "Installing"
+  },
+  {
+   "t": 210.8,
+   "title": "The Gorunfile and its sections"
+  },
+  {
+   "t": 243.9,
+   "title": "Demo: five new Ubuntu servers"
+  },
+  {
+   "t": 366.4,
+   "title": "A dry run with gorun check"
+  },
+  {
+   "t": 383.1,
+   "title": "The picker and the live run"
+  },
+  {
+   "t": 430.3,
+   "title": "Running it again"
+  },
+  {
+   "t": 448.5,
+   "title": "Wrap up"
+  }
+ ]
+}

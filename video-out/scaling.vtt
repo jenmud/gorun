@@ -1,0 +1,342 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:00.786
+Welcome back!
+
+2
+00:00:00.786 --> 00:00:03.085
+So far, one Gorunfile has been enough.
+
+3
+00:00:03.085 --> 00:00:04.961
+Today, we're going to scale up.
+
+4
+00:00:04.961 --> 00:00:06.473
+We'll cover three things.
+
+5
+00:00:06.473 --> 00:00:09.195
+Splitting a big Gorunfile into smaller files.
+
+6
+00:00:09.195 --> 00:00:12.462
+Sharing tasks between projects, from a git repository.
+
+7
+00:00:12.462 --> 00:00:14.398
+And running tasks on a schedule.
+
+8
+00:00:14.398 --> 00:00:19.903
+Same synthetic voice as before, and everything you see is the real thing, running for real.
+
+9
+00:00:21.026 --> 00:00:23.728
+A Gorunfile that works for five servers tends to grow.
+
+10
+00:00:23.728 --> 00:00:28.180
+Soon it has dozens of tasks, and a hundred servers, and finding anything means scrolling.
+
+11
+00:00:28.180 --> 00:00:33.184
+Then a second project needs the same tasks, and you copy and paste them, and the copies drift apart.
+
+12
+00:00:33.184 --> 00:00:37.686
+And some jobs, like a nightly backup, shouldn't wait for somebody to remember to run them.
+
+13
+00:00:38.536 --> 00:00:39.941
+Let's start with splitting.
+
+14
+00:00:39.941 --> 00:00:46.029
+A Gorunfile can have a top level include list, with files or globs, and they're relative to the file that names them.
+
+15
+00:00:46.029 --> 00:00:51.648
+Here, shared tasks go in a tasks folder, server groups in a groups folder, and the hosts in their own files.
+
+16
+00:00:51.648 --> 00:00:55.706
+gorun merges them all into one config, so a name from any file works anywhere.
+
+17
+00:00:56.562 --> 00:00:58.951
+The pieces are plain Gorunfile sections.
+
+18
+00:00:58.951 --> 00:01:03.728
+The web group lives in its own file, with its tags, its tasks and how to log in.
+
+19
+00:01:03.728 --> 00:01:05.997
+And the hosts are one short line each.
+
+20
+00:01:05.997 --> 00:01:07.729
+To see the result, ask gorun.
+
+21
+00:01:07.729 --> 00:01:13.462
+List servers shows every server, with its groups, its tags, and the tasks it will run, in order.
+
+22
+00:01:13.462 --> 00:01:16.507
+Nothing is contacted, so it's safe to run any time.
+
+23
+00:01:17.506 --> 00:01:19.011
+A few rules keep this tidy.
+
+24
+00:01:19.011 --> 00:01:23.749
+If a name is defined in two files, that's an error, and the message names both files.
+
+25
+00:01:23.749 --> 00:01:26.591
+So the order of the files can never change a value.
+
+26
+00:01:26.591 --> 00:01:32.277
+Only the root Gorunfile sets things that are global, like the title, the logging and the SSH defaults.
+
+27
+00:01:32.277 --> 00:01:36.792
+A pattern that matches nothing is an error, and so is an include that loops back.
+
+28
+00:01:36.792 --> 00:01:39.189
+Included files can include other files too.
+
+29
+00:01:39.189 --> 00:01:43.481
+And paths inside them, like copy sources, are relative to the root Gorunfile.
+
+30
+00:01:44.516 --> 00:01:45.277
+Now, sharing.
+
+31
+00:01:45.277 --> 00:01:48.614
+Say you have a handful of tasks that every project needs.
+
+32
+00:01:48.614 --> 00:01:53.474
+Write them once, keep them in a git repository, and include them with a git source.
+
+33
+00:01:53.474 --> 00:01:57.983
+A library is just a repository of TOML files, with tasks and bundles in them.
+
+34
+00:01:57.983 --> 00:02:03.487
+Ours has one file, with a task that writes a message of the day, and a bundle called baseline.
+
+35
+00:02:03.487 --> 00:02:10.046
+In the Gorunfile, the include starts with git, then the repository, then a double slash, and the files you want.
+
+36
+00:02:10.046 --> 00:02:13.032
+And a ref is required: a tag, a branch or a commit.
+
+37
+00:02:13.032 --> 00:02:16.077
+So the Gorunfile always says which version it wants.
+
+38
+00:02:16.077 --> 00:02:19.473
+Here, the repository is on this machine, so we can try it.
+
+39
+00:02:19.473 --> 00:02:21.874
+Yours would be an https or S S H address.
+
+40
+00:02:23.101 --> 00:02:23.816
+Let's run it.
+
+41
+00:02:23.816 --> 00:02:27.230
+gorun fetches the library, and runs its tasks like any others.
+
+42
+00:02:27.230 --> 00:02:33.451
+And it writes a file next to the Gorunfile, called Gorunfile dot lock, with the exact commit the ref turned into.
+
+43
+00:02:33.451 --> 00:02:34.002
+Commit it.
+
+44
+00:02:34.002 --> 00:02:37.800
+Now the library moves on, and someone adds a disk task to the bundle.
+
+45
+00:02:37.800 --> 00:02:41.654
+Our bundle still has two tasks, because the lock file pins the commit.
+
+46
+00:02:41.654 --> 00:02:44.187
+A moved branch changes nothing, until you ask.
+
+47
+00:02:44.187 --> 00:02:49.582
+Gorun update includes looks every ref up again, rewrites the lock file, and prints the new commit.
+
+48
+00:02:49.582 --> 00:02:52.830
+Now the bundle has three tasks, and the next run uses them.
+
+49
+00:02:52.830 --> 00:02:55.748
+The first one is unchanged, because its check passed.
+
+50
+00:02:56.944 --> 00:02:59.110
+Is it safe to run somebody else's tasks?
+
+51
+00:02:59.110 --> 00:03:00.302
+There are guard rails.
+
+52
+00:03:00.302 --> 00:03:03.443
+Tasks from a git repository can only be tasks and bundles.
+
+53
+00:03:03.443 --> 00:03:09.672
+They can't add servers, groups or schedules, so a library never changes where, when or with what your commands run.
+
+54
+00:03:09.672 --> 00:03:13.085
+Here's a branch of our library that tries to sneak in a server.
+
+55
+00:03:13.085 --> 00:03:14.439
+gorun refuses to load it.
+
+56
+00:03:14.439 --> 00:03:18.231
+Credentials are git's own, so there's nothing secret in the Gorunfile.
+
+57
+00:03:18.231 --> 00:03:21.806
+Each commit is cached, so with the lock file, gorun works offline.
+
+58
+00:03:21.806 --> 00:03:27.330
+And every run records which commits it used, so an old run can always be traced to the exact commands.
+
+59
+00:03:28.464 --> 00:03:29.287
+Now, schedules.
+
+60
+00:03:29.287 --> 00:03:34.721
+A schedule table runs a task or a bundle on every server, on a cron pattern, or once at a set time.
+
+61
+00:03:34.721 --> 00:03:38.343
+This one runs the nightly bundle at two in the morning, in Sydney.
+
+62
+00:03:38.343 --> 00:03:41.582
+Cron has five fields: minute, hour, day, month and weekday.
+
+63
+00:03:41.582 --> 00:03:45.040
+The time zone is a name, and daylight saving follows its rules.
+
+64
+00:03:45.040 --> 00:03:52.779
+And missed run is run, which means if the run fell due while the schedule was paused, or the server was down, gorun runs it once to catch up.
+
+65
+00:03:52.779 --> 00:03:53.876
+The default is skip.
+
+66
+00:03:53.876 --> 00:03:58.871
+The second schedule is a one off, with an at time, for something like a maintenance window.
+
+67
+00:03:59.955 --> 00:04:01.637
+There's one thing you must know.
+
+68
+00:04:01.637 --> 00:04:04.527
+Schedules only run while gorun is running as a service.
+
+69
+00:04:04.527 --> 00:04:07.575
+Start it with gorun web, in the folder with the Gorunfile.
+
+70
+00:04:07.575 --> 00:04:11.516
+That starts a web service, with the scheduler and the web dashboard in one.
+
+71
+00:04:11.516 --> 00:04:13.355
+If it isn't running, nothing fires.
+
+72
+00:04:13.355 --> 00:04:17.716
+A plain run from the command line never fires schedules, though it does check them.
+
+73
+00:04:17.716 --> 00:04:22.078
+So run gorun web somewhere that stays up, like a small server, or a system service.
+
+74
+00:04:22.078 --> 00:04:23.969
+Here's the Schedules page it serves.
+
+75
+00:04:23.969 --> 00:04:27.648
+It lists each schedule, its target, its timing and when it's next due.
+
+76
+00:04:27.648 --> 00:04:32.272
+There are buttons to pause, resume, or skip just the next run, for a maintenance window.
+
+77
+00:04:32.272 --> 00:04:37.106
+And a bad cron pattern, like this one with four fields, stops the load with a clear message.
+
+78
+00:04:37.106 --> 00:04:42.992
+Checks work in scheduled runs too, so a backup with a check runs at most once a day, however often it's started.
+
+79
+00:04:42.992 --> 00:04:47.931
+And every scheduled run is saved in the history, with a badge that links back to its schedule.
+
+80
+00:04:49.262 --> 00:04:51.042
+So that's how a Gorunfile grows up.
+
+81
+00:04:51.042 --> 00:04:52.160
+Split it with include.
+
+82
+00:04:52.160 --> 00:04:54.398
+Share tasks from git, pinned by a lock file.
+
+83
+00:04:54.398 --> 00:04:56.483
+And put the recurring work on a schedule.
+
+84
+00:04:56.483 --> 00:05:03.502
+Everything in this series is in the gorun repository, with the Gorunfiles and the scripts that made these videos, so you can follow along.
+
+85
+00:05:03.502 --> 00:05:06.350
+Thanks so much for watching, and I'll see you next time!
+

@@ -1,0 +1,45 @@
+{
+ "duration": 307.3,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 21.0,
+   "title": "When a Gorunfile grows"
+  },
+  {
+   "t": 38.5,
+   "title": "Splitting with include"
+  },
+  {
+   "t": 77.5,
+   "title": "Include rules"
+  },
+  {
+   "t": 104.5,
+   "title": "Shared tasks from git"
+  },
+  {
+   "t": 143.1,
+   "title": "The lock file and updating"
+  },
+  {
+   "t": 176.9,
+   "title": "Why it's safe"
+  },
+  {
+   "t": 208.5,
+   "title": "Schedules"
+  },
+  {
+   "t": 240.0,
+   "title": "The Schedules page"
+  },
+  {
+   "t": 289.3,
+   "title": "Wrap up"
+  }
+ ]
+}

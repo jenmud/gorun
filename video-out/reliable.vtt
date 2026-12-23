@@ -1,0 +1,446 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:00.702
+Welcome back!
+
+2
+00:00:00.702 --> 00:00:04.751
+Last time, we wrote a Gorunfile, and used the terminal interface to run it.
+
+3
+00:00:04.751 --> 00:00:07.505
+Today, we're going to make that Gorunfile reliable.
+
+4
+00:00:07.505 --> 00:00:08.855
+We'll cover three things.
+
+5
+00:00:08.855 --> 00:00:12.958
+Checks, which skip work that's already done, and prove that a change worked.
+
+6
+00:00:12.958 --> 00:00:14.956
+Secrets, which stay out of your file.
+
+7
+00:00:14.956 --> 00:00:17.979
+And templates, which give every server its own settings.
+
+8
+00:00:17.979 --> 00:00:22.568
+We'll try each one on its own, for real, and then put them together on our web fleet.
+
+9
+00:00:23.646 --> 00:00:26.389
+So what goes wrong when you use a Gorunfile for real?
+
+10
+00:00:26.389 --> 00:00:31.150
+First, you run it again, and it repeats everything, even though most of it was already done.
+
+11
+00:00:31.150 --> 00:00:34.462
+Second, a command can finish without the thing actually working.
+
+12
+00:00:34.462 --> 00:00:39.171
+Third, the moment you need a password or a token, you're tempted to paste it into the file.
+
+13
+00:00:39.171 --> 00:00:41.552
+And fourth, no two servers are quite the same.
+
+14
+00:00:41.552 --> 00:00:43.880
+Staging has different settings to production.
+
+15
+00:00:43.880 --> 00:00:47.348
+Checks, verify, secrets and templates are the answer to those four.
+
+16
+00:00:48.358 --> 00:00:49.759
+Let's start with checks.
+
+17
+00:00:49.759 --> 00:00:56.295
+A task can carry a check, which is a command that runs first, and answers one question: is there anything to do?
+
+18
+00:00:56.295 --> 00:00:58.746
+If the check exits zero, the answer is no.
+
+19
+00:00:58.746 --> 00:01:01.372
+gorun marks the task unchanged, and skips it.
+
+20
+00:01:01.372 --> 00:01:03.298
+Anything else, and the task runs.
+
+21
+00:01:03.298 --> 00:01:05.399
+Here, the config task writes a file.
+
+22
+00:01:05.399 --> 00:01:07.558
+Its check looks for the line we want.
+
+23
+00:01:07.558 --> 00:01:08.842
+Its command writes it.
+
+24
+00:01:08.842 --> 00:01:13.744
+And its verify, which runs after the command, looks again, to prove the change took.
+
+25
+00:01:14.911 --> 00:01:15.726
+Let's run it.
+
+26
+00:01:15.726 --> 00:01:19.615
+The first time, the check fails, because the file isn't there.
+
+27
+00:01:19.615 --> 00:01:22.626
+So the task runs, and gorun says okay, verified.
+
+28
+00:01:22.626 --> 00:01:25.323
+That word, verified, is the verify passing.
+
+29
+00:01:25.323 --> 00:01:27.518
+Run it again, and the check passes.
+
+30
+00:01:27.518 --> 00:01:31.971
+The task is unchanged, nothing ran, and the summary says one unchanged.
+
+31
+00:01:31.971 --> 00:01:35.609
+That's what makes a Gorunfile safe to run again and again.
+
+32
+00:01:35.609 --> 00:01:39.874
+Unchanged counts as a success, so tasks that depend on it still run.
+
+33
+00:01:39.874 --> 00:01:42.194
+And a task with no check always runs.
+
+34
+00:01:43.396 --> 00:01:44.906
+Two more options help here.
+
+35
+00:01:44.906 --> 00:01:46.304
+Gorun check is a dry run.
+
+36
+00:01:46.304 --> 00:01:49.940
+Only the checks run, and nothing is copied, installed or changed.
+
+37
+00:01:49.940 --> 00:01:52.680
+Each task ends up either unchanged, or would run.
+
+38
+00:01:52.680 --> 00:01:55.365
+And gorun run dash dash force does the opposite.
+
+39
+00:01:55.365 --> 00:02:01.237
+It skips the checks, and runs everything anyway, for when you want a task to run whatever its check says.
+
+40
+00:02:01.237 --> 00:02:02.803
+You can't use both together.
+
+41
+00:02:02.803 --> 00:02:05.320
+One important rule: a check should only look.
+
+42
+00:02:05.320 --> 00:02:10.130
+It must never change the machine, because in a dry run, it's the only thing that runs.
+
+43
+00:02:11.277 --> 00:02:14.095
+Now, verify, which goes hand in hand with the check.
+
+44
+00:02:14.095 --> 00:02:17.400
+The check runs before the command, and asks: should this run?
+
+45
+00:02:17.400 --> 00:02:20.001
+The verify runs after it, and asks: did it work?
+
+46
+00:02:20.001 --> 00:02:21.518
+If it fails, the task fails.
+
+47
+00:02:21.518 --> 00:02:27.261
+Here, I've broken the command on purpose, so it writes version two point three, instead of two point four.
+
+48
+00:02:27.261 --> 00:02:33.871
+The command itself succeeds, but the verify notices the file is wrong, and the task fails, with the reason: verify failed.
+
+49
+00:02:33.871 --> 00:02:36.038
+Any tasks that depend on it are skipped.
+
+50
+00:02:36.038 --> 00:02:39.776
+That's how you catch a service that installed fine, but didn't start.
+
+51
+00:02:40.856 --> 00:02:42.552
+Checks have a sibling for files.
+
+52
+00:02:42.552 --> 00:02:47.799
+Check copies compares the MD5 of every file a task would copy, with the file already on the server.
+
+53
+00:02:47.799 --> 00:02:51.297
+If they all match, nothing is copied, and the command doesn't run.
+
+54
+00:02:51.297 --> 00:02:56.809
+In our web fleet, the site task copies a rendered page, and its command only runs when the page changed.
+
+55
+00:02:56.809 --> 00:02:59.459
+A file that isn't on the server counts as changed.
+
+56
+00:02:59.459 --> 00:03:04.441
+And the comparison costs only a few bytes of traffic, because the server hashes its own files.
+
+57
+00:03:04.441 --> 00:03:08.522
+If a server can't compare, gorun just copies anyway, so it never fails a run.
+
+58
+00:03:09.540 --> 00:03:12.790
+Real servers are slow, flaky, and sometimes still booting.
+
+59
+00:03:12.790 --> 00:03:13.911
+Three settings help.
+
+60
+00:03:13.911 --> 00:03:17.217
+A timeout stops one hung server from holding up everything.
+
+61
+00:03:17.217 --> 00:03:20.578
+A task that runs too long fails with exit code one two four.
+
+62
+00:03:20.578 --> 00:03:27.582
+Retries try again after a failure, which is great for package locks and network blips, and each attempt gets a fresh timeout.
+
+63
+00:03:27.582 --> 00:03:30.720
+And rerun says whether running a task again is harmless.
+
+64
+00:03:30.720 --> 00:03:34.362
+Mark a task safe if it only converges, like installing a package.
+
+65
+00:03:34.362 --> 00:03:37.276
+Tasks marked unsafe are never retried automatically.
+
+66
+00:03:38.368 --> 00:03:39.097
+Now, secrets.
+
+67
+00:03:39.097 --> 00:03:40.724
+Never put one in a Gorunfile.
+
+68
+00:03:40.724 --> 00:03:43.697
+Instead, write a dollar sign and the variable's name.
+
+69
+00:03:43.697 --> 00:03:49.139
+gorun fills it in from its own environment, or from a dot env file in the folder you run it from.
+
+70
+00:03:49.139 --> 00:03:50.598
+Keep that file out of git.
+
+71
+00:03:50.598 --> 00:03:53.290
+Here, the token is only a name in the Gorunfile.
+
+72
+00:03:53.290 --> 00:03:55.086
+The real value lives in dot env.
+
+73
+00:03:55.086 --> 00:04:00.640
+When we run it, the task can use the token, and the output shows only what the task chose to print.
+
+74
+00:04:00.640 --> 00:04:09.279
+gorun sends the values to the task over standard input, so they don't show up in gorun's logs, the history, the events, or the process list on the server.
+
+75
+00:04:10.428 --> 00:04:12.999
+Environment variables don't have to be secrets.
+
+76
+00:04:12.999 --> 00:04:20.276
+Set them globally, on a group, on a server, or on a task, and the most specific one wins: task, then server, then group, then global.
+
+77
+00:04:20.276 --> 00:04:25.145
+In our fleet, every server is production, except web four, which overrides it to staging.
+
+78
+00:04:25.145 --> 00:04:28.428
+And a task's command reads them as ordinary shell variables.
+
+79
+00:04:29.292 --> 00:04:32.452
+Next, templates, which give every server its own settings.
+
+80
+00:04:32.452 --> 00:04:37.464
+Every setting in a Gorunfile is a template, filled in for each server before the run starts.
+
+81
+00:04:37.464 --> 00:04:42.203
+Double curly braces and dot name gives the server's name, and dot hostname its address.
+
+82
+00:04:42.203 --> 00:04:45.363
+Index dot env vars gives one of its environment variables.
+
+83
+00:04:45.363 --> 00:04:50.702
+And server variables, set on a server, a group or the whole file, are read as dot server dot vars.
+
+84
+00:04:50.702 --> 00:04:55.169
+Here's one task that says which server it is, and each server gets its own answer.
+
+85
+00:04:55.169 --> 00:05:00.290
+Web one runs production on port eighty eighty, and staging runs staging on port ninety ninety.
+
+86
+00:05:01.317 --> 00:05:02.759
+Files can be templates too.
+
+87
+00:05:02.759 --> 00:05:07.458
+Add render true to a copy, and gorun fills the file in for each server before it's sent.
+
+88
+00:05:07.458 --> 00:05:13.011
+This config file reads the server's name, its environment, its port, and a task variable called workers.
+
+89
+00:05:13.011 --> 00:05:16.802
+Task variables belong to the task, and are the same everywhere it runs.
+
+90
+00:05:16.802 --> 00:05:18.404
+Each server gets its own copy.
+
+91
+00:05:18.404 --> 00:05:25.666
+And if a command has double curly braces of its own, like docker ps with a format, set raw true, and gorun leaves it exactly as written.
+
+92
+00:05:26.633 --> 00:05:29.151
+Let's put it all together on the web fleet.
+
+93
+00:05:29.151 --> 00:05:35.066
+The nginx task checks that nginx is installed and running, and verifies that it's running afterwards.
+
+94
+00:05:35.066 --> 00:05:37.993
+The site task renders a page, and checks the copy.
+
+95
+00:05:37.993 --> 00:05:43.030
+The announce task posts to a webhook with a secret token, and says which server it is.
+
+96
+00:05:43.030 --> 00:05:45.313
+First, a dry run, on brand new servers.
+
+97
+00:05:45.313 --> 00:05:48.710
+Every task would run: nineteen tasks, and nothing changed.
+
+98
+00:05:48.710 --> 00:05:49.764
+Then the real run.
+
+99
+00:05:49.764 --> 00:05:51.403
+All nineteen tasks complete.
+
+100
+00:05:52.513 --> 00:05:53.492
+Now run it again.
+
+101
+00:05:53.492 --> 00:05:54.932
+Look at the verbose view.
+
+102
+00:05:54.932 --> 00:05:58.329
+Update, smoke and announce run, because they have no check.
+
+103
+00:05:58.329 --> 00:06:02.476
+But nginx and site say unchanged, with an equals sign, and take no time.
+
+104
+00:06:02.476 --> 00:06:05.125
+Eight of the nineteen tasks had nothing to do.
+
+105
+00:06:05.125 --> 00:06:06.910
+Now suppose we change the page.
+
+106
+00:06:06.910 --> 00:06:10.595
+Only site runs again on every server, and nginx stays unchanged.
+
+107
+00:06:10.595 --> 00:06:15.548
+And a dry run afterwards lists exactly what would run next, without touching anything.
+
+108
+00:06:16.651 --> 00:06:18.935
+So that's how you make a deployment reliable.
+
+109
+00:06:18.935 --> 00:06:25.788
+Checks skip what's done, verify proves the change took, secrets stay out of the file, and templates give every server its own settings.
+
+110
+00:06:25.788 --> 00:06:32.540
+In the next video, we'll scale up: splitting a big Gorunfile across files, sharing tasks between projects, and running on a schedule.
+
+111
+00:06:32.540 --> 00:06:34.774
+Thanks for watching, and I'll see you there!
+

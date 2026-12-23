@@ -1,0 +1,57 @@
+{
+ "duration": 395.6,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 23.6,
+   "title": "What goes wrong"
+  },
+  {
+   "t": 48.4,
+   "title": "Checks: skip work that's done"
+  },
+  {
+   "t": 103.4,
+   "title": "Dry runs and forcing"
+  },
+  {
+   "t": 131.3,
+   "title": "Verify: prove it worked"
+  },
+  {
+   "t": 160.9,
+   "title": "Checking copies"
+  },
+  {
+   "t": 189.5,
+   "title": "Timeouts, retries and rerun safety"
+  },
+  {
+   "t": 218.4,
+   "title": "Secrets"
+  },
+  {
+   "t": 250.4,
+   "title": "Environment variables"
+  },
+  {
+   "t": 269.3,
+   "title": "Templates"
+  },
+  {
+   "t": 301.3,
+   "title": "Template files and raw"
+  },
+  {
+   "t": 326.6,
+   "title": "Putting it together"
+  },
+  {
+   "t": 376.7,
+   "title": "Wrap up"
+  }
+ ]
+}

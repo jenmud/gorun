@@ -139,7 +139,7 @@ SCENES = [
         (6, run_output("gorun run --plain", "git-bad")),
         (8, slide("A library can only add tasks", [
             ("", "Tasks and bundles only", "no servers, groups or schedules"),
-            ("", "Pinned by the lock file", "until you run --update-includes"),
+            ("", "Pinned by the lock file", "until you run gorun update-includes"),
             ("", "Credentials are git's own", "nothing secret in the Gorunfile"),
             ("", "Recorded with every run", "the ref and the commit that ran"),
         ])),

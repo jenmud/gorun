@@ -20,7 +20,7 @@ NARRATION = {
         "Or bind it to localhost with G O R U N address, and reach it through an S S H tunnel."
     ),
     "gorunfiles": (
-        "Let's fill it in. Everything about the open Gorunfile is under Gorunfile in the menu, with a tab for each part. "
+        "Let's fill it in. Everything about the open Gorunfile is under Set up in the menu, with a tab for each part. "
         "On Servers, adding a server takes its address, its login and its distribution, and you pick its tasks from a list, in the order they should run.\n"
         "On Settings, Import takes a Gorunfile from your computer, or a zip. "
         "It's checked to load before anything changes, and the one before is kept as an earlier version.\n"
@@ -35,9 +35,9 @@ NARRATION = {
     ),
     "run": (
         "Let's run something. The Live page is about what's running right now, and it's quiet until something starts. "
-        "The Run page is the same picker we used in the terminal. "
-        "Tick the servers, then either a bundle or some tasks, and press Run selected.\n"
-        "The page jumps to Live. The strip at the top counts what's going: runs, busy servers, and tasks. "
+        "The Run page asks three things. Where? Tick the servers. What? Their usual tasks, a bundle, or just the tasks you pick. "
+        "And how? Check only is a dry run, which changes nothing. The bar at the bottom sums it up, and then you press Run now.\n"
+        "The page jumps to Live. At the top, it says in words how things are going, with a ring that fills as tasks finish. "
         "Each run shows how long it's been going, how long it usually takes, and about how long is left. "
         "A task that takes twice its usual time is marked slow. "
         "Open a server to see its tasks, with the one that's running right now.\n"
@@ -62,10 +62,9 @@ NARRATION = {
         "Or trim the history to the newest runs, as many as you want to keep. Both ask first, and never touch a run that's still going."
     ),
     "phone": (
-        "And it all works on a phone. The header folds into a menu button, so the live dot and the run in progress stay in view, "
-        "and the menu opens every page, the time zone, signing in, and users. The header stays at the top while you scroll.\n"
-        "History puts each run's time, servers and tasks under its title. And on Stats, tap a chart to see its numbers. "
-        "On a wider screen, it all looks just as before."
+        "And it all works on a phone. The pages you use most sit in a bar at the bottom, under your thumb, "
+        "and Menu opens every page, the time zone, signing in, and users. Look, in the same menu, picks a dark or a light theme, or follows your device.\n"
+        "History puts each run's time, servers and tasks under its title. And on Stats, tap a chart to see its numbers."
     ),
     "terminal": (
         "And runs from other places show up here too. Start a run from a terminal on the same machine, "
@@ -95,7 +94,7 @@ NARRATION = {
     ),
     "assistant": (
         "And there's the Assistant tab: a small language model, trained on gorun, that runs on your own machine. "
-        "Or an admin can pick Claude, or any OpenAI compatible API, such as Ollama, in its Provider panel. "
+        "Or an admin can pick Claude, or any OpenAI compatible API, such as Ollama, under Assistant settings. "
         "It explains failed runs, writes small tasks for you, each with a check and a verify, and sets up schedules.\n"
         "It's experimental, though, and needs a lot more training. It can still make things up, so read everything it writes. "
         "Video ten covers it in detail."

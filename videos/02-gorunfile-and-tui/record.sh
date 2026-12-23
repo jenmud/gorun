@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d); trap 'tmux kill-session -t vid2 2>/dev/null || true; rm -rf "$work"' EXIT
-(cd "$src" && go build -o "$work/gorun" ./cmd)
+(cd "$src" && go build ${VERSION:+-ldflags "-X main.version=$VERSION"} -o "$work/gorun" ./cmd)
 
 # g <db> <args...> is gorun with its own history database, as dev@laptop
 g() { local db=$1; shift
@@ -56,7 +56,7 @@ tmuxrun "$r" "$hist" 104 34; keys A Enter
 sleep 3; snap live-compact
 keys Down Enter; snap live-expanded
 keys v; snap live-verbose
-keys Home Down Enter; snap live-output
+keys Home Down Enter; sleep 2; snap live-output
 sleep 25; snap live-verbose-failed
 # the same run, compact, left alone to the end
 tmuxrun "$r" "$hist" 104 34; keys A Enter; sleep 27; snap live-failed

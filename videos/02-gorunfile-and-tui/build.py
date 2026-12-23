@@ -44,7 +44,7 @@ def tmux(name, badge="", title="gorun"):
         out = []
         for ln in text.split("\n"):
             m = re.search(r"\b(web-\d|db-1)\b", ANSI.sub("", ln))
-            out.append(ln.replace("local", IPS[m.group(1)], 1) if m else ln)
+            out.append(re.sub(r"local(?!host)", IPS[m.group(1)], ln, count=1) if m else ln)
         return "\n".join(out)
 
     rows = len((CAP / f"{name}.txt").read_text().rstrip("\n").split("\n"))

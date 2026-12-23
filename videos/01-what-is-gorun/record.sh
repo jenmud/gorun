@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d); trap 'tmux kill-session -t vid 2>/dev/null || true; rm -rf "$work"' EXIT
-(cd "$src" && go build -o "$work/gorun" ./cmd)
+(cd "$src" && go build ${VERSION:+-ldflags "-X main.version=$VERSION"} -o "$work/gorun" ./cmd)
 touch "$work/h.db"
 env="GORUN_SKIP_NATS=1 GORUN_DB_PATH=$work/h.db GORUN_LOG_FILE=$work/g.log"
 start() { local dir=$1; shift; tmux kill-session -t vid 2>/dev/null || true

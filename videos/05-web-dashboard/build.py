@@ -113,7 +113,7 @@ SCENES = [
     ]),
     ("run", None, [
         (4, shot("live-empty", "Live: what is running now")),
-        (5, shot("run-picker", "Run: pick servers, then tasks or a bundle")),
+        (5, shot("run-picker", "Run: where, what and how")),
         (5, shot("live-run", "Live: elapsed, usual time and time left")),
         (5, shot("live-srv", "Open a server to see its tasks")),
         (5, shot("live-attention", "Needs attention: every failure on the page")),
@@ -131,7 +131,7 @@ SCENES = [
         (6, shot("history-pick", "Tick runs to delete them, or trim to the newest")),
     ]),
     ("phone", None, [
-        (6, phones(["phone-live", "phone-menu", "phone-history"], "On a phone: one row of header, and a Menu button")),
+        (6, phones(["phone-live", "phone-menu", "phone-history"], "On a phone: the main pages at the bottom, the rest under Menu")),
         (5, phones(["phone-stats"], "Stats: tap a chart to see its numbers")),
     ]),
     ("terminal", None, [(1, slide("One place to look", [
@@ -153,7 +153,7 @@ SCENES = [
         (6, shot("assistant", "The Assistant tab")),
         (5, slide("Experimental", [
             ("", "A small model, trained on gorun", "runs on your own machine"),
-            ("", "Or Claude, OpenAI or Ollama", "picked in its Provider panel"),
+            ("", "Or Claude, OpenAI or Ollama", "picked under Assistant settings"),
             ("warn", "Needs much more training", "it can make things up: read everything it writes"),
         ])),
     ]),

@@ -134,11 +134,11 @@ SCENES = [
     ]),
     ("lint", None, [
         (9, out("gorun doctor --no-ssh -f prod/Gorunfile", "lint", keep=lambda t: not t.startswith("info"), font=30)),
-        (5, shot("web-lint", "Lint: why, and the line it is about")),
+        (5, shot("web-lint", "Check, Your Gorunfile: why, and the line it is about")),
     ]),
     ("doctor", None, [
         (9, out("gorun doctor -s web-1", "doctor", exit_code=False, font=26, keep=lambda t: "du -xh" not in t)),
-        (5, shot("web-doctor", "Check → the servers: the same, from the browser", DEMO_BADGE)),
+        (5, shot("web-doctor", "Check, Your servers: the same, from the browser", DEMO_BADGE)),
     ]),
     ("why", None, [
         (5, out("gorun run -f why/Gorunfile --plain", "why-run", first=-5, font=28)),

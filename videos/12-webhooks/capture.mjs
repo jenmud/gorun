@@ -108,7 +108,7 @@ await p.waitForTimeout(500); await top(); await shot("hook-made");
 await fetch(receiver + "/secret", { method: "POST", body: (await p.locator("[data-new-secret]").textContent()).trim() });
 await Promise.all([p.waitForNavigation(), p.click("button:has-text('Send a test')")]);
 await p.waitForTimeout(800);
-await p.getByText("Webhooks gorun posts to").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -60)); await p.waitForTimeout(300);
+await p.getByText("Get told about runs").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -60)); await p.waitForTimeout(300);
 await shot("hook-tested");
 
 // a deploy through the token: its posts arrive as it starts and as it ends
@@ -120,7 +120,7 @@ await p.setViewportSize({ width: 1100, height: 680 });
 const done = posts.find((x) => x.event !== "started" && x.event !== "test" && x.msg.run);
 if (done) save("payload.json", done.msg);
 await go("/webhooks");
-await p.getByText("Webhooks gorun posts to").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -60)); await p.waitForTimeout(300);
+await p.getByText("Get told about runs").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -60)); await p.waitForTimeout(300);
 await shot("hook-list");
 
 await b.close();

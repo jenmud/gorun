@@ -56,7 +56,7 @@ def first_use():
         "gorun is serving on http://localhost:8080 (listening on :8080, all interfaces)",
         "Press ctrl+c to stop.",
         "downloading llama-b12359-bin-ubuntu-vulkan-x64.tar.gz  36 MB",
-        "downloading gorun-qwen3-4b-v6-q4_k_m.gguf  2.5 GB",
+        "downloading gorun-qwen3-4b-v10-q4_k_m.gguf  2.5 GB",
         "  kept in ~/.cache/gorun/llm",
     ]
     return shell([("cmd", "gorun web")] + [("out", ln) for ln in lines], "bash")
@@ -67,7 +67,7 @@ SCENES = [
     ("start", None, [
         (5, shot("assistant", "The Assistant tab, in gorun web")),
         (9, first_use()),
-        (6, shot("assistant-stats", "The Model panel: where it runs, and how fast")),
+        (6, shot("assistant-stats", "Assistant settings: where it runs, and how fast")),
         (7, slide("Private by default", [
             ("", "The model runs on this machine", "your Gorunfile and run history don't leave it"),
             ("", "It reads", "your tasks, bundles and servers, and the recent runs"),
@@ -86,12 +86,12 @@ SCENES = [
     ]),
     ("write", None, [
         (12, shot("write", "Small tasks, each with a check and a verify")),
-        (14, shot("complex", "A bigger job: read it first, its check would skip every backup")),
+        (14, shot("complex", "A bigger job: read it first, its check would skip later backups")),
         (5, shot("complex-saved", "Save these tasks: saved straight away")),
         (6, shot("tasks-saved", "Ready on the Tasks page")),
     ]),
     ("distro", None, [
-        (8, shot("distro", "db-1 runs Rocky: dnf, not apt-get")),
+        (8, shot("distro", "A part for each distribution: db-1 runs Rocky, so it uses dnf")),
         (6, shot("try-checks", "Try their checks on: only the checks run, nothing changes")),
         (6, slide("Tested before you see them", [
             ("", "Every command is parsed", "sh -n: one that doesn't parse goes back to the model"),
@@ -113,8 +113,8 @@ SCENES = [
         (6, shot("generate-done", "Review, edit what's wrong, then save")),
     ]),
     ("experimental", None, [(1, slide("Experimental", [
-        ("", "Model v8: 87% of 938 held-out tests", "the stock model, on an older set: about 6 in 10"),
-        ("", "Working tasks about 9 times in 10", "and every schedule right: 118 of 118"),
+        ("", "Model v10: 103 of 120 test questions", "version 8 got 99 on the same set"),
+        ("", "Tasks asked for in the chat: 20 of 20", "a quoting slip goes back to the model to fix"),
         ("warn", "Weak on general questions about gorun", "it can make up options: check go-run.dev"),
         ("warn", "Needs much more training", "review every task before you run it"),
     ]))]),

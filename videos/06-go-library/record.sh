@@ -14,7 +14,7 @@ work=$(mktemp -d); trap 'tmux kill-session -t vid6 2>/dev/null || true; stop_our
 (cd "$src/examples/rollout" && go build -o "$work/rollout" .)
 (cd "$src/examples/servicedeck" && go build -o "$work/servicedeck" .)
 
-as_dev() { unshare --map-root-user --uts sh -c 'hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH="$0" GORUN_LOG_FILE="$1" "${@:2}"' "$work/h.db" "$work/g.log" "$@"; }
+as_dev() { unshare --map-root-user --uts bash -c 'hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH="$0" GORUN_LOG_FILE="$1" "${@:2}"' "$work/h.db" "$work/g.log" "$@"; }
 
 for p in hello events pick; do (cd "$here/demo" && as_dev "$work/$p") > "$out/$p.txt" 2>&1 || true; done
 (cd "$here/demo" && as_dev "$work/hist") >/dev/null 2>&1 || true  # one earlier run, for the list

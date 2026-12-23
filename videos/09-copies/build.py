@@ -63,7 +63,7 @@ def block(start):
 
 def toml(start, title="Gorunfile"):
     a, b = block(start)
-    return code(GORUNFILE, a, b, title, window_lines=26, font=30)
+    return code(GORUNFILE, a, b, title, window_lines=22, font=30)
 
 
 def title_slide():

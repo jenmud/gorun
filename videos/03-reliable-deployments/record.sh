@@ -11,10 +11,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=$(mktemp -d); trap 'tmux kill-session -t vid3 2>/dev/null || true; rm -rf "$work"' EXIT
-(cd "$src" && go build -o "$work/gorun" ./cmd)
+(cd "$src" && go build ${VERSION:+-ldflags "-X main.version=$VERSION"} -o "$work/gorun" ./cmd)
 
 # g <args...>: gorun as dev@laptop, with its own history database
-g() { unshare --map-root-user --uts sh -c 'hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH="$0" GORUN_LOG_FILE="$1" "$2" "${@:3}"' \
+g() { unshare --map-root-user --uts bash -c 'hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_SKIP_NATS=1 GORUN_DB_PATH="$0" GORUN_LOG_FILE="$1" "$2" "${@:3}"' \
     "$work/h.db" "$work/g.log" "$work/gorun" "$@"; }
 plain() { local dir=$1 name=$2; shift 2; (cd "$dir" && g "$@" --plain) > "$out/$name.txt" 2>&1 || true; }
 

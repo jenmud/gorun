@@ -110,7 +110,7 @@ SCENES = [
             ("", "Webhooks report runs", "to Slack, Discord or any URL: started, failed, changed, finished"),
         ])),
     ]),
-    ("page", None, [(1, shot("page-empty", "Webhooks, in the header: tokens above, webhooks below"))]),
+    ("page", None, [(1, shot("page-empty", "Webhooks, in the menu: tokens above, webhooks below"))]),
     ("token", None, [
         (8, shot("token-form", "A name, the servers it may use, and what it runs")),
         (7, shot("token-made", "Shown once: gorun keeps only its SHA-256 hash")),

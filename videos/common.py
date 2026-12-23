@@ -108,23 +108,36 @@ def window(title, inner, font=24, lh=1.3, badge="", minw=0):
     )
 
 
+def untab(line):
+    """Tabs in a captured line become spaces up to the next 8th column; colour codes take no room."""
+    out, col = [], 0
+    line = re.sub(r"\t(?=(\x1b\[[0-9;]*m)*│)", "\v", line)  # a border here was drawn over the tab's last column
+    for part in re.split(r"(\x1b\[[0-9;]*m|[\t\v])", line):
+        if part in ("\t", "\v"):
+            part = " " * (8 - col % 8 - (part == "\v"))
+        out.append(part)
+        if not part.startswith("\x1b"):
+            col += len(part)
+    return "".join(out)
+
+
 def tmux(name, badge="", title="gorun", relabel=None, minw=1560, font=26, lh=1.25):
     """A captured gorun screen in a window. relabel(text) may rewrite the text first."""
-    text = (CAP / f"{name}.txt").read_text(errors="replace")
+    text = "\n".join(map(untab, (CAP / f"{name}.txt").read_text(errors="replace").split("\n")))
     if relabel:
         text = relabel(text)
     text = "\n".join(ln.rstrip() for ln in text.rstrip("\n").split("\n"))
     return window(title, convert(text), font=font, lh=lh, badge=badge, minw=minw)
 
 
-def shell(lines, title="bash"):
+def shell(lines, title="bash", lh=1.5):
     """lines: list of (kind, text) where kind is 'cmd' (typed) or 'out'."""
     out = []
     for kind, text in lines:
         t = html.escape(text)
         out.append(f'<span style="color:#5eead4">❯</span> <span style="color:#fafafa">{t}</span>' if kind == "cmd"
                    else f'<span style="color:#9aa3b5">{t}</span>')
-    return window(title, "\n".join(out), font=32, lh=1.5)
+    return window(title, "\n".join(out), font=32, lh=lh)
 
 
 TOML_SECTION = re.compile(r"^\[.*\]$")

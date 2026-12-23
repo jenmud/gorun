@@ -1,0 +1,37 @@
+{
+ "duration": 199.1,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 22.8,
+   "title": "Copy tables"
+  },
+  {
+   "t": 52.3,
+   "title": "Rules"
+  },
+  {
+   "t": 79.1,
+   "title": "Folders"
+  },
+  {
+   "t": 100.1,
+   "title": "Upload progress"
+  },
+  {
+   "t": 129.0,
+   "title": "check_copies"
+  },
+  {
+   "t": 166.9,
+   "title": "In the Go library"
+  },
+  {
+   "t": 182.3,
+   "title": "Wrap up"
+  }
+ ]
+}

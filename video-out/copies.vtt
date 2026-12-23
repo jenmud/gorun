@@ -1,0 +1,226 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:00.721
+Welcome back!
+
+2
+00:00:00.721 --> 00:00:05.045
+Most deployments need to put files on servers: a config, a website, a release.
+
+3
+00:00:05.045 --> 00:00:12.530
+Today, we're going to look at how gorun copies files, how it shows you the progress, and how it skips the files that are already there.
+
+4
+00:00:12.530 --> 00:00:14.249
+This time the servers are real.
+
+5
+00:00:14.249 --> 00:00:20.126
+They're three S S H servers, running in Docker on this machine, and every copy you'll see goes over S S H.
+
+6
+00:00:20.126 --> 00:00:21.845
+Same synthetic voice as before.
+
+7
+00:00:22.822 --> 00:00:25.163
+To copy files, add a copy table to a task.
+
+8
+00:00:25.163 --> 00:00:27.226
+Copies run before the task's command.
+
+9
+00:00:27.226 --> 00:00:28.508
+Here's the config task.
+
+10
+00:00:28.508 --> 00:00:35.198
+The first copy takes a file from your machine, and because render is true, it's filled in as a template for each server.
+
+11
+00:00:35.198 --> 00:00:37.595
+The server's name goes right into the file.
+
+12
+00:00:37.595 --> 00:00:41.497
+The mode sets its permissions, and dst is where it goes on the server.
+
+13
+00:00:41.497 --> 00:00:43.839
+The second copy has no source file at all.
+
+14
+00:00:43.839 --> 00:00:46.180
+It's just inline content, also a template.
+
+15
+00:00:46.180 --> 00:00:47.407
+And here's the result.
+
+16
+00:00:47.407 --> 00:00:51.142
+Each server got its own config, and the mode really is six hundred.
+
+17
+00:00:52.343 --> 00:00:53.983
+A few rules are worth knowing.
+
+18
+00:00:53.983 --> 00:00:56.606
+Copies run as the login user, and not with sudo.
+
+19
+00:00:56.606 --> 00:01:01.853
+So copy to somewhere you can write, like slash tmp, and move the file into place in the command.
+
+20
+00:01:01.853 --> 00:01:06.170
+Files overwrite what's there, and the folders a copy needs are created for you.
+
+21
+00:01:06.170 --> 00:01:09.777
+Owner and group are set with chown, so they need sudo on the task.
+
+22
+00:01:09.777 --> 00:01:12.837
+Files are streamed, so a multi-gigabyte release is fine.
+
+23
+00:01:12.837 --> 00:01:18.084
+And if you stop the run, with control C, the stop button, or a timeout, the copy stops part way.
+
+24
+00:01:19.112 --> 00:01:23.080
+A source can be a whole folder, copied recursively, like S C P dash r.
+
+25
+00:01:23.080 --> 00:01:27.389
+Here, the site task copies a folder with a style sheet, an image and a page.
+
+26
+00:01:27.389 --> 00:01:31.358
+Files already on the server that aren't in your folder are left alone.
+
+27
+00:01:31.358 --> 00:01:32.946
+Symbolic links are followed.
+
+28
+00:01:32.946 --> 00:01:37.708
+Notice that the config task before it was unchanged, since its files hadn't changed.
+
+29
+00:01:37.708 --> 00:01:39.069
+We'll come back to that.
+
+30
+00:01:40.052 --> 00:01:40.856
+Now, a big one.
+
+31
+00:01:40.856 --> 00:01:44.658
+This is a six hundred megabyte release, going to three servers at once.
+
+32
+00:01:44.658 --> 00:01:50.174
+While it uploads, every server's line shows a bar, the percentage, the bytes sent, and the upload rate.
+
+33
+00:01:50.174 --> 00:01:56.654
+With dash dash plain, for CI logs, gorun prints a line when the copy starts, about every ten percent, and when it's done.
+
+34
+00:01:56.654 --> 00:01:59.920
+A copy is only done once the server has confirmed every byte.
+
+35
+00:01:59.920 --> 00:02:03.722
+And the task's verify checks the checksum, so we know it arrived whole.
+
+36
+00:02:03.722 --> 00:02:08.007
+The web dashboard shows the same progress, and so does the library, as an event.
+
+37
+00:02:09.028 --> 00:02:10.014
+Now run it again.
+
+38
+00:02:10.014 --> 00:02:15.292
+With check copies set to true, gorun compares each file with the one already on the server.
+
+39
+00:02:15.292 --> 00:02:20.105
+The server hashes its own copy, so only the hashes cross the network, not the file.
+
+40
+00:02:20.105 --> 00:02:25.905
+Everything matches, so all nine tasks are unchanged, and the six hundred megabytes isn't sent again.
+
+41
+00:02:25.905 --> 00:02:30.023
+Now, I'll change one line of the style sheet, and ask with gorun check.
+
+42
+00:02:30.023 --> 00:02:34.431
+It tells us exactly what changed: one of three files, css slash app dot css.
+
+43
+00:02:34.431 --> 00:02:37.969
+And a real run sends only that, and leaves the release alone.
+
+44
+00:02:37.969 --> 00:02:38.839
+One more thing.
+
+45
+00:02:38.839 --> 00:02:44.001
+If a server can't compare, for example when it has no md5 tool, gorun just copies anyway.
+
+46
+00:02:44.001 --> 00:02:45.682
+Copying again is always safe.
+
+47
+00:02:46.904 --> 00:02:50.204
+If you're building on the Go library, you get the same progress.
+
+48
+00:02:50.204 --> 00:02:55.670
+Config dot on event receives a copy progress event, with the file, the bytes, the percentage and the rate.
+
+49
+00:02:55.670 --> 00:03:01.496
+And copy files context copies a task's files to a server from your own code, and stops if you cancel the context.
+
+50
+00:03:02.299 --> 00:03:03.687
+So that's copying files.
+
+51
+00:03:03.687 --> 00:03:05.538
+A copy table before the command.
+
+52
+00:03:05.538 --> 00:03:07.215
+Templates and inline content.
+
+53
+00:03:07.215 --> 00:03:08.025
+Whole folders.
+
+54
+00:03:08.025 --> 00:03:11.727
+A live progress bar, and check copies to send only what changed.
+
+55
+00:03:11.727 --> 00:03:15.255
+The written docs have every option, and they're linked below.
+
+56
+00:03:15.255 --> 00:03:18.089
+Thanks so much for watching, and happy deploying!
+

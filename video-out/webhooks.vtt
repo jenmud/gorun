@@ -1,0 +1,314 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:00.761
+Welcome back!
+
+2
+00:00:00.761 --> 00:00:03.044
+In video five we met the web dashboard.
+
+3
+00:00:03.044 --> 00:00:06.965
+Today, we're going to connect it to everything else, with webhooks.
+
+4
+00:00:06.965 --> 00:00:08.136
+They work both ways.
+
+5
+00:00:08.136 --> 00:00:13.169
+A token lets a git push, a CI pipeline or an alert start a run, with no one signed in.
+
+6
+00:00:13.169 --> 00:00:19.900
+And a webhook lets gorun tell Slack, Discord, or any URL, when a run starts, fails, finishes, or changes something.
+
+7
+00:00:19.900 --> 00:00:21.714
+Same synthetic voice as before.
+
+8
+00:00:21.714 --> 00:00:27.509
+The servers here are stand-ins on one machine that only sleep, but the dashboard is the real thing.
+
+9
+00:00:28.618 --> 00:00:32.736
+Everything lives on one page: Webhooks, in the menu at the top right.
+
+10
+00:00:32.736 --> 00:00:33.870
+It's in two halves.
+
+11
+00:00:33.870 --> 00:00:35.958
+At the top, tokens that start runs.
+
+12
+00:00:35.958 --> 00:00:38.047
+Below, the webhooks gorun posts to.
+
+13
+00:00:38.047 --> 00:00:40.314
+Both are kept in the history database.
+
+14
+00:00:40.314 --> 00:00:45.267
+Making a token starts runs, so it needs a signed-in user, just like the Run button.
+
+15
+00:00:45.267 --> 00:00:48.609
+Here, we've added ourselves on the Users page, as alice.
+
+16
+00:00:49.667 --> 00:00:51.733
+Let's make a token for our deploys.
+
+17
+00:00:51.733 --> 00:00:53.504
+Give it a name, github deploy.
+
+18
+00:00:53.504 --> 00:00:58.758
+Then say which servers it may run on: web one, two and three, our production web servers.
+
+19
+00:00:58.758 --> 00:01:00.529
+Leave it empty for any server.
+
+20
+00:01:00.529 --> 00:01:01.827
+Then say what it runs.
+
+21
+00:01:01.827 --> 00:01:03.598
+Runs this bundle only, deploy.
+
+22
+00:01:03.598 --> 00:01:08.734
+A token tied to a bundle, some tasks, or a schedule can't be talked into anything else.
+
+23
+00:01:08.734 --> 00:01:12.512
+Or leave it on Runs what the call asks for, and each call picks.
+
+24
+00:01:12.512 --> 00:01:13.456
+Press Add token.
+
+25
+00:01:13.456 --> 00:01:17.057
+And here it is, shown once, with the curl command to call it.
+
+26
+00:01:17.057 --> 00:01:17.766
+Copy it now.
+
+27
+00:01:17.766 --> 00:01:23.137
+gorun only keeps its SHA two fifty six hash, so nobody can read it back, not even an admin.
+
+28
+00:01:23.137 --> 00:01:25.617
+If it ever leaks, Revoke stops it at once.
+
+29
+00:01:27.025 --> 00:01:30.511
+Calling it is one POST, to slash hooks, slash, and the token.
+
+30
+00:01:30.511 --> 00:01:32.569
+No login, no cookie, no body needed.
+
+31
+00:01:32.569 --> 00:01:39.084
+gorun answers two oh two, accepted, with the run's id, the servers, the tasks it's running, and a link to the run.
+
+32
+00:01:39.084 --> 00:01:44.113
+The token's own target was the deploy bundle, on its three servers, so that's what runs.
+
+33
+00:01:44.113 --> 00:01:51.658
+A call can also choose, in the query string or a JSON body: tasks, a bundle, a schedule, the servers, check for a dry run, or force.
+
+34
+00:01:51.658 --> 00:01:53.829
+But only within what the token allows.
+
+35
+00:01:53.829 --> 00:01:59.716
+Ask for staging one, a server this token may not use, and the answer is four oh three, with the reason.
+
+36
+00:01:59.716 --> 00:02:00.459
+Nothing runs.
+
+37
+00:02:01.559 --> 00:02:08.318
+Back on the page, every call is listed under Recent calls: when, which token, where it came from, the status, and the run it started.
+
+38
+00:02:08.318 --> 00:02:12.383
+Refused calls are listed too, with why, so a mis-typed pipeline is easy to spot.
+
+39
+00:02:12.383 --> 00:02:14.568
+Click a run, and it's an ordinary run page.
+
+40
+00:02:14.568 --> 00:02:17.871
+It's marked as started by webhook, with a label naming the token.
+
+41
+00:02:17.871 --> 00:02:22.241
+And it's in History and Stats like any other run, so you can filter by how runs start.
+
+42
+00:02:23.144 --> 00:02:30.828
+To hook it up to GitHub, open the repository's settings, then Webhooks, and paste the token's URL as the payload URL, with content type JSON.
+
+43
+00:02:30.828 --> 00:02:35.624
+gorun ignores the fields it doesn't know, so GitHub's own push payload is fine as it is.
+
+44
+00:02:35.624 --> 00:02:37.695
+Every push now runs the deploy bundle.
+
+45
+00:02:37.695 --> 00:02:43.145
+From a CI job, it's the same curl, with the token kept in the CI's secrets, never in the repository.
+
+46
+00:02:43.145 --> 00:02:47.996
+And for a check before merging, add check equals one, and nothing changes on the servers.
+
+47
+00:02:48.914 --> 00:02:50.343
+Now the other direction.
+
+48
+00:02:50.343 --> 00:02:53.202
+Add a webhook takes a name, a URL, and a format.
+
+49
+00:02:53.202 --> 00:02:54.632
+JSON works with any URL.
+
+50
+00:02:54.632 --> 00:03:01.362
+Slack and Discord send their own message shapes, so paste an incoming webhook URL from either, and pick its name.
+
+51
+00:03:01.362 --> 00:03:02.613
+Then tick the events.
+
+52
+00:03:02.613 --> 00:03:04.222
+Started, when a run starts.
+
+53
+00:03:04.222 --> 00:03:05.532
+Failed, when it fails.
+
+54
+00:03:05.532 --> 00:03:08.034
+Changed, when its tasks changed something.
+
+55
+00:03:08.034 --> 00:03:10.178
+And finished, for any run that ends.
+
+56
+00:03:10.178 --> 00:03:17.206
+A finished run is posted once, named for the most specific event that fits: failed first, then changed, then finished.
+
+57
+00:03:17.206 --> 00:03:21.971
+Leave the signing secret empty, and gorun makes one, shown once, like the token.
+
+58
+00:03:23.267 --> 00:03:27.689
+Send a test posts a sample run straight away, and the list shows the answer it got.
+
+59
+00:03:27.689 --> 00:03:29.288
+Two hundred, so the URL works.
+
+60
+00:03:29.288 --> 00:03:35.895
+If a post gets no answer, a five hundred, or a four twenty nine, gorun tries twice more, and the page shows the last status.
+
+61
+00:03:35.895 --> 00:03:37.387
+Here's our example receiver.
+
+62
+00:03:37.387 --> 00:03:38.612
+The test arrived first.
+
+63
+00:03:38.612 --> 00:03:46.391
+Then we started a deploy with our token, and the started post came in, then changed, when it finished, with twelve tasks changed on three servers.
+
+64
+00:03:46.391 --> 00:03:47.830
+Each signature checked out.
+
+65
+00:03:48.849 --> 00:03:50.571
+This is the JSON a post carries.
+
+66
+00:03:50.571 --> 00:04:02.949
+The event and a one line summary, then the run: its id, title and link, how it was started, its labels, the servers, whether it succeeded, the counts, how long it took, and up to ten failures, each with its server, task and error.
+
+67
+00:04:02.949 --> 00:04:09.353
+Set G O R U N public URL, so the links point at the address your team uses, and not the one the webhook was added from.
+
+68
+00:04:10.160 --> 00:04:17.840
+With a secret, every post carries an X Gorun Signature two fifty six header: sha two fifty six, equals, and the HMAC of the body with your secret.
+
+69
+00:04:17.840 --> 00:04:23.047
+It's the same scheme GitHub uses for its own webhooks, so the code may already be in your receiver.
+
+70
+00:04:23.047 --> 00:04:27.045
+Work out the HMAC of the body you received, and compare it in constant time.
+
+71
+00:04:27.045 --> 00:04:29.202
+If it doesn't match, throw the post away.
+
+72
+00:04:30.059 --> 00:04:36.886
+gorun posts about every run it sees: from the web page, from a token, from a schedule, and from a terminal sending events over NATS.
+
+73
+00:04:36.886 --> 00:04:39.679
+So one webhook covers every way your team runs things.
+
+74
+00:04:40.431 --> 00:04:41.402
+So that's webhooks.
+
+75
+00:04:41.402 --> 00:04:46.614
+Make a token, scope it to its servers and its target, and call it from a push, a pipeline or an alert.
+
+76
+00:04:46.614 --> 00:04:51.264
+Add a webhook, and your team hears about every run, signed, so you know it came from gorun.
+
+77
+00:04:51.264 --> 00:04:54.024
+Keep tokens in your secrets, and revoke any that leak.
+
+78
+00:04:54.024 --> 00:04:56.885
+Thanks so much for watching, and I'll see you next time!
+

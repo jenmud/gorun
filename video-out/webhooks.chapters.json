@@ -1,0 +1,53 @@
+{
+ "duration": 297.8,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 28.6,
+   "title": "The Webhooks page"
+  },
+  {
+   "t": 49.7,
+   "title": "Making a token"
+  },
+  {
+   "t": 87.0,
+   "title": "Calling it"
+  },
+  {
+   "t": 121.6,
+   "title": "Recent calls and the run"
+  },
+  {
+   "t": 143.1,
+   "title": "From GitHub and CI"
+  },
+  {
+   "t": 168.9,
+   "title": "Posting to Slack, Discord or any URL"
+  },
+  {
+   "t": 203.3,
+   "title": "Send a test, and a run's posts"
+  },
+  {
+   "t": 228.8,
+   "title": "What a post carries"
+  },
+  {
+   "t": 250.2,
+   "title": "Checking the signature"
+  },
+  {
+   "t": 270.1,
+   "title": "Every run, wherever it started"
+  },
+  {
+   "t": 280.4,
+   "title": "Wrap up"
+  }
+ ]
+}

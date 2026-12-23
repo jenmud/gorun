@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased (since v0.68.0)
+## v0.68.1 (since v0.68.0)
 
 - Live no longer throws confetti when a run you started passes.
 

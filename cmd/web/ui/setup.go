@@ -90,8 +90,3 @@ func stepCardClass(state string) string {
 	}
 	return "rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5"
 }
-
-// running reports whether the sample run is still going, so the page keeps refreshing.
-func (r *SetupRunView) running() bool {
-	return r != nil && !r.Finished
-}

@@ -102,7 +102,7 @@ func (a *app) runPage(w http.ResponseWriter, r *http.Request) {
 		d.Tasks = taskOptions(cfg)
 		d.Bundles = bundleOptions(cfg, r.URL.Query().Get("bundle"))
 	case msg == "":
-		d.Flash, d.FlashBad = "No Gorunfile loaded. Load one in Gorunfile → Settings to pick servers and tasks.", true
+		d.Flash, d.FlashBad = "No Gorunfile loaded. Load one in Set up → Settings to pick servers and tasks.", true
 	}
 	if d.Flash == "" && !d.NATSOK {
 		d.Flash, d.FlashBad = "NATS is not running, so runs can't start from here.", true
@@ -144,6 +144,18 @@ func taskOptions(cfg *gorun.Config) []ui.TaskOption {
 	return out
 }
 
+// runHow reads how to run: the form's how, or the check and force that scripts and pages opened
+// before an upgrade send. A dry run asked for either way must never become a real one.
+func runHow(r *http.Request) (force, check bool, err error) {
+	how := r.PostFormValue("how")
+	force = how == "force" || r.PostFormValue("force") != ""
+	check = how == "check" || r.PostFormValue("check") != ""
+	if force && check {
+		return false, false, errors.New("Force and check only can't be used together.")
+	}
+	return force, check, nil
+}
+
 // startRunHandler starts the ticked servers and tasks in the background. Each run reads the
 // Gorunfile on disk, so unsaved editor changes never run.
 func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
@@ -159,7 +171,7 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 	path := a.cfgPath
 	a.mu.Unlock()
 	if path == "" {
-		redirectWith(w, r, "/run", "Load a Gorunfile in Gorunfile → Settings first.", true)
+		redirectWith(w, r, "/run", "Load a Gorunfile in Set up → Settings first.", true)
 		return
 	}
 	if id := r.PostFormValue("again"); id != "" {
@@ -177,13 +189,19 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cfg.Origin = webOrigin(r)
-	cfg.Force, cfg.CheckOnly = r.PostFormValue("force") != "", r.PostFormValue("check") != ""
-	if cfg.Force && cfg.CheckOnly {
-		redirectWith(w, r, "/run", "Force and check only can't be used together.", true)
+	if cfg.Force, cfg.CheckOnly, err = runHow(r); err != nil {
+		redirectWith(w, r, "/run", err.Error(), true)
 		return
 	}
 	a.launch(cfg, "web", servers)
-	redirectWith(w, r, "/", fmt.Sprintf("Started on %d server(s).", len(servers)), false)
+	redirectWith(w, r, "/", startedOn(len(servers)), false)
+}
+
+func startedOn(servers int) string {
+	if servers == 1 {
+		return "Started on 1 server."
+	}
+	return fmt.Sprintf("Started on %d servers.", servers)
 }
 
 // launch starts cfg's run on servers in the background, where the Live page can cancel it, and

@@ -1,25 +1,15 @@
 package ui
 
 templ notLoaded() {
-	<div class="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm">
-		<p class="text-zinc-200">No Gorunfile loaded.</p>
-		<p class="mt-1 text-zinc-500">Load one in <a href="/config/settings#load" class="text-accent hover:underline">Settings</a>.</p>
-	</div>
+	@emptyState("files", "No Gorunfile loaded.") {
+		It is the file that lists your servers and tasks. Load one in <a href="/config/settings#load" class="text-accent hover:underline">Settings</a>.
+	}
 }
 
 templ TasksPage(d TasksPageData) {
-	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-		<div class="max-w-2xl">
-			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Tasks @helpLink("tasks")</h1>
-			<p class="mt-1 text-sm text-zinc-400">Every task in your Gorunfile. Open one to see what it runs, how it is set up, what it depends on and where it runs. Sorted slowest first by average time in recent runs; tasks that have not run yet come last.</p>
-		</div>
-		if d.Loaded {
-			<div class="flex max-w-xs flex-1 flex-col items-end gap-1">
-				<input type="search" placeholder="Filter tasks: name, command, copies, sudo…" oninput="gorunFilter(this, 'task-cards')" onkeydown="gorunFilterKey(event, this, 'task-cards')" class={ inputClass() + " w-full" }/>
-				<span id="task-cards-count" class="text-xs text-zinc-500" aria-live="polite"></span>
-			</div>
-		}
-	</div>
+	@pageHead("Tasks", "tasks") {
+		A task is one job, such as installing a program or restarting a service. Open one to see what it does. The slowest come first.
+	}
 	@pageNotes(d.Notice, d.Error)
 	@unsavedPanel(d.Unsaved)
 	if d.EditingName != "" {
@@ -36,8 +26,14 @@ templ TasksPage(d TasksPageData) {
 			</div>
 		}
 		if len(d.Tasks) == 0 {
-			<p class="text-sm text-zinc-500">This Gorunfile defines no tasks.</p>
+			@emptyState("tasks", "No tasks yet") {
+				Add one above, or pick a ready-made one from the <a href="/catalog" class="text-accent hover:underline">Library</a>.
+			}
 		} else {
+			<div class="mb-3 flex items-center gap-3">
+				<input type="search" aria-label="Find a task by name, command or anything else" placeholder="Find a task by name, command or anything else" oninput="gorunFilter(this, 'task-cards')" onkeydown="gorunFilterKey(event, this, 'task-cards')" class="field"/>
+				<span id="task-cards-count" class="shrink-0 text-xs text-zinc-400 empty:hidden" aria-live="polite"></span>
+			</div>
 			<ul id="task-cards" class="space-y-2">
 				for _, t := range d.Tasks {
 					@taskCard(t)
@@ -50,16 +46,16 @@ templ TasksPage(d TasksPageData) {
 // pageNotes shows the outcome of a form on the page: a confirmation, or what went wrong.
 templ pageNotes(notice string, errMsg string) {
 	if notice != "" {
-		<p class="mb-4 rounded-lg border border-emerald-900 bg-emerald-950/40 px-4 py-2 text-sm text-emerald-300">{ notice }</p>
+		<p class="notice notice-good mb-4">{ notice }</p>
 	}
 	if errMsg != "" {
-		<p class="mb-4 rounded-lg border border-red-900 bg-red-950/40 px-4 py-2 text-sm text-red-300">{ errMsg }</p>
+		<p class="notice notice-bad mb-4">{ errMsg }</p>
 	}
 }
 
 templ taskAddForm(files []FileOption, tasks []string) {
-	<details class="group/add mb-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a task</summary>
+	<details class="card group/add mb-4 p-4">
+		<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-100">Add a task</summary>
 		<form method="post" action="/tasks/add" class="mt-4 space-y-4">
 			<div class="grid gap-4 sm:grid-cols-[1fr_2fr]">
 				@fieldLabel("Name", "") {
@@ -94,9 +90,8 @@ templ taskFields(e EditFields, required bool, tasks []string, self string) {
 		@foldSection("Per distribution", partsSummary(e.Parts), hasParts(e.Parts)) {
 			<p class="text-xs text-zinc-500">A server runs the part for its distribution, read from its /etc/os-release, instead of the command, check and verify above. A part left empty uses them. A part's other settings, such as its sudo or copies, are kept; edit them in Raw.</p>
 			for _, p := range e.Parts {
-				<details open?={ p.Has() } class="group/part rounded-lg border border-zinc-800">
-					<summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-sm text-zinc-200">
-						<span class="inline-block text-zinc-500 transition group-open/part:rotate-90">▸</span>
+				<details open?={ p.Has() } class="rounded-lg border border-zinc-800">
+					<summary class="fold items-center gap-2 px-3 py-1.5 text-sm text-zinc-200">
 						{ p.Label }
 						<span class="font-mono text-xs text-zinc-500">{ "[tasks." + partTask(self) + "." + p.Family + "]" }</span>
 						if !p.Has() && e.Cmd != "" {
@@ -124,8 +119,8 @@ templ taskFields(e EditFields, required bool, tasks []string, self string) {
 	}
 	<div class="rounded-xl border border-zinc-800 p-3">
 		<div class="flex flex-wrap gap-x-6 gap-y-2">
-			<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="sudo" checked?={ e.Sudo } class="accent-violet-600"/> Run with sudo</label>
-			<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="local" checked?={ e.Local } class="accent-violet-600"/> Local servers only</label>
+			<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="sudo" checked?={ e.Sudo }/> Run with sudo</label>
+			<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="local" checked?={ e.Local }/> Local servers only</label>
 		</div>
 		<div class="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
 			@fieldLabel("Depends on", "Tasks that run first") {
@@ -146,7 +141,7 @@ templ taskFields(e EditFields, required bool, tasks []string, self string) {
 		if e.InlineCopies > 0 {
 			<p class="text-xs text-zinc-500">{ inlineCopiesNote(e.InlineCopies) }</p>
 		}
-		<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="check_copies" checked?={ e.CheckCopies } class="accent-violet-600"/> Skip the task when the server already has every file (MD5)</label>
+		<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="check_copies" checked?={ e.CheckCopies }/> Skip the task when the server already has every file (MD5)</label>
 	}
 	@foldSection("Variables", varsSummary(e), e.Vars != "" || e.EnvVars != "") {
 		<div class="grid gap-4 sm:grid-cols-2">
@@ -190,9 +185,8 @@ templ fieldLabel(label, hint string) {
 
 // foldSection is a part of a form most items don't use, folded until open is true.
 templ foldSection(title, summary string, open bool) {
-	<details open?={ open } class="group/fold rounded-xl border border-zinc-800">
-		<summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-200">
-			<span class="inline-block text-zinc-500 transition group-open/fold:rotate-90">▸</span>
+	<details open?={ open } class="rounded-xl border border-zinc-800">
+		<summary class="fold items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-200">
 			{ title }
 			if summary != "" {
 				<span class="text-xs font-normal text-zinc-500">{ summary }</span>
@@ -210,15 +204,15 @@ templ formFooter(save string, cancel string) {
 		<div data-editor-bar class="flex flex-wrap items-center gap-3 text-xs text-zinc-500"></div>
 		<div class="flex gap-2">
 			if cancel != "" {
-				<a href={ templ.SafeURL(cancel) } data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+				<a href={ templ.SafeURL(cancel) } data-cancel class="btn btn-soft">Cancel</a>
 			}
-			<button type="submit" class="rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">{ save }</button>
+			<button type="submit" class="btn btn-primary">{ save }</button>
 		</div>
 	</div>
 }
 
 templ taskEditPanel(d TasksPageData) {
-	<section class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+	<section class="card mb-6 p-5">
 		<form method="post" action="/tasks/edit" class="space-y-4">
 			<input type="hidden" name="name" value={ d.EditingName }/>
 			<div class="flex flex-wrap items-start justify-between gap-3">
@@ -240,28 +234,27 @@ templ taskEditPanel(d TasksPageData) {
 
 // pageEditPath opens a page with one of its items in the edit panel.
 templ pageEditLink(page string, name string) {
-	<a href={ pageEditPath(page, name) } class="rounded-lg px-2.5 py-1 text-xs text-accent transition hover:bg-violet-950/40">Edit</a>
+	<a href={ pageEditPath(page, name) } class="btn btn-quiet btn-sm">Edit</a>
 }
 
 // removeButton takes an item out of the Gorunfile, saved at once, after the browser asks.
 templ removeButton(action string, kind string, name string) {
 	<form method="post" action={ templ.SafeURL(action) } class="inline" data-confirm={ "Remove " + kind + " " + name + " from the Gorunfile? It is saved at once." } onsubmit="return confirm(this.dataset.confirm)">
 		<input type="hidden" name="name" value={ name }/>
-		<button type="submit" class="rounded-lg px-2.5 py-1 text-xs text-red-300 transition hover:bg-red-950/40">Remove</button>
+		<button type="submit" class="btn btn-danger btn-sm">Remove</button>
 	</form>
 }
 
 templ taskCard(t TaskCard) {
-	<li id={ "task-" + t.Name } data-filter={ taskFilter(t) } class="rounded-xl border border-zinc-800 bg-zinc-900/40">
-		<details class="group/task">
-			<summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-				<span class="inline-block text-zinc-500 transition group-open/task:rotate-90">▸</span>
+	<li id={ "task-" + t.Name } data-filter={ taskFilter(t) } class="card">
+		<details>
+			<summary class="fold flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
 				<span class="font-mono text-sm font-semibold text-zinc-100">{ t.Name }</span>
 				if t.Description != "" {
 					<span class="min-w-0 flex-1 truncate text-sm text-zinc-400">{ t.Description }</span>
 				}
 				for _, b := range t.Badges {
-					<span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300">{ b }</span>
+					<span class="tag">{ b }</span>
 				}
 				if t.Average > 0 {
 					<span class="ml-auto font-mono text-xs text-zinc-400" title="Average over recent runs">avg { formatDuration(t.Average) }</span>
@@ -275,42 +268,39 @@ templ taskCard(t TaskCard) {
 					@pageEditLink("/tasks", t.Name)
 					@removeButton("/tasks/remove", "task", t.Name)
 				</div>
-				<details class="group/cmd">
-					<summary class="flex cursor-pointer list-none items-center gap-2">
-						<span class="inline-block text-zinc-500 transition group-open/cmd:rotate-90">▸</span>
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Command</span>
+				<details>
+					<summary class="fold items-center gap-2">
+						<span class="eyebrow">Command</span>
 						<span class="font-mono text-[11px] text-zinc-600">{ t.CommandSource }</span>
 					</summary>
-					<pre class="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-zinc-950 p-2 font-mono text-zinc-200">{ t.Command }</pre>
+					<pre class="well mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all">{ t.Command }</pre>
 				</details>
 				if len(t.Copies) > 0 {
-					<details class="group/copies">
-						<summary class="flex cursor-pointer list-none items-center gap-2">
-							<span class="inline-block text-zinc-500 transition group-open/copies:rotate-90">▸</span>
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Copies</span>
+					<details>
+						<summary class="fold items-center gap-2">
+							<span class="eyebrow">Copies</span>
 							<span class="text-[11px] text-zinc-600">{ copiesHint(t.Copies) }</span>
 						</summary>
 						<ul class="mt-2 space-y-1">
 							for _, c := range t.Copies {
-								<li class="break-all rounded-lg bg-zinc-950 px-2 py-1 font-mono text-zinc-200">{ c }</li>
+								<li class="well break-all">{ c }</li>
 							}
 						</ul>
 					</details>
 				} else {
-					<p class="flex items-center gap-2"><span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Copies</span><span class="text-zinc-500">none</span></p>
+					<p class="flex items-center gap-2"><span class="eyebrow">Copies</span><span class="text-zinc-500">none</span></p>
 				}
 				@cardStep("Check", cardCheck(t), "runs first: exit 0 means nothing to do, so the task is skipped as unchanged", "none: the task always runs")
 				@cardStep("Verify", t.Verify, "runs after the command: a non-zero exit fails the task", "none")
 				if len(t.Options) > 0 {
-					<details class="group/opts">
-						<summary class="flex cursor-pointer list-none items-center gap-2">
-							<span class="inline-block text-zinc-500 transition group-open/opts:rotate-90">▸</span>
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Options</span>
+					<details>
+						<summary class="fold items-center gap-2">
+							<span class="eyebrow">Options</span>
 						</summary>
 						<dl class="mt-2 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-5">
 							for _, o := range t.Options {
 								<div>
-									<dt class="text-[11px] uppercase tracking-wider text-zinc-500">{ o.Name }</dt>
+									<dt class="eyebrow">{ o.Name }</dt>
 									<dd class="mt-0.5 font-mono text-zinc-200">{ o.Value }</dd>
 								</div>
 							}
@@ -321,10 +311,9 @@ templ taskCard(t TaskCard) {
 				@refRow("In bundles", t.InBundles, "none", true)
 				@linkRow("Runs on", runsOn(t.RunsOn), "no server runs it")
 				if len(t.Files) > 0 {
-					<details class="group/files">
-						<summary class="flex cursor-pointer list-none items-center gap-2">
-							<span class="inline-block text-zinc-500 transition group-open/files:rotate-90">▸</span>
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Referenced files</span>
+					<details>
+						<summary class="fold items-center gap-2">
+							<span class="eyebrow">Referenced files</span>
 						</summary>
 						<ul class="mt-2 space-y-1 text-[11px]">
 							for _, f := range t.Files {
@@ -338,12 +327,11 @@ templ taskCard(t TaskCard) {
 				}
 				@varsPanel("Task", t.EnvVars, t.Vars)
 				if len(t.ConfigVars) > 0 {
-					<details class="group/cfgvars">
-						<summary class="flex cursor-pointer list-none items-center gap-2">
-							<span class="inline-block text-zinc-500 transition group-open/cfgvars:rotate-90">▸</span>
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Config vars</span>
+					<details>
+						<summary class="fold items-center gap-2">
+							<span class="eyebrow">Config vars</span>
 						</summary>
-						<pre class="mt-2 max-h-64 overflow-auto rounded-lg bg-zinc-950 p-2 font-mono text-zinc-300">{ varsJSON(t.ConfigVars) }</pre>
+						<pre class="well mt-2 max-h-64 overflow-auto">{ varsJSON(t.ConfigVars) }</pre>
 					</details>
 				}
 				if t.Source != "" {
@@ -358,15 +346,15 @@ templ taskCard(t TaskCard) {
 // refRow lists task names, or bundle names when bundles is set, each linking to its card.
 templ refRow(label string, items []string, none string, bundles bool) {
 	<div class="flex flex-wrap items-baseline gap-2">
-		<span class="w-20 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{ label }</span>
+		<span class="eyebrow w-20 shrink-0">{ label }</span>
 		if len(items) == 0 {
 			<span class="text-zinc-500">{ none }</span>
 		}
 		for _, it := range items {
 			if bundles {
-				<a href={ bundleHref(it) } class="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-300 underline underline-offset-2 hover:bg-zinc-700 hover:text-white">{ it }</a>
+				<a href={ bundleHref(it) } class="tag font-mono underline underline-offset-2 hover:bg-zinc-700 hover:text-zinc-50">{ it }</a>
 			} else {
-				<a href={ taskHref(it) } class="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-300 underline underline-offset-2 hover:bg-zinc-700 hover:text-white">{ it }</a>
+				<a href={ taskHref(it) } class="tag font-mono underline underline-offset-2 hover:bg-zinc-700 hover:text-zinc-50">{ it }</a>
 			}
 		}
 	</div>
@@ -379,29 +367,20 @@ templ refLink(ref string, class string) {
 
 templ linkRow(label string, items []string, none string) {
 	<div class="flex flex-wrap items-baseline gap-2">
-		<span class="w-20 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{ label }</span>
+		<span class="eyebrow w-20 shrink-0">{ label }</span>
 		if len(items) == 0 {
 			<span class="text-zinc-500">{ none }</span>
 		}
 		for _, it := range items {
-			<span class="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-300">{ it }</span>
+			<span class="tag font-mono">{ it }</span>
 		}
 	</div>
 }
 
 templ BundlesPage(d BundlesPageData) {
-	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-		<div class="max-w-2xl">
-			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Bundles @helpLink("bundles")</h1>
-			<p class="mt-1 text-sm text-zinc-400">A bundle is a named list of tasks, written <span class="font-mono">{ "@name" }</span> wherever a task list goes. Open one to see its tasks in order and everything it expands to.</p>
-		</div>
-		if d.Loaded {
-			<div class="flex max-w-xs flex-1 flex-col items-end gap-1">
-				<input type="search" placeholder="Filter bundles: name, description, task…" oninput="gorunFilter(this, 'bundle-cards')" onkeydown="gorunFilterKey(event, this, 'bundle-cards')" class={ inputClass() + " w-full" }/>
-				<span id="bundle-cards-count" class="text-xs text-zinc-500" aria-live="polite"></span>
-			</div>
-		}
-	</div>
+	@pageHead("Bundles", "bundles") {
+		A bundle is a list of tasks with a name, so you can run them together, in order.
+	}
 	@pageNotes(d.Notice, d.Error)
 	@unsavedPanel(d.Unsaved)
 	if d.EditingName != "" {
@@ -413,8 +392,14 @@ templ BundlesPage(d BundlesPageData) {
 	} else {
 		@bundleAddForm(d.Files, d.Targets)
 		if len(d.Bundles) == 0 {
-			<p class="text-sm text-zinc-500">This Gorunfile defines no bundles.</p>
+			@emptyState("bundles", "No bundles yet") {
+				Add one above to run several tasks with one click.
+			}
 		} else {
+			<div class="mb-3 flex items-center gap-3">
+				<input type="search" aria-label="Find a bundle or a task in one" placeholder="Find a bundle or a task in one" oninput="gorunFilter(this, 'bundle-cards')" onkeydown="gorunFilterKey(event, this, 'bundle-cards')" class="field"/>
+				<span id="bundle-cards-count" class="shrink-0 text-xs text-zinc-400 empty:hidden" aria-live="polite"></span>
+			</div>
 			<ul id="bundle-cards" class="space-y-2">
 				for _, b := range d.Bundles {
 					@bundleCard(b)
@@ -438,7 +423,7 @@ templ taskPicker(label, name, value string, targets []string, required bool) {
 			<input type="search" data-picker-search placeholder="Filter tasks and bundles…" class={ inputClass() }/>
 			<ul data-picker-options class="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-zinc-800 p-2">
 				for _, t := range targets {
-					<li><button type="button" data-picker-option={ t } class="rounded-md border border-zinc-700 px-2 py-0.5 font-mono text-zinc-300 transition hover:border-accent hover:text-white">+ { t }</button></li>
+					<li><button type="button" data-picker-option={ t } class="btn btn-soft btn-sm font-mono">+ { t }</button></li>
 				}
 			</ul>
 		</div>
@@ -446,8 +431,8 @@ templ taskPicker(label, name, value string, targets []string, required bool) {
 }
 
 templ bundleAddForm(files []FileOption, targets []string) {
-	<details class="group/add mb-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
-		<summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span class="inline-block text-zinc-500 transition group-open/add:rotate-90">▸</span>Add a bundle</summary>
+	<details class="card group/add mb-4 p-4">
+		<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-100">Add a bundle</summary>
 		<p class="mt-1 text-xs text-zinc-500">A named list of tasks. The bundle is saved to its file straight away.</p>
 		<form method="post" action="/bundles/add" class="mt-3 grid gap-2 sm:grid-cols-2">
 			<input name="name" required placeholder="name, e.g. baseline" class={ inputClass() }/>
@@ -466,7 +451,7 @@ templ bundleAddForm(files []FileOption, targets []string) {
 }
 
 templ bundleEditPanel(d BundlesPageData) {
-	<section class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+	<section class="card mb-6 p-5">
 		<h2 class="text-lg font-semibold text-zinc-100">Edit bundle <span class="font-mono">{ "@" + d.EditingName }</span></h2>
 		<p class="mt-1 text-xs text-zinc-500">The change is saved straight away, into the Gorunfile it came from. Settings not shown here are kept.</p>
 		<form method="post" action="/bundles/edit" class="mt-4 space-y-3">
@@ -476,18 +461,17 @@ templ bundleEditPanel(d BundlesPageData) {
 				@editField("Description", "description", d.Edit.Description, "")
 			}
 			<div class="flex gap-2">
-				<button type="submit" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save bundle</button>
-				<a href="/bundles" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+				<button type="submit" class="btn btn-primary">Save bundle</button>
+				<a href="/bundles" data-cancel class="btn btn-soft">Cancel</a>
 			</div>
 		</form>
 	</section>
 }
 
 templ bundleCard(b BundleCard) {
-	<li id={ "bundle-" + b.Name } data-filter={ bundleFilter(b) } class="rounded-xl border border-zinc-800 bg-zinc-900/40">
-		<details class="group/bundle">
-			<summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-				<span class="inline-block text-zinc-500 transition group-open/bundle:rotate-90">▸</span>
+	<li id={ "bundle-" + b.Name } data-filter={ bundleFilter(b) } class="card">
+		<details>
+			<summary class="fold flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
 				<span class="font-mono text-sm font-semibold text-zinc-100">{ "@" + b.Name }</span>
 				if b.Description != "" {
 					<span class="min-w-0 flex-1 truncate text-sm text-zinc-400">{ b.Description }</span>
@@ -499,10 +483,9 @@ templ bundleCard(b BundleCard) {
 					@pageEditLink("/bundles", b.Name)
 					@removeButton("/bundles/remove", "bundle", b.Name)
 				</div>
-				<details class="group/items">
-					<summary class="flex cursor-pointer list-none items-center gap-2">
-						<span class="inline-block text-zinc-500 transition group-open/items:rotate-90">▸</span>
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Tasks in bundle</span>
+				<details>
+					<summary class="fold items-center gap-2">
+						<span class="eyebrow">Tasks in bundle</span>
 					</summary>
 					<ol class="mt-2 divide-y divide-zinc-800/60 rounded-lg border border-zinc-800 bg-zinc-950">
 						for i, it := range b.Items {
@@ -520,19 +503,18 @@ templ bundleCard(b BundleCard) {
 				@refRow("Expands to", b.Expanded, "no tasks", false)
 				@refRow("Used by", b.UsedBy, "no other bundle", true)
 				if len(b.Vars) > 0 {
-					<details class="group/bvars">
-						<summary class="flex cursor-pointer list-none items-center gap-2">
-							<span class="inline-block text-zinc-500 transition group-open/bvars:rotate-90">▸</span>
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Bundle vars</span>
+					<details>
+						<summary class="fold items-center gap-2">
+							<span class="eyebrow">Bundle vars</span>
 						</summary>
-						<pre class="mt-2 max-h-64 overflow-auto rounded-lg bg-zinc-950 p-2 font-mono text-zinc-300">{ varsJSON(b.Vars) }</pre>
+						<pre class="well mt-2 max-h-64 overflow-auto">{ varsJSON(b.Vars) }</pre>
 					</details>
 				}
 				<div class="flex items-center justify-between gap-3">
 					if b.Source != "" {
 						<p class="font-mono text-zinc-600">Defined in { b.Source }</p>
 					}
-					<a href={ runBundlePath(b.Name) } class="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white transition hover:bg-violet-600">Run this bundle</a>
+					<a href={ runBundlePath(b.Name) } class="btn btn-primary">Run this bundle</a>
 				</div>
 			</div>
 		</details>
@@ -543,15 +525,14 @@ templ bundleCard(b BundleCard) {
 // beside it; or that the task has none.
 templ cardStep(label, command, about, none string) {
 	if command == "" {
-		<p class="flex items-center gap-2"><span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{ label }</span><span class="text-zinc-500">{ none }</span></p>
+		<p class="flex items-center gap-2"><span class="eyebrow">{ label }</span><span class="text-zinc-500">{ none }</span></p>
 	} else {
-		<details class="group/step">
-			<summary class="flex cursor-pointer list-none items-center gap-2">
-				<span class="inline-block text-zinc-500 transition group-open/step:rotate-90">▸</span>
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{ label }</span>
+		<details>
+			<summary class="fold items-center gap-2">
+				<span class="eyebrow">{ label }</span>
 				<span class="text-[11px] text-zinc-600">{ about }</span>
 			</summary>
-			<pre class="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-zinc-950 p-2 font-mono text-zinc-200">{ command }</pre>
+			<pre class="well mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all">{ command }</pre>
 		</details>
 	}
 }

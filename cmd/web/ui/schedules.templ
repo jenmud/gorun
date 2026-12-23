@@ -1,38 +1,34 @@
 package ui
 
 templ SchedulesPage(d SchedulesPageData) {
-	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-		<div class="max-w-2xl">
-			<h1 class="flex items-center gap-2 text-xl font-semibold text-zinc-100">Schedules @helpLink("schedules")</h1>
-			<p class="mt-1 text-sm text-zinc-400">Each schedule runs its target on every server when it comes due. Next runs show in the time zone picked at the top of the page, which starts as your browser's. Skipped and missed runs are recorded in History.</p>
-		</div>
-	</div>
-	if d.Error != "" {
-		<p class="mb-4 rounded-lg border border-red-900 bg-red-950/40 px-4 py-2 text-sm text-red-300">{ d.Error }</p>
+	@pageHead("Schedules", "schedules") {
+		A schedule runs a task or bundle for you, every night or at a time you choose. Next runs show in your time zone.
 	}
-	if d.Notice != "" {
-		<p class="mb-4 rounded-lg border border-emerald-900 bg-emerald-950/40 px-4 py-2 text-sm text-emerald-300">{ d.Notice }</p>
-	}
+	@pageNotes(d.Notice, d.Error)
 	@unsavedPanel(d.Unsaved)
 	if d.EditingName != "" {
 		@scheduleEditPanel(d)
 	}
 	if d.Loaded {
-		@addScheduleForm("/schedules/add", d.Files, d.Targets)
+		<div class="mb-4">
+			@addScheduleForm("/schedules/add", d.Files, d.Targets)
+		</div>
 		@zonePickerScript()
 	}
 	if !d.Loaded {
 		@notLoaded()
 	} else if len(d.Rows) == 0 {
-		<p class="text-sm text-zinc-500">This Gorunfile defines no schedules. Add a <span class="font-mono">[[schedule]]</span> table to see it here.</p>
+		@emptyState("schedules", "No schedules yet") {
+			Add one above, and gorun runs it for you.
+		}
 	} else {
 		<div id="schedules-body">
 			if !d.Running {
-				<p class="mb-4 rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-2 text-sm text-amber-300">The scheduler is not running, so these schedules will not fire from this web server.</p>
+				<p class="notice notice-warn mb-4">The scheduler is not running, so these schedules will not fire from this web server.</p>
 			}
-			<div class="overflow-x-auto rounded-lg border border-zinc-800">
+			<div class="card overflow-x-auto">
 				<table class="w-full min-w-[44rem] text-left text-sm">
-					<thead class="bg-zinc-900 text-xs uppercase tracking-wide text-zinc-500">
+					<thead class="text-xs text-zinc-400">
 						<tr>
 							<th class="px-4 py-2 font-medium">Schedule</th>
 							<th class="px-4 py-2 font-medium">Target</th>
@@ -51,7 +47,7 @@ templ SchedulesPage(d SchedulesPageData) {
 										<div class="text-xs text-zinc-500">{ r.Description }</div>
 									}
 									if r.Problem != "" {
-										<div class="mt-2 max-w-md rounded-md border border-amber-900 bg-amber-950/40 px-2 py-1 text-xs text-amber-300" role="alert"><span class="font-semibold">Every run will fail:</span> { r.Problem }</div>
+										<div class="notice notice-warn mt-2 max-w-md" role="alert"><span class="font-semibold">Every run will fail:</span> { r.Problem }</div>
 									}
 								</td>
 								<td class="px-4 py-2 font-mono text-xs">@refLink(r.Target, "text-zinc-300 hover:text-accent underline decoration-zinc-600 underline-offset-2 hover:decoration-accent")</td>
@@ -74,7 +70,7 @@ templ SchedulesPage(d SchedulesPageData) {
 								</td>
 								<td class="px-4 py-2 whitespace-nowrap">
 									<div class="flex flex-wrap gap-2">
-										<a href={ scheduleEditPath(r.Name) } class="rounded-md border border-zinc-700 px-2 py-1 text-xs text-accent hover:border-accent hover:text-white">Edit</a>
+										<a href={ scheduleEditPath(r.Name) } class="btn btn-soft btn-sm">Edit</a>
 										@removeButton("/schedules/remove", "schedule", r.Name)
 										if d.Running && !r.Finished {
 											if r.Paused {
@@ -121,14 +117,14 @@ templ SchedulesPage(d SchedulesPageData) {
 templ scheduleButton(action string, name string, label string) {
 	<form method="post" action={ templ.SafeURL(action) } class="inline">
 		<input type="hidden" name="schedule" value={ name }/>
-		<button type="submit" class="rounded-md border border-zinc-700 px-2 py-1 text-xs text-zinc-200 hover:border-accent hover:text-white">{ label }</button>
+		<button type="submit" class="btn btn-soft btn-sm">{ label }</button>
 	</form>
 }
 
 // scheduleEditPanel is the edit form for one schedule. It sits above the refreshing table, so
 // a refresh never closes it.
 templ scheduleEditPanel(d SchedulesPageData) {
-	<section class="mb-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+	<section class="card mb-6 p-5">
 		<h2 class="text-lg font-semibold text-zinc-100">Edit schedule <span class="font-mono">{ d.EditingName }</span></h2>
 		<p class="mt-1 text-xs text-zinc-500">The change is saved straight away, into the Gorunfile it came from. Pauses and skips on the other schedules are kept.</p>
 		<form method="post" action="/schedules/edit" class="mt-4 space-y-3">
@@ -156,8 +152,8 @@ templ scheduleEditPanel(d SchedulesPageData) {
 				@editField("Description", "description", d.Edit.Description, "")
 			}
 			<div class="flex gap-2">
-				<button type="submit" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600">Save schedule</button>
-				<a href="/schedules" data-cancel class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition hover:bg-zinc-800">Cancel</a>
+				<button type="submit" class="btn btn-primary">Save schedule</button>
+				<a href="/schedules" data-cancel class="btn btn-soft">Cancel</a>
 			</div>
 		</form>
 	</section>

@@ -8,14 +8,14 @@ import {
 } from '@codemirror/view';
 import { EditorState, Compartment } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { StreamLanguage, bracketMatching, indentOnInput, foldGutter, foldKeymap } from '@codemirror/language';
+import { StreamLanguage, HighlightStyle, syntaxHighlighting, bracketMatching, indentOnInput, foldGutter, foldKeymap } from '@codemirror/language';
 import { toml } from '@codemirror/legacy-modes/mode/toml';
 import { yaml } from '@codemirror/legacy-modes/mode/yaml';
 import { shell } from '@codemirror/legacy-modes/mode/shell';
 import { json } from '@codemirror/lang-json';
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion, snippet } from '@codemirror/autocomplete';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
-import { oneDark } from '@codemirror/theme-one-dark';
+import { tags as t } from '@lezer/highlight';
 import { vim, Vim, getCM } from '@replit/codemirror-vim';
 import { complete, needsEnd, rootData, highlights, varsAt, openAction } from './template.js';
 import { keyComplete } from './keys.js';
@@ -43,30 +43,52 @@ const languages = {
   text: [],
 };
 
+// hue is one of the page's own colours (tailwind.config.cjs), so the editor follows light and dark.
+const hue = (name, alpha = 1) => `rgb(var(--${name}) / ${alpha})`;
+const accent = (alpha) => `rgb(124 58 237 / ${alpha})`;
+
 const theme = EditorView.theme({
-  '&': { backgroundColor: '#09090b', color: '#e4e4e7', fontSize: '13px', border: '1px solid #27272a', borderRadius: '0.5rem' },
-  '&.cm-focused': { outline: 'none', borderColor: '#7C3AED' },
+  '&': { backgroundColor: hue('zinc-950'), color: hue('zinc-200'), fontSize: '13px', border: `1px solid ${hue('zinc-700')}`, borderRadius: '0.75rem' },
+  '&.cm-focused': { outline: 'none', borderColor: accent(1), boxShadow: `0 0 0 3px ${accent(0.2)}` },
   '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', lineHeight: '1.5' },
-  '.cm-content': { padding: '6px 0' },
-  '.cm-gutters': { backgroundColor: '#09090b', borderRight: '1px solid #27272a', color: '#52525b', borderRadius: '0.5rem 0 0 0.5rem' },
-  '.cm-activeLine': { backgroundColor: 'rgba(124,58,237,0.07)' },
-  '.cm-activeLineGutter': { backgroundColor: 'rgba(124,58,237,0.14)', color: '#a1a1aa' },
-  '.cm-placeholder': { color: '#52525b' },
-  '.cm-panels': { backgroundColor: '#18181b', color: '#e4e4e7', borderRadius: '0 0 0.5rem 0.5rem' },
+  '.cm-content': { padding: '6px 0', caretColor: hue('zinc-100') },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: hue('zinc-100') },
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: accent(0.3) },
+  '.cm-selectionMatch': { backgroundColor: accent(0.15) },
+  '&.cm-focused .cm-matchingBracket': { backgroundColor: accent(0.3) },
+  '.cm-gutters': { backgroundColor: 'transparent', borderRight: `1px solid ${hue('zinc-800')}`, color: hue('zinc-500') },
+  '.cm-activeLine': { backgroundColor: accent(0.07) },
+  '.cm-activeLineGutter': { backgroundColor: accent(0.14), color: hue('zinc-300') },
+  '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: 'none', color: hue('zinc-400') },
+  '.cm-placeholder': { color: hue('zinc-500') },
+  '.cm-panels, .cm-tooltip': { backgroundColor: hue('zinc-900'), color: hue('zinc-200') },
+  '.cm-panels': { borderRadius: '0 0 0.75rem 0.75rem' },
+  '.cm-tooltip': { border: `1px solid ${hue('zinc-700')}`, borderRadius: '0.5rem', overflow: 'hidden' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: accent(1), color: '#fff' },
+  '.cm-textfield, .cm-button': { backgroundColor: hue('zinc-950'), backgroundImage: 'none', color: hue('zinc-200'), borderColor: hue('zinc-700') },
   // vim's mode line only while typing in that editor, so a form of editors stays quiet; its
   // : prompt takes the focus from the text, so focus anywhere inside keeps it
   '&:not(.cm-focused):not(:focus-within) .cm-vim-panel': { display: 'none' },
   '&:not(.cm-focused):not(:focus-within) .cm-fat-cursor': { display: 'none' },
-  '.cm-tmpl': { backgroundColor: 'rgba(124,58,237,0.16)', borderRadius: '3px' },
-  '.cm-tmpl-delim': { color: '#a78bfa', fontWeight: '600' },
-  '.cm-tmpl-kw': { color: '#c084fc', fontWeight: '600' },
-  '.cm-tmpl-fn': { color: '#60a5fa' },
-  '.cm-tmpl-var': { color: '#fbbf24' },
-  '.cm-tmpl-field': { color: '#34d399' },
-  '.cm-tmpl-str': { color: '#fda4af' },
-  '.cm-tmpl-num': { color: '#fb923c' },
-  '.cm-tmpl-comment': { color: '#71717a', fontStyle: 'italic' },
-}, { dark: true });
+  '.cm-tmpl': { backgroundColor: accent(0.16), borderRadius: '3px' },
+  '.cm-tmpl-delim, .cm-tmpl-kw': { color: hue('violet-400'), fontWeight: '600' },
+  '.cm-tmpl-fn': { color: hue('sky-400') },
+  '.cm-tmpl-var': { color: hue('amber-400') },
+  '.cm-tmpl-field': { color: hue('emerald-400') },
+  '.cm-tmpl-str': { color: hue('red-300') },
+  '.cm-tmpl-num': { color: hue('orange-400') },
+  '.cm-tmpl-comment': { color: hue('zinc-500'), fontStyle: 'italic' },
+});
+
+const colours = syntaxHighlighting(HighlightStyle.define([
+  { tag: [t.keyword, t.operatorKeyword, t.heading], color: hue('violet-400') },
+  { tag: [t.propertyName, t.definition(t.variableName), t.standard(t.name)], color: hue('sky-400') },
+  { tag: [t.string, t.special(t.string)], color: hue('emerald-400') },
+  { tag: [t.number, t.bool, t.atom, t.null], color: hue('orange-400') },
+  { tag: [t.variableName, t.attributeName], color: hue('amber-400') },
+  { tag: [t.comment, t.meta], color: hue('zinc-500'), fontStyle: 'italic' },
+  { tag: t.invalid, color: hue('red-400') },
+]));
 
 // templates colours the {{ }} actions in the text.
 const templates = ViewPlugin.fromClass(class {
@@ -286,7 +308,7 @@ class Editor {
           ]),
           this.language.of(languages[this.hasFormats ? this.format : this.lang]),
           ta.placeholder ? placeholder(this.placeholderText()) : [],
-          oneDark, theme,
+          theme, colours,
           EditorView.theme({ '&': { maxHeight: max }, '.cm-scroller': { minHeight: (rows * 1.5 + 0.8) + 'em' } }),
           EditorView.updateListener.of((u) => { if (u.docChanged) { this.sync(); } }),
           EditorView.contentAttributes.of({ 'aria-label': ta.getAttribute('aria-label') || ta.name }),

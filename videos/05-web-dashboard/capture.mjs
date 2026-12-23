@@ -5,7 +5,7 @@
 import { chromium } from "playwright-core";
 const [base, out, rec] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
-const ctx = await b.newContext({ viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
+const ctx = await b.newContext({ colorScheme: "dark", viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
 const p = await ctx.newPage();
 p.on("dialog", (d) => d.accept()); // Import and Delete ask first
 const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
@@ -20,7 +20,7 @@ async function create(name, file) {
   await go("/gorunfiles");
   await p.fill("form[action='/gorunfiles/new'] input[name=name]", name);
   await p.click("button:has-text('Create and open')"); await p.waitForURL(/\/config/, { waitUntil: "domcontentloaded" });
-  await go("/config/settings", 600); // Import is on Gorunfile → Settings
+  await go("/config/settings", 600); // Import is on Set up → Settings
   await p.setInputFiles("form[action='/config/import'] input[type=file]", `${rec}/${file}`);
   await p.click("form[action='/config/import'] button:has-text('Import')"); await p.waitForURL(/flash=Imported/, { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(800);
@@ -62,8 +62,9 @@ await p.waitForTimeout(400); await shot("users");
 async function run(servers, pick, wait) {
   await go("/run");
   for (const s of servers) await p.check(`input[name=server][value=${s}]`);
+  await p.check("input[name=what][value=tasks]");
   await p.check(pick);
-  await p.click("button:has-text('Run selected')");
+  await p.click("button:has-text('Run now')");
   await p.waitForTimeout(wait);
 }
 await run(["db-1", "web-4"], "input[name=task][value=disk]", 4000);
@@ -72,9 +73,9 @@ await p.click("button:has-text('Clear finished')").catch(() => {}); await p.wait
 await go("/"); await shot("live-empty");
 await go("/run");
 for (const s of ["web-1", "web-2", "web-3", "web-4"]) await p.check(`input[name=server][value=${s}]`);
-await p.check("input[name=bundle][value=webapp]");
+await p.check("input[name=what][value=bundle]"); await p.check("input[name=bundle][value=webapp]");
 await shot("run-picker");
-await p.click("button:has-text('Run selected')");
+await p.click("button:has-text('Run now')");
 await p.waitForTimeout(3000);
 await click("details.group\\/run > summary"); await shot("live-run");
 await click("details.group\\/srv:has-text('web-1') > summary"); await under(p.locator("details.group\\/run").first()); await shot("live-srv");
@@ -122,19 +123,19 @@ await go("/bundles"); await shot("bundles");
 await go("/schedules"); await shot("schedules");
 await go("/assistant"); await shot("assistant");
 // signed out, every page is view only: what would change something is disabled
-const anon = await b.newContext({ viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
+const anon = await b.newContext({ colorScheme: "dark", viewport: { width: 1100, height: 680 }, deviceScaleFactor: 2, timezoneId: "UTC" });
 const ap = await anon.newPage();
 await ap.goto(base + "/run"); await ap.waitForTimeout(1200);
-await ap.locator("button:has-text('Run selected')").first().hover().catch(() => {}); await ap.waitForTimeout(700);
+await ap.locator("button:has-text('Run now')").first().hover().catch(() => {}); await ap.waitForTimeout(700);
 await ap.screenshot({ path: `${out}/view-only.png` });
 await anon.close();
 
 // on a phone, signed in: Live, the Menu open, History, and a tap on a Stats chart
-const phone = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: "UTC", storageState: await ctx.storageState() });
+const phone = await b.newContext({ colorScheme: "dark", viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: "UTC", storageState: await ctx.storageState() });
 const m = await phone.newPage();
 const mshot = (name) => m.screenshot({ path: `${out}/${name}.png` });
 await m.goto(base + "/"); await m.waitForTimeout(1500); await mshot("phone-live");
-await m.locator("button:has-text('Menu')").first().tap(); await m.waitForTimeout(600); await mshot("phone-menu");
+await m.locator("[data-menu-button]:visible").first().tap(); await m.waitForTimeout(600); await mshot("phone-menu");
 await m.goto(base + "/history"); await m.waitForTimeout(1500); await mshot("phone-history");
 await m.goto(base + "/stats?range=1h"); await m.waitForTimeout(2500);
 // the first time chart: the first svg taller than the tiles' sparklines

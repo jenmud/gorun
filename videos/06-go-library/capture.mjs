@@ -3,7 +3,7 @@
 import { chromium } from "playwright-core";
 const [base, out] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
-const ctx = await b.newContext({ viewport: { width: 1100, height: 760 }, deviceScaleFactor: 2 });
+const ctx = await b.newContext({ colorScheme: "dark", viewport: { width: 1100, height: 760 }, deviceScaleFactor: 2 });
 const p = await ctx.newPage();
 await p.goto(base);
 await p.waitForTimeout(1000);

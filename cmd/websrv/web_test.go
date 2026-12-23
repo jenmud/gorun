@@ -441,18 +441,40 @@ tasks = ["build"]
 	if run := get(t, a, "/run?bundle=release").Body.String(); !strings.Contains(run, `value="release" checked`) {
 		t.Error("run page does not tick the bundle it was sent")
 	}
-	// every page's menu has Gorunfile and Check; the pages they group show their tabs
+	// every page's menu has Set up and Check; the pages they group show their tabs
 	for _, p := range []string{"/", "/run", "/tasks", "/bundles", "/history", "/config", "/lint"} {
 		body := get(t, a, p).Body.String()
-		if !strings.Contains(body, `href="/config"`) || !strings.Contains(body, `href="/lint"`) {
-			t.Errorf("%s does not link Gorunfile and Check", p)
+		if !strings.Contains(body, `href="/config"`) || !strings.Contains(body, `href="/doctor"`) {
+			t.Errorf("%s does not link Set up and Check", p)
 		}
 		grouped := p == "/tasks" || p == "/bundles" || p == "/config"
 		if has := strings.Contains(body, `href="/schedules"`) && strings.Contains(body, `href="/catalog"`); has != grouped {
-			t.Errorf("%s shows the Gorunfile's tabs: %v, want %v", p, has, grouped)
+			t.Errorf("%s shows the Set up tabs: %v, want %v", p, has, grouped)
 		}
-		if has := strings.Contains(body, `href="/doctor"`); has != (p == "/lint") {
+		if has := strings.Contains(body, `href="/lint"`); has != (p == "/lint") {
 			t.Errorf("%s shows the Check tabs: %v, want %v", p, has, p == "/lint")
+		}
+	}
+}
+
+func TestRunHow(t *testing.T) {
+	for _, c := range []struct {
+		form         url.Values
+		force, check bool
+		bad          bool
+	}{
+		{form: url.Values{}},
+		{form: url.Values{"how": {"check"}}, check: true},
+		{form: url.Values{"how": {"force"}}, force: true},
+		{form: url.Values{"check": {"on"}}, check: true}, // the form before how
+		{form: url.Values{"force": {"on"}}, force: true},
+		{form: url.Values{"how": {"force"}, "check": {"on"}}, bad: true},
+	} {
+		r := httptest.NewRequest(http.MethodPost, "/run", strings.NewReader(c.form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		force, check, err := runHow(r)
+		if force != c.force || check != c.check || (err != nil) != c.bad {
+			t.Errorf("runHow(%v) = %v, %v, %v", c.form, force, check, err)
 		}
 	}
 }
@@ -567,7 +589,7 @@ func TestLiveAndRunPagesAreSeparate(t *testing.T) {
 	}
 
 	run := get(t, a, "/run").Body.String()
-	for _, want := range []string{`action="/run"`, "Run selected", "local-1"} {
+	for _, want := range []string{`action="/run"`, "Run now", "local-1"} {
 		if !strings.Contains(run, want) {
 			t.Errorf("the run page does not contain %q", want)
 		}

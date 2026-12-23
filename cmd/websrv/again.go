@@ -98,7 +98,7 @@ func (a *app) runAgain(w http.ResponseWriter, r *http.Request, id, path string) 
 	cfg.Origin = webOrigin(r)
 	cfg.CheckOnly = d.CheckOnly
 	a.launch(cfg, "web", servers)
-	redirectWith(w, r, "/", fmt.Sprintf("Started again on %d server(s).", len(servers)), false)
+	redirectWith(w, r, "/", startedOn(len(servers)), false)
 }
 
 // planAgain loads the saved Gorunfile into cfg and gives each server in again its own tasks to

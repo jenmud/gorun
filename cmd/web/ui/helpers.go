@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -21,11 +20,11 @@ import (
 func runCardClass(failed, finished bool) string {
 	switch {
 	case failed:
-		return "overflow-hidden rounded-2xl border border-red-900/50 bg-red-950/10"
+		return "card overflow-hidden border-red-500/30"
 	case finished:
-		return "overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/40"
+		return "card overflow-hidden"
 	default:
-		return "overflow-hidden rounded-2xl border border-accent/30 bg-zinc-900/60 shadow-lg shadow-accent/5"
+		return "card overflow-hidden border-accent/50"
 	}
 }
 
@@ -114,9 +113,9 @@ func rerunLabel(rerun string) string {
 // flashClass styles the one-line message shown after an action.
 func flashClass(bad bool) string {
 	if bad {
-		return "mb-4 rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-2 text-sm text-red-200"
+		return "notice notice-bad mb-4"
 	}
-	return "mb-4 rounded-lg border border-emerald-900/60 bg-emerald-950/30 px-4 py-2 text-sm text-emerald-200"
+	return "notice notice-good mb-4"
 }
 
 // runBadgeClass styles a run's status badge in the history list.
@@ -178,69 +177,12 @@ func pendingBadgeClass(pending string) string {
 
 // inputClass styles text inputs and selects in the config editor.
 func inputClass() string {
-	return "w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-accent focus:outline-none"
+	return "field"
 }
 
 // addButtonClass styles the submit button of the add forms.
 func addButtonClass() string {
-	return "w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-sm text-zinc-200 transition hover:bg-zinc-700"
-}
-
-// navClass styles a navigation tab, highlighting the current page.
-// navTab is one of the tabs under a menu item that groups pages.
-type navTab struct{ Key, Href, Label string }
-
-// gorunfileTabs are the parts of the open Gorunfile, under the Gorunfile menu item.
-var gorunfileTabs = []navTab{
-	{"setup", "/setup", "Get started"},
-	{"config", "/config", "Servers"},
-	{"tasks", "/tasks", "Tasks"},
-	{"bundles", "/bundles", "Bundles"},
-	{"schedules", "/schedules", "Schedules"},
-	{"catalog", "/catalog", "Library"},
-	{"settings", "/config/settings", "Settings"},
-	{"gorunfiles", "/gorunfiles", "All Gorunfiles"},
-}
-
-// checkTabs are the two checks, under the Check menu item.
-var checkTabs = []navTab{
-	{"lint", "/lint", "The Gorunfile (lint)"},
-	{"doctor", "/doctor", "The servers (doctor)"},
-}
-
-// inSection reports whether the page active is one of tabs.
-func inSection(tabs []navTab, active string) bool {
-	return slices.ContainsFunc(tabs, func(t navTab) bool { return t.Key == active })
-}
-
-// sectionTabs is the row of tabs to show under the header on page active, if any. All
-// Gorunfiles is there only when gorun keeps its Gorunfiles in the database.
-func sectionTabs(ctx context.Context, active string) []navTab {
-	switch {
-	case inSection(checkTabs, active):
-		return checkTabs
-	case inSection(gorunfileTabs, active):
-		if _, ok := storedName(ctx); ok {
-			return gorunfileTabs
-		}
-		return gorunfileTabs[:len(gorunfileTabs)-1]
-	}
-	return nil
-}
-
-// sectionTabClass styles a tab under the header, underlined when it is the page shown.
-func sectionTabClass(on bool) string {
-	if on {
-		return "-mb-px shrink-0 whitespace-nowrap border-b-2 border-accent px-3 pb-2 font-medium text-zinc-100"
-	}
-	return "-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent px-3 pb-2 text-zinc-400 hover:text-zinc-100"
-}
-
-func navClass(on bool) string {
-	if on {
-		return "rounded-md bg-zinc-800 px-3 py-1.5 font-medium text-zinc-100"
-	}
-	return "rounded-md px-3 py-1.5 text-zinc-400 transition hover:bg-zinc-800/60 hover:text-zinc-200"
+	return "btn btn-primary w-full sm:w-auto"
 }
 
 // envPair is one environment variable, for listing them in order.
@@ -732,17 +674,6 @@ func PageKey(kind string) string {
 		return p[1:]
 	}
 	return "config"
-}
-
-// unsavedOf is the rows with unsaved changes.
-func unsavedOf(rows []EntityRow) []EntityRow {
-	var out []EntityRow
-	for _, r := range rows {
-		if r.Pending != "" {
-			out = append(out, r)
-		}
-	}
-	return out
 }
 
 // settingsBack is the page to come back to after Save or Discard on the Servers or Settings page.

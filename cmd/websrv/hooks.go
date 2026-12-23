@@ -186,7 +186,7 @@ func (a *app) hookHandler(w http.ResponseWriter, r *http.Request) {
 		resp["error"] = err.Error()
 	} else {
 		call.RunID = uuid
-		call.Message = fmt.Sprintf("Started on %d server(s).", len(servers))
+		call.Message = startedOn(len(servers))
 		resp["run_id"], resp["servers"], resp["tasks"] = uuid, servers, tasks
 		if base := a.baseURL(r); base != "" {
 			resp["url"] = base + "/history/" + uuid

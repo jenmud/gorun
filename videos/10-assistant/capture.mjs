@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 const [base, out] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"] });
-const ctx = await b.newContext({ viewport: { width: 1100, height: 720 }, deviceScaleFactor: 2, timezoneId: "UTC" });
+const ctx = await b.newContext({ colorScheme: "dark", viewport: { width: 1100, height: 720 }, deviceScaleFactor: 2, timezoneId: "UTC" });
 const p = await ctx.newPage();
 p.setDefaultTimeout(300000);
 const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
@@ -24,8 +24,9 @@ const top = async () => { await p.evaluate(() => scrollTo(0, 0)); await p.waitFo
 async function run(servers, pick) {
   await go("/run");
   for (const s of servers) await p.check(`input[name=server][value=${s}]`);
+  await p.check("input[name=what][value=tasks]");
   await p.check(pick);
-  await p.click("button:has-text('Run selected')");
+  await p.click("button:has-text('Run now')");
   await p.waitForTimeout(9000);
 }
 

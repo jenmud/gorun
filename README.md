@@ -5,29 +5,74 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/jenmud/gorun.svg)](https://pkg.go.dev/github.com/jenmud/gorun)
 [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/jenmud/badge.svg)](https://hub.xerj.org/contributors/jenmud)
 
-**Run plain shell commands on a pile of servers, in parallel, and watch it happen.**
+**Look after all your servers from one screen.** Install updates, set up software and ship releases
+on every Linux server at once: tick the servers, press Run, and watch each one finish.
 
-One Go binary and SSH. Nothing to install on the servers. Start `gorun web` and it keeps your
-Gorunfiles in its database, with every version, and runs, schedules and records them from the
-browser. The same Gorunfile also runs from a file, in a terminal or CI.
+One program on your machine, and SSH. Nothing to install on the servers. Free and open source.
 
-![gorun provisioning ten servers in parallel](docs/screenshot.png)
+![gorun's web page after a run on 42 made-up servers, one of them failing on purpose](docs/screenshot-web.jpg)
 
-- **[Install](#install)**
-- **[Quick start](#quick-start)**: running in two minutes, in the browser or a terminal
-- **[Tutorial](docs/tutorial.md)**: from one task to a full server deployment, step by step
-- **[Documentation](#documentation)**
-- **[Website](https://go-run.dev)**: an overview, the docs and a playground to try a Gorunfile in your browser
-- **[Videos](https://go-run.dev/videos)**: short tutorials, starting with "What is gorun?"
+- **[Install](#install)** and the **[quick start](#quick-start)**, in the browser or a terminal
+- **[gorun or Ansible?](#gorun-or-ansible)**: when to pick which, and using both
+- **[Website](https://go-run.dev)**, with short **[videos](https://go-run.dev/videos)** and a
+  playground to try gorun in your browser
+- **[Tutorial](docs/tutorial.md)** and the rest of the **[documentation](#documentation)**
 
 > [!WARNING]
 > **Use at your own risk.** gorun runs commands on your servers, often as root. It comes with no
 > warranty of any kind (see the [MIT license](LICENSE)). Read your Gorunfiles and try them on
 > non-production servers first.
 
-## What it does
+## What you get
 
-You write tasks as shell commands in a **Gorunfile**, and say which servers run which tasks:
+- **A web page for everything.** `gorun web` adds servers and tasks, runs them, schedules them and
+  keeps the history. It works on a phone too.
+- **No surprises.** You pick the servers and tasks. A dry run shows which tasks would run, and
+  changes nothing.
+- **Failures you can fix.** See which server failed and what it said, with a likely fix for common
+  errors, and run it again on just those servers.
+- **Every server at once.** One failing server never stops the others.
+- **Only what's needed.** A task with a check skips servers where the work is already done.
+- **Ready-made tasks.** Packages, services, Docker, firewall ports, automatic updates and more, for
+  Ubuntu, Debian, Red Hat, Alpine and Arch families.
+- **A memory.** Every run is saved: who started it, what ran, what it printed.
+
+## gorun or Ansible?
+
+Both work on your servers over SSH. Ansible can manage almost anything, once you have learned it.
+gorun does the everyday jobs with much less to learn.
+
+| | gorun | Ansible |
+|---|---|---|
+| To get going | install one program, open its web page | install Python and Ansible, write an inventory and a playbook |
+| Tasks are | ready-made, or the shell commands you already know | modules, in YAML playbooks |
+| On your servers | nothing to install | Python, for most modules |
+| Web page, schedules, history | built in | separate programs, such as AWX or Semaphore |
+| When a run fails | a likely fix for common errors, and a button to run it again there | the error, and `--limit` to run it again there |
+
+**Choose Ansible** for Windows servers or network devices, server lists read from a cloud, encrypted
+secrets kept with your code, or modules that work out for themselves what to change: in gorun, your
+own tasks need a check you write. gorun also needs `sudo` to work without a password.
+
+**Or use both.** gorun can run the playbooks you have, which gives them a Run button, a schedule and
+a history:
+
+```toml
+[tasks.site]
+description = "Run our existing playbook"
+local = true  # on the machine gorun and Ansible are on
+cmd = "ansible-playbook -i inventory.ini site.yml"
+
+[servers.hosts.this-machine]
+tasks = ["site"]
+```
+
+[The full comparison](https://go-run.dev/ansible) does the same job in both.
+
+## How it works
+
+Tasks are shell commands, kept with your servers in one **Gorunfile**. The web page writes it for
+you, or you can write it yourself:
 
 ```toml
 [tasks.update]
@@ -49,65 +94,26 @@ hostname = "web-1.example.com"
     username = "ubuntu"
 ```
 
-Keep it in `gorun web`'s database: paste it in Gorunfile → Settings → Edit as text, or have the assistant write it,
-then tick the servers on Run and watch every one on Live, at once. Or keep it as a file in git, and
-`gorun` lets you pick the servers in a terminal and shows each server's progress live.
-Run it again and `nginx` shows as *unchanged* on every server that
-already has it; `gorun check` tells you which servers would change, without touching
-any of them.
+Run it again and `nginx` shows as *unchanged* on every server that already has it. `gorun web` keeps
+Gorunfiles in its database, with every version; or keep yours as a file in git, for the terminal and
+CI.
 
-- **Plain commands.** A task is a shell command or script. When something breaks, you can copy
-  the command and run it by hand.
-- **Parallel.** Every server runs at the same time. A failure stops that server, not the others.
-- **Only what's needed, and proven.** A task's `check` runs first: exit 0 means there is
-  nothing to do, so the task is marked *unchanged* and skipped. `check_copies` does the same for
-  files, comparing MD5s with the server's copies (the server hashes its own, so a rerun of a
-  multi-GB upload sends nothing). A `verify` runs after the command and fails the task if the
-  change didn't take. `gorun check` is a dry run that only runs the checks; `--force` runs everything
-  anyway. A task without a check always runs, as before. See
-  [checks](docs/gorunfile.md#checks-run-only-when-needed).
-- **Nothing runs by accident.** You pick servers and tasks in a picker first, and every task has a
-  timeout.
-- **Every setting is a template.** `cmd = "echo hello from {{ .Name }}"` runs a different command
-  on each server; the same goes for scripts, checks, verifies, copy destinations, envvars and vars,
-  anywhere in the file. Text without `{{` is used as it is, and `raw = true` keeps a command that
-  uses `{{` itself (like `docker ps --format '{{.Names}}'`) exactly as written. See
-  [templates](docs/gorunfile.md#templates).
-- **Grows with you.** Dependencies, bundles, server groups, tags, task and server variables, file
-  copies, retries and secrets from your environment, when you need them. Large fleets can be split
-  across files with `include`.
-- **Write a task once.** Keep tasks in a git repository and include them in any Gorunfile, pinned to
-  a tag or commit and locked in `Gorunfile.lock`:
-  `include = ["git::https://github.com/you/tasks.git//web/*.toml?ref=v1.2.0"]`. See the
-  [task library recipe](recipes/06-task-library/README.md).
-- **Big uploads.** Copy a file or a whole directory to every server and watch each upload's
-  percentage, size and speed in the terminal and the web UI. Set the copied files' `mode`, `owner`
-  and `group`, and `check_copies` notices when only those have changed. See
-  [upload progress](docs/gorunfile.md#upload-progress) and the
-  [big upload recipe](recipes/07-big-upload/README.md).
-- **Remembers.** Every run is saved, with its commands and output, to look back on later.
-- **Exports.** Dump every task as a standalone, runnable shell file with `gorun dump-tasks`, to audit
-  or run by hand.
-- **Task browser.** The picker’s **Tasks** tab previews each task’s description, details, command,
-  execution settings, env vars, and vars beside the list, with collapsible sections and
-  direct editing of file-backed commands.
-- **History.** Past runs are saved with commands and output. A failed one opens on the task that failed,
-  with the likely fix.
-- **Who and where.** Every run records who started it, on which machine, how, with which gorun
-  version, CI job and Gorunfile commit, plus your own labels (`GORUN_LABELS`). The dashboard, the
-  history and the OpenTelemetry traces all show it.
-- **Schedules.** A `[[schedule]]` runs a task or bundle on a cron pattern or once at a set time,
-  in any time zone. `gorun web` fires them and keeps a history of every run, skipped run and
-  failed run. Pause, resume or skip them from the web UI.
-- **Web UI.** `gorun web` keeps your Gorunfiles in its database (SQLite, Postgres or MySQL),
-  every save a version, and shows the tasks, bundles, schedules and history, and lets you add and
-  edit them, with names linked to where they're defined. Users sign in to change things. It
-  starts its own NATS server when none is running.
+When you need more:
 
-**When to use something else:** gorun runs commands. Checks let a task skip itself and `gorun check`
-shows what would change, but the checks are yours to write: there are no modules that know how
-to manage a package or a file, no facts, no dynamic inventories and no secrets vault. For that,
-use Ansible, Salt, Puppet or Nix.
+| To | Use |
+|---|---|
+| skip work that's done, and prove a change took | [checks and verify](docs/gorunfile.md#checks-run-only-when-needed) |
+| run tasks every night, or once at a set time | [schedules](docs/schedules.md) |
+| start a run from a git push, or post results to Slack | [webhooks](docs/integrations.md#webhooks) |
+| send files and folders, and watch each upload | [copies](docs/gorunfile.md#copying-files), and the [big upload recipe](recipes/07-big-upload/README.md) |
+| run one task on different distributions | [a part for each](docs/gorunfile.md#servers-with-different-distributions) |
+| make each server's commands a little different | [templates](docs/gorunfile.md#templates) |
+| keep passwords and tokens out of the file | [secrets](docs/gorunfile.md#environment-variables-and-secrets) |
+| share tasks between Gorunfiles, pinned to a version | [a git task library](recipes/06-task-library/README.md) |
+| organise many servers and tasks | [groups and tags](docs/gorunfile.md#server-groups-and-tags), [bundles](docs/gorunfile.md#bundles), [includes](docs/gorunfile.md#splitting-a-large-gorunfile) |
+| share one history across a team | [Postgres or MySQL](docs/storage.md) |
+| ask why a run failed, or have small tasks written | [the assistant](docs/web.md#assistant), experimental |
+| read every command as a plain script | `gorun dump-tasks ./tasks` |
 
 ## Install
 
@@ -150,12 +156,12 @@ Only when there is no prebuilt binary for the machine does it build from source,
 gorun web  # open http://localhost:8080
 ```
 
-With no Gorunfile named, it keeps them in its history database: the first start saves an empty one
-called `default`. Add servers and tasks on the **Config** page, import a Gorunfile you have, or ask
-the **Assistant** to write tasks; every save is a version. Then tick servers on **Run** and watch
-them on **Live**. Open **Users** and add yourself first: running tasks needs a signed-in user, and
-every run records who started it.
-See [the web UI](docs/web.md).
+1. Open **Users** and add yourself: running tasks needs a signed-in user.
+2. Open **Gorunfile → Get started**. It adds your first server, checks gorun can reach it, and runs
+   a harmless sample task.
+3. Add tasks from the **Library**, tick servers on **Run**, and watch them on **Live**.
+
+Everything is saved in gorun's own database, every version of it. See [the web UI](docs/web.md).
 
 ### From a terminal or CI
 

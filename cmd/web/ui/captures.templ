@@ -47,7 +47,7 @@ templ CapturesPage(d CapturesPageData) {
 	} else {
 		<section class="card mb-6 flex flex-wrap items-center gap-3 p-4 text-sm">
 			if d.On {
-				<span class="rounded bg-emerald-950/60 px-2 py-0.5 text-emerald-300">Capture is on</span>
+				<span class="tag bg-emerald-500/15 text-emerald-300">Capture is on</span>
 			} else {
 				<span class="tag">Capture is off</span>
 			}
@@ -66,7 +66,7 @@ templ CapturesPage(d CapturesPageData) {
 			<span class="ml-auto text-zinc-400">{ plural(d.Total, "answer") } kept</span>
 			if d.Total > 0 {
 				<a href="/assistant/captures/export" class="btn btn-soft btn-sm">Export JSONL</a>
-				<form method="post" action="/assistant/captures/delete" onsubmit="return confirm('Delete every kept answer? This can\'t be undone.')">
+				<form method="post" action="/assistant/captures/delete" data-confirm="Delete every kept answer? This can't be undone." data-confirm-ok="Delete">
 					<input type="hidden" name="all" value="yes"/>
 					<button class="btn btn-danger btn-sm">Delete all</button>
 				</form>
@@ -88,20 +88,20 @@ templ CapturesPage(d CapturesPageData) {
 						<span class="font-mono">{ c.Model }</span>
 						switch  {
 							case c.TaskError != "":
-								<span class="rounded bg-red-950/60 px-1.5 py-0.5 text-red-300" title={ c.TaskError }>tasks didn't load</span>
+								<span class="tag bg-red-500/15 text-red-300" title={ c.TaskError }>tasks didn't load</span>
 							case c.TaskNames != "":
-								<span class="rounded bg-emerald-950/60 px-1.5 py-0.5 text-emerald-300">tasks loaded</span>
+								<span class="tag bg-emerald-500/15 text-emerald-300">tasks loaded</span>
 						}
 						if c.TriedBad {
-							<span class="rounded bg-red-950/60 px-1.5 py-0.5 text-red-300" title={ c.Tried }>a check broke on the server</span>
+							<span class="tag bg-red-500/15 text-red-300" title={ c.Tried }>a check broke on the server</span>
 						} else if c.Tried != "" {
-							<span class="rounded bg-emerald-950/60 px-1.5 py-0.5 text-emerald-300" title={ c.Tried }>checks tried</span>
+							<span class="tag bg-emerald-500/15 text-emerald-300" title={ c.Tried }>checks tried</span>
 						}
 						if c.Repaired {
-							<span class="rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300">needed fixing</span>
+							<span class="tag bg-amber-500/15 text-amber-300">needed fixing</span>
 						}
 						if c.Saved {
-							<span class="rounded bg-sky-950/60 px-1.5 py-0.5 text-sky-300">saved</span>
+							<span class="tag bg-indigo-500/15 text-indigo-300">saved</span>
 							if c.Passed+c.Failed > 0 {
 								<span>{ fmt.Sprintf("ran %d ok, %d failed", c.Passed, c.Failed) }</span>
 							}

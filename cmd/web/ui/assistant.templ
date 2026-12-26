@@ -8,7 +8,7 @@ templ AssistantPage(d AssistantPageData) {
 		}
 		@privacyNote(d)
 		if d.RunID != "" {
-			<p class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs text-zinc-400">About run <a href={ templ.SafeURL("/history/" + d.RunID) } class="text-accent hover:underline">{ d.RunTitle }</a> <span class="font-mono text-zinc-500">{ d.RunID }</span>. <a href="/assistant" class="text-zinc-300 underline underline-offset-2">Ask about the newest run instead</a>.</p>
+			<p class="rounded-xl bg-zinc-900 px-4 py-2.5 text-xs text-zinc-400">About run <a href={ templ.SafeURL("/history/" + d.RunID) } class="text-accent hover:underline">{ d.RunTitle }</a> <span class="font-mono text-zinc-500">{ d.RunID }</span>. <a href="/assistant" class="text-zinc-300 underline underline-offset-2">Ask about the newest run instead</a>.</p>
 		}
 		<div class="relative">
 			<div id="chat-log" class="card flex min-h-[16rem] max-h-[65vh] flex-col gap-3 overflow-y-auto overscroll-contain p-4">
@@ -26,10 +26,10 @@ templ AssistantPage(d AssistantPageData) {
 					}
 				</div>
 			</div>
-			<button id="chat-newest" type="button" hidden class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-1 text-xs text-zinc-200 shadow-lg transition hover:bg-zinc-800">↓ Newest</button>
+			<button id="chat-newest" type="button" hidden class="absolute bottom-3 left-1/2 -translate-x-1/2 glass gorun-shown rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-100">↓ Newest</button>
 		</div>
 		<form id="chat-form" class="flex items-end gap-2">
-			<textarea id="chat-input" rows="2" required placeholder="Ask something. Enter sends, shift+enter starts a new line." class={ inputClass() + " flex-1 resize-y" }></textarea>
+			<textarea id="chat-input" rows="2" required placeholder="Ask something. Enter sends, shift+enter starts a new line." class={ inputClass() + " flex-1 resize-none rounded-[1.25rem]" }></textarea>
 			<button id="chat-send" class="btn btn-primary">Send</button>
 			<button id="chat-stop" type="button" hidden class="btn btn-soft">Stop</button>
 		</form>
@@ -59,7 +59,7 @@ templ AssistantPage(d AssistantPageData) {
 		</details>
 		if d.CanAdd {
 			<template id="chat-add">
-				<div class="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-emerald-900/60 bg-emerald-950/20 p-2">
+				<div class="mt-2 flex flex-wrap items-end gap-2 rounded-xl bg-emerald-500/10 p-3">
 					<p class="w-full text-xs text-emerald-300" data-names></p>
 					<div class="min-w-0 flex-1">
 						@fileSelect(d.Files)
@@ -75,7 +75,7 @@ templ AssistantPage(d AssistantPageData) {
 // AssistantStatsPanel shows where the assistant's model runs, its memory, and how its last
 // answer went. The page draws it again after each answer.
 templ AssistantStatsPanel(s AssistantStats) {
-	<details class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs" open>
+	<details class="rounded-xl bg-zinc-950 px-3 py-2 text-xs" open>
 		<summary class="fold items-center gap-2 text-zinc-300">
 			<span class={ "h-2 w-2 shrink-0 rounded-full", templ.KV("bg-emerald-400", s.Tone == "good"), templ.KV("bg-amber-400", s.Tone == "warn"), templ.KV("bg-zinc-500", s.Tone == "") }></span>
 			<span class="font-semibold text-zinc-200">Model</span>
@@ -100,18 +100,18 @@ templ AssistantStatsPanel(s AssistantStats) {
 templ privacyNote(d AssistantPageData) {
 	if d.Private {
 		<p class="notice notice-good flex items-center gap-2">
-			<span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+			<span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
 			Private: the model runs on this machine. Your Gorunfile and run history don't leave it.
 		</p>
 	} else {
 		<p class="notice notice-warn flex items-center gap-2">
-			<span class="h-2 w-2 rounded-full bg-amber-400"></span>
+			<span class="h-2 w-2 shrink-0 rounded-full bg-amber-400"></span>
 			Not private: each question sends your Gorunfile's tasks and servers, and recent run output, to { d.Host }.
 		</p>
 	}
 	if d.Capturing {
-		<p class="flex items-center gap-2 rounded-xl border border-sky-900/60 bg-sky-950/20 px-3 py-2 text-xs text-sky-300">
-			<span class="h-2 w-2 rounded-full bg-sky-400"></span>
+		<p class="flex items-center gap-2 rounded-2xl bg-indigo-500/15 px-4 py-3 text-xs text-indigo-300">
+			<span class="h-2 w-2 shrink-0 rounded-full bg-indigo-400"></span>
 			<span>
 				Kept for training: an admin turned on capture, so every conversation here is kept whole in the history database, rated or not, to train gorun's model. Rate answers with 👍 or 👎 to help.
 				if canAdmin(ctx) {
@@ -130,7 +130,7 @@ templ captureNote(d AssistantPageData) {
 }
 
 templ suggestion(text string) {
-	<button type="button" data-suggest class="rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300 transition hover:bg-zinc-800">{ text }</button>
+	<button type="button" data-suggest class="btn btn-tint btn-sm whitespace-normal text-left">{ text }</button>
 }
 
 templ assistantScript() {
@@ -185,7 +185,7 @@ templ assistantScript() {
 		while ((m = re.exec(text)) !== null) {
 			if (m.index > last) { para(el, text.slice(last, m.index)); }
 			var pre = document.createElement('pre');
-			pre.className = 'my-2 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-200';
+			pre.className = 'my-2 overflow-x-auto rounded-xl bg-zinc-950 p-3 font-mono text-xs text-zinc-200';
 			pre.textContent = m[1];
 			el.appendChild(pre);
 			last = re.lastIndex;
@@ -217,7 +217,7 @@ templ assistantScript() {
 		while ((m = re.exec(line)) !== null) {
 			el.appendChild(document.createTextNode(line.slice(last, m.index)));
 			var n = document.createElement(m[1] !== undefined ? 'strong' : 'code');
-			n.className = m[1] !== undefined ? 'text-zinc-100' : 'rounded bg-zinc-950 px-1 font-mono text-xs';
+			n.className = m[1] !== undefined ? '' : 'code';
 			n.textContent = m[1] !== undefined ? m[1] : m[2];
 			el.appendChild(n);
 			last = re.lastIndex;
@@ -227,10 +227,7 @@ templ assistantScript() {
 	function bubble(role, text) {
 		empty.style.display = 'none';
 		var b = document.createElement('div');
-		b.className = role === 'user'
-			? 'self-end max-w-[85%] rounded-2xl bg-accent/20 px-3 py-2 text-sm text-zinc-100'
-			: 'self-start max-w-full rounded-2xl bg-zinc-800/60 px-3 py-2 text-sm text-zinc-200';
-		if (role === 'error') { b.className = 'self-start rounded-2xl border border-red-900/60 bg-red-950/30 px-3 py-2 text-sm text-red-300'; }
+		b.className = 'bubble ' + ({ user: 'bubble-you', error: 'bubble-bad' }[role] || '');
 		body(b, text);
 		log.appendChild(b);
 		follow();
@@ -285,7 +282,7 @@ templ assistantScript() {
 					a.textContent = tasks ? 'See them on the Tasks page' : 'See them on the Schedules page';
 					box.appendChild(a);
 				}
-			}).catch(function (e) { btn.disabled = false; alert(e); });
+			}).catch(function (e) { btn.disabled = false; gorunAsk(String(e)); });
 		});
 		b.appendChild(box);
 	}
@@ -300,11 +297,11 @@ templ assistantScript() {
 	function progress() {
 		empty.style.display = 'none';
 		var b = document.createElement('div');
-		b.className = 'self-start max-w-full rounded-2xl bg-zinc-800/60 px-3 py-2 text-sm text-zinc-200';
+		b.className = 'bubble bubble-in';
 		var status = document.createElement('div');
 		status.className = 'flex items-center gap-2 text-xs text-zinc-400';
 		var dot = document.createElement('span');
-		dot.className = 'h-2 w-2 shrink-0 animate-pulse rounded-full bg-violet-400';
+		dot.className = 'h-2 w-2 shrink-0 animate-pulse rounded-full bg-accent-400';
 		var label = document.createElement('span');
 		label.textContent = 'Starting';
 		var clock = document.createElement('span');
@@ -356,7 +353,7 @@ templ assistantScript() {
 		messages.push({ role: 'user', content: text });
 		save();
 		stick = true;
-		bubble('user', text);
+		bubble('user', text).classList.add('bubble-in');
 		input.value = '';
 		send.hidden = true;
 		stop.hidden = false;
@@ -469,10 +466,12 @@ templ assistantScript() {
 			var b = e.target.closest('button');
 			if (!b) { return; }
 			if (b.dataset.modelAction) {
-				if (b.dataset.confirm && !confirm(b.dataset.confirm)) { return; }
-				b.disabled = true;
-				if (b.dataset.modelAction === 'use' || b.dataset.modelAction === 'load') { b.textContent = 'Opening…'; }
-				post('/assistant/models/' + b.dataset.modelAction, { name: b.dataset.name || '', force: b.dataset.force || '' });
+				var act = function () {
+					b.disabled = true;
+					if (b.dataset.modelAction === 'use' || b.dataset.modelAction === 'load') { b.textContent = 'Opening…'; }
+					post('/assistant/models/' + b.dataset.modelAction, { name: b.dataset.name || '', force: b.dataset.force || '' });
+				};
+				if (b.dataset.confirm) { gorunAsk(b.dataset.confirm, 'Delete').then(function (yes) { if (yes) { act(); } }); } else { act(); }
 			} else if (b.dataset.hubRepo) {
 				showHub('/assistant/hub/files?' + new URLSearchParams({ repo: b.dataset.hubRepo, q: b.dataset.query || '' }));
 			} else if (b.dataset.hubBack !== undefined) {

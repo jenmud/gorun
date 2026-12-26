@@ -34,7 +34,7 @@ templ setupStepHeader(n int, state, title string) {
 				{ fmt.Sprint(n) }
 			}
 		</span>
-		<h2 class="text-base font-semibold text-zinc-100">{ title }</h2>
+		<h2 class="text-xl font-semibold tracking-tight text-zinc-100">{ title }</h2>
 	</div>
 }
 
@@ -106,17 +106,17 @@ templ setupTestStep(d SetupPageData) {
 				<span class="mt-1 block text-[11px] text-zinc-500">A server that doesn't answer takes up to 15 seconds.</span>
 			</form>
 			if r := d.Report; r != nil {
-				<section class="mt-4 rounded-xl border border-zinc-800">
+				<section class="mt-4 rounded-xl bg-zinc-950/60">
 					<header class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-zinc-800 px-3 py-2">
 						<span class="font-mono text-sm text-zinc-100">{ r.Server }</span>
 						<span class="text-xs text-zinc-500">{ r.Address }</span>
-						<span class={ "ml-auto text-xs font-semibold uppercase " + severityClass(r.State) }>{ r.State }</span>
+						<span class={ "ml-auto text-xs font-semibold capitalize " + severityClass(r.State) }>{ r.State }</span>
 					</header>
 					<ul class="divide-y divide-zinc-800">
 						for _, c := range r.Checks {
 							<li class="px-3 py-2">
 								<div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-									<span class={ "w-10 shrink-0 text-xs font-semibold uppercase " + severityClass(c.Status) }>{ c.Status }</span>
+									<span class={ "w-10 shrink-0 text-xs font-semibold capitalize " + severityClass(c.Status) }>{ c.Status }</span>
 									<span class="w-16 shrink-0 font-mono text-sm text-zinc-200">{ c.Name }</span>
 									<span class="min-w-0 basis-full text-sm text-zinc-400 sm:basis-0 sm:flex-1">{ c.Detail }</span>
 								</div>
@@ -180,11 +180,11 @@ templ setupRunStep(d SetupPageData) {
 }
 
 templ setupRunResult(server string, r *SetupRunView) {
-	<section class="mt-4 rounded-xl border border-zinc-800" data-setup-run={ r.ID }>
+	<section class="mt-4 rounded-xl bg-zinc-950/60" data-setup-run={ r.ID }>
 		<header class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-zinc-800 px-3 py-2 text-sm">
 			switch {
 				case !r.Finished:
-					<span class="flex items-center gap-2 text-violet-200"><span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>Running…</span>
+					<span class="flex items-center gap-2 text-accent-200"><span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>Running…</span>
 				case r.Success:
 					<span class="font-semibold text-emerald-300">It worked</span>
 				default:
@@ -206,7 +206,7 @@ templ setupRunResult(server string, r *SetupRunView) {
 				<pre class="well overflow-x-auto whitespace-pre-wrap break-words">{ r.Output }</pre>
 			}
 			if r.Errors != "" {
-				<pre class="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-red-950/30 px-3 py-2 font-mono text-xs text-red-200">{ r.Errors }</pre>
+				<pre class="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-red-500/10 px-3 py-2 font-mono text-xs text-red-200">{ r.Errors }</pre>
 			}
 			if r.Finished && r.TaskFailed {
 				<p class="text-xs text-zinc-500">{ fmt.Sprintf("The task exited with status %d.", r.Exit) }</p>
@@ -222,7 +222,7 @@ templ setupRunResult(server string, r *SetupRunView) {
 }
 
 templ setupNext() {
-	<section class="mt-6 max-w-3xl rounded-2xl border border-emerald-900/60 bg-emerald-950/20 p-4 sm:p-5">
+	<section class="mt-6 max-w-3xl rounded-2xl bg-emerald-500/10 p-4 sm:p-6">
 		<h2 class="text-base font-semibold text-zinc-100">You're set up. What next?</h2>
 		<ul class="mt-3 grid gap-2 sm:grid-cols-2">
 			@setupNextLink("/catalog", "Add ready-made tasks", "Updates, Docker, firewall rules and more, from the Library.")
@@ -244,7 +244,7 @@ templ setupNextLink(href, title, text string) {
 
 // setupHint invites someone with no SSH server yet to the wizard.
 templ setupHint() {
-	<div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-violet-900/60 bg-violet-950/20 px-4 py-3">
+	<div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-accent/15 px-5 py-4">
 		<div class="min-w-0 flex-1">
 			<p class="text-sm font-medium text-zinc-100">New to gorun?</p>
 			<p class="text-xs text-zinc-400">Add your first server, check gorun can reach it, and run a sample task, in three steps.</p>
@@ -268,7 +268,7 @@ templ setupDistro(d SetupPageData) {
 			}
 		</form>
 	} else {
-		<form method="post" action="/setup/distro" class="mt-3 space-y-2 rounded-xl border border-amber-900/60 bg-amber-950/20 px-3 py-2">
+		<form method="post" action="/setup/distro" class="mt-3 space-y-2 rounded-xl bg-amber-500/10 px-3 py-2">
 			<input type="hidden" name="server" value={ d.Server }/>
 			<p class="text-sm text-amber-200">gorun couldn't read which distribution { d.Server } runs. Pick it, so its tasks use the right package manager.</p>
 			<div class="flex flex-wrap items-end gap-2">

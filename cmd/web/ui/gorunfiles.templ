@@ -44,7 +44,7 @@ templ GorunfilesPage(d GorunfilesPageData) {
 								<button class="btn btn-soft btn-sm">Open</button>
 							</form>
 							if len(g.SharedBy) == 0 {
-								<form method="post" action="/gorunfiles/delete" onsubmit="return confirm('Delete this Gorunfile and every version of it? Its schedules stop. This can\'t be undone.')">
+								<form method="post" action="/gorunfiles/delete" data-confirm="Delete this Gorunfile and every version of it? Its schedules stop. This can't be undone." data-confirm-ok="Delete">
 									<input type="hidden" name="name" value={ g.Name }/>
 									<button class="btn btn-danger btn-sm">Delete</button>
 								</form>

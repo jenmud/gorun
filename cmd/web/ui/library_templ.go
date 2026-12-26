@@ -609,7 +609,7 @@ func taskFields(e EditFields, required bool, tasks []string, self string) templ.
 							return templ_7745c5c3_Err
 						}
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, " class=\"rounded-lg border border-zinc-800\"><summary class=\"fold items-center gap-2 px-3 py-1.5 text-sm text-zinc-200\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, " class=\"rounded-xl bg-zinc-950/60\"><summary class=\"fold items-center gap-2 px-3 py-1.5 text-sm text-zinc-200\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -907,7 +907,7 @@ func taskFields(e EditFields, required bool, tasks []string, self string) templ.
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div class=\"rounded-xl border border-zinc-800 p-3\"><div class=\"flex flex-wrap gap-x-6 gap-y-2\"><label class=\"flex items-center gap-2 text-sm text-zinc-200\"><input type=\"checkbox\" name=\"sudo\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div class=\"rounded-xl bg-zinc-950/60 p-3\"><div class=\"flex flex-wrap gap-x-6 gap-y-2\"><label class=\"flex items-center gap-2.5 text-sm text-zinc-200\"><input type=\"checkbox\" role=\"switch\" class=\"switch\" name=\"sudo\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -917,7 +917,7 @@ func taskFields(e EditFields, required bool, tasks []string, self string) templ.
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "> Run with sudo</label> <label class=\"flex items-center gap-2 text-sm text-zinc-200\"><input type=\"checkbox\" name=\"local\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 61, "> Run with sudo</label> <label class=\"flex items-center gap-2.5 text-sm text-zinc-200\"><input type=\"checkbox\" role=\"switch\" class=\"switch\" name=\"local\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1147,7 +1147,7 @@ func taskFields(e EditFields, required bool, tasks []string, self string) templ.
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, " <label class=\"flex items-center gap-2 text-sm text-zinc-200\"><input type=\"checkbox\" name=\"check_copies\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, " <label class=\"flex items-center gap-2.5 text-sm text-zinc-200\"><input type=\"checkbox\" role=\"switch\" class=\"switch\" name=\"check_copies\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1340,7 +1340,7 @@ func chipSelect(name, value string, options []string, prompt string) templ.Compo
 			templ_7745c5c3_Var75 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "<div data-chip-select class=\"flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 focus-within:border-accent\"><input name=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "<div data-chip-select class=\"flex min-h-9 flex-wrap items-center gap-1.5 field px-2 py-1\"><input name=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1379,7 +1379,7 @@ func chipSelect(name, value string, options []string, prompt string) templ.Compo
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 91, "\" class=\"min-w-0 flex-1 cursor-pointer bg-zinc-950 py-0.5 text-sm text-zinc-400 focus:outline-none disabled:cursor-default\"><option value=\"\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 91, "\" class=\"min-w-0 flex-1 cursor-pointer bg-transparent py-0.5 text-sm text-zinc-400 focus:outline-none disabled:cursor-default\"><option value=\"\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1544,7 +1544,7 @@ func foldSection(title, summary string, open bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, " class=\"rounded-xl border border-zinc-800\"><summary class=\"fold items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-200\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, " class=\"rounded-xl bg-zinc-950/60\"><summary class=\"fold items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-200\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1891,7 +1891,7 @@ func removeButton(action string, kind string, name string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 127, "\" onsubmit=\"return confirm(this.dataset.confirm)\"><input type=\"hidden\" name=\"name\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 127, "\" data-confirm-ok=\"Remove\"><input type=\"hidden\" name=\"name\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2812,7 +2812,7 @@ func taskPicker(label, name, value string, targets []string, required bool) temp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "\" data-picker-value><div data-picker-ui hidden class=\"space-y-1.5\"><div data-picker-chips class=\"flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5\"><span data-picker-empty class=\"text-zinc-500\">None yet: pick from the list below. They run in the order picked.</span></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 201, "\" data-picker-value><div data-picker-ui hidden class=\"space-y-1.5\"><div data-picker-chips class=\"flex min-h-9 flex-wrap items-center gap-1.5 field px-2 py-1.5\"><span data-picker-empty class=\"text-zinc-500\">None yet: pick from the list below. They run in the order picked.</span></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2834,7 +2834,7 @@ func taskPicker(label, name, value string, targets []string, required bool) temp
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 203, "\"><ul data-picker-options class=\"flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-zinc-800 p-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 203, "\"><ul data-picker-options class=\"flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-xl bg-zinc-950/60 p-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -3182,7 +3182,7 @@ func bundleCard(b BundleCard) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 229, "</div><details><summary class=\"fold items-center gap-2\"><span class=\"eyebrow\">Tasks in bundle</span></summary><ol class=\"mt-2 divide-y divide-zinc-800/60 rounded-lg border border-zinc-800 bg-zinc-950\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 229, "</div><details><summary class=\"fold items-center gap-2\"><span class=\"eyebrow\">Tasks in bundle</span></summary><ol class=\"mt-2 divide-y divide-zinc-800/60 rounded-xl bg-zinc-950/60\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -3209,7 +3209,7 @@ func bundleCard(b BundleCard) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if it.IsBundle {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 232, "<span class=\"rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] uppercase text-violet-300\">bundle</span> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 232, "<span class=\"tag bg-accent-500/15 text-accent-300\">bundle</span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3433,7 +3433,7 @@ func rawMode(e EditFields, targets []string, fieldsClass string) templ.Component
 			templ_7745c5c3_Var181 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 250, "<div data-raw-switch class=\"flex items-center gap-1 text-xs\"><input type=\"hidden\" name=\"edit_mode\" value=\"form\"> <button type=\"button\" data-mode=\"form\" class=\"rounded-md border border-zinc-700 px-2 py-0.5 text-zinc-300\">Form</button> <button type=\"button\" data-mode=\"raw\" class=\"rounded-md border border-zinc-700 px-2 py-0.5 text-zinc-300\">Raw</button> <span data-raw-note class=\"ml-2 text-zinc-600\"></span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 250, "<div data-raw-switch class=\"flex flex-wrap items-center gap-2 text-xs\"><input type=\"hidden\" name=\"edit_mode\" value=\"form\"><div class=\"segments\" role=\"group\" aria-label=\"Edit as\"><button type=\"button\" data-mode=\"form\">Form</button> <button type=\"button\" data-mode=\"raw\">Raw</button></div><span data-raw-note class=\"text-zinc-500 empty:hidden\"></span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -3487,7 +3487,7 @@ func rawMode(e EditFields, targets []string, fieldsClass string) templ.Component
 		var templ_7745c5c3_Var185 string
 		templ_7745c5c3_Var185, templ_7745c5c3_Err = templ.ResolveAttributeValue(joinNames(targets))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `library.templ`, Line: 555, Col: 149}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `library.templ`, Line: 557, Col: 149}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var185)
 		if templ_7745c5c3_Err != nil {
@@ -3513,7 +3513,7 @@ func rawMode(e EditFields, targets []string, fieldsClass string) templ.Component
 		var templ_7745c5c3_Var187 string
 		templ_7745c5c3_Var187, templ_7745c5c3_Err = templ.JoinStringErrs(e.Raw)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `library.templ`, Line: 555, Col: 197}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `library.templ`, Line: 557, Col: 197}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var187))
 		if templ_7745c5c3_Err != nil {

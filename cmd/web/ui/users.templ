@@ -60,7 +60,7 @@ templ UsersPage(d UsersPageData) {
 								<button class="btn btn-soft btn-sm">Set</button>
 							</form>
 							if !u.You {
-								<form method="post" action="/users/delete" onsubmit="return confirm('Delete this user? They are signed out.')">
+								<form method="post" action="/users/delete" data-confirm="Delete this user? They are signed out." data-confirm-ok="Delete">
 									<input type="hidden" name="name" value={ u.Name }/>
 									<button class="btn btn-danger btn-sm">Delete</button>
 								</form>
@@ -78,8 +78,8 @@ templ UsersPage(d UsersPageData) {
 						<input type="hidden" name="admin" value="on"/>
 						<p class="text-[11px] text-zinc-500">The first user is an admin.</p>
 					} else {
-						<label class="flex items-center gap-2 text-xs text-zinc-300">
-							<input type="checkbox" name="admin"/>
+						<label class="flex items-center gap-2.5 text-sm text-zinc-300">
+							<input type="checkbox" role="switch" class="switch" name="admin"/>
 							Admin: may manage users and models
 						</label>
 					}

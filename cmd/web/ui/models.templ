@@ -3,7 +3,7 @@ package ui
 // ModelsPanel lists the models the built-in assistant can use, with the one in use, and finds
 // more on Hugging Face. The list is drawn again after each action, and while a download runs.
 templ ModelsPanel(d ModelsData) {
-	<details id="assistant-models" class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs">
+	<details id="assistant-models" class="rounded-xl bg-zinc-950/60 px-3 py-2 text-xs">
 		<summary class="fold items-center gap-2 text-zinc-300">
 			<span class="font-semibold text-zinc-200">Models</span>
 			<span class="text-zinc-500">open, close and switch models, or get one from Hugging Face</span>
@@ -39,7 +39,7 @@ templ ModelsList(d ModelsData) {
 	{{ admin := canAdmin(ctx) }}
 	<ul class="space-y-1">
 		for _, m := range d.Rows {
-			<li class="flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2 py-1.5">
+			<li class="flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950/60 px-3 py-2">
 				<span class="min-w-0 flex-1 break-all font-mono text-zinc-200">{ m.Label }</span>
 				if m.Size != "" {
 					<span class="text-zinc-500">{ m.Size }</span>
@@ -47,7 +47,7 @@ templ ModelsList(d ModelsData) {
 					<span class="text-zinc-500">not downloaded</span>
 				}
 				if m.InUse && m.Loaded {
-					<span class="rounded bg-emerald-950/60 px-1.5 py-0.5 text-emerald-300">open</span>
+					<span class="tag bg-emerald-500/15 text-emerald-300">open</span>
 					if admin {
 						<button type="button" data-model-action="unload" class={ modelButton() }>Close</button>
 					}
@@ -66,7 +66,7 @@ templ ModelsList(d ModelsData) {
 		}
 	</ul>
 	if dl := d.Download; dl != nil {
-		<div data-downloading?={ dl.Running } class={ "mt-2 rounded border px-2 py-1.5", templ.KV("border-violet-900/60 bg-violet-950/20 text-violet-200", dl.Running), templ.KV("border-emerald-900/60 bg-emerald-950/20 text-emerald-300", dl.Done), templ.KV("border-red-900/60 bg-red-950/30 text-red-300", dl.Error != "") }>
+		<div data-downloading?={ dl.Running } class={ "mt-2 rounded-xl px-3 py-2", templ.KV("bg-accent/10 text-accent-300", dl.Running), templ.KV("bg-emerald-500/10 text-emerald-300", dl.Done), templ.KV("bg-red-500/10 text-red-300", dl.Error != "") }>
 			<span class="font-mono">{ dl.Repo } · { dl.File }</span>
 			<span class="block">
 				switch {
@@ -101,7 +101,7 @@ templ HubResultsList(r HubResults) {
 			}
 			<ul class="max-h-80 space-y-1 overflow-y-auto pr-1">
 				for _, f := range r.Files {
-					<li class="flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2 py-1">
+					<li class="flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950/60 px-3 py-2">
 						<span class="min-w-0 flex-1 break-all font-mono text-zinc-200">{ f.Name }</span>
 						<span class="text-zinc-500">{ f.Size }</span>
 						switch {
@@ -121,7 +121,7 @@ templ HubResultsList(r HubResults) {
 	} else {
 		<ul class="max-h-80 space-y-1 overflow-y-auto pr-1">
 			for _, m := range r.Models {
-				<li class="flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2 py-1">
+				<li class="flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950/60 px-3 py-2">
 					<button type="button" data-hub-repo={ m.ID } data-query={ r.Query } class="min-w-0 flex-1 break-all text-left font-mono text-zinc-200 hover:text-zinc-50 hover:underline">{ m.ID }</button>
 					@licenseBadge(m)
 					<span class="text-zinc-500">{ m.Downloads } downloads</span>
@@ -134,17 +134,17 @@ templ HubResultsList(r HubResults) {
 // licenseBadge shows a repository's licence, in amber unless it is as open as gorun's model's.
 templ licenseBadge(m HubModelRow) {
 	if m.License == "" {
-		<span class="rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300">no licence given</span>
+		<span class="tag bg-amber-500/15 text-amber-300">no licence given</span>
 	} else if m.Permissive {
 		<span class="tag">{ m.License }</span>
 	} else {
-		<span class="rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300" title="Check that this licence lets you use the model as you mean to">{ m.License }</span>
+		<span class="tag bg-amber-500/15 text-amber-300" title="Check that this licence lets you use the model as you mean to">{ m.License }</span>
 	}
 	if m.Gated {
-		<span class="rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300">gated</span>
+		<span class="tag bg-amber-500/15 text-amber-300">gated</span>
 	}
 }
 
 func modelButton() string {
-	return "rounded border border-zinc-700 px-2 py-0.5 text-zinc-200 transition hover:bg-zinc-800"
+	return "btn btn-soft btn-sm"
 }

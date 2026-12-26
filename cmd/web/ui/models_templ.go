@@ -31,7 +31,7 @@ func ModelsPanel(d ModelsData) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<details id=\"assistant-models\" class=\"rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs\"><summary class=\"fold items-center gap-2 text-zinc-300\"><span class=\"font-semibold text-zinc-200\">Models</span> <span class=\"text-zinc-500\">open, close and switch models, or get one from Hugging Face</span></summary><div id=\"models-list\" class=\"mt-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<details id=\"assistant-models\" class=\"rounded-xl bg-zinc-950/60 px-3 py-2 text-xs\"><summary class=\"fold items-center gap-2 text-zinc-300\"><span class=\"font-semibold text-zinc-200\">Models</span> <span class=\"text-zinc-500\">open, close and switch models, or get one from Hugging Face</span></summary><div id=\"models-list\" class=\"mt-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -193,7 +193,7 @@ func ModelsList(d ModelsData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, m := range d.Rows {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<li class=\"flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2 py-1.5\"><span class=\"min-w-0 flex-1 break-all font-mono text-zinc-200\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<li class=\"flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950/60 px-3 py-2\"><span class=\"min-w-0 flex-1 break-all font-mono text-zinc-200\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -235,7 +235,7 @@ func ModelsList(d ModelsData) templ.Component {
 				}
 			}
 			if m.InUse && m.Loaded {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"rounded bg-emerald-950/60 px-1.5 py-0.5 text-emerald-300\">open</span> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"tag bg-emerald-500/15 text-emerald-300\">open</span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -371,7 +371,7 @@ func ModelsList(d ModelsData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if dl := d.Download; dl != nil {
-			var templ_7745c5c3_Var21 = []any{"mt-2 rounded border px-2 py-1.5", templ.KV("border-violet-900/60 bg-violet-950/20 text-violet-200", dl.Running), templ.KV("border-emerald-900/60 bg-emerald-950/20 text-emerald-300", dl.Done), templ.KV("border-red-900/60 bg-red-950/30 text-red-300", dl.Error != "")}
+			var templ_7745c5c3_Var21 = []any{"mt-2 rounded-xl px-3 py-2", templ.KV("bg-accent/10 text-accent-300", dl.Running), templ.KV("bg-emerald-500/10 text-emerald-300", dl.Done), templ.KV("bg-red-500/10 text-red-300", dl.Error != "")}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var21...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -578,7 +578,7 @@ func HubResultsList(r HubResults) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, f := range r.Files {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "<li class=\"flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2 py-1\"><span class=\"min-w-0 flex-1 break-all font-mono text-zinc-200\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "<li class=\"flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950/60 px-3 py-2\"><span class=\"min-w-0 flex-1 break-all font-mono text-zinc-200\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -702,7 +702,7 @@ func HubResultsList(r HubResults) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, m := range r.Models {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "<li class=\"flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2 py-1\"><button type=\"button\" data-hub-repo=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "<li class=\"flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950/60 px-3 py-2\"><button type=\"button\" data-hub-repo=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -799,7 +799,7 @@ func licenseBadge(m HubModelRow) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if m.License == "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "<span class=\"rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300\">no licence given</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "<span class=\"tag bg-amber-500/15 text-amber-300\">no licence given</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -822,14 +822,14 @@ func licenseBadge(m HubModelRow) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<span class=\"rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300\" title=\"Check that this licence lets you use the model as you mean to\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<span class=\"tag bg-amber-500/15 text-amber-300\" title=\"Check that this licence lets you use the model as you mean to\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var45 string
 			templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(m.License)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `models.templ`, Line: 141, Col: 150}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `models.templ`, Line: 141, Col: 132}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var45))
 			if templ_7745c5c3_Err != nil {
@@ -841,7 +841,7 @@ func licenseBadge(m HubModelRow) templ.Component {
 			}
 		}
 		if m.Gated {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "<span class=\"rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-300\">gated</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "<span class=\"tag bg-amber-500/15 text-amber-300\">gated</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -851,7 +851,7 @@ func licenseBadge(m HubModelRow) templ.Component {
 }
 
 func modelButton() string {
-	return "rounded border border-zinc-700 px-2 py-0.5 text-zinc-200 transition hover:bg-zinc-800"
+	return "btn btn-soft btn-sm"
 }
 
 var _ = templruntime.GeneratedTemplate

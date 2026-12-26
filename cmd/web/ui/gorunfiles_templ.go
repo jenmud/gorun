@@ -189,7 +189,7 @@ func GorunfilesPage(d GorunfilesPageData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if len(g.SharedBy) == 0 {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<form method=\"post\" action=\"/gorunfiles/delete\" onsubmit=\"return confirm('Delete this Gorunfile and every version of it? Its schedules stop. This can\\'t be undone.')\"><input type=\"hidden\" name=\"name\" value=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<form method=\"post\" action=\"/gorunfiles/delete\" data-confirm=\"Delete this Gorunfile and every version of it? Its schedules stop. This can't be undone.\" data-confirm-ok=\"Delete\"><input type=\"hidden\" name=\"name\" value=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

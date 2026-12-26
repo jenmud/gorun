@@ -110,7 +110,7 @@ func chipDotClass(p *ProcessState, srv *ServerInfo) string {
 	case p.Finished:
 		return "bg-zinc-500"
 	}
-	return "animate-pulse bg-violet-400"
+	return "animate-pulse bg-accent-400"
 }
 
 // serverTally is a server's tasks done and in all, e.g. "3/4".

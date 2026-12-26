@@ -33,9 +33,9 @@ type GorunfileDiffLine struct {
 func diffClass(op string) string {
 	switch op {
 	case "+":
-		return "bg-emerald-950/50 text-emerald-200"
+		return "bg-emerald-500/15 text-emerald-200"
 	case "-":
-		return "bg-red-950/50 text-red-200"
+		return "bg-red-500/15 text-red-200"
 	}
 	return "text-zinc-400"
 }

@@ -20,7 +20,11 @@
 - The web UI's look is `cmd/web/editor/src/app.css`: component classes (`btn`, `card`, `field`,
   `tag`, `notice`, `tile`, `fold`) used by the templates, over colours set as CSS variables in
   `tailwind.config.cjs`. The light theme turns the zinc scale over, so `text-zinc-100` is dark text
-  there: use the scale's classes or `rgb(var(--zinc-800))`, never a hex colour. The shared page
+  there: use the scale's classes or `rgb(var(--zinc-800))`, never a hex colour. It follows Apple's
+  look: system greys and blue (`accent`), pill buttons, cards with no borders, `glass` for what
+  floats. Motion uses `--spring` (moves, presses) and `--glide` (opens, slides), and goes between
+  pages through view transitions. A form with `data-confirm` asks before it is sent; use it and
+  `gorunAsk`, not the browser's `confirm`. The shared page
   pieces are in `cmd/web/ui/parts.templ`, the menu in `nav.go`, and the pages' script is
   `cmd/web/static/ui.js`.
 - `cmd/commands.go` is the command line: each subcommand, its help text and options, finding the

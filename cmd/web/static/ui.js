@@ -19,6 +19,72 @@ gorunApplyTheme();
 gorunLight.addEventListener('change', gorunApplyTheme);
 window.addEventListener('storage', function (ev) { if (ev.key === 'gorunTheme') { gorunApplyTheme(); } });
 
+// gorunAsk asks a question in the page's own dialog, in place of the browser's confirm, and
+// resolves to whether it was agreed to. With no word for the button that agrees, it only tells.
+function gorunAsk(text, agree) {
+	return new Promise(function (resolve) {
+		var box = document.createElement('dialog');
+		box.className = 'gorun-ask glass';
+		box.setAttribute('role', 'alertdialog');
+		// the first sentence is the question, and the rest what comes of it
+		var cut = /^(.+?[?.!])\s+(.+)$/.exec(text) || [text, text, ''];
+		var title = document.createElement('p');
+		title.className = 'text-[17px] font-semibold leading-snug';
+		title.id = 'gorun-ask-title';
+		title.textContent = cut[1];
+		box.setAttribute('aria-labelledby', title.id);
+		box.appendChild(title);
+		if (cut[2]) {
+			var more = document.createElement('p');
+			more.className = 'mt-1.5 text-sm text-zinc-300';
+			more.id = 'gorun-ask-more';
+			more.textContent = cut[2];
+			box.setAttribute('aria-describedby', more.id);
+			box.appendChild(more);
+		}
+		var row = document.createElement('div');
+		row.className = 'mt-5 flex gap-2';
+		function button(label, look, yes) {
+			var b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'btn min-h-11 flex-1 ' + look;
+			b.textContent = label;
+			b.addEventListener('click', function () { box.close(yes ? 'yes' : ''); });
+			row.appendChild(b);
+			return b;
+		}
+		button(agree ? 'Cancel' : 'OK', 'btn-soft', false);
+		if (agree) { button(agree, 'bg-red-600 text-white', true).dataset.askOk = ''; }
+		box.appendChild(row);
+		// a click on the page behind it is a no
+		box.addEventListener('click', function (ev) { if (ev.target === box) { box.close(''); } });
+		box.addEventListener('close', function () {
+			setTimeout(function () { box.remove(); }, 300);
+			resolve(box.returnValue === 'yes');
+		});
+		document.body.appendChild(box);
+		box.showModal();
+	});
+}
+// A form with data-confirm asks it before it is sent. data-confirm-with names a function that
+// gives the question for what is picked, or '' to send nothing.
+(function () {
+	var agreed = new WeakSet();
+	document.addEventListener('submit', function (ev) {
+		var form = ev.target, d = form.dataset;
+		if (agreed.has(form) || d.lockedForm || !(d.confirm || d.confirmWith)) { agreed.delete(form); return; }
+		ev.preventDefault();
+		ev.stopPropagation();
+		var text = d.confirm || window[d.confirmWith](form);
+		if (!text) { return; }
+		gorunAsk(text, d.confirmOk || 'Delete').then(function (yes) {
+			if (!yes) { return; }
+			agreed.add(form);
+			form.requestSubmit(ev.submitter);
+		});
+	}, true);
+})();
+
 // Times: every date and time shows in one zone, the one picked in the menu or else the browser's.
 // They are <time data-utc data-fmt> elements (the when component).
 (function () {
@@ -139,8 +205,8 @@ function gorunTaskPicker(root) {
 			var chip = document.createElement('span');
 			chip.dataset.chip = name;
 			var bundle = name.charAt(0) === '@';
-			chip.className = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs ' +
-				(bundle ? 'bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/30' : 'bg-accent/20 text-violet-100 ring-1 ring-accent/40');
+			chip.className = 'inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-xs ' +
+				(bundle ? 'bg-indigo-500/15 text-indigo-200' : 'bg-accent/20 text-accent-100');
 			chip.appendChild(document.createTextNode(name));
 			var x = document.createElement('button');
 			x.type = 'button';
@@ -205,7 +271,7 @@ function gorunChipSelect(root) {
 		picked.forEach(function (name, i) {
 			var chip = document.createElement('span');
 			chip.dataset.chip = name;
-			chip.className = 'inline-flex items-center gap-1 rounded-md bg-accent/20 py-0.5 pl-2 pr-1 font-mono text-xs text-violet-100 ring-1 ring-accent/40';
+			chip.className = 'inline-flex items-center gap-1 rounded-full bg-accent/20 py-1 pl-2.5 pr-1.5 font-mono text-xs text-accent-100';
 			chip.appendChild(document.createTextNode(name));
 			var x = document.createElement('button');
 			x.type = 'button';
@@ -311,8 +377,11 @@ function gorunSelect(formId, on) {
 function gorunMenu() {
 	var menu = document.getElementById('gorun-menu');
 	var buttons = document.querySelectorAll('[data-menu-button]');
+	var scrim = document.querySelector('[data-scrim]');
 	function set(open) {
+		menu.style.removeProperty('--drag');
 		menu.toggleAttribute('data-open', open);
+		scrim.toggleAttribute('data-open', open);
 		buttons.forEach(function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
 	}
 	document.addEventListener('click', function (ev) {
@@ -324,6 +393,7 @@ function gorunMenu() {
 		set(false);
 		buttons.forEach(function (b) { if (b.offsetParent) { b.focus(); } });
 	});
+	gorunSheet(menu, set);
 	document.querySelectorAll('[data-theme]').forEach(function (b) {
 		b.addEventListener('click', function () {
 			try { localStorage.setItem('gorunTheme', b.dataset.theme); } catch (e) {}
@@ -335,9 +405,65 @@ function gorunMenu() {
 	// the header sticks to the top: its height goes in --gorun-header, for what sticks below it
 	var bar = document.querySelector('[data-topbar]');
 	new ResizeObserver(function () { document.documentElement.style.setProperty('--gorun-header', bar.offsetHeight + 'px'); }).observe(bar);
+	function scrolled() { document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 4); }
+	window.addEventListener('scroll', scrolled, { passive: true });
+	scrolled();
+	// on a phone, a title that has scrolled away shows in the header
+	var title = document.querySelector('.page-title');
+	if (title) {
+		document.querySelector('[data-bar-title]').textContent = title.firstChild.textContent.trim();
+		new IntersectionObserver(function (seen) {
+			document.documentElement.toggleAttribute('data-title-gone', !seen[0].isIntersecting && seen[0].boundingClientRect.top < 100);
+		}, { rootMargin: '-' + bar.offsetHeight + 'px 0px 0px 0px' }).observe(title);
+	}
 	var tabs = document.querySelector('[data-section-tabs]');
 	var on = tabs && tabs.querySelector('[aria-current]');
 	if (on && tabs.scrollWidth > tabs.clientWidth) { tabs.scrollLeft += on.getBoundingClientRect().left - tabs.getBoundingClientRect().left - 16; }
+}
+
+// On a phone the menu is a sheet: its handle pulls it down, and letting go low or fast closes it.
+function gorunSheet(menu, set) {
+	var grab = menu.querySelector('[data-grabber]'), from = 0, at = 0, moved = 0, speed = 0;
+	grab.addEventListener('pointerdown', function (ev) {
+		from = ev.clientY;
+		at = ev.timeStamp;
+		moved = speed = 0;
+		grab.setPointerCapture(ev.pointerId);
+		menu.setAttribute('data-dragging', '');
+	});
+	grab.addEventListener('pointermove', function (ev) {
+		if (!menu.hasAttribute('data-dragging')) { return; }
+		var y = Math.max(0, ev.clientY - from);
+		speed = (y - moved) / Math.max(1, ev.timeStamp - at);
+		moved = y;
+		at = ev.timeStamp;
+		menu.style.setProperty('--drag', y + 'px');
+	});
+	function drop() {
+		if (!menu.hasAttribute('data-dragging')) { return; }
+		menu.removeAttribute('data-dragging');
+		if (moved > menu.offsetHeight / 3 || speed > 0.5) { set(false); } else { menu.style.removeProperty('--drag'); }
+	}
+	grab.addEventListener('pointerup', drop);
+	grab.addEventListener('pointercancel', drop);
+}
+
+// Segments: a thumb behind the pressed one of a row of buttons, that slides when another is.
+function gorunSegments(box) {
+	var thumb = document.createElement('span');
+	thumb.className = 'thumb';
+	box.appendChild(thumb);
+	function place() {
+		var on = box.querySelector('[aria-pressed="true"]');
+		thumb.hidden = !on;
+		if (!on || !on.offsetWidth) { return; }
+		thumb.style.width = on.offsetWidth + 'px';
+		thumb.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+		// the first place is taken without sliding there
+		if (!thumb.dataset.ready) { requestAnimationFrame(function () { requestAnimationFrame(function () { thumb.dataset.ready = '1'; }); }); }
+	}
+	new MutationObserver(place).observe(box, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+	new ResizeObserver(place).observe(box);
 }
 
 // The run indicator: while runs are going, every page shows how many and their tasks done.
@@ -471,7 +597,18 @@ function gorunLive() {
 	box.addEventListener('input', filter);
 	box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { box.value = ''; filter(); } });
 	failed.addEventListener('change', filter);
-	new MutationObserver(function () { filter(); tick(); }).observe(document.getElementById('dashboard'), { childList: true, subtree: true });
+	// a run that wasn't on the page rises into it; one that is only redrawn stays still
+	var known = new Set(), still = window.matchMedia('(prefers-reduced-motion: reduce)');
+	function arrive(first) {
+		document.querySelectorAll('[data-run]').forEach(function (el) {
+			if (known.has(el.id)) { return; }
+			known.add(el.id);
+			// an animation of its own, as the next update would take a class away again
+			if (!first && !still.matches) { el.animate([{ opacity: 0, transform: 'translateY(0.75rem)' }, {}], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }); }
+		});
+	}
+	arrive(true);
+	new MutationObserver(function () { arrive(); filter(); tick(); }).observe(document.getElementById('dashboard'), { childList: true, subtree: true });
 	filter();
 	tick();
 	setInterval(tick, 1000);
@@ -524,20 +661,22 @@ function gorunPickAll(box) {
 	box.form.querySelectorAll('input[name=run]:not(:disabled)').forEach(function (b) { b.checked = box.checked; });
 	gorunPickCount();
 }
-function gorunConfirmDelete(form) {
+// the questions data-confirm-with asks for on History
+function gorunAskDelete(form) {
 	var n = gorunPicked(form);
-	return n > 0 && confirm('Delete ' + (n === 1 ? 'this run' : 'these ' + n + ' runs') + ' from the history? This cannot be undone.');
+	return n > 0 && ('Delete ' + (n === 1 ? 'this run' : 'these ' + n + ' runs') + ' from the history? This cannot be undone.');
 }
-function gorunConfirmTrim(form) {
+function gorunAskTrim(form) {
 	var keep = parseInt(form.keep.value, 10), total = parseInt(form.dataset.total, 10);
-	if (!(keep >= 0)) { return false; }
+	if (!(keep >= 0)) { return ''; }
 	var n = Math.max(total - keep, 0);
-	if (n === 0) { alert('There are ' + total + ' runs, so keeping the newest ' + keep + ' deletes none.'); return false; }
-	return confirm('Delete the ' + (n === 1 ? 'oldest run' : n + ' oldest runs') + ', keeping the newest ' + keep + '? This cannot be undone.');
+	if (n === 0) { gorunAsk('Nothing to delete. There are ' + total + ' runs, so keeping the newest ' + keep + ' deletes none.'); return ''; }
+	return ('Delete the ' + (n === 1 ? 'oldest run' : n + ' oldest runs') + ', keeping the newest ' + keep + '? This cannot be undone.');
 }
 document.addEventListener('change', function (ev) { if (ev.target.name === 'run') { gorunPickCount(); } });
 
 document.addEventListener('DOMContentLoaded', function () {
+	document.querySelectorAll('.segments').forEach(gorunSegments);
 	gorunMenu();
 	gorunRunIndicator();
 	var picker = document.querySelector('[data-run-picker]');

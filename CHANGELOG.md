@@ -4,6 +4,17 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased (since v0.68.1)
+
+- The web UI has a new look and feel after Apple's: system greys and blue, large titles, pill
+  buttons, switches, and glass bars the page shows through.
+- It moves: pages fade from one to the next while the marker behind the open one glides along,
+  sections open and close smoothly, buttons spring back when pressed, and a new run rises into Live.
+  A device set to reduce motion or transparency gets neither.
+- On phones the page bar floats at the bottom, the menu is a sheet you can pull down to close, the
+  page's title moves into the header as you scroll, and schedules are listed as cards.
+- Deleting, replacing and stopping ask in gorun's own dialog, not the browser's.
+
 ## v0.68.1 (since v0.68.0)
 
 - Live no longer throws confetti when a run you started passes.

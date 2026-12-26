@@ -138,7 +138,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 			}
 		} else {
 			if d.NewToken != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"mb-6 rounded-xl border border-emerald-900/60 bg-emerald-950/30 p-4 text-sm text-emerald-100\"><p>Token <strong>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"mb-6 rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-100\"><p>Token <strong>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -187,7 +187,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if d.NewSecret != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"mb-6 rounded-xl border border-emerald-900/60 bg-emerald-950/30 p-4 text-sm text-emerald-100\"><p>Webhook <strong>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"mb-6 rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-100\"><p>Webhook <strong>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -339,7 +339,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</p></div><form method=\"post\" action=\"/webhooks/tokens/revoke\" onsubmit=\"return confirm('Revoke this token? Calls with it stop working at once.')\"><input type=\"hidden\" name=\"id\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</p></div><form method=\"post\" action=\"/webhooks/tokens/revoke\" data-confirm=\"Revoke this token? Calls with it stop working at once.\" data-confirm-ok=\"Revoke\"><input type=\"hidden\" name=\"id\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -902,7 +902,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "\"> <button class=\"btn btn-soft btn-sm\">Send a test</button></form><form method=\"post\" action=\"/webhooks/delete\" onsubmit=\"return confirm('Delete this webhook?')\"><input type=\"hidden\" name=\"id\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 86, "\"> <button class=\"btn btn-soft btn-sm\">Send a test</button></form><form method=\"post\" action=\"/webhooks/delete\" data-confirm=\"Delete this webhook?\" data-confirm-ok=\"Delete\"><input type=\"hidden\" name=\"id\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

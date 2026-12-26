@@ -33,7 +33,7 @@ func releaseList() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3 text-sm text-zinc-300\"><p class=\"font-medium text-zinc-200\">Supported releases</p><ul class=\"mt-1 list-disc space-y-0.5 pl-5 text-zinc-400\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"card px-5 py-4 text-sm text-zinc-300\"><p class=\"font-medium text-zinc-200\">Supported releases</p><ul class=\"mt-1 list-disc space-y-0.5 pl-5 text-zinc-400\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

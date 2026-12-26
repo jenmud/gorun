@@ -20,11 +20,11 @@ import (
 func runCardClass(failed, finished bool) string {
 	switch {
 	case failed:
-		return "card overflow-hidden border-red-500/30"
+		return "card overflow-hidden"
 	case finished:
 		return "card overflow-hidden"
 	default:
-		return "card overflow-hidden border-accent/50"
+		return "card overflow-hidden"
 	}
 }
 
@@ -44,25 +44,25 @@ func runStateLabel(p *ProcessState) string {
 
 // runStateClass colours a run's badge.
 func runStateClass(p *ProcessState) string {
-	base := "rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 "
+	base := "rounded-full px-2.5 py-0.5 text-xs font-semibold "
 	switch {
 	case !p.Finished && processHasFailed(p):
-		return base + "bg-red-500/15 text-red-300 ring-red-500/40"
+		return base + "bg-red-500/15 text-red-300"
 	case !p.Finished:
-		return base + "bg-accent/20 text-violet-300 ring-accent/40"
+		return base + "bg-accent/20 text-accent-300"
 	case p.Success:
-		return base + "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
+		return base + "bg-emerald-500/15 text-emerald-300"
 	default:
-		return base + "bg-red-500/15 text-red-300 ring-red-500/40"
+		return base + "bg-red-500/15 text-red-300"
 	}
 }
 
 // progressClass colours a progress bar.
 func progressClass(failed bool) string {
 	if failed {
-		return "h-full bg-red-500 transition-all"
+		return "gorun-bar h-full bg-red-500"
 	}
-	return "h-full bg-accent transition-all"
+	return "gorun-bar h-full bg-accent-500"
 }
 
 // serverNameClass colours a server's name when one of its tasks failed.
@@ -113,15 +113,15 @@ func rerunLabel(rerun string) string {
 // flashClass styles the one-line message shown after an action.
 func flashClass(bad bool) string {
 	if bad {
-		return "notice notice-bad mb-4"
+		return "notice notice-bad flash mb-4"
 	}
-	return "notice notice-good mb-4"
+	return "notice notice-good flash mb-4"
 }
 
 // runBadgeClass styles a run's status badge in the history list.
 func runBadgeClass(state string) string {
 	_, class := runBadge(state)
-	return "rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 " + class
+	return "rounded-full px-2.5 py-0.5 text-xs font-semibold " + class
 }
 
 // runBadgeLabel is the word on a run's status badge in the history list.
@@ -154,11 +154,11 @@ func deletePath(id string) string {
 func entityRowClass(pending string) string {
 	switch pending {
 	case "add":
-		return "flex items-start gap-3 bg-emerald-950/20 px-4 py-3"
+		return "flex items-start gap-3 bg-emerald-500/10 px-4 py-3"
 	case "remove":
-		return "flex items-start gap-3 bg-red-950/20 px-4 py-3 opacity-60"
+		return "flex items-start gap-3 bg-red-500/10 px-4 py-3 opacity-60"
 	case "edit":
-		return "flex items-start gap-3 bg-amber-950/20 px-4 py-3"
+		return "flex items-start gap-3 bg-amber-500/10 px-4 py-3"
 	default:
 		return "flex items-start gap-3 px-4 py-3"
 	}
@@ -167,12 +167,12 @@ func entityRowClass(pending string) string {
 // pendingBadgeClass styles the add or remove badge on an unsaved row.
 func pendingBadgeClass(pending string) string {
 	if pending == "add" {
-		return "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-300 ring-1 ring-emerald-500/40"
+		return "tag bg-emerald-500/15 text-emerald-300"
 	}
 	if pending == "edit" {
-		return "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300 ring-1 ring-amber-500/40"
+		return "tag bg-amber-500/15 text-amber-300"
 	}
-	return "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-300 ring-1 ring-red-500/40"
+	return "tag bg-red-500/15 text-red-300"
 }
 
 // inputClass styles text inputs and selects in the config editor.

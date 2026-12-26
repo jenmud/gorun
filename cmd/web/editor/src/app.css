@@ -11,91 +11,272 @@
 @tailwind components;
 @tailwind utilities;
 
-/* A page fades into the next one, where the browser can. */
-@view-transition { navigation: auto; }
-::view-transition-group(root) { animation-duration: 0.18s; }
-
 @layer base {
+	:root {
+		/* motion: a spring for what moves or grows, and an ease for what only fades or recolours */
+		--spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.041, 1.049 24.3%, 1.046 27.2%, 1.008 40%, 0.999 50%, 1);
+		--glide: cubic-bezier(0.32, 0.72, 0, 1);
+		--ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+		/* the translucent greys controls are filled with, which suit any surface under them */
+		--fill: rgb(120 120 128 / 0.24);
+		--fill-strong: rgb(120 120 128 / 0.36);
+		--thumb: rgb(99 99 102);
+		--glass: rgb(22 22 23 / 0.72);
+		--glass-raised: rgb(44 44 46 / 0.72);
+		--hairline: rgb(255 255 255 / 0.1);
+		--shadow: 0 0 0 0.5px rgb(255 255 255 / 0.06);
+		--shadow-raised: 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 16px 48px -8px rgb(0 0 0 / 0.7);
+		--dock: 0rem;
+	}
+	:root.light {
+		--fill: rgb(120 120 128 / 0.13);
+		--fill-strong: rgb(120 120 128 / 0.22);
+		--thumb: rgb(255 255 255);
+		--glass: rgb(246 246 249 / 0.76);
+		--glass-raised: rgb(255 255 255 / 0.78);
+		--hairline: rgb(0 0 0 / 0.09);
+		--shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 6px 20px -8px rgb(0 0 0 / 0.07);
+		--shadow-raised: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 16px 48px -8px rgb(0 0 0 / 0.24);
+	}
+	html {
+		-webkit-tap-highlight-color: transparent;
+		-webkit-text-size-adjust: 100%;
+		letter-spacing: -0.011em;
+		/* a jump to a part of a page lands below the header, whose height ui.js keeps in --gorun-header */
+		scroll-padding-top: calc(var(--gorun-header, 0px) + 0.75rem);
+		interpolate-size: allow-keywords;
+	}
 	/* hidden wins over a class that sets display, such as btn */
 	[hidden] { display: none !important; }
-	/* two soft lights behind the top of every page */
-	body {
-		background-image:
-			radial-gradient(48rem 26rem at 12% -8rem, rgb(124 58 237 / var(--glow)), transparent 70%),
-			radial-gradient(44rem 24rem at 92% -10rem, rgb(20 184 166 / calc(var(--glow) * 0.6)), transparent 70%);
-		background-repeat: no-repeat;
+	:focus-visible { outline: 3px solid rgb(var(--accent-500) / 0.6); outline-offset: 2px; }
+	button, a, summary, label { touch-action: manipulation; }
+
+	/* Ticks and radio buttons fill with the accent, and their mark springs in. */
+	input[type='checkbox'], input[type='radio'] {
+		appearance: none;
+		display: inline-grid;
+		place-content: center;
+		flex-shrink: 0;
+		width: 1.25rem;
+		height: 1.25rem;
+		border: 1.5px solid rgb(var(--zinc-600));
+		border-radius: 0.375rem;
+		cursor: pointer;
+		vertical-align: middle;
+		transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
 	}
-	:root { --glow: 0.24; --shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
-	:root.light { --glow: 0.13; --shadow: 0 1px 2px rgb(24 24 48 / 0.05), 0 8px 24px -12px rgb(24 24 48 / 0.12); }
-	:focus-visible { outline: 2px solid rgb(var(--violet-400)); outline-offset: 2px; }
-	input[type='checkbox'], input[type='radio'] { accent-color: theme('colors.accent'); }
-	input[type='checkbox'] { width: 1rem; height: 1rem; flex-shrink: 0; }
-	/* a jump to a part of a page lands below the header, whose height ui.js keeps in --gorun-header */
-	html { scroll-padding-top: calc(var(--gorun-header, 0px) + 0.75rem); }
+	input[type='radio'] { border-radius: 50%; }
+	input[type='checkbox']::before, input[type='radio']::before {
+		content: '';
+		width: 0.875rem;
+		height: 0.875rem;
+		background: white;
+		transform: scale(0);
+		transition: transform 0.4s var(--spring);
+	}
+	input[type='checkbox']::before { mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+	input[type='radio']::before { width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+	input[type='checkbox']:checked, input[type='radio']:checked { @apply border-accent bg-accent; }
+	input[type='checkbox']:checked::before, input[type='radio']:checked::before { transform: scale(1); }
+	input[type='checkbox']:disabled, input[type='radio']:disabled { cursor: not-allowed; opacity: 0.4; }
 }
 
 @layer components {
 	.icon { width: 1.15em; height: 1.15em; flex-shrink: 0; }
 
-	.page-title { @apply flex items-center gap-2.5 text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl; }
-	.lead { @apply mt-1.5 text-[15px] leading-relaxed text-zinc-400; }
+	.page-title { @apply flex items-center gap-2.5 text-[1.75rem] font-bold leading-tight text-zinc-50 sm:text-[2.25rem]; letter-spacing: -0.026em; }
+	.lead { @apply mt-1.5 text-[15px] leading-relaxed text-zinc-400 sm:text-[17px]; }
 	.lead a { @apply text-accent hover:underline; }
-	.eyebrow { @apply text-xs font-semibold text-zinc-400; }
+	.eyebrow { @apply text-[13px] font-semibold text-zinc-400; }
 
-	.card { @apply rounded-2xl border border-zinc-800 bg-zinc-900/70; box-shadow: var(--shadow); }
-	.empty { @apply rounded-3xl border border-dashed border-zinc-700 px-6 py-14 text-center; }
-	.empty-icon { @apply mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-accent/15 text-2xl text-accent; }
+	.card { @apply rounded-2xl bg-zinc-900; box-shadow: var(--shadow); }
+	.empty { @apply rounded-3xl bg-zinc-900 px-6 py-16 text-center; box-shadow: var(--shadow); }
+	.empty-icon { @apply mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-accent/15 text-3xl text-accent; }
+
+	/* Glass: what floats over the page, and lets it show through. */
+	.glass { background: var(--glass-raised); box-shadow: var(--shadow-raised); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
 
 	.btn {
-		@apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition duration-150;
+		@apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-[1.125rem] py-2 text-[15px] font-medium;
+		transition: transform 0.45s var(--spring), background-color 0.2s var(--ease), color 0.2s var(--ease), opacity 0.2s var(--ease);
 	}
-	.btn:active:not(:disabled) { transform: scale(0.97); }
+	.btn:active:not(:disabled) { transform: scale(0.95); transition-duration: 0.12s, 0.2s, 0.2s, 0.2s; }
 	.btn:disabled { @apply cursor-not-allowed opacity-40; }
-	.btn-sm { @apply gap-1.5 rounded-lg px-3 py-1.5 text-xs; }
-	.btn-primary { @apply text-white; background: linear-gradient(180deg, #8b5cf6, #7c3aed); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 18px -6px rgb(124 58 237 / 0.7); }
-	.btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
-	.btn-soft { @apply border border-zinc-700 bg-zinc-800/50 text-zinc-200 hover:bg-zinc-800 hover:text-zinc-50; }
-	.btn-tint { @apply bg-accent/15 text-violet-300 hover:bg-accent/25; }
-	.btn-quiet { @apply text-accent hover:bg-accent/15; }
-	.btn-danger { @apply text-red-300 hover:bg-red-500/15; }
+	.btn-sm { @apply gap-1.5 px-3.5 py-1.5 text-[13px]; }
+	.btn-primary { @apply bg-accent text-white; }
+	.btn-primary:active:not(:disabled) { @apply bg-accent/80; }
+	.btn-soft { @apply text-zinc-100; background: var(--fill); }
+	.btn-tint { @apply bg-accent/15 text-accent; }
+	.btn-quiet { @apply text-accent; }
+	.btn-danger { @apply text-red-400; }
+	.light .btn-danger { @apply text-red-300; }
+	@media (hover: hover) and (pointer: fine) {
+		.btn-primary:hover:not(:disabled) { background: rgb(var(--accent-500)); }
+		.light .btn-primary:hover:not(:disabled) { filter: brightness(1.08); background: rgb(var(--accent-600)); }
+		.btn-soft:hover:not(:disabled) { background: var(--fill-strong); }
+		.btn-tint:hover:not(:disabled) { @apply bg-accent/25; }
+		.btn-quiet:hover:not(:disabled) { @apply bg-accent/10; }
+		.btn-danger:hover:not(:disabled) { @apply bg-red-500/10; }
+	}
 
 	.field {
-		@apply w-full rounded-xl border border-zinc-700 bg-zinc-950/60 px-3.5 py-2 text-sm text-zinc-100 transition placeholder:text-zinc-600 focus:border-accent focus:outline-none;
+		@apply w-full rounded-xl border border-transparent px-3.5 py-2 text-[15px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none;
+		background-color: var(--fill);
+		transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 	}
-	.field:focus { box-shadow: 0 0 0 3px rgb(124 58 237 / 0.25); }
-	.light .field { @apply bg-zinc-900; }
+	.field:focus { border-color: rgb(var(--accent-500)); box-shadow: 0 0 0 4px rgb(var(--accent-500) / 0.22); }
+	select.field {
+		appearance: none;
+		padding-right: 2rem;
+		text-overflow: ellipsis;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
+		background-position: right 0.6rem center;
+		background-size: 1rem;
+		background-repeat: no-repeat;
+	}
+	select.field option { @apply bg-zinc-900 text-zinc-100; }
+	select.field:disabled { @apply cursor-not-allowed opacity-50; }
+	.field-sm { @apply w-auto rounded-lg py-1 pl-2.5 text-[13px]; }
 
-	.tag { @apply inline-flex min-w-5 justify-center shrink-0 items-center gap-1 rounded-md bg-zinc-800 px-1.5 py-0.5 text-[11px] font-medium text-zinc-300; }
-	.tag-accent { @apply bg-accent/15 text-violet-300; }
-	.code { @apply rounded-md bg-zinc-800/70 px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-200; }
+	/* A checkbox drawn as a switch, for a setting that is on or off. */
+	input.switch {
+		width: 2.75rem;
+		height: 1.625rem;
+		border: 0;
+		border-radius: 1rem;
+		background: var(--fill-strong);
+		place-content: center start;
+		padding: 0.125rem;
+		transition: background-color 0.3s var(--ease);
+	}
+	input.switch::before {
+		width: 1.375rem;
+		height: 1.375rem;
+		border-radius: 1rem;
+		-webkit-mask: none;
+		mask: none;
+		transform: none;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+		transition: transform 0.4s var(--spring), width 0.25s var(--glide);
+	}
+	input.switch:checked { background: #34c759; }
+	input.switch:checked::before { transform: translateX(1.125rem); }
+	/* the knob stretches under the finger */
+	input.switch:active:not(:disabled)::before { width: 1.625rem; }
+	input.switch:active:checked:not(:disabled)::before { transform: translateX(0.875rem); }
+
+	/* A row of choices of which one is on. ui.js adds the thumb, which slides to it. */
+	.segments { @apply relative isolate inline-flex rounded-[0.625rem] p-0.5; background: var(--fill); }
+	.segments > button {
+		@apply grid min-h-7 min-w-9 flex-1 place-items-center whitespace-nowrap rounded-lg px-3 text-[13px] font-medium text-zinc-400;
+		transition: color 0.2s var(--ease), opacity 0.2s var(--ease);
+	}
+	.segments > button[aria-pressed='true'] { @apply text-zinc-50; }
+	.segments > button:active:not([aria-pressed='true']) { opacity: 0.5; }
+	.segments > .thumb {
+		position: absolute;
+		inset: 0.125rem auto 0.125rem 0;
+		z-index: -1;
+		border-radius: 0.5rem;
+		background: var(--thumb);
+		box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 1px 1px rgb(0 0 0 / 0.06);
+	}
+	.segments > .thumb[data-ready] { transition: transform 0.4s var(--glide), width 0.4s var(--glide); }
+
+	.tag { @apply inline-flex min-w-5 justify-center shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 text-zinc-300; background: var(--fill); }
+	.tag-accent { @apply bg-accent/15 text-accent-300; }
+	.code { @apply rounded-md px-1.5 py-0.5 font-mono text-[0.85em] text-zinc-200; background: var(--fill); }
 	.well { @apply rounded-xl bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-200; }
 
-	.notice { @apply rounded-xl border px-4 py-2.5 text-sm; }
-	.notice-good { @apply border-emerald-500/30 bg-emerald-500/10 text-emerald-300; }
-	.notice-warn { @apply border-amber-500/30 bg-amber-500/10 text-amber-300; }
-	.notice-bad { @apply border-red-500/30 bg-red-500/10 text-red-300; }
+	.notice { @apply rounded-2xl px-4 py-3 text-sm; }
+	.notice-good { @apply bg-emerald-500/15 text-emerald-300; }
+	.notice-warn { @apply bg-amber-500/15 text-amber-300; }
+	.notice-bad { @apply bg-red-500/15 text-red-300; }
+	.flash { animation: gorun-drop 0.5s var(--spring) both; }
 
 	/* A summary that opens a part of the page, with an arrow that turns. */
-	.fold { @apply flex cursor-pointer list-none; }
+	.fold { @apply flex cursor-pointer list-none; transition: opacity 0.2s var(--ease); }
+	.fold:active { opacity: 0.6; }
 	.fold::-webkit-details-marker { display: none; }
 	.fold::before {
 		content: '';
-		@apply h-4 w-4 shrink-0 self-center bg-zinc-500 transition-transform duration-150;
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+		@apply h-4 w-4 shrink-0 self-center bg-zinc-500;
+		transition: transform 0.4s var(--glide);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
 	}
 	details[open] > .fold::before { transform: rotate(90deg); }
 
-	/* The header's links, the section tabs under it, and the choices on Run. */
-	.nav-link { @apply flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-zinc-800/60 hover:text-zinc-50; }
-	.nav-link[aria-current] { @apply bg-accent/15 text-violet-200; }
-	.menu-item { @apply flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-300 transition hover:bg-zinc-800 hover:text-zinc-50; }
+	/* The header's links, with a pill behind the open page's that glides between pages. */
+	.nav-link { @apply relative flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium text-zinc-300 hover:text-zinc-50; transition: color 0.2s var(--ease), opacity 0.2s var(--ease); }
+	.nav-link:active { opacity: 0.6; }
+	.nav-link[aria-current] { @apply text-zinc-50; }
+	.nav-pill { position: absolute; inset: 0; border-radius: inherit; background: var(--fill); }
+	.menu-item { @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] text-zinc-200; transition: background-color 0.15s var(--ease); }
+	.menu-item[aria-current] { @apply text-accent; }
+	.menu-item:active { background: var(--fill); }
+	@media (hover: hover) and (pointer: fine) { .menu-item:hover { background: var(--fill); } }
+
+	/* The section tabs: the segments again, of links, with the pill as their thumb. */
+	.section-tabs { @apply inline-flex shrink-0 rounded-full p-0.5; background: var(--fill); }
+	.section-tabs .nav-link { @apply px-3.5 py-1 text-zinc-400; }
+	.section-tabs .nav-link[aria-current] { @apply text-zinc-50; }
+	.section-tabs .nav-pill { background: var(--thumb); box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 1px 1px rgb(0 0 0 / 0.06); }
+	.nav-label { position: relative; }
 
 	/* A thing to tick: the whole tile is the target, and it lights up when ticked. */
-	.tile { @apply flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/30 px-3 py-2.5 transition hover:border-zinc-700; }
-	.tile:has(input:checked) { @apply border-accent/70 bg-accent/10; }
+	.tile {
+		@apply flex cursor-pointer items-start gap-3 rounded-2xl px-3.5 py-3;
+		background: var(--fill);
+		box-shadow: inset 0 0 0 0 transparent;
+		transition: transform 0.45s var(--spring), background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+	}
+	.tile:active:not(:has(input:disabled)) { transform: scale(0.975); transition-duration: 0.12s, 0.25s, 0.25s; }
+	.tile:has(input:checked) { @apply bg-accent/15; box-shadow: inset 0 0 0 1.5px rgb(var(--accent-500)); }
 	.tile:has(input:disabled) { @apply cursor-not-allowed; }
 
-	.step-number { @apply grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent/20 text-sm font-bold text-violet-200; }
+	.step-number { @apply grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-white; }
+
+	/* The chat: your side in the accent, the assistant's in grey. */
+	.bubble { @apply w-fit max-w-full rounded-[1.25rem] px-4 py-2.5 text-[15px] leading-relaxed text-zinc-100; background: var(--fill); overflow-wrap: anywhere; }
+	.bubble-in { transform-origin: 0 100%; animation: gorun-pop 0.45s var(--spring) both; }
+	.bubble-you { @apply max-w-[85%] self-end bg-accent text-white; transform-origin: 100% 100%; }
+	.bubble-you strong { color: inherit; }
+	.bubble-you code { background: rgb(255 255 255 / 0.2); }
+	.bubble-bad { @apply bg-red-500/15 text-red-300; }
+}
+
+@keyframes gorun-pop { from { opacity: 0; transform: scale(0.85); } }
+@keyframes gorun-drop { from { opacity: 0; transform: translateY(-0.75rem) scale(0.98); } }
+@keyframes gorun-rise { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes gorun-fade { from { opacity: 0; } }
+@keyframes gorun-sheet { from { transform: translateY(100%); } }
+@keyframes gorun-out { to { opacity: 0; } }
+
+/* What a choice on a page brings in. */
+.gorun-shown { animation: gorun-rise 0.4s var(--glide) both; }
+
+/* From page to page, where the browser can: the bars stay put, the pill behind the open page
+   glides to the next one, and the page itself fades up. */
+@view-transition { navigation: auto; }
+[data-topbar] { view-transition-name: topbar; }
+.gorun-nav .nav-pill { view-transition-name: nav-pill; }
+.section-tabs .nav-pill { view-transition-name: tab-pill; }
+.section-tabs [aria-current] .nav-label { view-transition-name: tab-label; }
+::view-transition-group(*) { animation-duration: 0.4s; animation-timing-function: var(--glide); }
+::view-transition-old(root) { animation: gorun-out 0.12s var(--ease) both; }
+::view-transition-new(root) { animation: gorun-rise 0.45s var(--glide) both; }
+::view-transition-old(topbar), ::view-transition-new(topbar) { height: 100%; object-fit: none; object-position: top; overflow: clip; }
+
+/* A fold opens and closes smoothly, where the browser can; elsewhere it opens at once. */
+@supports (interpolate-size: allow-keywords) {
+	details::details-content {
+		height: 0;
+		opacity: 0;
+		overflow: clip;
+		transition: height 0.4s var(--glide), opacity 0.25s var(--ease), content-visibility 0.4s allow-discrete, overflow 0s;
+	}
+	/* once open nothing is clipped, so a list of completions can hang out of its fold */
+	details[open]::details-content { height: auto; opacity: 1; overflow: visible; transition: height 0.4s var(--glide), opacity 0.3s var(--ease) 0.05s, content-visibility 0.4s allow-discrete, overflow 0s 0.4s allow-discrete; }
 }
 
 /* A stripe that moves across a progress bar while work is going on. */
@@ -107,68 +288,153 @@
 	position: absolute;
 	inset: 0 auto 0 0;
 	width: 33%;
-	background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
-	animation: gorun-working 1.4s ease-in-out infinite;
+	background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+	animation: gorun-working 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
+.gorun-bar { transition: width 0.7s var(--glide); }
 
 /* The Live page's ring: how far the running runs have got. */
-.gorun-ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
-.gorun-ring .track { stroke: rgb(var(--zinc-800)); }
-.gorun-ring .bar { transition: stroke-dashoffset 0.4s ease; }
+.gorun-ring circle { fill: none; stroke-width: 11; stroke-linecap: round; }
+.gorun-ring .track { stroke: var(--fill); }
+.gorun-ring .bar { transition: stroke-dashoffset 0.8s var(--glide), stroke 0.3s var(--ease); }
 
 /* Anything that posts somewhere the viewer may not (ui.js). */
 [data-locked] { opacity: 0.4; cursor: not-allowed !important; }
 a[data-locked] { pointer-events: none; }
 
-@media (prefers-reduced-motion: reduce) {
-	.gorun-working { animation: none; opacity: 0.5; width: 100%; }
-	*, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-	@view-transition { navigation: none; }
+/* The header: glass, with a line under it only once the page has scrolled beneath. */
+[data-topbar] {
+	background: var(--glass);
+	-webkit-backdrop-filter: saturate(180%) blur(20px);
+	backdrop-filter: saturate(180%) blur(20px);
+	box-shadow: 0 0.5px 0 transparent;
+	transition: box-shadow 0.3s var(--ease);
 }
+[data-scrolled] [data-topbar] { box-shadow: 0 0.5px 0 var(--hairline); }
+/* On a phone the page's title moves into the header once it has scrolled away. */
+.gorun-bar-title { position: absolute; left: 50%; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.0625rem; font-weight: 600; opacity: 0; transform: translate(-50%, 0.6rem); transition: opacity 0.25s var(--ease), transform 0.35s var(--glide); pointer-events: none; }
+[data-title-gone] .gorun-bar-title { opacity: 1; transform: translate(-50%, 0); }
 
-/* On a phone the pages move to a bar at the bottom, in reach of a thumb, and its Menu button
-   opens the rest as a sheet above it. */
-.gorun-dock { display: none; }
+/* The menu: on a wide screen it grows out of the account button; on a phone it is a sheet. */
+.gorun-scrim { position: fixed; inset: 0; z-index: 46; background: rgb(0 0 0 / 0.45); opacity: 0; visibility: hidden; transition: opacity 0.35s var(--ease), visibility 0s 0.35s; }
+#gorun-menu { transition: transform 0.5s var(--glide), opacity 0.25s var(--ease), display 0.5s allow-discrete; }
+#gorun-menu:not([data-open]) { display: none; }
+@media (min-width: 1024px) {
+	#gorun-menu { position: fixed; right: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem)); top: 3.5rem; z-index: 50; width: 19rem; padding: 0.625rem; border-radius: 1.25rem; transform-origin: calc(100% - 2rem) 0; transform: scale(0.9); opacity: 0; transition: transform 0.35s var(--spring), opacity 0.18s var(--ease), display 0.2s allow-discrete; }
+	#gorun-menu[data-open] { transform: none; opacity: 1; }
+	@starting-style { #gorun-menu[data-open] { transform: scale(0.9); opacity: 0; } }
+	.gorun-menu-pages, .gorun-grabber, .gorun-dock, .gorun-bar-title, .gorun-scrim { display: none; }
+}
 @media (max-width: 1023px) {
+	:root { --dock: 5.25rem; }
 	.gorun-nav { display: none; }
+	/* The pages move to a bar that floats at the bottom, in reach of a thumb. */
 	.gorun-dock {
 		display: grid;
 		position: fixed;
-		inset: auto 0 0 0;
+		inset: auto 0 calc(0.75rem + env(safe-area-inset-bottom)) 0;
 		z-index: 45;
+		width: min(calc(100% - 1.5rem), 26rem);
+		margin-inline: auto;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
-		padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom));
-		border-top: 1px solid rgb(var(--zinc-800));
-		background: rgb(var(--zinc-900) / 0.92);
-		backdrop-filter: blur(16px);
+		padding: 0.25rem;
+		border-radius: 2rem;
+		view-transition-name: dock;
 	}
-	.gorun-dock > * { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.375rem 0; border-radius: 0.75rem; font-size: 0.6875rem; font-weight: 500; color: rgb(var(--zinc-400)); }
-	.gorun-dock .icon { width: 1.35rem; height: 1.35rem; }
-	.gorun-dock [aria-current], .gorun-dock [aria-expanded='true'] { color: rgb(var(--violet-300)); background: rgb(124 58 237 / 0.15); }
-	body { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
-	#gorun-menu:not([data-open]) { display: none; }
+	.gorun-dock > * { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; min-height: 3.25rem; border-radius: 1.75rem; font-size: 0.6875rem; font-weight: 500; color: rgb(var(--zinc-300)); transition: transform 0.45s var(--spring), color 0.2s var(--ease); }
+	.gorun-dock > *:active { transform: scale(0.9); transition-duration: 0.12s, 0.2s; }
+	.gorun-dock .icon { width: 1.5rem; height: 1.5rem; }
+	.gorun-dock .nav-pill { view-transition-name: dock-pill; }
+	.gorun-dock [aria-current], .gorun-dock [aria-expanded='true'] { color: rgb(var(--accent-400)); }
+	body { padding-bottom: calc(var(--dock) + env(safe-area-inset-bottom)); }
+
+	/* the page fades out behind the bar rather than being cut by it */
+	body::after { content: ''; position: fixed; inset: auto 0 0 0; z-index: 44; height: calc(4.5rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(var(--zinc-950)) 85%); pointer-events: none; }
+
+	.gorun-scrim[data-open] { opacity: 1; visibility: visible; transition: opacity 0.35s var(--ease), visibility 0s; }
 	#gorun-menu {
 		position: fixed;
-		inset: auto 0 calc(3.9rem + env(safe-area-inset-bottom)) 0;
-		z-index: 44;
-		max-height: calc(100dvh - 6rem);
+		inset: auto 0 0 0;
+		z-index: 47;
+		max-width: 34rem;
+		margin-inline: auto;
+		max-height: calc(100dvh - 3rem);
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		border-radius: 1.5rem 1.5rem 0 0;
-		padding: 1rem;
-		box-shadow: 0 -20px 60px rgb(0 0 0 / 0.5);
+		border-radius: 1.75rem 1.75rem 0 0;
+		padding: 0 1rem calc(1.25rem + env(safe-area-inset-bottom));
+		transform: translateY(100%);
 	}
+	#gorun-menu[data-open] { transform: translateY(var(--drag, 0px)); }
+	#gorun-menu[data-dragging] { transition: none; }
+	@starting-style { #gorun-menu[data-open] { transform: translateY(100%); } }
+	/* the handle a sheet is pulled down by */
+	.gorun-grabber { display: grid; place-items: center; height: 1.75rem; margin: 0 -1rem; touch-action: none; cursor: grab; }
+	.gorun-grabber::before { content: ''; width: 2.25rem; height: 0.3125rem; border-radius: 1rem; background: var(--fill-strong); }
+	.gorun-menu-pages .nav-link { @apply rounded-2xl px-3.5 py-3 text-[15px] text-zinc-100; background: var(--fill); }
+	.gorun-menu-pages .nav-link .icon { @apply text-accent; }
+	.gorun-menu-pages .nav-link[aria-current] { @apply bg-accent/15 text-accent; }
+	.gorun-menu-pages .nav-pill { display: none; }
+
 	.gorun-tabs { scrollbar-width: none; }
 	.gorun-tabs::-webkit-scrollbar { display: none; }
+	/* targets a finger can hit */
+	.btn-sm { @apply min-h-9; }
+	.btn:not(.btn-sm) { @apply min-h-11; }
+	.section-tabs .nav-link { @apply py-1.5; }
+	.segments > button { min-height: 2rem; }
 }
-@media (min-width: 1024px) {
-	/* the same menu, hanging from the account button */
-	#gorun-menu:not([data-open]) { display: none; }
-	#gorun-menu { position: fixed; right: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem)); top: 3.75rem; z-index: 50; width: 19rem; box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.6); }
-	.gorun-menu-pages { display: none; }
+
+/* On a phone a wide table's rows are read top to bottom, each cell beside its label. */
+@media (max-width: 639px) {
+	.stack thead { display: none; }
+	.stack, .stack tbody, .stack tr, .stack td { display: block; }
+	.stack tr { padding: 0.75rem 1rem; }
+	.stack td { padding: 0.375rem 0; }
+	.stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; column-gap: 0.5rem; }
+	.stack td[data-label]::before { content: attr(data-label); margin-right: auto; @apply font-sans text-[13px] text-zinc-400; }
+}
+
+/* A form over the page. */
+.gorun-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(0 0 0 / 0.45); view-transition-name: modal; animation: gorun-fade 0.25s var(--ease) both; }
+.gorun-modal > * { box-shadow: var(--shadow-raised); animation: gorun-pop 0.4s var(--glide) both; }
+@media (max-width: 639px) {
+	.gorun-modal { align-items: flex-end; padding: 0; }
+	.gorun-modal > * { border-radius: 1.75rem 1.75rem 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); animation-name: gorun-sheet; }
+}
+
+/* A question to answer before going on (gorunAsk in ui.js). */
+.gorun-ask {
+	margin: auto;
+	width: min(20rem, calc(100vw - 3rem));
+	padding: 1.25rem 1rem 1rem;
+	border-radius: 1.75rem;
+	text-align: center;
+	color: rgb(var(--zinc-100));
+	opacity: 0;
+	transform: scale(1.12);
+	transition: opacity 0.2s var(--ease), transform 0.35s var(--glide), overlay 0.2s allow-discrete, display 0.2s allow-discrete;
+}
+.gorun-ask[open] { opacity: 1; transform: none; }
+@starting-style { .gorun-ask[open] { opacity: 0; transform: scale(1.12); } }
+.gorun-ask::backdrop { background: rgb(0 0 0 / 0); transition: background-color 0.25s var(--ease), overlay 0.25s allow-discrete, display 0.25s allow-discrete; }
+.gorun-ask[open]::backdrop { background: rgb(0 0 0 / 0.4); }
+@starting-style { .gorun-ask[open]::backdrop { background: rgb(0 0 0 / 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+	.gorun-working { animation: none; opacity: 0.5; width: 100%; }
+	*, ::before, ::after, ::backdrop, ::details-content { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+	@view-transition { navigation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+	:root { --glass: rgb(var(--zinc-900)); --glass-raised: rgb(var(--zinc-900)); }
+}
+@media (prefers-contrast: more) {
+	.card, .field, .tile, .segments, .btn-soft { outline: 1px solid rgb(var(--zinc-500)); }
 }
 /* A phone zooms into a form field whose text is under 16px when it is tapped, and stays zoomed. */
-@media (max-width: 767px) and (pointer: coarse) {
+@media (max-width: 1023px) and (pointer: coarse) {
+	select.field { min-height: 2.5rem; padding-block: 0.25rem; }
 	input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
 	select { max-width: 100%; }
 }

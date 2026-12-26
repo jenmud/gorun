@@ -15,6 +15,8 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+			<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"/>
+			<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"/>
 			<title>{ title } · gorun</title>
 			<link rel="stylesheet" href={ static.CSSHref() }/>
 			<script src={ static.UISrc() }></script>
@@ -23,24 +25,25 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 			<script type="module" src={ static.EditorSrc() }></script>
 		</head>
 		<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-accent/30" data-can-change={ boolAttr(canChange(ctx)) } data-can-run={ boolAttr(viewer(ctx).CanRun) } data-admin={ boolAttr(viewer(ctx).Admin) } data-login={ boolAttr(viewer(ctx).LoginOn) } data-open-posts={ strings.Join(viewer(ctx).OpenPosts, ",") } data-run-paths={ strings.Join(viewer(ctx).RunPaths, ",") } data-admin-paths={ strings.Join(viewer(ctx).AdminPaths, ",") }>
-			<header data-topbar class="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-xl">
-				<div class="relative mx-auto flex max-w-7xl items-center gap-2 px-4 py-2.5 md:px-6">
-					<a href="/" class="mr-2 flex items-center gap-2 text-lg font-extrabold tracking-tight text-zinc-50">
-						<span class="btn-primary grid h-8 w-8 place-items-center rounded-xl text-sm">
+			<header data-topbar class="sticky top-0 z-40">
+				<div class="relative mx-auto flex min-h-[3.25rem] max-w-7xl items-center gap-2 px-4 py-2 md:px-6">
+					<a href="/" class="mr-3 flex items-center gap-2 text-[17px] font-semibold text-zinc-50">
+						<span class="grid h-7 w-7 place-items-center rounded-lg bg-accent text-sm text-white">
 							@icon("run")
 						</span>
 						gorun
 					</a>
 					<nav aria-label="Pages" class="gorun-nav flex items-center gap-0.5">
 						for _, p := range pages(ctx) {
-							@navLink(p, active)
+							@pageLink(p, active)
 						}
 					</nav>
+					<span data-bar-title aria-hidden="true" class="gorun-bar-title"></span>
 					<div class="ml-auto flex items-center gap-2">
 						@runIndicator()
 						@liveDot(nats)
 						if v := viewer(ctx); !v.LoginOn {
-							<a href="/login" title="No login is set up yet: nobody can run tasks" class="btn btn-sm notice-warn border">Set up login</a>
+							<a href="/login" title="No login is set up yet: nobody can run tasks" class="btn btn-sm notice-warn">Set up login</a>
 						} else if v.User == "" {
 							<span class="text-xs text-zinc-500 max-sm:hidden" title="You can look at everything; changing anything needs you signed in">view only</span>
 							<a href={ templ.SafeURL("/login?" + loginQuery(v.Path)) } class="btn btn-primary btn-sm">Sign in</a>
@@ -57,13 +60,17 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 				</div>
 				@sectionNav(active)
 			</header>
+			<div data-scrim class="gorun-scrim"></div>
 			@menu(active)
 			<main class="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
 				@body
 			</main>
-			<nav aria-label="Main pages" class="gorun-dock">
+			<nav aria-label="Main pages" class="gorun-dock glass">
 				for _, p := range dockPages(ctx) {
 					<a href={ templ.SafeURL(p.Href) } if p.on(active) { aria-current="page" }>
+						if p.on(active) {
+							<span class="nav-pill"></span>
+						}
 						@icon(p.Icon)
 						{ p.Label }
 					</a>
@@ -77,6 +84,7 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 	</html>
 }
 
+// navLink is a page in the menu, with its icon.
 templ navLink(p navPage, active string) {
 	<a href={ templ.SafeURL(p.Href) } class="nav-link" if p.on(active) { aria-current="page" }>
 		@icon(p.Icon)
@@ -84,11 +92,23 @@ templ navLink(p navPage, active string) {
 	</a>
 }
 
+// pageLink is a page in the header or a tab under it, in words. The open one has a pill behind it,
+// which glides to the next one opened (app.css).
+templ pageLink(p navPage, active string) {
+	<a href={ templ.SafeURL(p.Href) } class="nav-link" if p.on(active) { aria-current="page" }>
+		if p.on(active) {
+			<span class="nav-pill"></span>
+		}
+		<span class="nav-label">{ p.Label }</span>
+	</a>
+}
+
 // menu holds what isn't a daily page: who is signed in, the look and the time zone, and the admin
 // pages. On a phone it has the pages too, as the bar shows only some.
 templ menu(active string) {
-	<div id="gorun-menu" class="space-y-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-3">
-		<nav aria-label="All pages" class="gorun-menu-pages grid grid-cols-2 gap-1">
+	<div id="gorun-menu" class="glass space-y-3">
+		<div data-grabber class="gorun-grabber"></div>
+		<nav aria-label="All pages" class="gorun-menu-pages grid grid-cols-2 gap-2">
 			for _, p := range pages(ctx) {
 				@navLink(p, active)
 			}
@@ -99,16 +119,16 @@ templ menu(active string) {
 				<span class="min-w-0 truncate">Open: <span class="font-mono">{ name }</span></span>
 			</a>
 		}
-		<div class="flex items-center justify-between gap-3 px-2.5 text-sm text-zinc-300">
+		<div class="flex items-center justify-between gap-3 px-3 text-[15px] text-zinc-200">
 			Look
-			<div class="flex gap-0.5 rounded-xl bg-zinc-950 p-1" role="group" aria-label="Light or dark">
+			<div class="segments" role="group" aria-label="Light or dark">
 				@themeButton("auto", "auto", "As this device is set")
 				@themeButton("light", "sun", "Light")
 				@themeButton("dark", "moon", "Dark")
 			</div>
 		</div>
 		@timeZonePicker()
-		<div class="border-t border-zinc-800 pt-2">
+		<div>
 			if viewer(ctx).Users {
 				<a href="/webhooks" class="menu-item" if active == "webhooks" { aria-current="page" }>
 					@icon("webhooks")
@@ -138,7 +158,7 @@ templ menu(active string) {
 }
 
 templ themeButton(theme, symbol, label string) {
-	<button type="button" data-theme={ theme } title={ label } aria-label={ label } class="grid h-8 w-9 place-items-center rounded-lg text-zinc-400 hover:text-zinc-50 aria-pressed:bg-zinc-800 aria-pressed:text-zinc-50">
+	<button type="button" data-theme={ theme } title={ label } aria-label={ label }>
 		@icon(symbol)
 	</button>
 }
@@ -159,10 +179,12 @@ templ liveDot(nats NATSStatus) {
 // parts, or the two checks.
 templ sectionNav(active string) {
 	if tabs := sectionTabs(ctx, active); len(tabs) > 0 {
-		<nav aria-label="Section" data-section-tabs class="gorun-tabs mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 md:px-6">
-			for _, t := range tabs {
-				@navLink(t, active)
-			}
+		<nav aria-label="Section" data-section-tabs class="gorun-tabs mx-auto flex max-w-7xl overflow-x-auto px-4 pb-2.5 md:px-6">
+			<div class="section-tabs">
+				for _, t := range tabs {
+					@pageLink(t, active)
+				}
+			</div>
 		</nav>
 	}
 }
@@ -170,11 +192,11 @@ templ sectionNav(active string) {
 // runIndicator shows, on every page, that runs are going: how many, their tasks done, and a bar
 // that moves while they work. ui.js asks /runs/active every two seconds, and hides it when none are.
 templ runIndicator() {
-	<a id="run-indicator" href="/" title="Runs in progress: open Live" class="hidden relative items-center gap-2 overflow-hidden rounded-xl bg-accent/15 px-3 py-1.5 text-xs font-medium text-violet-200 hover:bg-accent/25">
-		<span class="h-2 w-2 animate-pulse rounded-full bg-violet-400"></span>
+	<a id="run-indicator" href="/" title="Runs in progress: open Live" class="hidden relative items-center gap-2 overflow-hidden rounded-full bg-accent/15 px-3.5 py-1.5 text-xs font-medium text-accent-300 hover:bg-accent/25">
+		<span class="h-2 w-2 animate-pulse rounded-full bg-accent-400"></span>
 		<span><span data-run-count></span><span class="max-xl:hidden">{ " running" }</span><span data-run-tasks></span><span class="max-xl:hidden">{ " tasks" }</span></span>
 		<span class="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
-			<span data-run-bar class="block h-full bg-violet-400 transition-all" style="width: 0%"></span>
+			<span data-run-bar class="gorun-bar block h-full bg-accent-400" style="width: 0%"></span>
 			<span class="gorun-working"></span>
 		</span>
 	</a>
@@ -193,9 +215,9 @@ templ when(t time.Time, format string) {
 // timeZonePicker is the zone every date and time on every page shows in. The first choice
 // follows the browser; ui.js fills in the rest and keeps the pick.
 templ timeZonePicker() {
-	<label class="flex items-center justify-between gap-3 px-2.5 text-sm text-zinc-300" title="Dates and times on every page show in this time zone">
+	<label class="flex items-center justify-between gap-3 px-3 text-[15px] text-zinc-200" title="Dates and times on every page show in this time zone">
 		<span class="whitespace-nowrap">Times in</span>
-		<select data-tz-picker aria-label="Time zone for dates and times" class="field min-w-0 max-w-[11rem] py-1.5">
+		<select data-tz-picker aria-label="Time zone for dates and times" class="field field-sm min-w-0 max-w-[11rem]">
 			<option value="">browser time zone</option>
 		</select>
 	</label>

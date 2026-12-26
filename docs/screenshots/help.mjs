@@ -20,7 +20,7 @@ await p.fill("form[action='/gorunfiles/new'] input[name=name]", "web");
 await p.click("button:has-text('Create and open')"); await p.waitForURL(/\/config/, { waitUntil: "domcontentloaded" });
 await go("/config/settings", 600); // Import is on Settings
 await p.setInputFiles("form[action='/config/import'] input[type=file]", gorunfile);
-await p.click("form[action='/config/import'] button:has-text('Import')"); await p.waitForURL(/flash=Imported/, { waitUntil: "domcontentloaded" });
+await p.click("form[action='/config/import'] button:has-text('Import')"); await p.click("[data-ask-ok]"); await p.waitForURL(/flash=Imported/, { waitUntil: "domcontentloaded" });
 await go("/gorunfiles");
 await p.click("form[action='/gorunfiles/delete']:has(input[value=default]) button", { timeout: 5000 }).catch(() => {});
 await go("/gorunfiles"); await shot("gorunfiles");

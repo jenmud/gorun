@@ -22,7 +22,7 @@ templ LintPage(d LintPageData) {
 		<ul class="card divide-y divide-zinc-800">
 			for _, f := range d.Findings {
 				<li class="flex flex-wrap items-baseline gap-3 px-4 py-3">
-					<span class={ "w-16 shrink-0 text-xs font-semibold uppercase " + severityClass(f.Severity) }>{ f.Severity }</span>
+					<span class={ "w-16 shrink-0 text-xs font-semibold capitalize " + severityClass(f.Severity) }>{ f.Severity }</span>
 					if f.Href != "" {
 						<a href={ templ.SafeURL(f.Href) } class="font-mono text-sm text-accent hover:underline">{ f.Kind } { f.Name }</a>
 					} else {
@@ -76,13 +76,13 @@ templ DoctorPage(d DoctorPageData) {
 						<header class="flex flex-wrap items-baseline gap-3 border-b border-zinc-800 px-4 py-3">
 							<span class="font-mono text-sm text-zinc-100">{ r.Server }</span>
 							<span class="text-xs text-zinc-500">{ r.Address }</span>
-							<span class={ "ml-auto text-xs font-semibold uppercase " + severityClass(r.State) }>{ r.State }</span>
+							<span class={ "ml-auto text-xs font-semibold capitalize " + severityClass(r.State) }>{ r.State }</span>
 						</header>
 						<ul class="divide-y divide-zinc-800">
 							for _, c := range r.Checks {
 								<li class="px-4 py-2">
 									<div class="flex flex-wrap items-baseline gap-3">
-										<span class={ "w-10 shrink-0 text-xs font-semibold uppercase " + severityClass(c.Status) }>{ c.Status }</span>
+										<span class={ "w-10 shrink-0 text-xs font-semibold capitalize " + severityClass(c.Status) }>{ c.Status }</span>
 										<span class="w-16 shrink-0 font-mono text-sm text-zinc-200">{ c.Name }</span>
 										<span class="min-w-0 flex-1 text-sm text-zinc-400">{ c.Detail }</span>
 									</div>
@@ -112,12 +112,12 @@ templ CatalogPage(d CatalogPageData) {
 	} else {
 		<form method="get" action="/catalog" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-zinc-300">
 			<label for="catalog-family">Tasks for</label>
-			<select id="catalog-family" name="distro" onchange="this.form.submit()" class="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100 focus:border-accent focus:outline-none">
+			<select id="catalog-family" name="distro" onchange="this.form.submit()" class="field w-auto">
 				for _, f := range d.Families {
 					<option value={ f.Value } selected?={ f.Value == d.Family }>{ f.Label }</option>
 				}
 			</select>
-			<noscript><button class="rounded-lg border border-zinc-700 px-3 py-1 text-xs text-zinc-200">Show</button></noscript>
+			<noscript><button class="btn btn-soft btn-sm">Show</button></noscript>
 		</form>
 		<ul class="grid gap-3 lg:grid-cols-2">
 			for _, e := range d.Entries {
@@ -191,7 +191,7 @@ templ InitPage(d InitPageData) {
 			<legend class="text-sm text-zinc-300">Tasks to start with</legend>
 			<ul class="mt-2 space-y-2">
 				for _, e := range d.Entries {
-					<li class="rounded-lg border border-zinc-800 p-3">
+					<li class="rounded-xl bg-zinc-950/60 p-3">
 						<label class="flex items-baseline gap-2 text-sm text-zinc-200">
 							<input type="checkbox" name="entry" value={ e.ID } checked?={ e.Picked }/>
 							<span class="font-mono">{ e.ID }</span>

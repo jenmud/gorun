@@ -32,7 +32,7 @@ func HelpPage() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mb-6 flex flex-wrap items-end justify-between gap-3\"><div class=\"max-w-3xl\"><h1 class=\"page-title\">Help</h1><p class=\"mt-1 text-sm text-zinc-400\">Learn the web UI step by step, then keep the cheat sheets at hand. The <span class=\"rounded-full border border-zinc-700 px-1.5 text-xs\">?</span> on each page opens its part here.</p></div><label class=\"w-full max-w-sm text-xs text-zinc-400\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mb-6 flex flex-wrap items-end justify-between gap-3\"><div class=\"max-w-3xl\"><h1 class=\"page-title\">Help</h1><p class=\"mt-1 text-sm text-zinc-400\">Learn the web UI step by step, then keep the cheat sheets at hand. The <span class=\"rounded-full bg-zinc-800 px-1.5 text-xs\">?</span> on each page opens its part here.</p></div><label class=\"w-full max-w-sm text-xs text-zinc-400\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -650,7 +650,7 @@ func HelpPage() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</div></div></div><dialog id=\"help-zoom\" class=\"max-h-[95vh] max-w-[95vw] rounded-lg border border-zinc-700 bg-zinc-950 p-0 backdrop:bg-black/80\"><img alt=\"\" class=\"block max-h-[95vh] max-w-[95vw] cursor-zoom-out\"></dialog>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</div></div></div><dialog id=\"help-zoom\" class=\"max-h-[95vh] max-w-[95vw] rounded-2xl bg-zinc-950 p-0 backdrop:bg-black/80\"><img alt=\"\" class=\"block max-h-[95vh] max-w-[95vw] cursor-zoom-out\"></dialog>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -718,7 +718,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\"><div class=\"space-y-3 text-sm leading-relaxed text-zinc-300 [&_a]:text-accent [&_a:hover]:underline [&_code]:rounded [&_code]:bg-zinc-800 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-zinc-200\"><h3 class=\"flex items-center gap-2 text-base font-semibold text-zinc-100\"><span class=\"flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/20 text-xs text-violet-300\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\"><div class=\"space-y-3 text-sm leading-relaxed text-zinc-300 [&_a]:text-accent [&_a:hover]:underline [&_code]:rounded [&_code]:bg-zinc-800 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-zinc-200\"><h3 class=\"flex items-center gap-2 text-base font-semibold text-zinc-100\"><span class=\"flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/20 text-xs text-accent-300\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -783,7 +783,7 @@ func helpStep(n int, id, title, media, alt string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "\" title=\"Click to enlarge\" data-zoom loading=\"lazy\" decoding=\"async\" class=\"w-full cursor-zoom-in rounded-lg border border-zinc-800\"><figcaption class=\"mt-1 text-[11px] text-zinc-500\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "\" title=\"Click to enlarge\" data-zoom loading=\"lazy\" decoding=\"async\" class=\"w-full cursor-zoom-in rounded-xl bg-zinc-950/60\"><figcaption class=\"mt-1 text-[11px] text-zinc-500\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -907,14 +907,14 @@ func helpSheet(id, title, note string, rows []HelpRow, mono bool) templ.Componen
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<kbd class=\"tag whitespace-nowrap border border-zinc-700 font-mono\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<kbd class=\"tag whitespace-nowrap font-mono\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var44 string
 				templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinStringErrs(r.Code)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `help.templ`, Line: 216, Col: 84}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `help.templ`, Line: 216, Col: 61}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var44))
 				if templ_7745c5c3_Err != nil {
@@ -986,7 +986,7 @@ func helpLink(id string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, "\" title=\"Help for this page\" aria-label=\"Help for this page\" class=\"inline-flex h-5 w-5 items-center justify-center rounded-full border border-zinc-700 text-[11px] font-normal normal-case tracking-normal text-zinc-400 hover:border-accent hover:text-zinc-50\">?</a>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, "\" title=\"Help for this page\" aria-label=\"Help for this page\" class=\"inline-flex h-5 w-5 items-center justify-center rounded-full bg-zinc-800 text-[11px] font-normal normal-case tracking-normal text-zinc-400 hover:text-zinc-50\">?</a>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1072,14 +1072,14 @@ func optionTable(t KeyTable) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "</h3><p class=\"mt-0.5 font-mono text-xs text-sky-300\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "</h3><p class=\"mt-0.5 font-mono text-xs text-indigo-300\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var52 string
 		templ_7745c5c3_Var52, templ_7745c5c3_Err = templ.JoinStringErrs(t.Header)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `help.templ`, Line: 281, Col: 61}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `help.templ`, Line: 281, Col: 64}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var52))
 		if templ_7745c5c3_Err != nil {

@@ -45,11 +45,11 @@ const languages = {
 
 // hue is one of the page's own colours (tailwind.config.cjs), so the editor follows light and dark.
 const hue = (name, alpha = 1) => `rgb(var(--${name}) / ${alpha})`;
-const accent = (alpha) => `rgb(124 58 237 / ${alpha})`;
+const accent = (alpha) => hue('accent-500', alpha);
 
 const theme = EditorView.theme({
-  '&': { backgroundColor: hue('zinc-950'), color: hue('zinc-200'), fontSize: '13px', border: `1px solid ${hue('zinc-700')}`, borderRadius: '0.75rem' },
-  '&.cm-focused': { outline: 'none', borderColor: accent(1), boxShadow: `0 0 0 3px ${accent(0.2)}` },
+  '&': { backgroundColor: 'rgb(120 120 128 / 0.12)', color: hue('zinc-200'), fontSize: '13px', border: '1px solid transparent', borderRadius: '0.75rem' },
+  '&.cm-focused': { outline: 'none', borderColor: accent(1), boxShadow: `0 0 0 4px ${accent(0.22)}` },
   '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', lineHeight: '1.5' },
   '.cm-content': { padding: '6px 0', caretColor: hue('zinc-100') },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: hue('zinc-100') },
@@ -57,8 +57,9 @@ const theme = EditorView.theme({
   '.cm-selectionMatch': { backgroundColor: accent(0.15) },
   '&.cm-focused .cm-matchingBracket': { backgroundColor: accent(0.3) },
   '.cm-gutters': { backgroundColor: 'transparent', borderRight: `1px solid ${hue('zinc-800')}`, color: hue('zinc-500') },
-  '.cm-activeLine': { backgroundColor: accent(0.07) },
-  '.cm-activeLineGutter': { backgroundColor: accent(0.14), color: hue('zinc-300') },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'transparent' },
+  '&.cm-focused .cm-activeLine': { backgroundColor: accent(0.07) },
+  '&.cm-focused .cm-activeLineGutter': { backgroundColor: accent(0.14), color: hue('zinc-300') },
   '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: 'none', color: hue('zinc-400') },
   '.cm-placeholder': { color: hue('zinc-500') },
   '.cm-panels, .cm-tooltip': { backgroundColor: hue('zinc-900'), color: hue('zinc-200') },
@@ -71,8 +72,8 @@ const theme = EditorView.theme({
   '&:not(.cm-focused):not(:focus-within) .cm-vim-panel': { display: 'none' },
   '&:not(.cm-focused):not(:focus-within) .cm-fat-cursor': { display: 'none' },
   '.cm-tmpl': { backgroundColor: accent(0.16), borderRadius: '3px' },
-  '.cm-tmpl-delim, .cm-tmpl-kw': { color: hue('violet-400'), fontWeight: '600' },
-  '.cm-tmpl-fn': { color: hue('sky-400') },
+  '.cm-tmpl-delim, .cm-tmpl-kw': { color: hue('accent-400'), fontWeight: '600' },
+  '.cm-tmpl-fn': { color: hue('indigo-400') },
   '.cm-tmpl-var': { color: hue('amber-400') },
   '.cm-tmpl-field': { color: hue('emerald-400') },
   '.cm-tmpl-str': { color: hue('red-300') },
@@ -81,8 +82,8 @@ const theme = EditorView.theme({
 });
 
 const colours = syntaxHighlighting(HighlightStyle.define([
-  { tag: [t.keyword, t.operatorKeyword, t.heading], color: hue('violet-400') },
-  { tag: [t.propertyName, t.definition(t.variableName), t.standard(t.name)], color: hue('sky-400') },
+  { tag: [t.keyword, t.operatorKeyword, t.heading], color: hue('accent-400') },
+  { tag: [t.propertyName, t.definition(t.variableName), t.standard(t.name)], color: hue('indigo-400') },
   { tag: [t.string, t.special(t.string)], color: hue('emerald-400') },
   { tag: [t.number, t.bool, t.atom, t.null], color: hue('orange-400') },
   { tag: [t.variableName, t.attributeName], color: hue('amber-400') },
@@ -334,7 +335,7 @@ class Editor {
       l.append(label);
       const s = document.createElement('select');
       s.dataset.pref = pref;
-      s.className = 'rounded border border-zinc-800 bg-zinc-900 px-1 py-0.5 text-[11px] text-zinc-300';
+      s.className = 'field field-sm';
       for (const [value, text] of options) {
         const o = document.createElement('option');
         o.value = value;
@@ -368,7 +369,6 @@ class Editor {
     lines.className = 'flex items-center gap-1';
     this.linesBox = document.createElement('input');
     this.linesBox.type = 'checkbox';
-    this.linesBox.className = 'accent-violet-600';
     this.linesBox.checked = prefs.lines;
     this.linesBox.addEventListener('change', () => setPref('lines', this.linesBox.checked, this));
     lines.append(this.linesBox, 'Line numbers');
@@ -380,7 +380,7 @@ class Editor {
     help.href = '/help#editor-keys';
     help.target = '_blank';
     help.title = "The editor's keys and template completion";
-    help.className = 'rounded-full border border-zinc-700 px-1.5 text-zinc-400 hover:border-accent hover:text-white';
+    help.className = 'rounded-full bg-zinc-800 px-1.5 text-zinc-400 hover:text-zinc-50';
     help.textContent = '?';
     bar.appendChild(help);
     this.host = document.createElement('div');
@@ -583,7 +583,7 @@ function sharedBar(el) {
   }
   el.dataset.ready = '1';
   const mode = document.createElement('select');
-  mode.className = 'rounded border border-zinc-800 bg-zinc-900 px-1 py-0.5 text-xs text-zinc-300';
+  mode.className = 'field field-sm';
   mode.setAttribute('aria-label', 'Editor keys');
   for (const [value, text] of [['normal', 'Normal keys'], ['vim', 'Vim keys']]) {
     const o = document.createElement('option');
@@ -596,7 +596,6 @@ function sharedBar(el) {
   lines.className = 'flex items-center gap-1';
   const box = document.createElement('input');
   box.type = 'checkbox';
-  box.className = 'accent-violet-600';
   box.addEventListener('change', () => setPref('lines', box.checked));
   lines.append(box, 'Line numbers');
   const hint = document.createElement('span');
@@ -605,7 +604,7 @@ function sharedBar(el) {
   help.href = '/help#editor-keys';
   help.target = '_blank';
   help.title = "The editor's keys and template completion";
-  help.className = 'rounded-full border border-zinc-700 px-1.5 text-zinc-400 hover:border-accent hover:text-white';
+  help.className = 'rounded-full bg-zinc-800 px-1.5 text-zinc-400 hover:text-zinc-50';
   help.textContent = '?';
   el.append(mode, lines, hint, help);
   const bar = {
@@ -683,9 +682,6 @@ function rawSwitches(root) {
       raw.hidden = mode !== 'raw';
       for (const b of sw.querySelectorAll('[data-mode]')) {
         const on = b.dataset.mode === mode;
-        b.classList.toggle('bg-accent', on);
-        b.classList.toggle('border-accent', on);
-        b.classList.toggle('text-white', on);
         b.setAttribute('aria-pressed', String(on));
       }
       if (note) {

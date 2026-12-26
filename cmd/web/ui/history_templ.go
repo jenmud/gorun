@@ -89,7 +89,7 @@ func HistoryPage(d HistoryPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<form id=\"history-runs\" method=\"post\" action=\"/runs/delete\" onsubmit=\"return gorunConfirmDelete(this)\"><div data-picked-bar hidden class=\"notice notice-bad mb-3\"><div class=\"flex items-center gap-3\"><span data-picked-count class=\"mr-auto\"></span> <button type=\"submit\" data-delete-picked class=\"btn btn-danger btn-sm\">Delete selected</button></div></div><div class=\"card overflow-x-auto\"><table class=\"w-full text-left text-sm\"><thead class=\"text-xs text-zinc-400\"><tr><th class=\"w-8 py-2 pl-3 sm:pl-4\"><input type=\"checkbox\" aria-label=\"Select every finished run\" data-pick-all onchange=\"gorunPickAll(this)\"></th><th class=\"px-2 py-2 font-medium sm:px-4\">Status</th><th class=\"px-2 py-2 font-medium sm:px-4\">Run</th><th class=\"hidden px-4 py-2 font-medium sm:table-cell\">Started</th><th class=\"px-2 py-2 text-right font-medium sm:px-4\">Took</th><th class=\"hidden px-4 py-2 text-right font-medium sm:table-cell\">Servers</th><th class=\"hidden px-4 py-2 text-right font-medium sm:table-cell\">Tasks</th><th class=\"hidden px-4 py-2 text-right font-medium sm:table-cell\">Failed</th></tr></thead> <tbody class=\"divide-y divide-zinc-800\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<form id=\"history-runs\" method=\"post\" action=\"/runs/delete\" data-confirm-with=\"gorunAskDelete\"><div data-picked-bar hidden class=\"notice notice-bad mb-3\"><div class=\"flex items-center gap-3\"><span data-picked-count class=\"mr-auto\"></span> <button type=\"submit\" data-delete-picked class=\"btn btn-danger btn-sm\">Delete selected</button></div></div><div class=\"card overflow-x-auto\"><table class=\"w-full text-left text-sm\"><thead class=\"text-[13px] text-zinc-400\"><tr><th class=\"w-8 py-2 pl-3 sm:pl-4\"><input type=\"checkbox\" aria-label=\"Select every finished run\" data-pick-all onchange=\"gorunPickAll(this)\"></th><th class=\"px-2 py-2 font-medium sm:px-4\">Status</th><th class=\"px-2 py-2 font-medium sm:px-4\">Run</th><th class=\"hidden px-4 py-2 font-medium sm:table-cell\">Started</th><th class=\"px-2 py-2 text-right font-medium sm:px-4\">Took</th><th class=\"hidden px-4 py-2 text-right font-medium sm:table-cell\">Servers</th><th class=\"hidden px-4 py-2 text-right font-medium sm:table-cell\">Tasks</th><th class=\"hidden px-4 py-2 text-right font-medium sm:table-cell\">Failed</th></tr></thead> <tbody class=\"divide-y divide-zinc-800\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -124,7 +124,7 @@ func HistoryPage(d HistoryPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" onsubmit=\"return gorunConfirmTrim(this)\" class=\"mt-3 flex flex-wrap items-center gap-2 text-sm text-zinc-300\"><label for=\"history-keep\">Keep only the newest</label> <input id=\"history-keep\" name=\"keep\" type=\"number\" min=\"0\" value=\"10\" required class=\"field w-24\"> <span>runs</span> <button class=\"btn btn-soft\">Delete the rest</button></form></details>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" data-confirm-with=\"gorunAskTrim\" class=\"mt-3 flex flex-wrap items-center gap-2 text-sm text-zinc-300\"><label for=\"history-keep\">Keep only the newest</label> <input id=\"history-keep\" name=\"keep\" type=\"number\" min=\"0\" value=\"10\" required class=\"field w-24\"> <span>runs</span> <button class=\"btn btn-soft\">Delete the rest</button></form></details>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -512,7 +512,7 @@ func stopForm(id, formID string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\" onsubmit=\"return confirm('Mark this run as stopped? Only do this if you know its program is no longer running. It will be saved as stopped and failed, the assistant will be told it went stale, and it can then be deleted.')\"></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\" data-confirm=\"Mark this run as stopped? Only do this if you know its program is no longer running. It will be saved as stopped and failed, the assistant will be told it went stale, and it can then be deleted.\" data-confirm-ok=\"Mark stopped\"></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -650,7 +650,7 @@ func HistoryDetailPage(d RunDetailData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if d.Summary.State == "stopped" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<p class=\"mt-2 rounded-lg border border-orange-900/60 bg-orange-950/30 px-3 py-2 text-sm text-orange-200\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<p class=\"mt-2 rounded-xl bg-orange-500/15 px-3 py-2 text-sm text-orange-300\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -672,7 +672,7 @@ func HistoryDetailPage(d RunDetailData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<button type=\"submit\" form=\"stop-run\" class=\"rounded-lg border border-orange-900/60 px-3 py-1.5 text-xs text-orange-300 transition hover:bg-orange-950/40\">Mark as stopped</button> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<button type=\"submit\" form=\"stop-run\" class=\"btn btn-sm bg-orange-500/15 text-orange-300\">Mark as stopped</button> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -703,7 +703,7 @@ func HistoryDetailPage(d RunDetailData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "\" onsubmit=\"return confirm('Delete this run from the history? This cannot be undone.')\"><button class=\"btn btn-danger btn-sm\">Delete this run</button></form></div></header>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "\" data-confirm=\"Delete this run from the history? This cannot be undone.\" data-confirm-ok=\"Delete\"><button class=\"btn btn-danger btn-sm\">Delete this run</button></form></div></header>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -984,14 +984,14 @@ func likelyFix(hint string) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if hint != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, "<p class=\"mt-2 rounded-lg border border-emerald-800 bg-zinc-950 p-3 text-sm text-zinc-200\"><span class=\"font-semibold text-emerald-200\">Likely fix:</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, "<p class=\"mt-2 rounded-xl bg-emerald-500/10 p-3 text-sm text-zinc-200\"><span class=\"font-semibold text-emerald-300\">Likely fix:</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var45 string
 			templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(hint)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 225, Col: 163}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 225, Col: 143}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var45))
 			if templ_7745c5c3_Err != nil {
@@ -1342,14 +1342,14 @@ func historyTask(t TaskView) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if t.State == 3 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, "<span class=\"rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[11px] text-red-300 ring-1 ring-red-500/40\">exit ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, "<span class=\"tag font-mono bg-red-500/15 text-red-300\">exit ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var66 string
 			templ_7745c5c3_Var66, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(t.ExitCode))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 269, Col: 136}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 269, Col: 83}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var66))
 			if templ_7745c5c3_Err != nil {
@@ -2042,7 +2042,7 @@ func checkOnlyBadge() templ.Component {
 			templ_7745c5c3_Var100 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 159, "<span class=\"inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300 ring-1 ring-amber-500/40\" title=\"Only checks ran: nothing was changed\">check only</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 159, "<span class=\"inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300\" title=\"Only checks ran: nothing was changed\">check only</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2150,7 +2150,7 @@ func varsPanel(scope string, env map[string]string, vars map[string]any) templ.C
 					return templ_7745c5c3_Err
 				}
 				for _, kv := range envPairs(env) {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 166, "<tr class=\"border-b border-zinc-900 last:border-0\"><td class=\"whitespace-nowrap px-2 py-1 align-top text-violet-300\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 166, "<tr class=\"border-b border-zinc-900 last:border-0\"><td class=\"whitespace-nowrap px-2 py-1 align-top text-accent-300\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2361,14 +2361,14 @@ func scheduleBadge(name string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 182, "\" class=\"inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-300 ring-1 ring-sky-500/40\" data-schedule=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 182, "\" class=\"inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-300\" data-schedule=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var114 string
 			templ_7745c5c3_Var114, templ_7745c5c3_Err = templ.ResolveAttributeValue(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 434, Col: 225}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 434, Col: 208}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var114)
 			if templ_7745c5c3_Err != nil {
@@ -2449,14 +2449,14 @@ func scheduleBadgeLink(name string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 187, "\" class=\"inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-300 ring-1 ring-sky-500/40 underline decoration-sky-500/40 underline-offset-2 transition hover:bg-sky-500/20 hover:text-sky-200\" data-schedule=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 187, "\" class=\"inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-300 underline decoration-indigo-500/40 underline-offset-2 transition hover:bg-indigo-500/20 hover:text-indigo-200\" data-schedule=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var119 string
 		templ_7745c5c3_Var119, templ_7745c5c3_Err = templ.ResolveAttributeValue(name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 444, Col: 381}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `history.templ`, Line: 444, Col: 373}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var119)
 		if templ_7745c5c3_Err != nil {

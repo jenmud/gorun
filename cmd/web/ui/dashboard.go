@@ -307,9 +307,9 @@ func itoa(n int) string {
 // serverBoxClass is the CSS of a server's box, red when it has failed.
 func serverBoxClass(failed bool) string {
 	if failed {
-		return "rounded-xl border border-red-900/50 bg-red-950/20 p-3"
+		return "rounded-xl bg-red-500/10 p-3"
 	}
-	return "rounded-xl border border-zinc-800 bg-zinc-950/40 p-3"
+	return "rounded-xl bg-zinc-950/60 p-3"
 }
 
 // serverHasFailed reports whether the server, or one of its tasks, failed.

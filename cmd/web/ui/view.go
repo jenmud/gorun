@@ -447,7 +447,7 @@ func stateClass(state int) string {
 	case store.StateSkipped:
 		return "text-amber-400"
 	case store.StateUnchanged:
-		return "text-sky-400"
+		return "text-indigo-400"
 	case store.StateWouldRun:
 		return "text-amber-300"
 	default:
@@ -459,15 +459,15 @@ func stateClass(state int) string {
 func runBadge(state string) (label, class string) {
 	switch state {
 	case "running":
-		return "running", "bg-accent/20 text-violet-300 ring-accent/40"
+		return "running", "bg-accent/20 text-accent-300"
 	case "quiet":
-		return "stopped reporting", "bg-amber-500/10 text-amber-300 ring-amber-500/40"
+		return "stopped reporting", "bg-amber-500/10 text-amber-300"
 	case "stopped":
-		return "stopped · stale", "bg-orange-500/15 text-orange-300 ring-orange-500/40"
+		return "stopped · stale", "bg-orange-500/15 text-orange-300"
 	case "failed":
-		return "failed", "bg-red-500/15 text-red-300 ring-red-500/40"
+		return "failed", "bg-red-500/15 text-red-300"
 	default:
-		return "passed", "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
+		return "passed", "bg-emerald-500/15 text-emerald-300"
 	}
 }
 

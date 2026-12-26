@@ -86,7 +86,7 @@ func stepBadgeClass(state string) string {
 // stepCardClass dims a step that can't be done yet.
 func stepCardClass(state string) string {
 	if state == "todo" {
-		return "rounded-2xl border border-zinc-800 bg-zinc-900/20 p-4 opacity-60 sm:p-5"
+		return "card p-4 opacity-60 sm:p-6"
 	}
-	return "rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5"
+	return "card p-4 sm:p-6"
 }

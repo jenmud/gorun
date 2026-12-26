@@ -5,7 +5,7 @@ package ui
 
 // icon draws one of icons at the size of the text beside it.
 templ icon(name string) {
-	<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+	<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
 		@templ.Raw(icons[name])
 	</svg>
 }
@@ -13,7 +13,7 @@ templ icon(name string) {
 // pageHead is a page's title, the ? that opens its part of the Help page, and a line or two on
 // what the page is for.
 templ pageHead(title, help string) {
-	<div class="mb-6 max-w-3xl">
+	<div class="mb-7 max-w-3xl">
 		<h1 class="page-title">
 			{ title }
 			if help != "" {

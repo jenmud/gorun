@@ -161,14 +161,14 @@ func setupStepHeader(n int, state, title string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span><h2 class=\"text-base font-semibold text-zinc-100\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span><h2 class=\"text-xl font-semibold tracking-tight text-zinc-100\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 37, Col: 59}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 37, Col: 72}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -576,7 +576,7 @@ func setupTestStep(d SetupPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if r := d.Report; r != nil {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<section class=\"mt-4 rounded-xl border border-zinc-800\"><header class=\"flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-zinc-800 px-3 py-2\"><span class=\"font-mono text-sm text-zinc-100\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<section class=\"mt-4 rounded-xl bg-zinc-950/60\"><header class=\"flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-zinc-800 px-3 py-2\"><span class=\"font-mono text-sm text-zinc-100\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -606,7 +606,7 @@ func setupTestStep(d SetupPageData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var36 = []any{"ml-auto text-xs font-semibold uppercase " + severityClass(r.State)}
+				var templ_7745c5c3_Var36 = []any{"ml-auto text-xs font-semibold capitalize " + severityClass(r.State)}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var36...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -631,7 +631,7 @@ func setupTestStep(d SetupPageData) templ.Component {
 				var templ_7745c5c3_Var38 string
 				templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(r.State)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 113, Col: 99}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 113, Col: 100}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var38))
 				if templ_7745c5c3_Err != nil {
@@ -646,7 +646,7 @@ func setupTestStep(d SetupPageData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var39 = []any{"w-10 shrink-0 text-xs font-semibold uppercase " + severityClass(c.Status)}
+					var templ_7745c5c3_Var39 = []any{"w-10 shrink-0 text-xs font-semibold capitalize " + severityClass(c.Status)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var39...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -671,7 +671,7 @@ func setupTestStep(d SetupPageData) templ.Component {
 					var templ_7745c5c3_Var41 string
 					templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.JoinStringErrs(c.Status)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 119, Col: 110}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 119, Col: 111}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var41))
 					if templ_7745c5c3_Err != nil {
@@ -969,14 +969,14 @@ func setupRunResult(server string, r *SetupRunView) templ.Component {
 			templ_7745c5c3_Var54 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "<section class=\"mt-4 rounded-xl border border-zinc-800\" data-setup-run=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "<section class=\"mt-4 rounded-xl bg-zinc-950/60\" data-setup-run=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var55 string
 		templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.ResolveAttributeValue(r.ID)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 183, Col: 78}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `setup.templ`, Line: 183, Col: 70}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var55)
 		if templ_7745c5c3_Err != nil {
@@ -988,7 +988,7 @@ func setupRunResult(server string, r *SetupRunView) templ.Component {
 		}
 		switch {
 		case !r.Finished:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "<span class=\"flex items-center gap-2 text-violet-200\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-accent\"></span>Running…</span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "<span class=\"flex items-center gap-2 text-accent-200\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-accent\"></span>Running…</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1092,7 +1092,7 @@ func setupRunResult(server string, r *SetupRunView) templ.Component {
 			}
 		}
 		if r.Errors != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 96, "<pre class=\"overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-red-950/30 px-3 py-2 font-mono text-xs text-red-200\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 96, "<pre class=\"overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-red-500/10 px-3 py-2 font-mono text-xs text-red-200\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1170,7 +1170,7 @@ func setupNext() templ.Component {
 			templ_7745c5c3_Var62 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 103, "<section class=\"mt-6 max-w-3xl rounded-2xl border border-emerald-900/60 bg-emerald-950/20 p-4 sm:p-5\"><h2 class=\"text-base font-semibold text-zinc-100\">You're set up. What next?</h2><ul class=\"mt-3 grid gap-2 sm:grid-cols-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 103, "<section class=\"mt-6 max-w-3xl rounded-2xl bg-emerald-500/10 p-4 sm:p-6\"><h2 class=\"text-base font-semibold text-zinc-100\">You're set up. What next?</h2><ul class=\"mt-3 grid gap-2 sm:grid-cols-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1288,7 +1288,7 @@ func setupHint() templ.Component {
 			templ_7745c5c3_Var67 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 109, "<div class=\"mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-violet-900/60 bg-violet-950/20 px-4 py-3\"><div class=\"min-w-0 flex-1\"><p class=\"text-sm font-medium text-zinc-100\">New to gorun?</p><p class=\"text-xs text-zinc-400\">Add your first server, check gorun can reach it, and run a sample task, in three steps.</p></div><a href=\"/setup\" class=\"btn btn-primary btn-sm w-full sm:w-auto\">Get started</a></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 109, "<div class=\"mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-accent/15 px-5 py-4\"><div class=\"min-w-0 flex-1\"><p class=\"text-sm font-medium text-zinc-100\">New to gorun?</p><p class=\"text-xs text-zinc-400\">Add your first server, check gorun can reach it, and run a sample task, in three steps.</p></div><a href=\"/setup\" class=\"btn btn-primary btn-sm w-full sm:w-auto\">Get started</a></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1418,7 +1418,7 @@ func setupDistro(d SetupPageData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 120, "<form method=\"post\" action=\"/setup/distro\" class=\"mt-3 space-y-2 rounded-xl border border-amber-900/60 bg-amber-950/20 px-3 py-2\"><input type=\"hidden\" name=\"server\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 120, "<form method=\"post\" action=\"/setup/distro\" class=\"mt-3 space-y-2 rounded-xl bg-amber-500/10 px-3 py-2\"><input type=\"hidden\" name=\"server\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

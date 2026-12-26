@@ -19,9 +19,9 @@ templ LivePage(d LivePageData) {
 			<h1 class="page-title mr-auto">Live @helpLink("live")</h1>
 			<div class="flex items-center gap-3 max-sm:order-last max-sm:w-full">
 				<input type="search" data-live-filter aria-label="Filter runs" placeholder="Find a run or server" class="field sm:w-56"/>
-				<label class="flex shrink-0 items-center gap-2 text-sm text-zinc-300">
-					<input type="checkbox" data-live-failed/>
+				<label class="flex shrink-0 items-center gap-2.5 text-sm text-zinc-300">
 					Failures only
+					<input type="checkbox" role="switch" data-live-failed class="switch"/>
 				</label>
 			</div>
 			if !noGorunfile(ctx) {
@@ -85,7 +85,7 @@ templ runPicker(d RunPageData) {
 			if len(d.Servers) > 6 {
 				<input type="search" aria-label="Filter servers" placeholder="Find a server by name, tag or group" oninput="gorunFilter(this, 'server-list')" class="field mb-3"/>
 			}
-			<ul id="server-list" class="grid max-h-[26rem] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+			<ul id="server-list" class="grid max-h-[26rem] gap-2.5 overflow-y-auto p-0.5 -m-0.5 sm:grid-cols-2 lg:grid-cols-3">
 				for _, s := range d.Servers {
 					<li data-filter={ strings.ToLower(s.Name + " " + s.Tags + " " + s.Groups + " " + s.Address) }>
 						<label class="tile">
@@ -109,7 +109,7 @@ templ runPicker(d RunPageData) {
 		</section>
 		<section class="card p-4 sm:p-5">
 			@runStep("2", "What?")
-			<div class="grid gap-2 sm:grid-cols-3">
+			<div class="grid gap-2.5 sm:grid-cols-3">
 				@runChoice("what", "usual", "Their usual tasks", "Whatever each server is set up to do.", !bundlePicked(d))
 				if len(d.Bundles) > 0 {
 					@runChoice("what", "bundle", "A bundle", "A ready-made list of tasks.", bundlePicked(d))
@@ -117,17 +117,17 @@ templ runPicker(d RunPageData) {
 				@runChoice("what", "tasks", "Tasks I pick", "Only the ones you choose.", false)
 			</div>
 			if len(d.Bundles) > 0 {
-				<ul id="bundle-list" data-what="bundle" class="mt-4 grid max-h-[26rem] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+				<ul id="bundle-list" data-what="bundle" class="gorun-shown mt-4 grid max-h-[26rem] gap-2.5 overflow-y-auto p-0.5 -m-0.5 sm:grid-cols-2 lg:grid-cols-3">
 					for _, b := range d.Bundles {
 						@runItem("bundle", b.Name, "@"+b.Name, b.Description, plural(b.Tasks, "task"), "", b.Selected, false)
 					}
 				</ul>
 			}
-			<div data-what="tasks" class="mt-4">
+			<div data-what="tasks" class="gorun-shown mt-4">
 				if len(d.Tasks) > 6 {
 					<input type="search" aria-label="Filter tasks" placeholder="Find a task" oninput="gorunFilter(this, 'task-list')" class="field mb-3"/>
 				}
-				<ul id="task-list" class="grid max-h-[26rem] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+				<ul id="task-list" class="grid max-h-[26rem] gap-2.5 overflow-y-auto p-0.5 -m-0.5 sm:grid-cols-2 lg:grid-cols-3">
 					for _, t := range d.Tasks {
 						@runItem("task", t.Name, t.Name, t.Description, rerunLabel(t.Rerun), t.Details, false, t.Local)
 					}
@@ -136,15 +136,15 @@ templ runPicker(d RunPageData) {
 		</section>
 		<section class="card p-4 sm:p-5">
 			@runStep("3", "How?")
-			<div class="grid gap-2 sm:grid-cols-3">
+			<div class="grid gap-2.5 sm:grid-cols-3">
 				@runChoice("how", "", "Normal", "Skips anything already done.", true)
 				@runChoice("how", "check", "Check only", "A dry run: shows what would happen and changes nothing.", false)
 				@runChoice("how", "force", "Force", "Runs every task again, even what is already done.", false)
 			</div>
 		</section>
-		<div class="sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-3 shadow-2xl max-lg:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:pl-5">
+		<div class="glass sticky bottom-[calc(1rem+var(--dock)+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-[1.75rem] p-2.5 pl-5 max-lg:bottom-[calc(var(--dock)+env(safe-area-inset-bottom))]">
 			<p data-run-summary aria-live="polite" class="min-w-0 flex-1 text-sm text-zinc-300">Watch it on Live once it starts.</p>
-			<button type="submit" disabled?={ !d.NATSOK || !viewer(ctx).CanRun } class="btn btn-primary px-6">
+			<button type="submit" disabled?={ !d.NATSOK || !viewer(ctx).CanRun } class="btn btn-primary shrink-0 px-6">
 				@icon("run")
 				Run now
 			</button>
@@ -155,7 +155,7 @@ templ runPicker(d RunPageData) {
 templ runStep(n, title string) {
 	<div class="mb-3 flex min-h-8 items-center gap-3">
 		<span class="step-number">{ n }</span>
-		<h2 class="mr-auto text-lg font-semibold text-zinc-50">{ title }</h2>
+		<h2 class="mr-auto text-xl font-semibold tracking-tight text-zinc-50">{ title }</h2>
 		{ children... }
 	</div>
 }
@@ -204,9 +204,9 @@ templ flash(msg string, bad bool) {
 }
 
 templ statTile(label string, value string, sub string) {
-	<div class="card p-4">
+	<div class="card p-4 sm:p-5">
 		<p class="eyebrow">{ label }</p>
-		<p class="mt-1 text-2xl font-bold tabular-nums tracking-tight text-zinc-50">{ value }</p>
+		<p class="mt-1 text-[1.75rem] font-semibold leading-tight tabular-nums tracking-tight text-zinc-50">{ value }</p>
 		<p class="mt-1 truncate text-xs text-zinc-500">{ sub }</p>
 	</div>
 }

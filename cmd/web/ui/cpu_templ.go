@@ -31,7 +31,7 @@ func CPUPanel(d CPUData) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"assistant-cpu\" class=\"rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs\"><div class=\"flex flex-wrap items-center gap-3\"><span class=\"font-semibold text-zinc-200\">Run on the CPU only</span> <span class=\"text-zinc-500\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"assistant-cpu\" class=\"rounded-xl bg-zinc-950/60 px-3 py-2 text-xs\"><div class=\"flex flex-wrap items-center gap-3\"><span class=\"font-semibold text-zinc-200\">Run on the CPU only</span> <span class=\"text-zinc-500\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

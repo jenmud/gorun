@@ -41,7 +41,7 @@ func LoginPage(d LoginPageData) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"card mx-auto mt-10 max-w-sm p-6\"><h1 class=\"text-lg font-semibold\">Sign in</h1><p class=\"mt-1 text-sm text-zinc-400\">Anyone can watch runs and ask the assistant. Running tasks and changing the Gorunfile need signing in; managing users and the assistant's models needs an admin.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"card mx-auto mt-10 max-w-sm p-6 sm:p-8\"><h1 class=\"text-center text-2xl font-bold tracking-tight\">Sign in</h1><p class=\"mt-2 text-center text-sm text-zinc-400\">Anyone can watch runs and ask the assistant. Running tasks and changing the Gorunfile need signing in; managing users and the assistant's models needs an admin.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -65,7 +65,7 @@ func LoginPage(d LoginPageData) templ.Component {
 			}
 		}
 		if d.Setup {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"mt-4 text-sm text-zinc-300\">No login is set up yet, so there is nobody to sign in as, and nobody can run tasks.</p><ul class=\"mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-300\"><li>Add the first user on the <a href=\"/users\" class=\"text-violet-300 underline underline-offset-2\">Users</a> page. The first one is an admin. Then sign in here.</li><li>Or start <span class=\"font-mono\">gorun web</span> with <span class=\"font-mono\">GORUN_ADMIN_PASSWORD</span> set, which signs in as <span class=\"font-mono\">admin</span>.</li></ul>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"mt-4 text-sm text-zinc-300\">No login is set up yet, so there is nobody to sign in as, and nobody can run tasks.</p><ul class=\"mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-300\"><li>Add the first user on the <a href=\"/users\" class=\"text-accent-300 underline underline-offset-2\">Users</a> page. The first one is an admin. Then sign in here.</li><li>Or start <span class=\"font-mono\">gorun web</span> with <span class=\"font-mono\">GORUN_ADMIN_PASSWORD</span> set, which signs in as <span class=\"font-mono\">admin</span>.</li></ul>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

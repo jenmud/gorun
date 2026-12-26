@@ -27,7 +27,7 @@ templ SchedulesPage(d SchedulesPageData) {
 				<p class="notice notice-warn mb-4">The scheduler is not running, so these schedules will not fire from this web server.</p>
 			}
 			<div class="card overflow-x-auto">
-				<table class="w-full min-w-[44rem] text-left text-sm">
+				<table class="stack w-full text-left text-sm sm:min-w-[44rem]">
 					<thead class="text-xs text-zinc-400">
 						<tr>
 							<th class="px-4 py-2 font-medium">Schedule</th>
@@ -50,18 +50,18 @@ templ SchedulesPage(d SchedulesPageData) {
 										<div class="notice notice-warn mt-2 max-w-md" role="alert"><span class="font-semibold">Every run will fail:</span> { r.Problem }</div>
 									}
 								</td>
-								<td class="px-4 py-2 font-mono text-xs">@refLink(r.Target, "text-zinc-300 hover:text-accent underline decoration-zinc-600 underline-offset-2 hover:decoration-accent")</td>
-								<td class="px-4 py-2">
+								<td data-label="Runs" class="px-4 py-2 font-mono text-xs">@refLink(r.Target, "text-zinc-300 hover:text-accent underline decoration-zinc-600 underline-offset-2 hover:decoration-accent")</td>
+								<td data-label="When" class="px-4 py-2">
 									<div class="font-mono text-xs text-zinc-300">{ r.When }</div>
 									<div class="text-xs text-zinc-500">written in { r.Zone }</div>
 								</td>
-								<td class="px-4 py-2 text-zinc-300">
+								<td data-label="Status" class="px-4 py-2 text-zinc-300">
 									{ r.Status }
 									if r.Missed > 0 {
 										<span class="text-xs text-amber-400">({ itoa(r.Missed) } missed)</span>
 									}
 								</td>
-								<td class="px-4 py-2 whitespace-nowrap">
+								<td data-label="Next run" class="px-4 py-2 whitespace-nowrap">
 									if r.NextUTC != "" {
 										<time data-utc={ r.NextUTC } data-fmt="zone" datetime={ r.NextUTC } class="font-mono text-xs text-zinc-100">{ r.NextText }</time>
 									} else {

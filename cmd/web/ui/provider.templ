@@ -3,7 +3,7 @@ package ui
 // ProviderPanel lets an admin pick who answers the assistant: the built-in model, Claude, or an
 // OpenAI-compatible API such as OpenAI's own or Ollama. Saving switches at once.
 templ ProviderPanel(d ProviderData) {
-	<details id="assistant-provider" class="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs">
+	<details id="assistant-provider" class="rounded-xl bg-zinc-950/60 px-3 py-2 text-xs">
 		<summary class="fold items-center gap-2 text-zinc-300">
 			<span class="font-semibold text-zinc-200">Provider</span>
 			<span class="text-zinc-500">{ providerLabel(d.Kind) + providerSource(d.Saved) }</span>

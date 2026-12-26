@@ -145,7 +145,7 @@ func entityHistoryPanel(gorunfile string, rows []EntityChange, action, name, kin
 				return templ_7745c5c3_Err
 			}
 			for i, c := range rows {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<li class=\"rounded-lg border border-zinc-800 bg-zinc-950/40\"><details")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<li class=\"rounded-xl bg-zinc-950/60\"><details")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -172,7 +172,7 @@ func entityHistoryPanel(gorunfile string, rows []EntityChange, action, name, kin
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var9 = []any{"rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider " + changeClass(c.State)}
+				var templ_7745c5c3_Var9 = []any{"tag " + changeClass(c.State)}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var9...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -197,7 +197,7 @@ func entityHistoryPanel(gorunfile string, rows []EntityChange, action, name, kin
 				var templ_7745c5c3_Var11 string
 				templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(c.State)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `entity_history.templ`, Line: 38, Col: 118}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `entity_history.templ`, Line: 38, Col: 63}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 				if templ_7745c5c3_Err != nil {
@@ -360,9 +360,9 @@ func entityHistoryPanel(gorunfile string, rows []EntityChange, action, name, kin
 func changeClass(state string) string {
 	switch state {
 	case "added":
-		return "bg-emerald-950/60 text-emerald-300"
+		return "bg-emerald-500/15 text-emerald-300"
 	case "removed":
-		return "bg-red-950/60 text-red-300"
+		return "bg-red-500/15 text-red-300"
 	}
 	return "bg-zinc-800 text-zinc-300"
 }

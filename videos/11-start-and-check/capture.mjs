@@ -51,7 +51,7 @@ if (process.env.SETUP_SSH) {
   await p.fill(`${add} input[name=address]`, process.env.SETUP_SSH);
   await p.fill(`${add} input[name=name]`, "db-1");
   await p.fill(`${add} input[name=user]`, process.env.SETUP_SSH_USER);
-  await p.evaluate(() => scrollBy(0, 70)); await p.waitForTimeout(300);
+  await p.evaluate(() => scrollBy(0, 110)); await p.waitForTimeout(300);
   await shot("web-setup-add");
   await Promise.all([p.waitForNavigation(), p.click(`${add} button`)]);
   await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("form[action='/setup/test'] button")]); await p.waitForTimeout(500);

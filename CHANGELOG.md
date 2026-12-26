@@ -13,6 +13,7 @@ the release notes when a version is cut.
   A device set to reduce motion or transparency gets neither.
 - On phones the page bar floats at the bottom, the menu is a sheet you can pull down to close, the
   page's title moves into the header as you scroll, and schedules are listed as cards.
+- The web UI opens in the dark theme. **Look** in the menu still has light, and as your device is set.
 - Deleting, replacing and stopping ask in gorun's own dialog, not the browser's.
 
 ## v0.68.1 (since v0.68.0)

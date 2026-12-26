@@ -15,8 +15,7 @@ templ Layout(title string, active string, nats NATSStatus, body templ.Component)
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-			<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"/>
-			<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"/>
+			<meta name="theme-color" content="#000000"/>
 			<title>{ title } · gorun</title>
 			<link rel="stylesheet" href={ static.CSSHref() }/>
 			<script src={ static.UISrc() }></script>
@@ -122,9 +121,9 @@ templ menu(active string) {
 		<div class="flex items-center justify-between gap-3 px-3 text-[15px] text-zinc-200">
 			Look
 			<div class="segments" role="group" aria-label="Light or dark">
-				@themeButton("auto", "auto", "As this device is set")
-				@themeButton("light", "sun", "Light")
 				@themeButton("dark", "moon", "Dark")
+				@themeButton("light", "sun", "Light")
+				@themeButton("auto", "auto", "As this device is set")
 			</div>
 		</div>
 		@timeZonePicker()

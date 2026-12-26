@@ -331,8 +331,8 @@ The header holds **Live**, **Run**, **History**, **Stats**, **Set up**, **Check*
 page, and a dot shows whether live updates are on (hover it for the NATS address).
 
 The button at the top right, with your name on it once you are signed in, opens a menu: light or
-dark, the time zone, Webhooks, Users (for admins), GitHub and signing out. **Look** follows your
-device until you pick light or dark; the browser remembers.
+dark, the time zone, Webhooks, Users (for admins), GitHub and signing out. **Look** is dark
+until you pick light, or as this device is set; the browser remembers.
 
 Every task and bundle name in the UI is a link to its card. The link opens the card and scrolls to
 it, so you can click through from a schedule to its target, from a bundle to its tasks, or from a

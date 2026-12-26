@@ -3,16 +3,18 @@
 // It runs in the head, so the theme is set before anything is drawn; what needs the page's
 // elements starts at the bottom, once they are there.
 
-// Theme: light, dark, or as the device is set. The class on <html> picks the colours (app.css).
+// Theme: dark unless light, or as the device is set, was picked in the menu. The class on <html> picks the colours (app.css).
 var gorunLight = window.matchMedia('(prefers-color-scheme: light)');
 function gorunTheme() {
 	var t = '';
 	try { t = localStorage.getItem('gorunTheme') || ''; } catch (e) {}
-	return t === 'light' || t === 'dark' ? t : 'auto';
+	return t === 'light' || t === 'auto' ? t : 'dark';
 }
 function gorunApplyTheme() {
 	var t = gorunTheme();
-	document.documentElement.classList.toggle('light', t === 'light' || (t === 'auto' && gorunLight.matches));
+	var light = t === 'light' || (t === 'auto' && gorunLight.matches);
+	document.documentElement.classList.toggle('light', light);
+	document.querySelector('meta[name=theme-color]').content = light ? '#f2f2f7' : '#000000';
 	document.querySelectorAll('[data-theme]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.theme === t ? 'true' : 'false'); });
 }
 gorunApplyTheme();

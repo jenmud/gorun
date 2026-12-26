@@ -22,6 +22,7 @@ await signIn(p);
 // settings opens Assistant settings under the chat and scrolls to one of its panels
 const settings = async (sel) => {
   await p.evaluate(() => { document.getElementById("assistant-settings").open = true; });
+  await p.waitForTimeout(700); // sections open smoothly: scroll once they are their full height
   await p.locator(sel).evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - 140)); await p.waitForTimeout(400);
 };
 
@@ -72,7 +73,7 @@ await ask("summary", "Summarise the recent runs");
 await ask("servers", "Which tasks run on which servers?");
 await settings("#assistant-stats"); await shot("assistant-stats");
 // the Provider panel: built in, Claude, or an OpenAI-compatible API (shown with Claude picked, nothing saved)
-await settings("#assistant-provider"); await p.evaluate(() => { document.getElementById("assistant-provider").open = true; });
+await settings("#assistant-provider"); await p.evaluate(() => { document.getElementById("assistant-provider").open = true; }); await p.waitForTimeout(700);
 await p.selectOption("#assistant-provider select[data-provider-kind]", "claude"); await p.waitForTimeout(400);
 await p.locator("#assistant-provider").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 160)); await shot("provider");
 await go("/assistant");
@@ -94,7 +95,7 @@ await save("sched-saved");
 await go("/schedules"); await shot("schedules");
 
 await go("/tasks");
-await p.click("summary:has-text('Generate tasks')");
+await p.click("summary:has-text('Generate tasks')"); await p.waitForTimeout(700);
 await p.fill("textarea[name=request]", "back up /var/www to /srv/backups every night, keeping 7 days");
 await p.locator("textarea[name=request]").scrollIntoViewIfNeeded(); await shot("generate-form");
 await Promise.all([p.waitForNavigation(), p.click("button:has-text('Generate')")]);
@@ -102,7 +103,7 @@ await p.waitForTimeout(1200); await shot("generate-done");
 
 // the Models panel: what is downloaded, and a Hugging Face search (nothing is downloaded)
 await go("/assistant");
-await settings("#assistant-models"); await p.evaluate(() => { document.getElementById("assistant-models").open = true; });
+await settings("#assistant-models"); await p.evaluate(() => { document.getElementById("assistant-models").open = true; }); await p.waitForTimeout(700);
 await p.locator("#assistant-models").scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 120)); await shot("models-panel");
 await p.fill("[data-hub-search] input[name=q]", "qwen3 4b instruct");
 await p.click("[data-hub-search] button");
@@ -118,7 +119,7 @@ await go("/assistant");
 await ask("training-ask", "Write a task that installs htop", false);
 await p.locator("#chat-log > div").last().locator("button:has-text('👍')").click(); await p.waitForTimeout(500);
 await shot("training-chat");
-await go("/assistant/captures", 1000); await p.locator("main li details").first().evaluate(d => d.open = true); await shot("training-page");
+await go("/assistant/captures", 1000); await p.locator("main li details").first().evaluate(d => d.open = true); await p.waitForTimeout(700); await shot("training-page");
 
 writeFileSync(`${out}/replies.json`, JSON.stringify(replies, null, 2));
 await b.close();

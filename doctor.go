@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
@@ -299,17 +298,6 @@ func clockCheck(ctx context.Context, run probe, add addCheck) {
 	default:
 		add("clock", DoctorOK, detail, "")
 	}
-}
-
-func runLocalProbe(ctx context.Context, command string) (string, int, error) {
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "sh", "-c", command).Output()
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		return string(out), exit.ExitCode(), nil
-	}
-	return string(out), 0, err
 }
 
 func runRemoteProbe(ctx context.Context, client *ssh.Client, command string) (string, int, error) {

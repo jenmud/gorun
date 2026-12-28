@@ -7,6 +7,8 @@ the release notes when a version is cut.
 ## Unreleased (since v0.69.1)
 
 - The library builds for WebAssembly, so a web page can load and check a Gorunfile in the browser.
+- `go run ./cmd/wasm` builds the gorun command itself for a web page, with its picker, live view and
+  history. There it acts out connections and commands. The website's playground uses it.
 
 ## v0.69.1 (since v0.69.0)
 

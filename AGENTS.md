@@ -114,6 +114,11 @@ tests execute tasks locally.
   website's playground loads and lints Gorunfiles in the browser with it. `publish_js.go` and the
   `!js` tag on `claude.go` and `publish.go` leave out the NATS and Claude clients, which cuts
   the download from 6.7 to 4.1 MB gzipped. Keep large dependencies that loading and linting don't need out of it.
+- `go run ./cmd/wasm` builds the whole command for a web page (checked in CI), for the terminal in the
+  website's playground. `*_js.go` files hold what differs there: `process_js.go` acts out connections
+  and commands, `internal/store/drivers_js.go` keeps history in the page's SQLite, and
+  `cmd/services_js.go` leaves out the web UI and the model. The build patches Bubble Tea, x/term and
+  cancelreader from `cmd/wasm/patch`: when one of them is updated and this build breaks, fix the patch.
 - `cmd/listview_test.go` opens `../recipes/04-dev-server/Gorunfile`; keep that path working.
 - Options may come after a command's arguments (`gorun run deploy -v`) because
   `parseInterspersed` (cmd/commands.go) parses again after each one; keep that when touching flag

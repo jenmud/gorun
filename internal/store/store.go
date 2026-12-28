@@ -10,8 +10,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-
-	_ "modernc.org/sqlite"
 )
 
 // Task states, as stored. They match gorun.TaskState, which only ever adds states at the end.

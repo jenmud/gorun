@@ -1,0 +1,20 @@
+package cancelreader
+
+import (
+	"io"
+	"syscall/js"
+)
+
+// NewReader returns a reader whose Cancel ends the read that is waiting, so the next key goes to
+// whoever reads next.
+func NewReader(reader io.Reader) (CancelReader, error) {
+	return &jsReader{fallbackCancelReader{r: reader}}, nil
+}
+
+type jsReader struct{ fallbackCancelReader }
+
+func (r *jsReader) Cancel() bool {
+	r.setCanceled()
+	js.Global().Get("gorunTTY").Call("cancelRead")
+	return true
+}

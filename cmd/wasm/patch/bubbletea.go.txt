@@ -1,0 +1,41 @@
+package tea
+
+import (
+	"fmt"
+	"syscall/js"
+
+	"github.com/charmbracelet/x/term"
+)
+
+const suspendSupported = false
+
+func suspendProcess() {}
+
+func (p *Program) initInput() (err error) {
+	if f, ok := p.input.(term.File); ok && term.IsTerminal(f.Fd()) {
+		p.ttyInput = f
+		if p.previousTtyInputState, err = term.MakeRaw(f.Fd()); err != nil {
+			return fmt.Errorf("error entering raw mode: %w", err)
+		}
+	}
+	if f, ok := p.output.(term.File); ok && term.IsTerminal(f.Fd()) {
+		p.ttyOutput = f
+	}
+	return nil
+}
+
+// listenForResize tells the program its new size whenever the page calls gorunTTY.onresize.
+func (p *Program) listenForResize(done chan struct{}) {
+	tty := js.Global().Get("gorunTTY")
+	resized := js.FuncOf(func(js.Value, []js.Value) any {
+		go p.checkResize()
+		return nil
+	})
+	tty.Set("onresize", resized)
+	defer func() {
+		tty.Set("onresize", nil)
+		resized.Release()
+		close(done)
+	}()
+	<-p.ctx.Done()
+}

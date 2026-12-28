@@ -110,6 +110,10 @@ tests execute tasks locally.
 - The instrumented build writes startup logs to stdout before `main`; `instrumentedBuild()` and
   `restoreStdout` in `cmd/main.go` exist to keep the TUI clean. `scripts/install.sh` wraps the
   binary for the same reason.
+- The root package also builds for WebAssembly (`GOOS=js GOARCH=wasm go build .`, checked in CI): the
+  website's playground loads and lints Gorunfiles in the browser with it. `publish_js.go` and the
+  `!js` tag on `claude.go` and `publish.go` leave out the NATS and Claude clients, which cuts
+  the download from 6.7 to 4.1 MB gzipped. Keep large dependencies that loading and linting don't need out of it.
 - `cmd/listview_test.go` opens `../recipes/04-dev-server/Gorunfile`; keep that path working.
 - Options may come after a command's arguments (`gorun run deploy -v`) because
   `parseInterspersed` (cmd/commands.go) parses again after each one; keep that when touching flag

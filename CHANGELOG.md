@@ -4,6 +4,10 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased (since v0.69.1)
+
+- The library builds for WebAssembly, so a web page can load and check a Gorunfile in the browser.
+
 ## v0.69.1 (since v0.69.0)
 
 - The list of unsaved tasks keeps its rounded corners.

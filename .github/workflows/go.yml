@@ -43,6 +43,9 @@ jobs:
     - name: Build
       run: go tool otelc go build -v -o gorun ./cmd
 
+    - name: The library builds for WebAssembly (the website's playground)
+      run: GOOS=js GOARCH=wasm go build .
+
     - name: Test
       run: go test -race -v ./...
       env:

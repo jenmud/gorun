@@ -202,6 +202,7 @@ for (const s of ["web-1", "web-2", "web-3"]) await p.check(`input[name=server][v
 await p.check("input[name=what][value=bundle]"); await p.check("input[name=bundle][value=webapp]");
 await p.click("button:has-text('Run now')"); await wait(4500);
 await p.evaluate(() => scrollTo(0, 0)); await shot("live");
+await go("/map", 1500); await p.locator(".gm-server").first().click(); await wait(600); await shot("map");
 await wait(14000);
 await go("/stats", 2500); await shot("stats");
 await go("/history", 1500);

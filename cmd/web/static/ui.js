@@ -480,6 +480,7 @@ function gorunRunIndicator() {
 			// a class, not the hidden attribute, which Tailwind's display classes override
 			el.classList.toggle('hidden', !a.runs);
 			el.classList.toggle('flex', !!a.runs);
+			window.dispatchEvent(new CustomEvent('gorun:active', { detail: a })); // the timeline and the map follow it
 			if (!a.runs) return;
 			// a phone shows "1 run · 2/4", a wider screen "1 run running · 2/4 tasks"
 			count.textContent = a.runs === 1 ? '1 run' : a.runs + ' runs';

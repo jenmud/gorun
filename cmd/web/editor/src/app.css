@@ -421,6 +421,112 @@ a[data-locked] { pointer-events: none; }
 .gorun-ask[open]::backdrop { background: rgb(0 0 0 / 0.4); }
 @starting-style { .gorun-ask[open]::backdrop { background: rgb(0 0 0 / 0); } }
 
+/* A run's or a server's state, as the timeline and the map colour it. */
+[data-state] { --state: var(--zinc-500); }
+[data-state='passed'], [data-state='check'] { --state: var(--emerald-500); }
+[data-state='failed'] { --state: var(--red-500); }
+[data-state='running'] { --state: var(--accent-500); }
+[data-state='stopped'] { --state: var(--amber-500); }
+.gt-key, .gm-key { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; font-size: 0.8125rem; color: rgb(var(--zinc-400)); }
+.gt-key { margin-left: 0.5rem; }
+.gt-key span::before, .gm-key span::before, .gm-also::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.375rem; border-radius: 50%; background: rgb(var(--state)); }
+.gt-key [data-state='coming']::before { background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--zinc-500)); }
+.gt-badge { flex-shrink: 0; border-radius: 1rem; padding: 0.125rem 0.625rem; font-size: 0.75rem; font-weight: 600; line-height: 1.25rem; color: rgb(var(--zinc-100)); background: rgb(var(--state) / 0.25); }
+
+/* History's timeline: the runs slide under a line that stays put (timeline.js). */
+.gt { overflow: hidden; }
+.gt-view { position: relative; margin-top: 0.625rem; }
+.gt-roll { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.gt-roll::-webkit-scrollbar { display: none; }
+.gt-roll[data-held] { cursor: grabbing; }
+.gt-roll:focus-visible { outline-offset: -3px; }
+/* the first run and the last can both reach the line */
+.gt-roll::before, .gt-roll::after { content: ''; flex: 0 0 50%; }
+.gt-track { position: relative; flex-shrink: 0; height: calc(3rem + var(--gt-lanes, 2) * 26px); }
+.gt-track > * { position: absolute; left: 0; top: 0; }
+.gt-run { display: flex; align-items: center; height: 20px; border-radius: 6px; padding-inline: 6px; overflow: hidden; font-size: 0.6875rem; font-weight: 600; color: white; background: color-mix(in srgb, rgb(var(--state)) 76%, black); transition: box-shadow 0.2s var(--ease); -webkit-user-drag: none; }
+.gt-run[data-short] span { display: none; }
+.gt-run span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gt-run[data-state='check'] { background: repeating-linear-gradient(-45deg, rgb(var(--state) / 0.7) 0 4px, rgb(var(--state) / 0.4) 4px 8px); }
+.gt-run[data-state='coming'] { background: none; color: rgb(var(--zinc-300)); box-shadow: inset 0 0 0 1.5px rgb(var(--zinc-500)); }
+.gt-run[data-state='running'] { animation: gorun-glow 1.6s var(--ease) infinite alternate; }
+.gt-run[data-picked] { box-shadow: 0 0 0 2px rgb(var(--zinc-900)), 0 0 0 4px rgb(var(--zinc-50)); }
+.gt-run[data-state='coming'][data-picked] { background: var(--fill); }
+@keyframes gorun-glow { to { opacity: 0.55; } }
+.gt-day, .gt-quiet, .gt-now { white-space: nowrap; font-size: 0.6875rem; line-height: 1rem; pointer-events: none; }
+.gt-day { font-weight: 600; color: rgb(var(--zinc-300)); height: 100%; padding-left: 0.375rem; border-left: 1px solid var(--hairline); }
+.gt-quiet { top: 2.625rem; color: rgb(var(--zinc-500)); }
+.gt-quiet, .gt-now { width: 0; display: flex; justify-content: center; }
+.gt-now { height: 100%; align-items: flex-end; color: rgb(var(--accent-400)); font-weight: 600; }
+.gt-now::before { content: ''; position: absolute; left: 0; top: 1.625rem; bottom: 1.125rem; border-left: 1.5px dashed rgb(var(--accent-500) / 0.7); }
+.gt-line { position: absolute; left: 50%; top: 1.375rem; bottom: 0; width: 2px; margin-left: -1px; background: rgb(var(--zinc-50) / 0.55); pointer-events: none; }
+.gt-clock { position: absolute; left: 50%; top: -1.375rem; transform: translateX(-50%); border-radius: 1rem; padding: 0.125rem 0.625rem; white-space: nowrap; font-size: 0.75rem; font-weight: 600; line-height: 1.125rem; font-variant-numeric: tabular-nums; color: rgb(var(--zinc-900)); background: rgb(var(--zinc-50)); }
+.gt-about { border-top: 0.5px solid var(--hairline); padding: 0.75rem 1rem; }
+.gt-row { display: flex; align-items: center; gap: 0.75rem; }
+.gt-words { min-width: 0; flex: 1; }
+.gt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9375rem; font-weight: 600; color: rgb(var(--zinc-50)); }
+.gt-facts { font-size: 0.8125rem; color: rgb(var(--zinc-400)); }
+@media (max-width: 639px) {
+	.gt-row { flex-wrap: wrap; }
+	.gt-words { order: 3; flex-basis: 100%; }
+	.gt-row .btn { margin-left: auto; }
+}
+
+/* The Map page: gorun, wired to an area for each server group (map.js). */
+.gm-world { position: relative; isolation: isolate; }
+.gm-wires { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.gm-wires path { fill: none; stroke: rgb(var(--zinc-600) / 0.7); stroke-width: 1.5; }
+.gm-wires path[data-lit] { stroke: rgb(var(--accent-500)); stroke-width: 2.5; stroke-dasharray: 6 8; animation: gorun-flow 0.7s linear infinite; }
+@keyframes gorun-flow { to { stroke-dashoffset: -14; } }
+.gm-hub { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; width: max-content; margin: 0 auto 3rem; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--zinc-200)); }
+.gm-hub > span:last-child { border-radius: 1rem; padding-inline: 0.5rem; background: rgb(var(--zinc-950)); }
+.gm-hub-mark { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 1rem; font-size: 1.5rem; color: white; background: rgb(var(--accent-600)); }
+.gm-hub[data-running] .gm-hub-mark { animation: gorun-halo 1.6s var(--ease) infinite; }
+@keyframes gorun-halo { from { box-shadow: 0 0 0 0 rgb(var(--accent-500) / 0.6); } to { box-shadow: 0 0 0 1rem rgb(var(--accent-500) / 0); } }
+.gm-areas { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; }
+.gm-area { flex: 1 1 17rem; max-width: 100%; padding: 1rem; transition: box-shadow 0.25s var(--ease); }
+.gm-area > * { transition: opacity 0.25s var(--ease); }
+.gm-area[data-size='medium'] { flex-basis: 26rem; }
+.gm-area[data-size='large'] { flex-basis: 100%; }
+.gm-area[data-running] { box-shadow: 0 0 0 1.5px rgb(var(--accent-500) / 0.6); }
+.gm-servers { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 0.375rem; margin-top: 0.75rem; }
+.gm-server { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; width: 100%; border-radius: 0.875rem; padding: 0.625rem 0.25rem 0.5rem; font-size: 0.75rem; font-weight: 500; color: rgb(var(--zinc-200)); transition: transform 0.45s var(--spring), background-color 0.2s var(--ease), opacity 0.25s var(--ease); }
+.gm-server:active { transform: scale(0.94); }
+.gm-server[aria-pressed='true'] { background: var(--fill); }
+@media (hover: hover) and (pointer: fine) { .gm-server:hover { background: var(--fill); } }
+.gm-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-dot { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.875rem; font-size: 1.25rem; color: rgb(var(--zinc-100)); background: rgb(var(--state, var(--zinc-500)) / 0.22); box-shadow: inset 0 0 0 1.5px rgb(var(--state, var(--zinc-500)) / 0.7); }
+.gm-server[data-state='running'] .gm-dot { animation: gorun-halo 1.6s var(--ease) infinite; }
+/* the mark says what the colour does, for who can't tell the colours apart */
+.gm-mark { position: absolute; right: -0.3rem; bottom: -0.3rem; display: none; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; font-size: 0.75rem; font-weight: 700; line-height: 1; color: white; background: rgb(var(--state)); box-shadow: 0 0 0 2px rgb(var(--zinc-900)); }
+.gm-server[data-state='passed'] .gm-mark { display: grid; }
+.gm-server[data-state='passed'] .gm-mark::before { content: '✓'; }
+.gm-server[data-state='failed'] .gm-mark { display: grid; }
+.gm-server[data-state='failed'] .gm-mark::before { content: '!'; }
+.gm-server[data-state='stopped'] .gm-mark { display: grid; }
+.gm-server[data-state='stopped'] .gm-mark::before { content: '–'; }
+.gm-also { border-radius: 1rem; padding: 0.125rem 0.625rem; font-size: 0.75rem; color: rgb(var(--zinc-200)); box-shadow: inset 0 0 0 1px rgb(var(--zinc-600)); }
+[data-picking] .gm-area:not([data-mine]) > * { opacity: 0.35; }
+[data-picking] .gm-area[data-mine] { box-shadow: 0 0 0 2px rgb(var(--accent-500)); }
+[data-finding] .gm-server:not([data-found]) { opacity: 0.2; }
+.gm-card { position: fixed; right: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem)); bottom: 1.5rem; z-index: 43; width: 22rem; max-height: calc(100dvh - 8rem); overflow-y: auto; border-radius: 1.5rem; padding: 1rem; animation: gorun-pop 0.35s var(--glide) both; transform-origin: 100% 100%; }
+.gm-card:focus { outline: none; }
+.gm-card-top { display: flex; align-items: flex-start; gap: 0.625rem; }
+.gm-card-name { overflow-wrap: anywhere; font-size: 1.0625rem; font-weight: 600; color: rgb(var(--zinc-50)); }
+.gm-card-sub, .gm-card-none { overflow-wrap: anywhere; font-size: 0.8125rem; color: rgb(var(--zinc-400)); }
+.gm-close { display: grid; place-items: center; flex-shrink: 0; width: 1.875rem; height: 1.875rem; margin: -0.125rem -0.125rem 0 0; border-radius: 50%; font-size: 1.125rem; line-height: 1; color: rgb(var(--zinc-200)); background: var(--fill); }
+.gm-card-facts { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-block: 0.625rem; }
+.gm-runs a { display: flex; align-items: center; gap: 0.5rem; margin-inline: -0.5rem; border-radius: 0.75rem; padding: 0.4375rem 0.5rem; font-size: 0.8125rem; color: rgb(var(--zinc-100)); }
+.gm-runs a::before { content: ''; flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: rgb(var(--state)); }
+.gm-runs a:hover { background: var(--fill); }
+.gm-run-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-runs time { flex-shrink: 0; color: rgb(var(--zinc-400)); }
+.gm-acts { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.gm-acts .btn { flex: 1; }
+@media (max-width: 1023px) {
+	.gm-card { right: 0.75rem; left: 0.75rem; bottom: calc(var(--dock) + env(safe-area-inset-bottom)); width: auto; max-width: 26rem; max-height: 60dvh; margin-inline: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.gorun-working { animation: none; opacity: 0.5; width: 100%; }
 	*, ::before, ::after, ::backdrop, ::details-content { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }

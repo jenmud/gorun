@@ -20,6 +20,7 @@ templ HistoryPage(d HistoryPageData) {
 			Start one from <a href="/run" class="text-accent hover:underline">Run</a>. It appears here as soon as it starts.
 		}
 	} else {
+		@timeline()
 		<form id="history-runs" method="post" action="/runs/delete" data-confirm-with="gorunAskDelete">
 		<div data-picked-bar hidden class="notice notice-bad mb-3">
 			<div class="flex items-center gap-3">

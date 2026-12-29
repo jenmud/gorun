@@ -26,6 +26,10 @@ var (
 	statsJS []byte
 	//go:embed ui.js
 	uiJS []byte
+	//go:embed timeline.js
+	timelineJS []byte
+	//go:embed map.js
+	mapJS []byte
 )
 
 // asset is one embedded file, served at a URL that changes with its content so browsers can keep it.
@@ -49,6 +53,8 @@ var (
 	css      = newAsset("/static/app.css", "text/css; charset=utf-8", appCSS, true)
 	stats    = newAsset("/static/stats.js", "text/javascript; charset=utf-8", statsJS, true)
 	ui       = newAsset("/static/ui.js", "text/javascript; charset=utf-8", uiJS, true)
+	timeline = newAsset("/static/timeline.js", "text/javascript; charset=utf-8", timelineJS, true)
+	mapPage  = newAsset("/static/map.js", "text/javascript; charset=utf-8", mapJS, true)
 	font     = newAsset("/static/inter.woff2", "font/woff2", interFont, false)
 )
 
@@ -68,6 +74,18 @@ func StatsSrc() string { return stats.src() }
 
 // Stats serves the Stats page's charts.
 func Stats(w http.ResponseWriter, r *http.Request) { stats.serve(w, r) }
+
+// TimelineSrc is the URL of History's timeline.
+func TimelineSrc() string { return timeline.src() }
+
+// Timeline serves History's timeline.
+func Timeline(w http.ResponseWriter, r *http.Request) { timeline.serve(w, r) }
+
+// MapSrc is the URL of the Map page's script.
+func MapSrc() string { return mapPage.src() }
+
+// Map serves the Map page's script.
+func Map(w http.ResponseWriter, r *http.Request) { mapPage.serve(w, r) }
 
 // Editor, Datastar, CSS and Font serve the assets.
 func Editor(w http.ResponseWriter, r *http.Request)   { editor.serve(w, r) }

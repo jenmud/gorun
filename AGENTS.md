@@ -26,7 +26,8 @@
   pages through view transitions. A form with `data-confirm` asks before it is sent; use it and
   `gorunAsk`, not the browser's `confirm`. The shared page
   pieces are in `cmd/web/ui/parts.templ`, the menu in `nav.go`, and the pages' script is
-  `cmd/web/static/ui.js`.
+  `cmd/web/static/ui.js`. `timeline.js` (History) and `map.js` (Map) draw theirs from JSON. Datastar
+  acts on attributes such as `data-on` and `data-show`, so don't use those names for state.
 - `cmd/commands.go` is the command line: each subcommand, its help text and options, finding the
   Gorunfile, and the "did you mean" hints; `main.go` dispatches. Exit 2 means a command-line
   mistake.

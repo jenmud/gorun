@@ -6,6 +6,9 @@ the release notes when a version is cut.
 
 ## Unreleased
 
+- History has a timeline: slide back and forward through the runs, and on to what is scheduled next.
+- A **Map** page shows your servers by group, coloured by their last run and lit up while one is going.
+  Tap a server for its runs, or to run something on it.
 - The install script says how to put gorun on your `PATH` when it isn't there, with the line for your
   shell, so the first `gorun` after an install no longer ends in "command not found".
 

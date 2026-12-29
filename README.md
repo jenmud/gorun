@@ -121,6 +121,9 @@ When you need more:
 curl -fsSL https://raw.githubusercontent.com/jenmud/gorun/master/scripts/install.sh | sh
 ```
 
+It goes in `~/.local/bin`. If your shell then says `gorun: command not found`, that folder isn't on
+your `PATH`: the script prints the line that adds it.
+
 Or download a binary from the [releases](https://github.com/jenmud/gorun/releases), or build it
 yourself with `go build -o gorun ./cmd`.
 

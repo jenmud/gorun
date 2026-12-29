@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## v0.72.0 (since v0.71.0)
 
 - History has a timeline: slide back and forward through the runs, and on to what is scheduled next.
   Rest the mouse on a run, or press **Time spent**, to see which task ran when on each server and which

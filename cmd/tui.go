@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -1167,7 +1168,7 @@ func (m tuiModel) outputBox(t *taskView) string {
 		if t.state == gorun.TaskPending || t.state == gorun.TaskRunning {
 			sections = append(sections, mutedStyle.Render("(no description or output yet)"))
 		} else {
-			sections = append(sections, mutedStyle.Render("(no output)"))
+			sections = append(sections, mutedStyle.Render(noOutputText))
 		}
 	}
 
@@ -1198,9 +1199,7 @@ func (m tuiModel) stepSections(t *taskView, lines int) []string {
 		switch {
 		case res != nil:
 			head += mutedStyle.Render(fmt.Sprintf("  · exit %d · ", res.ExitCode)) + timeStyle.Render(formatDuration(res.Duration))
-			if out := output(res.Stdout, res.Stderr); out != "" {
-				head += "\n" + out
-			}
+			head += "\n" + cmp.Or(output(res.Stdout, res.Stderr), mutedStyle.Render(noOutputText))
 		case running(phase):
 			head += "  " + skipStyle.Render(phaseLabel(phase)+"…")
 		}
@@ -1243,6 +1242,8 @@ func (m tuiModel) stepSections(t *taskView, lines int) []string {
 		}
 		if out != "" {
 			head += "\n" + out
+		} else if t.state == gorun.TaskDone || t.state == gorun.TaskFailed {
+			head += "\n" + mutedStyle.Render(noOutputText)
 		}
 		sections = append(sections, head)
 	}

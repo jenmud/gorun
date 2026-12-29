@@ -4,6 +4,13 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased (since v0.72.0)
+
+- History and the live view say "(no output)" under a check, command or verify that printed nothing,
+  instead of leaving its output out.
+- In the website's playground the disk check prints its result, and a task whose check is `false`
+  runs every time.
+
 ## v0.72.0 (since v0.71.0)
 
 - History has a timeline: slide back and forward through the runs, and on to what is scheduled next.

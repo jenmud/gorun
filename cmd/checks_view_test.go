@@ -148,3 +148,43 @@ func TestLiveViewShowsCopies(t *testing.T) {
 		t.Errorf("after the run, the copy should be listed before the command, and no longer copying:\n%s", box)
 	}
 }
+
+// A check, command and verify that ran and printed nothing say so, in the history and the live
+// view, and a command that never ran doesn't.
+func TestStepsWithNoOutputSaySo(t *testing.T) {
+	step := func(code int) *store.Step { return &store.Step{Command: "x", ExitCode: code} }
+	for _, tt := range []struct {
+		task store.TaskDetail
+		want int
+	}{
+		{store.TaskDetail{State: store.StateDone, Command: "x", Check: step(1), Verify: step(0)}, 3},
+		{store.TaskDetail{State: store.StateDone, Command: "x", Stdout: "hi\n", Check: step(1), Verify: step(0)}, 2},
+		{store.TaskDetail{State: store.StateUnchanged, Command: "x", Check: step(0)}, 1},
+		{store.TaskDetail{State: store.StateDone}, 0}, // still loading
+	} {
+		tt.task.Server, tt.task.Name = "web-1", "install"
+		m := newHistoryModel(nil)
+		m.width, m.height = 140, 80
+		m.run = &store.RunDetail{Servers: []string{"web-1"}, Tasks: []store.TaskDetail{tt.task}}
+		m.items = []historyItem{{server: "web-1"}}
+		shown := 0
+		for _, row := range m.panelRows() {
+			shown += strings.Count(row.text, noOutputText)
+		}
+		if shown != tt.want {
+			t.Errorf("state %d: %d steps say there was no output, want %d", tt.task.State, shown, tt.want)
+		}
+	}
+
+	m := newTUIModel("deploy", true, func() {})
+	m.width, m.height = 140, 60
+	next, _ := m.Update(tuiBatchMsg{events: []any{
+		gorun.PlanEvent{Server: "web-1", Tasks: []string{"install"}, TaskMeta: []gorun.TaskMeta{{Name: "install", Check: "false", Verify: "true"}}},
+		gorun.TaskEvent{Server: "web-1", Task: "install", State: gorun.TaskRunning, Phase: gorun.PhaseRun, Command: "true"},
+		gorun.TaskEvent{Server: "web-1", Task: "install", State: gorun.TaskDone, Check: &gorun.StepResult{Command: "false", ExitCode: 1}, Verify: &gorun.StepResult{Command: "true"}},
+	}})
+	m = next.(tuiModel)
+	if box := ansi.Strip(m.outputBox(m.servers[0].tasks[0])); strings.Count(box, noOutputText) != 3 {
+		t.Errorf("the check, command and verify should each say there was no output:\n%s", box)
+	}
+}

@@ -32,6 +32,9 @@ func NewSSHClient(ctx context.Context, _ Server) (*ssh.Client, error) {
 func (t *TaskExec) startLocal(ctx context.Context, command string, _ io.Reader) ([]byte, []byte, error) {
 	a := actor{ctx: ctx, server: t.target.Name}
 	key := t.target.Name + "\t" + t.task.Name
+	if t.phase == PhaseCheck && strings.TrimSpace(command) == "false" {
+		return nil, nil, actedExit(1) // a task that reports something, so it runs every time
+	}
 	if t.phase == PhaseCheck && !actExit.MatchString(command) {
 		err := actSleep(ctx, 0.05+rand.Float64()*0.15)
 		if err == nil && !done(key, false) {
@@ -94,6 +97,8 @@ var (
 	actSplit    = regexp.MustCompile(`\n|;|&&|\|\|`)
 	actQuestion = regexp.MustCompile(`^(!\s*)?(test|\[|\[\[|command -v|which|grep|dpkg -s|dpkg -l|dpkg-query|rpm -q|systemctl is-|id|getent|cmp|diff|pgrep)(\s|$|-|active|enabled)`)
 	actExit     = regexp.MustCompile(`\bexit\s+[0-9]`)
+	actQuiet    = regexp.MustCompile(`(^|[^2])>\s*/dev/null`)
+	actSays     = regexp.MustCompile(`print "([^"]*)"`)
 	actEnv      = regexp.MustCompile(`^([A-Za-z_][A-Za-z0-9_]*=\S*\s+)+`)
 )
 
@@ -186,6 +191,9 @@ func (a *actor) statement(s string) (err error, exits bool) {
 		return nil, false
 	}
 	if actQuestion.MatchString(s) {
+		if strings.HasPrefix(s, "systemctl is-active ") && !strings.Contains(s, "--quiet") && !strings.Contains(s, ">") {
+			a.out.WriteString("active\n")
+		}
 		return actSleep(a.ctx, 0.05+rand.Float64()*0.15), false
 	}
 
@@ -194,6 +202,15 @@ func (a *actor) statement(s string) (err error, exits bool) {
 		return err, false
 	}
 	switch {
+	case actQuiet.MatchString(maskQuotes(s)):
+		// its output goes nowhere
+	case strings.Contains(s, "| awk "):
+		// the last message its program prints is the one for when all is well
+		if said := actSays.FindAllStringSubmatch(s, -1); len(said) > 0 {
+			a.out.WriteString(said[len(said)-1][1] + "\n")
+		}
+	case f[0] == "df":
+		a.out.WriteString("Filesystem     1024-blocks     Used Available Capacity Mounted on\n/dev/sda1         81106868 32893964  48211904      41% /\n")
 	case strings.Contains(s, "install"):
 		fmt.Fprintf(&a.out, "Setting up %s ...\n", last)
 	case strings.HasSuffix(f[0], "apt-get") || f[0] == "apt":

@@ -345,18 +345,29 @@ func (m historyModel) detailSections() ([]string, []historySection) {
 				sections[len(sections)-1].output = true
 			}
 		}
+		// noOutput says so when a command that ran printed nothing, so it doesn't look lost
+		noOutput := func(key, title, stdout, stderr string) {
+			if strings.TrimSpace(stdout+stderr) == "" {
+				output(key, title, noOutputText)
+			}
+		}
 		// a check and a verify are shown like the command: its command, stdout and stderr
 		step := func(key, title string, s *store.Step) {
 			if s != nil {
 				add(scope+key+"-command", title+" command · "+stepLabel(s), commandLines(s.Command))
 				output(key+"-stdout", title+" output", s.Stdout)
 				output(key+"-stderr", title+" error output", s.Stderr)
+				noOutput(key+"-stdout", title+" output", s.Stdout, s.Stderr)
 			}
 		}
 		step("check", "Check", task.Check)
 		add(scope+"command", "Command", commandLines(task.Command))
 		output("stderr", "Error output", task.Stderr)
 		output("stdout", "Output", task.Stdout)
+		// the command is empty until the task has loaded, and its output with it
+		if task.Command != "" && (task.State == store.StateDone || task.State == store.StateFailed) {
+			noOutput("stdout", "Output", task.Stdout, task.Stderr)
+		}
 		step("verify", "Verify", task.Verify)
 		env(scope+"env", "Task env vars", task.EnvVars)
 		vars(scope+"vars", "Task vars", task.Vars)
@@ -385,6 +396,9 @@ func (m historyModel) fixLines(code int, output string) []string {
 	_, width := m.paneWidths()
 	return wrapText(okStyle.Render("Likely fix: ")+fix, width-3)
 }
+
+// noOutputText stands in for the output of a command that printed nothing.
+const noOutputText = "(no output)"
 
 // commandLines splits a command into lines, the first after a $ prompt.
 func commandLines(command string) []string {

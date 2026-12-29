@@ -39,6 +39,13 @@ func (t *TaskExec) startLocal(ctx context.Context, command string, _ io.Reader) 
 		}
 		return nil, nil, err
 	}
+	if t.phase == PhaseRun && os.Getenv("CHAOS") == "1" && rand.IntN(5) == 0 {
+		// the page's chaos switch. A task with retries may still get through.
+		if err := actSleep(ctx, 0.2+rand.Float64()*0.6); err != nil {
+			return nil, nil, err
+		}
+		return nil, []byte("connection reset by peer\n"), actedExit(1)
+	}
 	err := a.run(command)
 	if err == nil && t.phase == PhaseRun {
 		done(key, true)

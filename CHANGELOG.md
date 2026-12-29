@@ -9,6 +9,13 @@ the release notes when a version is cut.
 - The library builds for WebAssembly, so a web page can load and check a Gorunfile in the browser.
 - `go run ./cmd/wasm` builds the gorun command itself for a web page, with its picker, live view and
   history. There it acts out connections and commands. The website's playground uses it.
+- The Gorunfile editor suggests more: server groups for `groups`, tags in use for `tags`, the keys of a
+  login written as `ssh = { … }`, `ssh`, `vars` and `envvars` as keys, names on the next lines of a
+  list, and whole new tasks, servers, bundles, groups and schedules when you type `new`. Names come up
+  while the file has a mistake in it too, and a list doesn't offer what it already has.
+- Pointing at a key in the Gorunfile editor explains it.
+- Tab takes a suggestion, as Help says. Enter after a value typed in full starts a new line, and
+  nothing is suggested inside a multi-line script.
 
 ## v0.69.1 (since v0.69.0)
 

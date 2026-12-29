@@ -81,7 +81,8 @@ tests execute tasks locally.
 - `cmd/web/static/editor.js` is the web UI's code editor (CodeMirror, vim mode, Go template
   completion), bundled from `cmd/web/editor/src` and committed, so building gorun needs no Node.
   After editing `src/`, run `make editor` (npm ci, the `node --test` tests, esbuild) and commit
-  the bundle. Any `<textarea data-editor="toml|shell|text">` becomes an editor; `data-template`
+  the bundle. `suggest.js` (completion and key help), `template.js` and `prefs.js` are also bundled by the
+  website's playground from the gorun module, so keep their exports working. Any `<textarea data-editor="toml|shell|text">` becomes an editor; `data-template`
   adds completion, `data-formats` the TOML/YAML/JSON switch.
 - Pages load nothing from a CDN: `cmd/web/static/app.css` (Tailwind 3, built from the templates
   and the Go code's class names by `cmd/web/editor/tailwind.config.cjs`), `datastar.js` (vendored

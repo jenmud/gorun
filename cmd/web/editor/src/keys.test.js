@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { headerAt, splitPath, tableFor, keyComplete } from './keys.js';
+import { headerAt, splitPath, tableFor, keyComplete, keyAt } from './keys.js';
 
 const schema = [
   { path: '', keys: [{ name: 'title', type: 'string', help: '' }, { name: 'log_level', type: 'string', values: ['debug', 'info'], help: '' }] },
@@ -47,4 +47,35 @@ test('[ offers headers, with the task\'s own parts', () => {
   assert.ok(labels(r).includes('tasks.web.debian'));
   assert.ok(labels(r).includes('bundles.'));
   assert.ok(labels(keyComplete(...at('[['), schema, {})).includes('schedule'));
+});
+
+const servers = [...schema,
+  { path: 'servers.hosts.*', keys: [{ name: 'groups', type: 'list', help: '' }, { name: 'tags', type: 'list', help: '' }, { name: 'tasks', type: 'tasks', help: '' }, { name: 'ssh', type: 'table', help: '' }] },
+  { path: 'servers.hosts.*.ssh', keys: [{ name: 'username', type: 'string', help: 'who' }, { name: 'port', type: 'int', help: '' }] },
+];
+
+test('names come from the text, even while it doesn\'t parse', () => {
+  const file = '[tasks.a]\n[tasks.a.debian]\n[tasks."b c"]\n[bundles.all]\n[server_groups.web]\ntags = ["prod", "eu"]\n[servers.hosts.x]\n';
+  assert.deepEqual(labels(keyComplete(...at(file + 'tasks = ["'), servers, null)), ['"a"', '"b c"', '"@all"']);
+  assert.deepEqual(labels(keyComplete(...at(file + 'groups = ['), servers, null)), ['"web"']);
+  assert.deepEqual(labels(keyComplete(...at(file + 'tags = ["prod", "'), servers, null)), ['"eu"']);
+  assert.deepEqual(labels(keyComplete(...at(file + 'tasks = [\n  "a",\n  "'), servers, null)), ['"b c"', '"@all"']);
+});
+
+test('a login on one line', () => {
+  assert.deepEqual(labels(keyComplete(...at('[servers.hosts.x]\nssh = { '), servers, null)), ['username', 'port']);
+  assert.deepEqual(labels(keyComplete(...at('[servers.hosts.x]\nssh = { username = "u", p'), servers, null)), ['port']);
+  assert.ok(labels(keyComplete(...at('[servers.hosts.x]\ns'), servers, null)).includes('ssh'));
+});
+
+test('nothing in a script', () => {
+  assert.equal(keyComplete(...at('[tasks.web]\ncmd = """\nsu'), schema, null), null);
+  assert.deepEqual(labels(keyComplete(...at('[tasks.web]\ncmd = """\nsu\n"""\nsu'), schema, null)), ['sudo', 'depends_on']);
+});
+
+test('the key under the pointer', () => {
+  const text = '[servers.hosts.x]\nssh = { username = "u" }\n';
+  assert.equal(keyAt(text, text.indexOf('ername'), servers).key.help, 'who');
+  assert.equal(keyAt(text, text.indexOf('ssh ') + 1, servers).key.name, 'ssh');
+  assert.equal(keyAt(text, text.indexOf('"u"') + 1, servers), null);
 });

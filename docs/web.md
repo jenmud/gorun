@@ -521,8 +521,10 @@ each does; a picked key is written with room for its value. After `=` it offers 
 key takes: `true` or `false`, a log level, `safe` or `unsafe`, `skip` or `run`, a distribution,
 and the tasks and `@bundles` for `depends_on`, `tasks`, `add_tasks`, `skip_tasks` and `target`.
 After `[` at the start of a line it lists the tables, with the current task's parts per
-distribution, `vars` and `envvars`, and after `[[` a schedule or a copy. **Ctrl+Space** asks for
-them anywhere. The Help page lists every key under **Every Gorunfile option**.
+distribution, `vars` and `envvars`, and after `[[` a schedule or a copy. `groups` offers the server
+groups, `tags` the tags in use, and `ssh = {` the keys of a login. In the Gorunfile's own editor,
+typing `new` offers a whole task, server, bundle, group or schedule to fill in with Tab. **Enter** or
+**Tab** takes a suggestion, and **Ctrl+Space** asks for them anywhere. Point at a key to read what it does. The Help page lists every key under **Every Gorunfile option**.
 
 #### Raw mode
 

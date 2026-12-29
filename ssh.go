@@ -5,9 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -16,7 +17,8 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// SSH is how gorun connects to a server. A server with none of it set runs on this machine.
+// SSH is how gorun connects to a server. A server with none of it set runs on this machine. What
+// is left out is found as ssh finds it: see NewSSHClient.
 type SSH struct {
 	User         string `toml:"username,omitempty"`
 	Password     string `toml:"password,omitempty"`
@@ -28,62 +30,62 @@ type SSH struct {
 }
 
 // readSSHConfig reads the OpenSSH config at path, or ~/.ssh/config when path is empty. It
-// returns nil when there is none to read.
-func readSSHConfig(path string) *sshconfig.Config {
-	path = expandHome(cmp.Or(path, "~/.ssh/config"))
+// returns nil when there is none to read, with an error unless ~/.ssh/config just isn't there.
+func readSSHConfig(path string) (*sshconfig.Config, error) {
+	usual := expandHome("~/.ssh/config")
+	path = expandHome(cmp.Or(path, usual))
 	f, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) && path == usual {
+		return nil, nil
+	}
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	defer func() { _ = f.Close() }()
 	cfg, err := sshconfig.Decode(f)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	return cfg
+	return cfg, nil
 }
 
-// identitySigners returns the keys to offer, in order. An explicit Gorunfile identityfile is the only key
-// and must load. Keys from the SSH config are all offered, like OpenSSH, skipping any that are missing or
-// can't be parsed without a passphrase.
-func identitySigners(explicit string, fromConfig []string) ([]ssh.Signer, error) {
-	if explicit != "" {
-		signer, err := readSigner(explicit)
-		if err != nil {
-			return nil, err
-		}
-		return []ssh.Signer{signer}, nil
-	}
-
-	signers := []ssh.Signer{}
-	seen := map[string]bool{}
-	for _, path := range fromConfig {
-		path = expandHome(path)
-		if seen[path] {
-			continue
-		}
-		seen[path] = true
-		signer, err := readSigner(path)
-		if err != nil {
-			slog.Debug("skipping SSH IdentityFile", "path", path, "error", err)
-			continue
-		}
-		signers = append(signers, signer)
-	}
-	return signers, nil
+// loginError is an SSH connection that failed, with what gorun tried, so that people see why
+// without running ssh -v.
+type loginError struct {
+	err       error
+	user      string
+	guessed   bool     // no username was set, so user is who gorun runs as
+	refused   bool     // the server answered, but let nobody in
+	password  bool     // a password was tried too
+	offered   []string // the keys the server was offered
+	skipped   []string // what couldn't be used, and why
+	encrypted string   // the first key left out because it needs a passphrase
+	noAgent   string   // why ssh-agent wasn't asked; "" when it was
+	proxy     string   // the ProxyJump or ProxyCommand the SSH config has, which gorun doesn't use
 }
 
-// readSigner reads the private key at path.
-func readSigner(path string) (ssh.Signer, error) {
-	key, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("error reading SSH IdentityFile %q: %w", path, err)
+func (e *loginError) Unwrap() error { return e.err }
+
+func (e *loginError) Error() string {
+	msg := "error creating SSH client: " + e.err.Error()
+	if !e.refused {
+		if e.proxy != "" {
+			msg += " (your SSH config reaches it with " + e.proxy + ", which gorun doesn't use)"
+		}
+		return msg
 	}
-	signer, err := ssh.ParsePrivateKey(key)
-	if err != nil {
-		return nil, fmt.Errorf("error parsing SSH IdentityFile %q: %w", path, err)
+	tried := slices.Clone(e.offered)
+	if e.password {
+		tried = append(tried, "a password")
 	}
-	return signer, nil
+	if len(tried) == 0 {
+		tried = []string{"no SSH key to offer"}
+	}
+	msg += fmt.Sprintf(" (user %q; tried: %s", e.user, strings.Join(tried, ", "))
+	if len(e.skipped) > 0 {
+		msg += "; skipped: " + strings.Join(e.skipped, ", ")
+	}
+	return msg + ")"
 }
 
 // expandHome expands the leading ~/ that ssh_config values may have.

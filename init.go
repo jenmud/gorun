@@ -149,7 +149,7 @@ func (s InitSpec) Gorunfile() (string, error) {
 		fmt.Fprintf(&b, "identityfile = %s\n", strconv.Quote(s.Key))
 	}
 	if s.User == "" && s.Key == "" {
-		b.WriteString("config_file = \"~/.ssh/config\"  # your SSH config fills in the user and key\n")
+		b.WriteString("config_file = \"~/.ssh/config\"  # the user and key are found as ssh finds them\n")
 	}
 	for _, srv := range s.Servers {
 		fmt.Fprintf(&b, "\n[servers.hosts.%s]\nhostname = %s\ngroups = [\"linux\"]\n", srv.Name, strconv.Quote(srv.Host))

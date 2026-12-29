@@ -180,3 +180,18 @@ rerun = "safe"
 		t.Errorf("findings = %v", findings)
 	}
 }
+
+// A server with an address but no login is taken for this machine, which is rarely what was meant.
+func TestHostnameWithoutSSHSettingsIsPointedOut(t *testing.T) {
+	var c Config
+	err := c.Load(strings.NewReader("[tasks.up]\ncmd = \"uptime\"\n[servers.hosts.web]\nhostname = \"10.0.0.5\"\ntasks = [\"up\"]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !has(c.Lint(), SeverityWarning, "server", "web", "no ssh settings") {
+		t.Error("lint doesn't point it out")
+	}
+	if err := c.CanRun([]string{"up"}); err == nil || !strings.Contains(err.Error(), "[servers.hosts.web.ssh]") {
+		t.Errorf("CanRun = %v", err)
+	}
+}

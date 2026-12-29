@@ -5,9 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"os"
-	"os/user"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -63,7 +60,6 @@ func (a *app) setupPage(w http.ResponseWriter, r *http.Request) {
 	msg, bad := flashFrom(r)
 	d := a.setupData(r.Context(), r.URL.Query().Get("server"), r.URL.Query().Get("run"))
 	d.Flash, d.FlashBad = msg, bad
-	d.Form = ui.SetupServerForm{User: localUser(), Key: defaultKey()}
 	a.page(w, r, "Get started", "setup", ui.SetupPage(d))
 }
 
@@ -150,10 +146,9 @@ func (a *app) setupServerHandler(w http.ResponseWriter, r *http.Request) {
 	if s.Port != 0 {
 		ssh["port"] = s.Port
 	}
-	// a server without SSH settings is this machine, so one is always written; port 22 is what
-	// gorun uses when none is given
+	// a server without SSH settings is this machine, so one is always written
 	if len(ssh) == 0 {
-		ssh["port"] = 22
+		ssh = usualSSH()
 	}
 	body["ssh"] = ssh
 	if err := checkDistro(r.PostFormValue("distro")); err != nil {
@@ -185,29 +180,6 @@ func (a *app) setupServerHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirectWith(w, r, setupURL(s.Name, ""), fmt.Sprintf("Added %s to the Gorunfile. Next, check gorun can reach it.", s.Name), false)
-}
-
-// localUser is who gorun runs as, the SSH user ssh itself would try first.
-func localUser() string {
-	if u, err := user.Current(); err == nil {
-		return u.Username
-	}
-	return ""
-}
-
-// defaultKey is the first of ssh's usual private keys that exists on this machine, as ~/..., or
-// "": gorun offers only the key a server names, or the ones ~/.ssh/config names.
-func defaultKey() string {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	for _, name := range []string{"id_ed25519", "id_ecdsa", "id_rsa"} {
-		if _, err := os.Stat(filepath.Join(home, ".ssh", name)); err == nil {
-			return "~/.ssh/" + name
-		}
-	}
-	return ""
 }
 
 // capitalize starts msg with a capital letter, for errors shown as a sentence.

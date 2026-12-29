@@ -1309,7 +1309,7 @@ func addServerForm(files []FileOption, targets []string) templ.Component {
 			templ_7745c5c3_Var63 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 110, "<details class=\"card group/add p-4\"><summary class=\"fold items-center gap-2 text-sm font-semibold text-zinc-100\">Add a server</summary><p class=\"mt-1 text-xs text-zinc-500\">Leave the SSH user empty when one of its groups has the login, or for a server that runs on this machine.</p><form method=\"post\" action=\"/config/add\" class=\"mt-3 space-y-2\"><input type=\"hidden\" name=\"kind\" value=\"host\"> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 110, "<details class=\"card group/add p-4\"><summary class=\"fold items-center gap-2 text-sm font-semibold text-zinc-100\">Add a server</summary><p class=\"mt-1 text-xs text-zinc-500\">Leave the SSH user and identity file empty when one of its groups has the login, or when <span class=\"font-mono\">ssh</span> to its hostname already works. With no hostname either, it is this machine.</p><form method=\"post\" action=\"/config/add\" class=\"mt-3 space-y-2\"><input type=\"hidden\" name=\"kind\" value=\"host\"> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1340,7 +1340,7 @@ func addServerForm(files []FileOption, targets []string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, "<input name=\"hostname\" placeholder=\"hostname (defaults to the name)\" class=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, "<input name=\"hostname\" placeholder=\"hostname or IP, e.g. 10.0.0.5\" class=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

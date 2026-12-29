@@ -935,6 +935,10 @@ func newChange(kind, name, file string, form url.Values) (gorun.Change, error) {
 		setList(body, "groups", form.Get("groups"))
 		setList(body, "tags", form.Get("tags"))
 		setSSH(body, form)
+		// an address alone is a server to reach as ssh does, not this machine; a group may have its login
+		if gorun.IsRemoteHost(formText(form.Get("hostname"))) && body["ssh"] == nil && body["groups"] == nil {
+			body["ssh"] = usualSSH()
+		}
 		if err := checkDistro(form.Get("distro")); err != nil {
 			return gorun.Change{}, err
 		}
@@ -1010,6 +1014,10 @@ func setSSH(body map[string]any, form url.Values) {
 		body["ssh"] = ssh
 	}
 }
+
+// usualSSH is the ssh table of a server whose login isn't given: gorun finds the user and key as
+// ssh does.
+func usualSSH() map[string]any { return map[string]any{"config_file": "~/.ssh/config"} }
 
 // setIf sets key to value when the value is not blank.
 func setIf(body map[string]any, key, value string) {

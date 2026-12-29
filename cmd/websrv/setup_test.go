@@ -158,3 +158,29 @@ func TestSetupCheckResolvesTheKeyPath(t *testing.T) {
 		t.Errorf("the check didn't resolve ~/:\n%s", body)
 	}
 }
+
+// An address alone is enough: the server is written to log in as ssh does, not as this machine.
+func TestServerWithOnlyAnAddressUsesSSH(t *testing.T) {
+	a, path := newTestApp(t)
+	if body := get(t, a, "/setup").Body.String(); strings.Contains(body, `value="~/.ssh/`) {
+		t.Error("the form fills in a key, which would win over ~/.ssh/config")
+	}
+	post(t, a, "/setup/server", url.Values{"address": {"web1"}})
+	if data, _ := os.ReadFile(path); !strings.Contains(string(data), `config_file = "~/.ssh/config"`) || strings.Contains(string(data), "port = 22") {
+		t.Errorf("Gorunfile:\n%s", data)
+	}
+	for name, tt := range map[string]struct {
+		form url.Values
+		ssh  bool
+	}{
+		"address":       {url.Values{"hostname": {"10.0.0.5"}}, true},
+		"this machine":  {url.Values{"hostname": {"localhost"}}, false},
+		"no address":    {url.Values{}, false},
+		"group's login": {url.Values{"hostname": {"10.0.0.5"}, "groups": {"web"}}, false},
+	} {
+		ch, err := newChange(kindHost, "x", "", tt.form)
+		if _, ok := ch.Body["ssh"]; err != nil || ok != tt.ssh {
+			t.Errorf("%s: body = %v, err = %v", name, ch.Body, err)
+		}
+	}
+}

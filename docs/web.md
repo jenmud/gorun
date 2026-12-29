@@ -203,8 +203,9 @@ docker run --rm -p 8080:8080 -e GORUN_NATS_CLIENT_URL=nats://nats.internal:4222 
 
 The image is Alpine with gorun, and it runs as the `gorun` user. Its state lives in
 `/var/lib/gorun`: the history database, the log and git include checkouts. Mount that folder to keep
-them. Local tasks run with the image's `/bin/sh`. Tasks over SSH need the keys and `known_hosts`
-mounted into the container, with the Gorunfile's `[ssh]` settings pointing at them.
+them. Local tasks run with the image's `/bin/sh`. Tasks over SSH need a key
+without a passphrase mounted into the container, readable by the `gorun` user, with the servers'
+`identityfile` naming it.
 
 > **Set a login.** A published port gives anyone who can reach it the web UI. Pass
 > `-e GORUN_ADMIN_PASSWORD` (see [signing in](#signing-in)), or publish it only on a trusted
@@ -369,9 +370,9 @@ help is built into gorun and works offline.
 **Set up → Get started** (`/setup`) walks someone new through their first run in three steps.
 Live offers it while the open Gorunfile has no server reached over SSH.
 
-1. **Add your first server**: its address (`host` or `host:port`), a name, the SSH user and the
-   private key, filled in with who gorun runs as and the first of `~/.ssh/id_ed25519`,
-   `id_ecdsa` or `id_rsa` that exists, and its **Distribution** (Ubuntu, Rocky, Alpine, ...), so
+1. **Add your first server**: its address (`host` or `host:port`), which is enough when `ssh` to it
+   already works; a name, the SSH user and the private key when it needs them
+   ([how gorun finds your login](gorunfile.md#how-gorun-finds-your-login)); and its **Distribution** (Ubuntu, Rocky, Alpine, ...), so
    tasks use its package manager; leave it on *Detect* and the next step reads it. It is saved to
    the Gorunfile at once. A server already in the Gorunfile can be picked instead.
 2. **Check gorun can reach it**: runs [Doctor](#doctor) on that server and shows each check, with

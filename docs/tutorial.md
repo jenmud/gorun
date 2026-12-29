@@ -162,8 +162,8 @@ Both servers now run at the same time. If a task fails on one, the rest of **tha
 tasks are skipped and the other server carries on.
 
 > [!NOTE]
-> Anything you leave out (user, port, key, or the real hostname of an alias) is read from
-> `~/.ssh/config`.
+> Anything you leave out (user, port, key, or the real hostname of an alias) is found as `ssh` finds
+> it: from `~/.ssh/config`, then your own user name, ssh-agent and the usual keys in `~/.ssh`.
 
 ## 4. Send scripts and files
 

@@ -445,12 +445,12 @@ func askLogin(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec) error {
 		}
 	}
 	if spec.User == "" {
-		if spec.User, err = ask(r, out, "SSH user (empty: use ~/.ssh/config)", ""); err != nil {
+		if spec.User, err = ask(r, out, "SSH user (empty: as ssh does, from ~/.ssh/config or your own name)", ""); err != nil {
 			return err
 		}
 	}
 	if spec.Key == "" {
-		if spec.Key, err = ask(r, out, "SSH private key (empty: your agent and default keys)", ""); err != nil {
+		if spec.Key, err = ask(r, out, "SSH private key (empty: as ssh does, from ~/.ssh/config, ssh-agent or your usual keys)", ""); err != nil {
 			return err
 		}
 	}

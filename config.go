@@ -334,6 +334,11 @@ func (c *Config) CanRun(names []string) error {
 		return noTasksErr(taskList(local) + " marked local = true, but no server in the Gorunfile is local. " +
 			"Add a server with no ssh table to run it on this machine, such as [servers.hosts.localhost]")
 	case len(remote) > 0:
+		for _, s := range c.Servers {
+			if IsRemoteHost(s.Hostname) {
+				return noTasksErr(fmt.Sprintf("%s has a hostname but no ssh settings, so gorun takes it for this machine, and %s not marked local = true. To reach it over SSH, %s", s.Name, taskList(remote), addSSHTable(s.Name)))
+			}
+		}
 		return noTasksErr(taskList(remote) + " not marked local = true, so it runs over SSH, but every server in the Gorunfile is local. " +
 			"Add a server with an ssh table, or mark the task local = true to run it on this machine")
 	}

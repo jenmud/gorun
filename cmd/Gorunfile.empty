@@ -172,7 +172,7 @@ tags = ["dev"]
 #   [servers.hosts.web-01.ssh]    # fills in what the groups don't set
 #   username = "root"
 #   port = 22
-#   identityfile = "~/.ssh/id_ed25519"
+#   identityfile = "~/.ssh/id_ed25519"  # unset: your SSH config, ssh-agent and usual keys, as ssh does
 #   password = ""                 # prefer identityfile
 #   config_file = "~/.ssh/config"
 

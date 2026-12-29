@@ -334,9 +334,14 @@ func connectFix(err error, s Server) string {
 	msg := err.Error()
 	addr := s.Address()
 	login := sshCommand(s)
+	var tried *loginError
 	switch {
-	case strings.Contains(msg, "unable to authenticate") || strings.Contains(msg, "no supported methods"):
-		return "The server refused the login. Check the username and identityfile for " + s.Name + ", that the key's public half is in the user's ~/.ssh/authorized_keys on the server, and that the key is readable only by you (chmod 600). `" + login + " -v` shows which keys are tried."
+	case errors.As(err, &tried) && tried.refused:
+		return loginFix(tried, s)
+	case strings.Contains(msg, "needs a passphrase"):
+		return "gorun can't ask for a key's passphrase, so it uses ssh-agent: add the key with ssh-add and start gorun from the same terminal. " + noAgentFix
+	case tried != nil && tried.proxy != "":
+		return "gorun connects straight to the server, not through " + tried.proxy + ". Run gorun on a machine that reaches " + addr + " directly, such as the jump host."
 	case strings.Contains(msg, "connection refused"):
 		return "Nothing is listening on " + addr + ": is sshd running (`systemctl status ssh`), and is the port right?"
 	case strings.Contains(msg, "no such host") || strings.Contains(msg, "lookup"):
@@ -346,6 +351,35 @@ func connectFix(err error, s Server) string {
 	default:
 		return "Try `" + login + "` from this machine to see the same error with more detail."
 	}
+}
+
+// noAgentFix is what to do where there is no ssh-agent.
+const noAgentFix = "Where there is no agent, such as in Docker or a service, give gorun a key without a passphrase (identityfile)."
+
+// loginFix says what to do about a login the server refused, from what gorun tried.
+func loginFix(e *loginError, s Server) string {
+	login := sshCommand(s)
+	fix := ""
+	switch {
+	case strings.Contains(e.err.Error(), "Too many authentication failures"):
+		return "The server hung up before the right key's turn. Name it as identityfile for " + s.Name + ", and gorun offers only that one."
+	case e.password && len(e.offered) == 0:
+		fix = "The server refused the password. Check it and the username for " + s.Name + ", or log in with a key."
+	case e.encrypted != "":
+		fix = "The key " + e.encrypted + " needs a passphrase, which gorun can't ask for. Run `ssh-add " + e.encrypted + "`, start gorun from the same terminal and check again. " + noAgentFix
+	case len(e.offered) == 0:
+		fix = "gorun found no SSH key: it looks in " + expandHome("~/.ssh") + " and in ssh-agent"
+		if e.noAgent != "" {
+			fix += " (" + e.noAgent + ")"
+		}
+		fix += ". Name your key as identityfile for " + s.Name + ", or make one with `ssh-keygen -t ed25519` and put it on the server with `ssh-copy-id " + strings.TrimPrefix(login, "ssh ") + "`."
+	default:
+		fix = "The server doesn't accept these keys for " + e.user + ". If `" + login + "` asks for a password, put your key on the server with `ssh-copy-id " + strings.TrimPrefix(login, "ssh ") + "`. If it logs in, `" + login + " -v` shows which key it used: name that one as identityfile."
+	}
+	if e.guessed {
+		fix = fmt.Sprintf("No username is set, so gorun logged in as %s, who it runs as: set username if you log in as someone else. ", e.user) + fix
+	}
+	return fix
 }
 
 // sshCommand is the ssh command that opens the same login by hand.

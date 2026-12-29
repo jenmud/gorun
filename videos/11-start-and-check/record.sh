@@ -80,7 +80,7 @@ text = text[text.index("What is this"):]
 answers = ["Shop", "web1=10.0.0.5, app1=10.0.0.6", "deploy", "", "g", ""]
 pos = 0
 for a in answers:
-    m = re.compile(r"(\]|separated by commas|config\)|keys\)|none\)): ").search(text, pos)
+    m = re.compile(r"(\]|separated by commas|config\)|name\)|keys\)|none\)): ").search(text, pos)
     text = text[:m.end()] + a + "\n" + text[m.end():]
     pos = m.end() + len(a) + 1
 open(sys.argv[2], "w").write(text)

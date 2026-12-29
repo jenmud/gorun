@@ -4,6 +4,19 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- SSH just works: with no key or user in the Gorunfile, gorun logs in as `ssh` does, with your SSH
+  config, your own user name, ssh-agent and the usual keys in `~/.ssh`. A server whose `ssh` works
+  needs only its address and user.
+- A key with a passphrase works through ssh-agent, also as `identityfile`.
+- A refused login says which user and keys gorun tried and what it skipped, and `gorun doctor`, the
+  run's page and `gorun why` say what to do: `ssh-add`, `ssh-copy-id`, or set `username`.
+- Get started and **Add a server** need only an address. Get started no longer fills in a user and
+  key, which won over your SSH config.
+- A server with a hostname but no `ssh` settings, which gorun takes for this machine, is pointed out.
+- Doctor gives up in time on a server that accepts the connection and then says nothing.
+
 ## v0.70.0 (since v0.69.1)
 
 - The library builds for WebAssembly, so a web page can load and check a Gorunfile in the browser.

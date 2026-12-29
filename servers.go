@@ -1,6 +1,11 @@
 package gorun
 
-import "fmt"
+import (
+	"fmt"
+	"net"
+	"os"
+	"strings"
+)
 
 // Server is a server to connect to and execute tasks.
 type Server struct {
@@ -54,6 +59,24 @@ type Server struct {
 // IsLocal reports whether the server runs on the local machine (no SSH configured).
 func (s Server) IsLocal() bool {
 	return s.SSH == (SSH{})
+}
+
+// IsRemoteHost reports whether hostname names another machine than the one gorun runs on. An
+// empty one doesn't.
+func IsRemoteHost(hostname string) bool {
+	if hostname == "" || strings.EqualFold(hostname, "localhost") {
+		return false
+	}
+	if ip := net.ParseIP(hostname); ip != nil {
+		return !ip.IsLoopback()
+	}
+	me, err := os.Hostname()
+	return err != nil || !strings.EqualFold(hostname, me)
+}
+
+// addSSHTable says how to make a server run over SSH.
+func addSSHTable(name string) string {
+	return fmt.Sprintf("add [servers.hosts.%s.ssh] with a username", name)
 }
 
 // Address formats a server's connection address for display ("local" when no SSH is configured).

@@ -195,7 +195,7 @@ port = 22
 identityfile = "~/.ssh/id_ed25519"
 ```
 
-Anything missing is read from your SSH config (~/.ssh/config, or config_file). Without an identityfile gorun offers the keys your SSH config lists for the host. It opens one connection per server and reuses it for every task. Host keys aren't verified, so use it on networks you trust."""
+Anything missing is found as ssh finds it: your SSH config (~/.ssh/config, or config_file), then your own user name, ssh-agent and the usual keys in ~/.ssh. A key with a passphrase works through ssh-agent, after ssh-add. It opens one connection per server and reuses it for every task. Host keys aren't verified, so use it on networks you trust."""
 want = ["username", "identityfile", "~/.ssh/config"]
 
 [[qa]]

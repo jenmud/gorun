@@ -125,7 +125,7 @@ var GorunfileKeys = []KeyTable{
 	{Path: "servers.hosts.*.ssh", Title: "A server's or group's SSH login", Header: "[servers.hosts.<name>.ssh], [server_groups.<name>.ssh]", Keys: []TableKey{
 		{"username", "string", nil, "The user to log in as."},
 		{"port", "int", nil, "The SSH port (default 22)."},
-		{"identityfile", "string", nil, "The private key, such as ~/.ssh/id_ed25519."},
+		{"identityfile", "string", nil, "The only private key to offer, such as ~/.ssh/id_ed25519. Unset, keys are found as ssh does."},
 		{"password", "string", nil, `A password; write "$NAME" to read it from gorun's environment.`},
 		{"config_file", "string", nil, "An SSH config file for the user, port, key and hostname it doesn't set."},
 		{"config", "string", nil, "Another spelling of config_file."},

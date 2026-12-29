@@ -215,6 +215,9 @@ func (c *Config) lintServers(add addFinding) {
 	pipes, _ := c.ServersPipeline()
 	for _, s := range c.Servers {
 		if s.IsLocal() {
+			if IsRemoteHost(s.Hostname) {
+				add(SeverityWarning, "server", s.Name, "", "has a hostname but no ssh settings, so gorun takes it for this machine and runs only local = true tasks there: %s", addSSHTable(s.Name))
+			}
 			continue
 		}
 		host := cmp.Or(s.Hostname, s.Name)
@@ -224,7 +227,7 @@ func (c *Config) lintServers(add addFinding) {
 		}
 		seen[key] = s.Name
 		if s.SSH.User == "" && s.SSH.ConfigFile == "" && s.SSH.Config == "" && c.SSH.ConfigFile == "" {
-			add(SeverityWarning, "server", s.Name, "", "has no username and no ssh config_file, so gorun logs in as the key's default or fails")
+			add(SeverityInfo, "server", s.Name, "", "has no username, so gorun logs in as the User ~/.ssh/config has for it, or as who gorun runs as")
 		}
 		if s.SSH.Password != "" {
 			add(SeverityError, "server", s.Name, "", "has a password written in the Gorunfile: use an identityfile (an SSH key) instead")

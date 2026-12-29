@@ -48,7 +48,7 @@ templ setupServerStep(d SetupPageData) {
 				<a href="/setup" class="ml-auto text-xs text-accent hover:underline">Use another server</a>
 			</div>
 		} else {
-			<p class="mt-2 text-sm text-zinc-400">Any Linux or macOS machine you can reach with <code class="code">ssh</code> from the machine gorun runs on. gorun logs in with the private key you give here, or the IdentityFile your <code class="code">~/.ssh/config</code> names for the server. Its public half goes in the user's <code class="code">~/.ssh/authorized_keys</code> on the server.</p>
+			<p class="mt-2 text-sm text-zinc-400">Any Linux or macOS machine you can reach with <code class="code">ssh</code> from the machine gorun runs on. If <code class="code">ssh</code> to it works without asking for a password, the address is all you need: gorun reads your <code class="code">~/.ssh/config</code>, and tries ssh-agent and your usual keys.</p>
 			<form method="post" action="/setup/server" class="mt-4 space-y-3">
 				<label class="block text-sm text-zinc-300">Address
 					<input name="address" required value={ d.Form.Address } placeholder="e.g. 10.0.0.5, web1.example.com or 10.0.0.5:2222" autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() }/>
@@ -60,12 +60,13 @@ templ setupServerStep(d SetupPageData) {
 						<span class="text-[11px] text-zinc-500">What tasks and runs call it. Letters, digits, - and _.</span>
 					</label>
 					<label class="block text-sm text-zinc-300">SSH user
-						<input name="user" value={ d.Form.User } placeholder="e.g. ubuntu, root or deploy" autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() }/>
+						<input name="user" value={ d.Form.User } placeholder="empty: as ssh does" autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() }/>
+						<span class="text-[11px] text-zinc-500">Give it when you type it for ssh, as in ubuntu@10.0.0.5.</span>
 					</label>
 				</div>
 				<label class="block text-sm text-zinc-300">SSH private key
-					<input name="key" value={ d.Form.Key } placeholder="e.g. ~/.ssh/id_ed25519" autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() }/>
-					<span class="text-[11px] text-zinc-500">A path on the machine gorun runs on. Empty: the IdentityFile ~/.ssh/config names.</span>
+					<input name="key" value={ d.Form.Key } placeholder="empty: as ssh does" autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() }/>
+					<span class="text-[11px] text-zinc-500">Only when ssh needs -i. A path on the machine gorun runs on, or in its container. A key with a passphrase works through ssh-agent.</span>
 				</label>
 				<label class="block text-sm text-zinc-300">Distribution
 					@distroSelect("distro", d.Form.Distro)

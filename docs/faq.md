@@ -142,9 +142,24 @@ writable by it. See [running in Docker](web.md#running-in-docker).
 ## How does gorun connect to servers?
 
 Over SSH, with a server's `ssh` table (or one of its groups'): `username`, `port` and
-`identityfile`. Anything missing is read from your SSH config. A server with no `ssh` table is a
+`identityfile`. Anything missing is found as `ssh` finds it: your SSH config, then your own user name,
+ssh-agent and the usual keys in `~/.ssh`. So when `ssh` to a server works without a password, its
+hostname and `username` are enough. A server with no `ssh` table is a
 local one: only tasks marked `local = true` run there, on the machine gorun runs on. See
 [servers](gorunfile.md#servers).
+
+## My SSH key has a passphrase. How do I use it with gorun?
+
+Through ssh-agent: run `ssh-add ~/.ssh/id_ed25519`, type the passphrase once, and start gorun from the
+same terminal. gorun doesn't ask for passphrases itself. In Docker or a service, where there is no
+agent, use a key without one. See
+[how gorun finds your login](gorunfile.md#how-gorun-finds-your-login).
+
+## gorun says "unable to authenticate". What do I do?
+
+The server refused the login. The error lists the user and the keys gorun tried, and `gorun doctor`
+says how to fix it. Usually the `username` is missing or wrong, the key isn't on the server yet
+(`ssh-copy-id deploy@10.0.0.11` puts it there), or the key has a passphrase and isn't in ssh-agent.
 
 ## How do I share one SSH login between servers?
 

@@ -538,8 +538,9 @@ needs **tasks to run**; the rest is optional:
 
 | What | Required? | Where it can be set |
 |---|---|---|
-| a user | yes, over SSH | `username` in its `ssh` table or a [group's](#share-one-ssh-login), or `User` in `~/.ssh/config` |
-| a key or password | yes, over SSH | `identityfile` or `password` in the same places, or `IdentityFile` in `~/.ssh/config` |
+| SSH settings | yes, over SSH | an `ssh` table on the server or a [group](#share-one-ssh-login), with at least one key in it |
+| a user | no | `username` in that table; else `User` in `~/.ssh/config`, else who gorun runs as |
+| a key or password | no | `identityfile` or `password` in that table; else [found as `ssh` finds it](#how-gorun-finds-your-login) |
 | tasks | yes, unless `gorun run TASK` names them | `tasks` on the server, on a group it joins, or under `[servers]` |
 | `hostname` | no | the server's name is its address when unset |
 | `port` | no | `22` when unset |
@@ -553,7 +554,6 @@ hostname = "10.0.0.11"
 tasks = ["uptime"]
     [servers.hosts.web-1.ssh]
     username = "deploy"
-    identityfile = "~/.ssh/id_ed25519"
 ```
 
 `gorun list servers` shows what each server will run, and `gorun doctor` checks that gorun can log
@@ -586,17 +586,52 @@ hostname = "db-01.internal"
 
 - Anything missing (`username`, `port`, `identityfile`, and the real hostname of an alias) is
   read from your SSH config: `config_file` if set, otherwise `~/.ssh/config`.
-- Without an `identityfile`, gorun offers every `IdentityFile` your SSH config lists for the host, in
-  order, like `ssh` does. Keys that are missing or need a passphrase are skipped. An `identityfile`
-  in the Gorunfile is the only key offered, and it can't have a passphrase.
-- gorun doesn't try `~/.ssh/id_ed25519` or your own user name by itself, and doesn't use ssh-agent.
-  `password` is used as written: it isn't read from the environment.
+- `password` is used as written: it isn't read from the environment.
 - Share logins through a [server group](#share-one-ssh-login).
 - The global `[ssh]` table only uses `config_file`, and setting it gives **every** server SSH
   settings, so servers that would have run locally then use SSH too, and skip their
   `local = true` tasks.
 - gorun opens one SSH connection per server and reuses it for every task.
 - Host keys aren't verified, so use gorun on networks you trust.
+
+### How gorun finds your login
+
+If `ssh web-1.example.com` logs you in without asking for a password, gorun can too. Give the server
+an `ssh` table with whatever you type for `ssh`, such as the user:
+
+```toml
+[tasks.uptime]
+cmd = "uptime"
+
+[servers.hosts.web-1]
+hostname = "web-1.example.com"     # or a Host name from ~/.ssh/config
+tasks = ["uptime"]
+    [servers.hosts.web-1.ssh]
+    username = "deploy"
+```
+
+Nothing to type but the name? Then `config_file = "~/.ssh/config"` in the `ssh` table is enough, also
+when you have no such file: it says the server is reached over SSH.
+
+gorun offers these keys, in order:
+
+1. `identityfile`, when the Gorunfile has one. It is then the only key.
+2. Every `IdentityFile` your SSH config lists for the host.
+3. The keys in `ssh-agent`, unless the SSH config says `IdentitiesOnly yes`.
+4. When the SSH config lists none: `id_rsa`, `id_ecdsa` and `id_ed25519` in `~/.ssh`.
+
+With a `password` set, only 1 or 2 are tried before it.
+
+- **A key with a passphrase** works through ssh-agent: run `ssh-add ~/.ssh/id_ed25519`, then start
+  gorun from the same terminal. gorun never asks for the passphrase itself.
+- **In Docker or a service** there is usually no agent, and `~` is the home of the user gorun runs
+  as. Mount a key without a passphrase and name it as `identityfile`.
+- The agent is found through `SSH_AUTH_SOCK`, or `IdentityAgent` in the SSH config. On Windows,
+  where the built-in agent uses neither, use a key without a passphrase.
+- `ProxyJump` and `ProxyCommand` aren't used: gorun connects straight to the server.
+
+When a login is refused, the error lists the user and the keys gorun tried and what it skipped, and
+`gorun doctor` says what to do about it.
 
 ### Choosing a server's tasks
 

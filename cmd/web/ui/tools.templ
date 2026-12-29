@@ -181,10 +181,10 @@ templ InitPage(d InitPageData) {
 		</label>
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="block text-sm text-zinc-300">SSH user
-				<input name="user" value={ d.User } placeholder="empty: use ~/.ssh/config" class={ inputClass() }/>
+				<input name="user" value={ d.User } placeholder="empty: as ssh does" class={ inputClass() }/>
 			</label>
 			<label class="block text-sm text-zinc-300">SSH private key
-				<input name="key" value={ d.Key } placeholder="empty: your agent and default keys" class={ inputClass() }/>
+				<input name="key" value={ d.Key } placeholder="empty: as ssh does" class={ inputClass() }/>
 			</label>
 		</div>
 		<fieldset>

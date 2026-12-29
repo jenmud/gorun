@@ -1,0 +1,41 @@
+{
+ "duration": 362.8,
+ "chapters": [
+  {
+   "t": 0.0,
+   "title": "Welcome"
+  },
+  {
+   "t": 31.5,
+   "title": "gorun init"
+  },
+  {
+   "t": 96.5,
+   "title": "Get started in the browser"
+  },
+  {
+   "t": 147.7,
+   "title": "The task library"
+  },
+  {
+   "t": 186.7,
+   "title": "One task, every distribution"
+  },
+  {
+   "t": 240.0,
+   "title": "Lint"
+  },
+  {
+   "t": 276.8,
+   "title": "Doctor"
+  },
+  {
+   "t": 313.9,
+   "title": "When a run fails"
+  },
+  {
+   "t": 345.2,
+   "title": "Wrap up"
+  }
+ ]
+}

@@ -61,11 +61,8 @@ func (a *app) timelineHandler(w http.ResponseWriter, r *http.Request) {
 			if who := runWho(s); who != "unknown" {
 				t.Who = who
 			}
-			switch {
-			case s.Finished:
-				t.Took = s.Duration.Milliseconds()
-			case t.State == "stopped" && !s.LastEventAt.IsZero(): // as long as it was heard from
-				t.Took = max(0, s.LastEventAt.Sub(s.StartedAt).Milliseconds())
+			if t.State != "running" { // the page counts a run still going itself
+				t.Took = runTook(s, t.State, now)
 			}
 			d.Runs = append(d.Runs, t)
 		}

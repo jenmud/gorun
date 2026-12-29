@@ -8,6 +8,7 @@
 	var clock = box.querySelector('.gt-clock'), about = box.querySelector('.gt-about');
 	var LANE = 26, TOP = 30, LANES = 5, SMALLEST = 18, NAMED = 92, SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN, DAY = 24 * HOUR;
 	var NAMES = { passed: 'Passed', failed: 'Failed', check: 'Dry run', running: 'Going', stopped: 'Stopped', coming: 'Scheduled' };
+	var DID = { failed: 'failed after ', unchanged: 'nothing to change, checked in ', running: 'going for ', stopped: 'stopped after ' };
 	var items = [], points = [], marks = [], width = 0, picked = null, skew = 0, drawn = new Map(), raw = '';
 	var still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -27,7 +28,7 @@
 		return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm';
 	}
 	function dayOf(ms) { return window.gorunFormatTime(new Date(ms), 'datetime').slice(0, 10); }
-	function dayName(ms) { return window.gorunFormatTime(new Date(ms), 'short').replace(/ \d\d:\d\d$/, ''); }
+	function shortTime(ms) { return window.gorunFormatTime(new Date(ms), 'short'); } // such as Tue 3 Mar 09:05
 
 	// lay places every run. Walking through each start and end in order keeps the runs' order and
 	// overlaps true, whatever each stretch between two of them is squeezed to.
@@ -39,7 +40,7 @@
 		});
 		stops.push({ t: at, now: true, order: 1.5 });
 		stops.sort(function (a, b) { return a.t - b.t || a.order - b.order; });
-		var x = 0, last = null, going = 0, day = '', named = -1e9, lanes = [], started = 0;
+		var x = 0, last = null, going = 0, day = '', free = -1e9, lanes = [], started = 0;
 		points = [];
 		marks = [];
 		stops.forEach(function (s) {
@@ -54,10 +55,13 @@
 				x += 6;
 				marks.push({ x: x, text: 'now', cls: 'gt-now' });
 			} else if (s.order === 1) {
-				if (dayOf(s.t) !== day) {
+				// along the bottom: the day and time where a day begins, then the times that have room
+				var fresh = dayOf(s.t) !== day;
+				if (fresh && !going) { x = Math.max(x, free); }
+				if (x >= free) {
+					marks.push({ x: x, text: fresh ? shortTime(s.t) : shortTime(s.t).slice(-5), cls: fresh ? 'gt-day' : 'gt-time' });
 					day = dayOf(s.t);
-					if (x < named + 84) { x = going ? x : named + 84; }
-					if (x >= named + 84) { marks.push({ x: x, text: dayName(s.t), cls: 'gt-day' }); named = x; }
+					free = x + (fresh ? 112 : 46);
 				}
 				s.it.x = x;
 				started++;
@@ -110,7 +114,7 @@
 			b.item = it;
 			b.href = it.href;
 			b.dataset.state = it.state;
-			b.title = it.title + ' · ' + NAMES[it.state];
+			if (it.state === 'coming') { b.title = it.title + ' · ' + NAMES.coming; } // a run has its chart on hover
 			b.style.transform = 'translate(' + it.x + 'px,' + (TOP + it.lane * LANE) + 'px)';
 			b.style.width = it.right - it.x + 'px';
 			b.toggleAttribute('data-short', it.right - it.x < 44);
@@ -166,9 +170,148 @@
 		words.appendChild(facts);
 		var open = el('a', 'btn btn-tint btn-sm', it.state === 'coming' ? 'Open schedule' : 'Open run');
 		open.href = it.href;
-		row.append(badge, words, open);
+		var does = el('div', 'gt-does');
+		if (it.state !== 'coming') {
+			var spent = el('button', 'btn btn-soft btn-sm', 'Time spent');
+			spent.type = 'button';
+			spent.setAttribute('aria-expanded', opened);
+			spent.setAttribute('aria-controls', below.id);
+			spent.addEventListener('click', function () {
+				opened = !opened;
+				spent.setAttribute('aria-expanded', opened);
+				try { localStorage.setItem('gorunTimeSpent', opened ? '1' : ''); } catch (e) { /* not kept */ }
+				unfold();
+			});
+			does.append(spent);
+		}
+		does.append(open);
+		row.append(badge, words, does);
 		about.replaceChildren(row);
+		clearTimeout(unfolding);
+		unfolding = setTimeout(unfold, 140); // not for each run slid past
 	}
+
+	// Where a run's time went: a row for each server, with its tasks where they ran. It opens under
+	// the run on the line, and beside the mouse for a run it rests on.
+	var below = box.querySelector('.gt-spent'), opened = false, unfolding = 0, timings = new Map();
+	try { opened = localStorage.getItem('gorunTimeSpent') === '1'; } catch (e) { /* closed, then */ }
+
+	function timing(it) {
+		if (timings.has(it.key)) { return timings.get(it.key); }
+		var got = fetch('/history/' + encodeURIComponent(it.id) + '/timing', { credentials: 'same-origin' }).then(function (r) {
+			if (!r.ok) { throw new Error(r.status); }
+			return r.json();
+		});
+		if (it.state !== 'running') {
+			timings.set(it.key, got);
+			got.catch(function () { timings.delete(it.key); });
+		}
+		return got;
+	}
+
+	// chart draws a run's timing. most is how many servers it shows, the last to finish first.
+	function chart(d, most) {
+		var whole = Math.max(1, d.took), root = el('div', 'gs'), all = [];
+		d.servers.forEach(function (s) { s.tasks.forEach(function (t) { all.push({ server: s.name, task: t }); }); });
+		if (!all.length && !d.servers.some(function (s) { return s.error; })) {
+			root.append(el('p', 'gs-note', 'No task started in this run.'));
+			return root;
+		}
+		var slowest = all.slice().sort(function (a, b) { return b.task.took - a.task.took; }).slice(0, 3);
+		d.servers.slice(0, most).forEach(function (s) {
+			var row = el('div', 'gs-row'), lane = el('div', 'gs-lane'), ends = [];
+			row.append(el('span', 'gs-name', s.name), lane);
+			s.tasks.forEach(function (t) {
+				var n = 0, end = t.from + t.took;
+				while (n < ends.length && ends[n] > t.from) { n++; } // tasks at the same time go under each other
+				ends[n] = end;
+				var bar = el('span', 'gs-task'), rank = slowest.findIndex(function (x) { return x.task === t; });
+				if (rank >= 0) { bar.append(el('b', '', rank + 1)); }
+				bar.append(el('span', '', t.name));
+				bar.dataset.state = t.state;
+				bar.title = t.name + ' on ' + s.name + ': ' + (DID[t.state] || '') + took(t.took) + (d.guessed ? '' : ', started ' + took(t.from) + ' in');
+				bar.style.cssText = 'left:' + 100 * t.from / whole + '%;width:' + 100 * t.took / whole + '%;top:' + n * 22 + 'px';
+				lane.append(bar);
+			});
+			lane.style.height = Math.max(1, ends.length) * 22 - 2 + 'px';
+			lane.setAttribute('role', 'img');
+			lane.setAttribute('aria-label', s.error ? 'Could not run: ' + s.error : s.tasks.map(function (t) { return t.name + ' ' + took(t.took); }).join(', ') || 'No task started');
+			if (s.error) { lane.append(el('span', 'gs-error', s.error)); }
+			root.append(row);
+		});
+		var axis = el('div', 'gs-axis');
+		[0, whole / 2, whole].forEach(function (ms) { axis.append(el('span', '', ms ? took(ms) : '0s')); });
+		root.append(axis);
+		if (d.servers.length > most) { root.append(el('p', 'gs-note', 'and ' + plural(d.servers.length - most, 'more server') + ', which finished sooner')); }
+		if (slowest.length) {
+			var list = el('ol', 'gs-slow');
+			slowest.forEach(function (x, i) {
+				var li = el('li');
+				li.append(el('b', '', i + 1), el('span', '', x.task.name + ' on ' + x.server), el('strong', '', took(x.task.took)));
+				list.append(li);
+			});
+			root.append(el('p', 'gs-head', slowest.length > 1 ? 'Took the longest' : 'The only task'), list);
+		}
+		if (d.guessed) { root.append(el('p', 'gs-note', 'gorun didn’t save when each task started in this run, so they are drawn one after another. How long each took is right.')); }
+		return root;
+	}
+
+	function unfold() {
+		var it = picked;
+		if (!opened || !it || it.state === 'coming') { below.hidden = true; return; }
+		timing(it).then(function (d) {
+			if (it !== picked || !opened) { return; }
+			below.replaceChildren(chart(d, 30));
+			below.hidden = false;
+		}, function () {
+			if (it !== picked) { return; }
+			below.replaceChildren(el('p', 'gs-note', 'Could not read this run’s times. Open the run to see its tasks.'));
+			below.hidden = false;
+		});
+	}
+	// a finger can't rest on a task to read its name, so a tap says it
+	below.addEventListener('click', function (ev) {
+		var bar = ev.target.closest('.gs-task');
+		if (!bar) { return; }
+		var says = below.querySelector('.gs-says') || el('p', 'gs-says');
+		says.textContent = bar.title;
+		below.querySelector('.gs-axis').after(says);
+		below.querySelectorAll('.gs-task[data-told]').forEach(function (b) { b.removeAttribute('data-told'); });
+		bar.setAttribute('data-told', '');
+	});
+
+	var tip = el('div', 'card gt-tip'), tipFor = null, resting = 0;
+	tip.hidden = true;
+	tip.setAttribute('aria-hidden', 'true'); // the same is under Time spent
+	document.body.append(tip);
+	function untip() {
+		clearTimeout(resting);
+		tipFor = null;
+		tip.hidden = true;
+	}
+	track.addEventListener('pointerover', function (ev) {
+		var b = ev.target.closest('.gt-run');
+		if (ev.pointerType !== 'mouse' || held || !b || b === tipFor) { return; }
+		untip();
+		if (b.item.state === 'coming' || (opened && b.item === picked)) { return; }
+		tipFor = b;
+		resting = setTimeout(function () {
+			var it = b.item;
+			timing(it).then(function (d) {
+				if (tipFor !== b || b.item !== it) { return; }
+				tip.replaceChildren(el('p', 'gt-title', it.title), el('p', 'gt-facts', NAMES[it.state] + ' · ' + (it.state === 'running' ? 'going for ' : 'took ') + took(d.took)), chart(d, 6));
+				tip.hidden = false;
+				var at = b.getBoundingClientRect(), view = roll.getBoundingClientRect(), high = tip.offsetHeight;
+				var mid = (Math.max(at.left, view.left) + Math.min(at.right, view.right)) / 2;
+				tip.style.left = Math.max(12, Math.min(document.documentElement.clientWidth - tip.offsetWidth - 12, mid - tip.offsetWidth / 2)) + 'px';
+				tip.style.top = (at.bottom + 10 + high < innerHeight ? at.bottom + 10 : Math.max(12, at.top - 10 - high)) + 'px';
+			}, function () {});
+		}, 180);
+	});
+	track.addEventListener('pointerout', function (ev) {
+		if (tipFor && !tipFor.contains(ev.relatedTarget)) { untip(); }
+	});
+	window.addEventListener('scroll', untip, { passive: true });
 
 	function slideTo(x, jump) { roll.scrollTo({ left: x, behavior: jump || still.matches ? 'auto' : 'smooth' }); }
 	function middle(it) { return (it.x + it.right) / 2; }
@@ -180,9 +323,10 @@
 		draw();
 	}
 	// aim is the run being slid to, so the ones passed on the way aren't read out
-	var aim = null, rest = 0;
+	var aim = null, rest = 0, ticks = 0;
 	roll.addEventListener('scroll', function () {
 		if (!aim) { pick(under()); }
+		if (tipFor) { untip(); }
 		draw();
 		clearTimeout(rest);
 		rest = setTimeout(function () { aim = null; }, 160);
@@ -212,6 +356,7 @@
 	var held = null, moved = 0;
 	roll.addEventListener('pointerdown', function (ev) {
 		moved = 0;
+		untip();
 		if (ev.pointerType !== 'mouse' || ev.button) { return; }
 		held = { x: ev.clientX, left: roll.scrollLeft, at: ev.timeStamp, speed: 0, last: ev.clientX };
 		aim = null;
@@ -267,6 +412,7 @@
 	function place() {
 		lay();
 		track.style.width = width + 'px';
+		box.querySelector('.gt-zone').textContent = 'Times in ' + window.gorunZone().replace(/_/g, ' ');
 	}
 	function load() {
 		if (document.hidden || held) { return; }
@@ -289,6 +435,7 @@
 		place();
 		if (picked && picked.state === 'running' && !aim) { slideTo(middle(picked), true); } else { roll.scrollLeft = x; }
 		draw();
+		if (opened && picked && picked.state === 'running' && ++ticks % 3 === 0) { unfold(); }
 	}, SEC);
 	window.addEventListener('gorun:timezone', function () { if (items.length) { place(); pick(picked, true); draw(); } });
 	new ResizeObserver(function () { if (picked && !box.hidden) { slideTo(middle(picked), true); draw(); } }).observe(roll);

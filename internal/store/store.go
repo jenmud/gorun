@@ -63,8 +63,10 @@ type TaskDetail struct {
 	Stderr   string
 	ExitCode int
 	Duration time.Duration
-	EnvVars  map[string]string
-	Vars     map[string]any
+	// StartedAt is when it started; zero if it never did, or was saved before this was kept.
+	StartedAt time.Time
+	EnvVars   map[string]string
+	Vars      map[string]any
 	// Check and Verify are the task's check and verify results, when they ran.
 	Check  *Step
 	Verify *Step
@@ -283,6 +285,11 @@ func boolInt(b bool) int {
 	return 0
 }
 
+// SetTaskStarted stores when a task started.
+func (s *Store) SetTaskStarted(ctx context.Context, runID, server, name string, at time.Time) error {
+	return s.exec(ctx, `UPDATE tasks SET started_at=? WHERE run_id=? AND server=? AND name=?`, stamp(at), runID, server, name)
+}
+
 // SetTaskSteps stores a task's check and verify results.
 func (s *Store) SetTaskSteps(ctx context.Context, runID, server, name string, check, verify *Step) error {
 	return s.setSteps(ctx, runID, server, name, steps{Check: check, Verify: verify})
@@ -425,14 +432,14 @@ func (s *Store) GetRun(ctx context.Context, id string) (*RunDetail, error) {
 	r.Tasks, err = list(ctx, s, func(row scanner) (TaskDetail, error) {
 		var t TaskDetail
 		var duration sql.NullInt64
-		var stepsCol sql.NullString
-		if err := row.Scan(&t.Server, &t.Name, &t.State, &t.ExitCode, &duration, &stepsCol); err != nil {
+		var stepsCol, started sql.NullString
+		if err := row.Scan(&t.Server, &t.Name, &t.State, &t.ExitCode, &duration, &stepsCol, &started); err != nil {
 			return t, err
 		}
-		t.Duration = time.Duration(duration.Int64)
+		t.Duration, t.StartedAt = time.Duration(duration.Int64), readTime(started.String)
 		t.readSteps(stepsCol)
 		return t, nil
-	}, `SELECT server,name,state,exit_code,duration_ns,steps FROM tasks WHERE run_id=? ORDER BY id`, id)
+	}, `SELECT server,name,state,exit_code,duration_ns,steps,started_at FROM tasks WHERE run_id=? ORDER BY id`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -450,14 +457,14 @@ func (t *TaskDetail) readSteps(col sql.NullString) {
 func (s *Store) GetTask(ctx context.Context, runID, server, name string) (TaskDetail, error) {
 	var t TaskDetail
 	var duration sql.NullInt64
-	var env, vars, stepsCol sql.NullString
+	var env, vars, stepsCol, started sql.NullString
 	err := s.queryRow(ctx,
-		`SELECT server,name,state,command,stdout,stderr,exit_code,duration_ns,envvars,vars,steps FROM tasks WHERE run_id=? AND server=? AND name=?`,
-		runID, server, name).Scan(&t.Server, &t.Name, &t.State, &t.Command, &t.Stdout, &t.Stderr, &t.ExitCode, &duration, &env, &vars, &stepsCol)
+		`SELECT server,name,state,command,stdout,stderr,exit_code,duration_ns,envvars,vars,steps,started_at FROM tasks WHERE run_id=? AND server=? AND name=?`,
+		runID, server, name).Scan(&t.Server, &t.Name, &t.State, &t.Command, &t.Stdout, &t.Stderr, &t.ExitCode, &duration, &env, &vars, &stepsCol, &started)
 	if err != nil {
 		return TaskDetail{}, err
 	}
-	t.Duration = time.Duration(duration.Int64)
+	t.Duration, t.StartedAt = time.Duration(duration.Int64), readTime(started.String)
 	fromJSON(env, &t.EnvVars)
 	fromJSON(vars, &t.Vars)
 	t.readSteps(stepsCol)

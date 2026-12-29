@@ -49,14 +49,14 @@ func timeline() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</button> <button type=\"button\" data-latest class=\"btn btn-soft btn-sm\">Latest</button></div></div><div class=\"gt-view\"><div class=\"gt-roll\" tabindex=\"0\" role=\"group\" aria-label=\"Runs by time. The left and right arrow keys go from run to run, and Enter opens one.\"><div class=\"gt-track\"></div></div><div class=\"gt-line\" aria-hidden=\"true\"><span class=\"gt-clock\"></span></div></div><div class=\"gt-about\" aria-live=\"polite\"></div></section><script src=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</button> <button type=\"button\" data-latest class=\"btn btn-soft btn-sm\">Latest</button></div></div><div class=\"gt-view\"><div class=\"gt-roll\" tabindex=\"0\" role=\"group\" aria-label=\"Runs by time. The left and right arrow keys go from run to run, and Enter opens one.\"><div class=\"gt-track\"></div></div><div class=\"gt-line\" aria-hidden=\"true\"><span class=\"gt-clock\"></span></div></div><p class=\"gt-zone\"></p><div class=\"gt-about\" aria-live=\"polite\"></div><div class=\"gt-spent\" id=\"timeline-spent\" hidden></div></section><script src=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(static.TimelineSrc())
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `timeline.templ`, Line: 35, Col: 35}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `timeline.templ`, Line: 37, Col: 35}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {

@@ -7,6 +7,9 @@ the release notes when a version is cut.
 ## Unreleased
 
 - History has a timeline: slide back and forward through the runs, and on to what is scheduled next.
+  Rest the mouse on a run, or press **Time spent**, to see which task ran when on each server and which
+  took the longest.
+- gorun saves when each task started, and task events carry it as `started_at`.
 - A **Map** page shows your servers by group, coloured by their last run and lit up while one is going.
   Tap a server for its runs, or to run something on it.
 - The install script says how to put gorun on your `PATH` when it isn't there, with the line for your

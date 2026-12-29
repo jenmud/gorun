@@ -47,7 +47,7 @@
 		interpolate-size: allow-keywords;
 	}
 	/* hidden wins over a class that sets display, such as btn */
-	[hidden] { display: none !important; }
+	[hidden] { display: none; }
 	:focus-visible { outline: 3px solid rgb(var(--accent-500) / 0.6); outline-offset: 2px; }
 	button, a, summary, label { touch-action: manipulation; }
 
@@ -299,7 +299,7 @@
 .gorun-ring .bar { transition: stroke-dashoffset 0.8s var(--glide), stroke 0.3s var(--ease); }
 
 /* Anything that posts somewhere the viewer may not (ui.js). */
-[data-locked] { opacity: 0.4; cursor: not-allowed !important; }
+[data-locked] { opacity: 0.4; cursor: not-allowed; }
 a[data-locked] { pointer-events: none; }
 
 /* The header: glass, with a line under it only once the page has scrolled beneath. */
@@ -442,7 +442,7 @@ a[data-locked] { pointer-events: none; }
 .gt-roll:focus-visible { outline-offset: -3px; }
 /* the first run and the last can both reach the line */
 .gt-roll::before, .gt-roll::after { content: ''; flex: 0 0 50%; }
-.gt-track { position: relative; flex-shrink: 0; height: calc(3rem + var(--gt-lanes, 2) * 26px); }
+.gt-track { position: relative; flex-shrink: 0; height: calc(4rem + var(--gt-lanes, 2) * 26px); }
 .gt-track > * { position: absolute; left: 0; top: 0; }
 .gt-run { display: flex; align-items: center; height: 20px; border-radius: 6px; padding-inline: 6px; overflow: hidden; font-size: 0.6875rem; font-weight: 600; color: white; background: color-mix(in srgb, rgb(var(--state)) 76%, black); transition: box-shadow 0.2s var(--ease); -webkit-user-drag: none; }
 .gt-run[data-short] span { display: none; }
@@ -453,13 +453,16 @@ a[data-locked] { pointer-events: none; }
 .gt-run[data-picked] { box-shadow: 0 0 0 2px rgb(var(--zinc-900)), 0 0 0 4px rgb(var(--zinc-50)); }
 .gt-run[data-state='coming'][data-picked] { background: var(--fill); }
 @keyframes gorun-glow { to { opacity: 0.55; } }
-.gt-day, .gt-quiet, .gt-now { white-space: nowrap; font-size: 0.6875rem; line-height: 1rem; pointer-events: none; }
-.gt-day { font-weight: 600; color: rgb(var(--zinc-300)); height: 100%; padding-left: 0.375rem; border-left: 1px solid var(--hairline); }
+.gt-day, .gt-time, .gt-quiet, .gt-now { white-space: nowrap; font-size: 0.6875rem; line-height: 1rem; pointer-events: none; }
+.gt-day, .gt-time { display: flex; align-items: flex-end; height: 100%; font-variant-numeric: tabular-nums; }
+.gt-day { font-weight: 600; color: rgb(var(--zinc-200)); padding-left: 0.375rem; border-left: 1px solid var(--hairline); }
+.gt-time { color: rgb(var(--zinc-400)); }
+.gt-zone { padding: 0.25rem 1rem 0.5rem; text-align: center; font-size: 0.6875rem; color: rgb(var(--zinc-500)); }
 .gt-quiet { top: 2.625rem; color: rgb(var(--zinc-500)); }
 .gt-quiet, .gt-now { width: 0; display: flex; justify-content: center; }
-.gt-now { height: 100%; align-items: flex-end; color: rgb(var(--accent-400)); font-weight: 600; }
+.gt-now { height: calc(100% - 1rem); align-items: flex-end; color: rgb(var(--accent-400)); font-weight: 600; }
 .gt-now::before { content: ''; position: absolute; left: 0; top: 1.625rem; bottom: 1.125rem; border-left: 1.5px dashed rgb(var(--accent-500) / 0.7); }
-.gt-line { position: absolute; left: 50%; top: 1.375rem; bottom: 0; width: 2px; margin-left: -1px; background: rgb(var(--zinc-50) / 0.55); pointer-events: none; }
+.gt-line { position: absolute; left: 50%; top: 1.375rem; bottom: 1rem; width: 2px; margin-left: -1px; background: rgb(var(--zinc-50) / 0.55); pointer-events: none; }
 .gt-clock { position: absolute; left: 50%; top: -1.375rem; transform: translateX(-50%); border-radius: 1rem; padding: 0.125rem 0.625rem; white-space: nowrap; font-size: 0.75rem; font-weight: 600; line-height: 1.125rem; font-variant-numeric: tabular-nums; color: rgb(var(--zinc-900)); background: rgb(var(--zinc-50)); }
 .gt-about { border-top: 0.5px solid var(--hairline); padding: 0.75rem 1rem; }
 .gt-row { display: flex; align-items: center; gap: 0.75rem; }
@@ -469,7 +472,41 @@ a[data-locked] { pointer-events: none; }
 @media (max-width: 639px) {
 	.gt-row { flex-wrap: wrap; }
 	.gt-words { order: 3; flex-basis: 100%; }
-	.gt-row .btn { margin-left: auto; }
+	.gt-does { margin-left: auto; }
+}
+.gt-does { display: flex; gap: 0.5rem; }
+.gt-does [aria-expanded='true'] { color: rgb(var(--zinc-50)); background: rgb(var(--zinc-700)); }
+.gt-spent { border-top: 0.5px solid var(--hairline); padding: 0.875rem 1rem 1rem; }
+.gt-tip { position: fixed; z-index: 44; width: min(30rem, calc(100vw - 1.5rem)); padding: 0.875rem 1rem; pointer-events: none; box-shadow: 0 12px 40px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(var(--zinc-600)); animation: gorun-pop 0.2s var(--glide) both; }
+.gt-tip .gs { margin-top: 0.75rem; }
+
+/* Where a run's time went: a row for each server, its tasks where they ran. */
+.gs { font-size: 0.75rem; color: rgb(var(--zinc-300)); }
+.gs-row, .gs-axis { display: grid; grid-template-columns: 7rem minmax(0, 1fr); column-gap: 0.75rem; }
+.gs-row { padding-block: 0.1875rem; }
+.gs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; font-weight: 500; color: rgb(var(--zinc-200)); }
+.gs-lane { position: relative; min-width: 0; background: linear-gradient(var(--hairline), var(--hairline)) 0 9px / 100% 1px no-repeat; }
+.gs-task { position: absolute; container-type: inline-size; display: flex; align-items: center; min-width: 3px; height: 20px; overflow: hidden; border-radius: 4px; border-right: 1px solid rgb(var(--zinc-900)); white-space: nowrap; font-size: 0.6875rem; font-weight: 600; color: white; background: color-mix(in srgb, rgb(var(--state)) 76%, black); }
+.gs-task[data-told] { outline: 2px solid rgb(var(--zinc-50)); outline-offset: 1px; }
+.gs-task > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline: 5px; }
+.gs-task > b { flex-shrink: 0; margin-left: 3px; }
+.gs-task > b, .gs-slow b { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; font-size: 0.625rem; font-weight: 700; line-height: 1; color: rgb(var(--zinc-900)); background: rgb(var(--zinc-50)); }
+@container (max-width: 44px) { .gs-task > span { display: none; } }
+@container (max-width: 18px) { .gs-task > b { display: none; } }
+.gs-error { position: absolute; inset: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; color: rgb(var(--red-400)); background: rgb(var(--zinc-900)); }
+.gs-axis { margin-top: 0.25rem; color: rgb(var(--zinc-500)); font-variant-numeric: tabular-nums; }
+.gs-axis span { grid-row: 1; grid-column: 2; }
+.gs-axis span:nth-child(2) { text-align: center; }
+.gs-axis span:nth-child(3) { text-align: right; }
+.gs-says { margin-top: 0.5rem; font-size: 0.8125rem; font-weight: 500; color: rgb(var(--zinc-50)); }
+.gs-head { margin-top: 0.75rem; font-weight: 600; color: rgb(var(--zinc-200)); }
+.gs-slow li { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.25rem; }
+.gs-slow span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-slow strong { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--zinc-50)); }
+.gs-note { margin-top: 0.5rem; color: rgb(var(--zinc-400)); }
+@media (max-width: 639px) {
+	.gs-row, .gs-axis { grid-template-columns: minmax(0, 1fr); }
+	.gs-axis span { grid-column: 1; }
 }
 
 /* The Map page: gorun, wired to an area for each server group (map.js). */
@@ -529,7 +566,7 @@ a[data-locked] { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
 	.gorun-working { animation: none; opacity: 0.5; width: 100%; }
-	*, ::before, ::after, ::backdrop, ::details-content { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+	*, ::before, ::after, ::backdrop, ::details-content { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s; }
 	@view-transition { navigation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -541,6 +578,6 @@ a[data-locked] { pointer-events: none; }
 /* A phone zooms into a form field whose text is under 16px when it is tapped, and stays zoomed. */
 @media (max-width: 1023px) and (pointer: coarse) {
 	select.field { min-height: 2.5rem; padding-block: 0.25rem; }
-	input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+	input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px; }
 	select { max-width: 100%; }
 }

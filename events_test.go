@@ -1,10 +1,13 @@
 package gorun
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestServerErrorEventPublishesTheMessage(t *testing.T) {
@@ -36,5 +39,32 @@ func TestTaskStateString(t *testing.T) {
 		if got := state.String(); got != want {
 			t.Errorf("%d: got %q, want %q", int(state), got, want)
 		}
+	}
+}
+
+func TestTaskEventsCarryTheStart(t *testing.T) {
+	var mu sync.Mutex
+	starts := map[TaskState]time.Time{}
+	cfg := &Config{
+		Tasks:   map[string]Task{"a": {Name: "a", Local: true, Cmd: "true"}},
+		Servers: []Server{{Name: "here", TaskNames: []string{"a"}}},
+		OnEvent: func(ev any) {
+			if te, ok := ev.(TaskEvent); ok {
+				mu.Lock()
+				defer mu.Unlock()
+				starts[te.State] = te.StartedAt
+			}
+		},
+	}
+	before := time.Now()
+	if err := cfg.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s := starts[TaskDone]; s.Before(before) || !s.Equal(starts[TaskRunning]) {
+		t.Errorf("started = %v, want when it began, the same on every event", starts)
+	}
+	data, _ := json.Marshal(TaskEvent{State: TaskSkipped})
+	if strings.Contains(string(data), "started_at") {
+		t.Errorf("a task that never started has a start: %s", data)
 	}
 }

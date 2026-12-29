@@ -638,7 +638,14 @@ The **Timeline** at the top shows runs by time. Drag or swipe it, or use the arr
 slide under a line that stays put; the one under the line is described below, and a tap on it opens
 it. A bar is longer for a longer run, runs that overlap sit under each other, and long quiet
 stretches are squeezed, so it isn't to scale. To the right of *now* is what the schedules run in the
-next seven days, up to three times each, without paused ones. **Latest** goes back to the newest run.
+next seven days, up to three times each, without paused ones. **Latest** goes back to the newest run. The days and times along the bottom are in
+the timezone picked in the menu.
+
+Rest the mouse on a run, or press **Time spent** under the timeline, to see where its time went: a row
+for each server, the last to finish first, with its tasks where they ran and the three that took the
+longest numbered. Tasks that ran at once sit under each other, a grey one found nothing to change, and a
+gap is time spent connecting or waiting. Runs saved by gorun v0.71.0 and earlier have no start times, so
+their tasks are drawn one after another.
 
 Below it is every run, newest first, with its title, when it started, how long it took and the result. A run
 has each server's tasks, slowest first; open a task for its exit code, duration, command, stdout,

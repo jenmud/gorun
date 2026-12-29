@@ -111,7 +111,7 @@ SCENES = [
         (4, shot("web-init", "Gorunfiles: New Gorunfile, a guided form", width=1500)),
     ]),
     ("setup", None, [
-        (6, shot("web-setup-add", "Get started: add a server, with its distribution", width=1500)),
+        (6, shot("web-setup-add", "Get started: the address and a name are usually enough", width=1500)),
         (6, shot("web-setup-check", "Check it over SSH, as doctor does", DEMO_BADGE, width=1500)),
         (5, shot("web-setup-run", "Run a sample task, and see what it printed", DEMO_BADGE, width=1500)),
     ]),

@@ -25,8 +25,9 @@ NARRATION = {
     ),
     "setup": (
         "Brand new to gorun, with just one server? In the browser, Set up, Get started, takes you through your first run in three steps. "
-        "Give the server's address, a name, the S S H user and the key, and pick its distribution, so its tasks use the right package manager. "
-        "Not sure which? Leave it on detect, and gorun reads it from the server.\n"
+        "Give the server's address and a name. If S S H already logs you in there, that's usually all it needs, because gorun logs in the same way. "
+        "Add the S S H user when you normally type one, and a key only when S S H has to be told which. "
+        "Leave the distribution on detect, and gorun reads it from the server.\n"
         "Step two connects over S S H and runs the same checks as doctor: who it logs in as, the distribution, sudo, disk space and the clock, "
         "with how to fix anything that failed. When it read the distribution, one click keeps it in the Gorunfile.\n"
         "Step three runs a small sample task that only reads, the hostname, the system and the uptime, and shows what it printed, "

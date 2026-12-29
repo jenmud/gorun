@@ -4,14 +4,14 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased (since v0.72.0)
+## v0.73.0 (since v0.72.0)
 
+- On Live, open a run to see a progress bar for each server, and open a server to see one for each task.
+  A running task's bar fills by how long the task usually takes.
 - History and the live view say "(no output)" under a check, command or verify that printed nothing,
   instead of leaving its output out.
 - In the website's playground the disk check prints its result, and a task whose check is `false`
   runs every time.
-- On Live, open a run to see a progress bar for each server, and open a server to see one for each task.
-  A running task's bar fills by how long the task usually takes.
 
 ## v0.72.0 (since v0.71.0)
 

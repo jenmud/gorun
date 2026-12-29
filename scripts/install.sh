@@ -85,6 +85,32 @@ EOF
 installed() {
   v="$("${INSTALL_DIR}/gorun" -version 2>/dev/null | tail -n 1)" || true
   echo "Installed ${BINARY_NAME} ($1) ${v:-$VERSION} to ${INSTALL_DIR}/${BINARY_NAME}"
+  path_hint
+}
+
+# path_hint says how to put INSTALL_DIR on the PATH when it isn't there: without it the shell
+# answers "gorun: command not found" right after an install that worked.
+path_hint() {
+  case ":${PATH}:" in
+    *":${INSTALL_DIR}:"*) echo "Start it with: gorun web"; return ;;
+  esac
+  add="export PATH=\"${INSTALL_DIR}:\$PATH\""
+  case "${SHELL:-}" in
+    */fish) fix="fish_add_path \"${INSTALL_DIR}\"" ;;
+    */zsh) fix="echo '${add}' >> ~/.zshrc && ${add}" ;;
+    */bash)
+      rc="~/.bashrc"
+      if [ "$OS" = darwin ]; then rc="~/.bash_profile"; fi # a Mac's terminal doesn't read .bashrc
+      fix="echo '${add}' >> ${rc} && ${add}" ;;
+    *) fix="echo '${add}' >> ~/.profile && ${add}" ;;
+  esac
+  echo
+  echo "One more step: your shell doesn't look in ${INSTALL_DIR} yet, so it won't find gorun."
+  echo "Paste this into the terminal, once:"
+  echo
+  echo "  ${fix}"
+  echo
+  echo "Then start it with: gorun web"
 }
 
 # download_release installs the release's archive named $1, and fails if it isn't published.

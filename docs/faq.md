@@ -67,6 +67,18 @@ that is down, is named under the assistant's tasks, which then assume Ubuntu or 
 `distro = "rocky"` on the server, or pick its **Distribution** when you add or edit it in
 `gorun web`, to say it yourself.
 
+## Why does my shell say "gorun: command not found" after installing it?
+
+The install script puts gorun in `~/.local/bin`, and your shell doesn't look there yet. Add that
+folder to your `PATH`, once, then carry on in the same terminal. In bash:
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && export PATH="$HOME/.local/bin:$PATH"
+```
+
+In zsh, which a Mac uses, write `~/.zshrc` in place of `~/.bashrc`. The install script prints the
+right line for your shell when it is needed.
+
 ## How do I install gorun?
 
 ```bash

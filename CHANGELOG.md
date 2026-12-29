@@ -4,6 +4,11 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- The install script says how to put gorun on your `PATH` when it isn't there, with the line for your
+  shell, so the first `gorun` after an install no longer ends in "command not found".
+
 ## v0.71.0 (since v0.70.0)
 
 - SSH just works: with no key or user in the Gorunfile, gorun logs in as `ssh` does, with your SSH

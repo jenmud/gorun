@@ -61,6 +61,19 @@ NARRATION = {
         "To tidy up, tick the runs you don't need, and press Delete selected. "
         "Or trim the history to the newest runs, as many as you want to keep. Both ask first, and never touch a run that's still going."
     ),
+    "timeline": (
+        "Above the list is the timeline. Drag it, or press the arrows, and the runs slide under a line that stays put. "
+        "The run on the line is described below it. Slide past now, and you see what your schedules will run next.\n"
+        "Wondering where the time went? Rest the mouse on a run, or press Time spent. "
+        "Each server gets a row, with its tasks drawn where they ran, and the three that took the longest are numbered. "
+        "Here, that was installing nginx."
+    ),
+    "map": (
+        "The Map page shows your servers by group, each one coloured by how its last run went. "
+        "While a run is going, its servers light up, and so do the lines that lead to them.\n"
+        "Tap a server for its last few runs, or to run something on just that one. "
+        "Run on all opens the Run page, with the whole group ticked."
+    ),
     "phone": (
         "And it all works on a phone. The pages you use most sit in a bar at the bottom, under your thumb, "
         "and Menu opens every page, the time zone, signing in, and users. Look, in the same menu, picks a dark or a light theme, or follows your device.\n"

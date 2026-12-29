@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jenmud/gorun/internal/store"
 )
@@ -236,5 +237,76 @@ func TestDashboardShowsTheNewestRunFirst(t *testing.T) {
 	html := buf.String()
 	if strings.Index(html, "Started second") > strings.Index(html, "Started first") {
 		t.Error("the dashboard shows the older run first")
+	}
+}
+
+func TestTaskBar(t *testing.T) {
+	now := time.Now()
+	running := &TaskInfo{Name: "a", State: store.StateRunning, Started: now.Add(-4 * time.Second)}
+	usually := func(d time.Duration) *Expected { return &Expected{Tasks: map[string]time.Duration{"s/a": d}} }
+	for _, tt := range []struct {
+		name     string
+		run      ProcessState
+		srv      ServerInfo
+		task     *TaskInfo
+		expect   *Expected
+		percent  int
+		class    string
+		unknown  bool
+		estimate bool
+	}{
+		{name: "waiting", task: &TaskInfo{Name: "a"}},
+		{name: "part way", task: running, expect: usually(10 * time.Second), percent: 40, class: "bg-accent-500", estimate: true},
+		{name: "over its usual time", task: running, expect: usually(time.Second), percent: maxEstimate, class: "bg-accent-500", estimate: true},
+		{name: "never timed", task: running, class: "bg-accent-500", unknown: true},
+		{name: "done", task: &TaskInfo{Name: "a", State: store.StateDone}, percent: 100, class: "bg-emerald-500"},
+		{name: "unchanged", task: &TaskInfo{Name: "a", State: store.StateUnchanged}, percent: 100, class: "bg-emerald-500"},
+		{name: "failed", task: &TaskInfo{Name: "a", State: store.StateFailed}, percent: 100, class: "bg-red-500"},
+		{name: "skipped", task: &TaskInfo{Name: "a", State: store.StateSkipped}, percent: 100, class: "bg-amber-400"},
+		{name: "run ended first", run: ProcessState{Finished: true}, task: running, expect: usually(10 * time.Second)},
+		{name: "server failed", srv: ServerInfo{Error: "refused"}, task: &TaskInfo{Name: "a"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.srv.Name = "s"
+			b := barFor(&tt.run, &tt.srv, tt.task, tt.expect, now)
+			if b.Percent != tt.percent || b.Class != tt.class || b.Unknown != tt.unknown || (b.Since != "") != tt.estimate {
+				t.Errorf("bar = %+v", b)
+			}
+		})
+	}
+}
+
+func TestDashboardShowsABarPerServerAndTask(t *testing.T) {
+	var state DashboardState
+	state.Apply(store.Event{Type: "process_started", GorunUUID: "r", Title: "demo"})
+	for _, srv := range []string{"web-1", "web-2"} {
+		state.Apply(store.Event{Type: "plan", GorunUUID: "r", Server: srv, Tasks: []string{"a", "b"}})
+	}
+	state.Apply(store.Event{Type: "task", GorunUUID: "r", Server: "web-1", Task: "a", State: store.StateDone})
+	state.Apply(store.Event{Type: "task", GorunUUID: "r", Server: "web-1", Task: "b", State: store.StateRunning})
+	render := func() string {
+		var buf bytes.Buffer
+		if err := Dashboard(state).Render(context.Background(), &buf); err != nil {
+			t.Fatal(err)
+		}
+		return buf.String()
+	}
+	html := render()
+	for _, want := range []string{
+		`aria-label="Tasks done on web-1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"`,
+		`aria-label="Tasks done on web-2" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("dashboard does not contain %q", want)
+		}
+	}
+	if n := strings.Count(html, `aria-label="Progress of `); n != 4 {
+		t.Errorf("%d task bars, want 4", n)
+	}
+
+	// an upload has a bar of its own, so the task doesn't show two
+	state.Apply(store.Event{Type: "copy_progress", GorunUUID: "r", Server: "web-1", Task: "b", File: "/tmp/x", Bytes: 1, Total: 2, Percent: 50})
+	if strings.Count(render(), `aria-label="Progress of b"`) != 1 {
+		t.Error("only web-2's b should have a task bar while web-1's b uploads")
 	}
 }

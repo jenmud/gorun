@@ -130,6 +130,14 @@ SCENES = [
         (6, shot("run-again", "Run again, on just the servers that failed")),
         (6, shot("history-pick", "Tick runs to delete them, or trim to the newest")),
     ]),
+    ("timeline", None, [
+        (6, shot("timeline", "The timeline: runs by time, and what is scheduled next")),
+        (7, shot("time-spent", "Time spent: which task ran when, on each server")),
+    ]),
+    ("map", None, [
+        (6, shot("map-run", "Map: servers by group, lit up while a run is going")),
+        (6, shot("map-card", "A server's last runs, and Run on it")),
+    ]),
     ("phone", None, [
         (6, phones(["phone-live", "phone-menu", "phone-history"], "On a phone: the main pages at the bottom, the rest under Menu")),
         (5, phones(["phone-stats"], "Stats: tap a chart to see its numbers")),
@@ -171,6 +179,8 @@ CHAPTERS = {
     "run": "Running and watching",
     "stats": "Stats",
     "history": "History",
+    "timeline": "The timeline",
+    "map": "The map",
     "terminal": "Runs from anywhere",
     "tasks": "Tasks and bundles",
     "phone": "On a phone",

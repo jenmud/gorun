@@ -1,6 +1,9 @@
 package ui
 
-import "net/url"
+import (
+	"net/url"
+	"time"
+)
 
 templ Dashboard(s DashboardState) {
 	@liveNow(liveSummary(s))
@@ -212,17 +215,22 @@ templ serverChips(p *ProcessState) {
 	</div>
 }
 
-// runBar splits a run's tasks into done, failed, skipped and running, so the bar shows how it
-// is going and not only how far.
+// runBar is how far a whole run has got.
 templ runBar(p *ProcessState) {
-	{{ done, failed, skipped, running, total := stateCounts(p) }}
-	<div class="relative flex mx-4 h-1.5 overflow-hidden rounded-full sm:mx-5" style="background: var(--fill)" role="progressbar" aria-label="Tasks done" aria-valuemin="0" aria-valuemax="100" aria-valuenow={ itoa(processProgress(p)) } title={ itoa(done) + " done · " + itoa(failed) + " failed · " + itoa(skipped) + " skipped · " + itoa(running) + " running · " + itoa(total-done-failed-skipped-running) + " waiting" }>
-		<div class="gorun-bar h-full bg-emerald-500" style={ segWidth(done, total) }></div>
-		<div class="gorun-bar h-full bg-red-500" style={ segWidth(failed, total) }></div>
-		<div class="gorun-bar h-full bg-amber-400" style={ segWidth(skipped, total) }></div>
-		<div class="gorun-bar h-full bg-accent-500" style={ segWidth(running, total) }></div>
-		if !p.Finished {
-			// moves while the run is going, so a long task still shows work being done
+	<div class="mx-4 sm:mx-5">
+		@stateBar(countRun(p), "Tasks done", "h-1.5", !p.Finished)
+	</div>
+}
+
+// stateBar splits tasks into done, failed, skipped and running, so the bar shows how it is going
+// and not only how far. Its stripe moves while working, so a long task still shows work being done.
+templ stateBar(c StateCounts, label, height string, working bool) {
+	<div class={ "relative flex w-full overflow-hidden rounded-full", height } style="background: var(--fill)" role="progressbar" aria-label={ label } aria-valuemin="0" aria-valuemax="100" aria-valuenow={ itoa(c.percent()) } title={ c.title() }>
+		<div class="gorun-bar h-full bg-emerald-500" style={ segWidth(c.Done, c.Total) }></div>
+		<div class="gorun-bar h-full bg-red-500" style={ segWidth(c.Failed, c.Total) }></div>
+		<div class="gorun-bar h-full bg-amber-400" style={ segWidth(c.Skipped, c.Total) }></div>
+		<div class="gorun-bar h-full bg-accent-500" style={ segWidth(c.Running, c.Total) }></div>
+		if working {
 			<div class="gorun-working"></div>
 		}
 	</div>
@@ -241,14 +249,13 @@ templ errorBox(title, reason, note string) {
 
 templ serverBlock(p *ProcessState, srv *ServerInfo, e *Expected) {
 	<details data-key={ p.UUID + "/" + srv.Name } class={ "group/srv " + serverBoxClass(serverHasFailed(srv)) }>
-		<summary class="fold items-center gap-3">
+		<summary class="fold flex-wrap items-center gap-x-3 gap-y-2">
 			<span class={ serverNameClass(serverHasFailed(srv)) }>{ srv.Name }</span>
 			<span class="font-mono text-xs text-zinc-500">{ srv.Address }</span>
 			<span class="ml-auto text-xs text-zinc-400">{ serverSummary(srv) }</span>
+			{{ c := countServer(srv) }}
+			@stateBar(c, "Tasks done on "+srv.Name, "h-1", !p.Finished && c.Running > 0)
 		</summary>
-		<div class="mt-2 h-1 w-full overflow-hidden rounded bg-zinc-800">
-			<div class={ progressClass(serverHasFailed(srv)) } style={ "width: " + itoa(serverProgress(srv)) + "%" }></div>
-		</div>
 		if srv.Error != "" {
 			<div class="mt-3">
 				@errorBox("Could not run on this server", srv.Error, serverNotRunNote(srv))
@@ -348,8 +355,23 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 		</details>
 		if t.Copy != nil {
 			@copyBar(t.Copy)
+		} else {
+			@taskBar(p, srv, t, e)
 		}
 	</li>
+}
+
+// taskBar is one task's bar: empty while it waits, filled in its state's colour once it is over.
+// While it runs it fills by how long the task usually takes (ui.js keeps it moving), or shows only
+// a moving stripe when that isn't known.
+templ taskBar(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
+	{{ b := barFor(p, srv, t, e, time.Now()) }}
+	<div class="relative mt-1.5 h-1 overflow-hidden rounded-full" style="background: var(--fill)" role="progressbar" aria-label={ "Progress of " + t.Name } aria-valuemin="0" aria-valuemax="100" { b.valueNow()... } title={ b.Title }>
+		<div class={ "gorun-bar h-full rounded-full", b.Class } style={ segWidth(b.Percent, 100) } { b.clock()... }></div>
+		if b.Running {
+			<div class={ "gorun-working", templ.KV("gorun-working-only", b.Unknown) }></div>
+		}
+	</div>
 }
 
 // copyBar shows how far a running task's copy has got: the file, a bar, the sizes and the rate.

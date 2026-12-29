@@ -57,14 +57,6 @@ func runStateClass(p *ProcessState) string {
 	}
 }
 
-// progressClass colours a progress bar.
-func progressClass(failed bool) string {
-	if failed {
-		return "gorun-bar h-full bg-red-500"
-	}
-	return "gorun-bar h-full bg-accent-500"
-}
-
 // serverNameClass colours a server's name when one of its tasks failed.
 func serverNameClass(failed bool) string {
 	if failed {

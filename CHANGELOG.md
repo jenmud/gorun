@@ -10,6 +10,8 @@ the release notes when a version is cut.
   instead of leaving its output out.
 - In the website's playground the disk check prints its result, and a task whose check is `false`
   runs every time.
+- On Live, open a run to see a progress bar for each server, and open a server to see one for each task.
+  A running task's bar fills by how long the task usually takes.
 
 ## v0.72.0 (since v0.71.0)
 

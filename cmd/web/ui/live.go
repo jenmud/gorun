@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/jenmud/gorun/internal/store"
 )
 
@@ -280,25 +281,102 @@ func taskUsually(e *Expected, srv *ServerInfo, t *TaskInfo) string {
 	return ""
 }
 
-// stateCounts counts a run's tasks by state for its segmented bar: done (changed or in place),
-// failed, skipped, running and the rest.
-func stateCounts(p *ProcessState) (done, failed, skipped, running, total int) {
-	for _, name := range p.ServerOrder {
-		for _, t := range p.Servers[name].Tasks {
-			total++
-			switch t.State {
-			case store.StateDone, store.StateUnchanged, store.StateWouldRun:
-				done++
-			case store.StateFailed:
-				failed++
-			case store.StateSkipped:
-				skipped++
-			case store.StateRunning:
-				running++
-			}
+// StateCounts is how many tasks are in each state, for a segmented bar. Done counts tasks that
+// changed something or were in place already; the ones left over are waiting.
+type StateCounts struct{ Done, Failed, Skipped, Running, Total int }
+
+func (c *StateCounts) add(srv *ServerInfo) {
+	for _, t := range srv.Tasks {
+		c.Total++
+		switch t.State {
+		case store.StateDone, store.StateUnchanged, store.StateWouldRun:
+			c.Done++
+		case store.StateFailed:
+			c.Failed++
+		case store.StateSkipped:
+			c.Skipped++
+		case store.StateRunning:
+			c.Running++
 		}
 	}
-	return
+}
+
+// percent is how many of the tasks are over, however they went.
+func (c StateCounts) percent() int {
+	return (c.Done + c.Failed + c.Skipped) * 100 / max(c.Total, 1)
+}
+
+// title is the bar's tooltip.
+func (c StateCounts) title() string {
+	return itoa(c.Done) + " done · " + itoa(c.Failed) + " failed · " + itoa(c.Skipped) + " skipped · " +
+		itoa(c.Running) + " running · " + itoa(c.Total-c.Done-c.Failed-c.Skipped-c.Running) + " waiting"
+}
+
+func countServer(srv *ServerInfo) StateCounts {
+	var c StateCounts
+	c.add(srv)
+	return c
+}
+
+func countRun(p *ProcessState) StateCounts {
+	var c StateCounts
+	for _, name := range p.ServerOrder {
+		c.add(p.Servers[name])
+	}
+	return c
+}
+
+// maxEstimate is as far as a running task's bar goes on an estimate: only finishing fills it.
+const maxEstimate = 95
+
+// TaskBar is what a task's progress bar shows.
+type TaskBar struct {
+	Percent      int
+	Class, Title string
+	Running      bool
+	Unknown      bool   // running, with no usual time to go by
+	Since, Usual string // while it runs on an estimate: its start and usual time, in milliseconds
+}
+
+// barFor is the bar of a task at now.
+func barFor(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected, now time.Time) TaskBar {
+	switch {
+	case notRun(p, srv, t):
+		return TaskBar{Title: "Not run"}
+	case t.State == store.StatePending:
+		return TaskBar{Title: "Waiting"}
+	case t.State == store.StateFailed:
+		return TaskBar{Percent: 100, Class: "bg-red-500", Title: "Failed"}
+	case t.State == store.StateSkipped:
+		return TaskBar{Percent: 100, Class: "bg-amber-400", Title: "Skipped"}
+	case t.State != store.StateRunning:
+		return TaskBar{Percent: 100, Class: "bg-emerald-500", Title: "Done"}
+	}
+	usual := e.task(srv, t)
+	if usual < time.Millisecond || t.Started.IsZero() {
+		return TaskBar{Class: "bg-accent-500", Title: "Running", Running: true, Unknown: true}
+	}
+	return TaskBar{
+		Percent: int(min(max(now.Sub(t.Started)*100/usual, 0), maxEstimate)),
+		Class:   "bg-accent-500", Title: "An estimate: it usually takes " + formatDuration(usual) + " here",
+		Running: true, Since: taskStartedMs(t), Usual: taskExpectedMs(e, srv, t),
+	}
+}
+
+// valueNow is left out when how far the task has got isn't known, as screen readers expect.
+func (b TaskBar) valueNow() templ.Attributes {
+	if b.Unknown {
+		return nil
+	}
+	return templ.Attributes{"aria-valuenow": itoa(b.Percent)}
+}
+
+// clock lets ui.js move an estimated bar on between updates.
+func (b TaskBar) clock() templ.Attributes {
+	if b.Since == "" {
+		return nil
+	}
+	return templ.Attributes{"data-fill-from": b.Since, "data-fill-usual": b.Usual, "data-fill-max": itoa(maxEstimate)}
 }
 
 // segWidth is a segment's share of the bar as a CSS width.

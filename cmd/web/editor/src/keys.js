@@ -91,18 +91,42 @@ function keysSet(text, from) {
   return set;
 }
 
-// names are the tasks and bundles a reply can refer to: the parsed document's, and the page's.
-function names(doc, extra) {
-  const tasks = new Set(Object.keys((doc && doc.tasks) || {}));
-  const bundles = new Set(Object.keys((doc && doc.bundles) || {}));
-  for (const n of extra || []) {
-    if (n.startsWith('@')) {
-      bundles.add(n.slice(1));
-    } else if (n) {
-      tasks.add(n);
+// names are what a list can refer to: the tasks, bundles and server groups that have a table in
+// text or in doc, the last text that parsed, the tags in use, and the page's own list (extra).
+function names(text, doc, extra) {
+  const found = { tasks: new Set(), bundles: new Set(), server_groups: new Set(), tags: new Set() };
+  for (const kind of ['tasks', 'bundles', 'server_groups']) {
+    Object.keys((doc && doc[kind]) || {}).forEach((n) => found[kind].add(n));
+  }
+  for (const m of text.matchAll(/^[ \t]*\[\[?[ \t]*(tasks|bundles|server_groups)[ \t]*\.[ \t]*("[^"\n]+"|'[^'\n]+'|[A-Za-z0-9_-]+)/gm)) {
+    found[m[1]].add(splitPath(m[2])[0]);
+  }
+  for (const m of text.matchAll(/^[ \t]*tags[ \t]*=[ \t]*\[([^\]]*)\]/gm)) {
+    for (const t of m[1].matchAll(/"([^"\n]+)"|'([^'\n]+)'/g)) {
+      found.tags.add(t[1] || t[2]);
     }
   }
-  return { tasks: [...tasks].sort(), bundles: [...bundles].sort() };
+  for (const n of extra || []) {
+    if (n.startsWith('@')) {
+      found.bundles.add(n.slice(1));
+    } else if (n) {
+      found.tasks.add(n);
+    }
+  }
+  return Object.fromEntries(Object.entries(found).map(([k, v]) => [k, [...v].sort()]));
+}
+
+// inString reports whether the end of text is inside a multi-line string, such as a script.
+function inString(text) {
+  let open = '';
+  for (const [q] of text.matchAll(/"""|'''/g)) {
+    if (!open) {
+      open = q;
+    } else if (open === q) {
+      open = '';
+    }
+  }
+  return open !== '';
 }
 
 // headers are the tables to offer after [ at the start of a line: the kinds, each table this
@@ -143,19 +167,29 @@ function quote(name) {
   return /^[A-Za-z0-9_-]+$/.test(name) ? name : JSON.stringify(name);
 }
 
+// inlineTables are the keys worth offering that hold a table, which can be written on one line.
+const inlineTables = ['ssh', 'vars', 'envvars'];
+
 // keyComplete is what to offer at offset in text, a Gorunfile or one item of it: options and
 // how many characters back they replace, or null. doc is the parsed text, for the names of its
 // tasks and bundles; extra is the page's list of them (bundles with an @).
 export function keyComplete(text, offset, schema, doc, extra) {
+  if (inString(text.slice(0, offset))) {
+    return null;
+  }
   const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
   const line = text.slice(lineStart, offset);
   const at = headerAt(text, offset);
   const found = tableFor(schema, at ? at.path : []);
   const here = found ? found.names : null;
 
+  // a list that began on this line or an earlier one; a header can't be inside it
+  const body = text.slice(0, offset).split('\n').slice(at ? at.line + 1 : 0).join('\n');
+  const list = /(?:^|\n)[ \t]*([A-Za-z0-9_-]+)[ \t]*=[ \t]*(\[[^\]]*)$/.exec(body);
+
   // a header: [ or [[ at the start of the line
   const h = /^\s*\[(\[?)([^\]]*)$/.exec(line);
-  if (h) {
+  if (h && !list) {
     const typed = h[2];
     return { back: typed.length, options: headers(here, h[1] === '[').map((o) => ({ ...o, type: 'type' })) };
   }
@@ -163,46 +197,112 @@ export function keyComplete(text, offset, schema, doc, extra) {
     return null;
   }
   const table = found.table;
+  const offer = (keys, set, back) => ({
+    back,
+    options: keys
+      .filter((key) => !set.has(key.name) && (key.type !== 'table' || inlineTables.includes(key.name)))
+      .map((key) => ({ label: key.name, type: 'property', detail: key.type, info: key.help, key })),
+  });
+  const value = (keys, name, typed) => {
+    const key = keys.find((x) => x.name === name);
+    return key ? values(key, typed, { text, doc, extra, here }) : null;
+  };
+  if (list) {
+    return value(table.keys, list[1], list[2]);
+  }
 
   // a key: a bare word at the start of the line
   const k = /^\s*([A-Za-z0-9_-]*)$/.exec(line);
   if (k) {
-    const set = keysSet(text, at ? at.line : -1);
-    const options = table.keys
-      .filter((key) => !set.has(key.name) && key.type !== 'table')
-      .map((key) => ({ label: key.name, type: 'property', detail: key.type, info: key.help, key }));
-    return { back: k[1].length, options };
+    return offer(table.keys, keysSet(text, at ? at.line : -1), k[1].length);
+  }
+
+  // a login on one line: ssh = { username = "deploy" }
+  const ssh = /^\s*ssh\s*=\s*\{([^}]*)$/.exec(line);
+  if (ssh && table.keys.some((x) => x.name === 'ssh')) {
+    const login = schema.find((t) => t.path === 'servers.hosts.*.ssh');
+    const last = ssh[1].split(',').pop();
+    const word = /^\s*([A-Za-z0-9_-]*)$/.exec(last);
+    if (!login) {
+      return null;
+    }
+    if (word) {
+      return offer(login.keys, new Set([...ssh[1].matchAll(/([A-Za-z0-9_-]+)\s*=/g)].map((m) => m[1])), word[1].length);
+    }
+    const v = /^\s*([A-Za-z0-9_-]+)\s*=\s*(.*)$/.exec(last);
+    return v ? value(login.keys, v[1], v[2]) : null;
   }
 
   // a value: after key =
   const v = /^\s*([A-Za-z0-9_-]+)\s*=\s*(.*)$/.exec(line);
-  if (!v) {
-    return null;
-  }
-  const key = table.keys.find((x) => x.name === v[1]);
-  if (!key) {
-    return null;
-  }
-  const value = v[2];
-  const token = /"?[\w@.:-]*$/.exec(value)[0];
+  return v ? value(table.keys, v[1], v[2]) : null;
+}
+
+// values is what key may be, given what is typed after its =.
+function values(key, typed, { text, doc, extra, here }) {
+  const token = /"?[\w@.:-]*$/.exec(typed)[0];
   if (key.type === 'bool') {
     return { back: token.length, options: ['true', 'false'].map((b) => ({ label: b, type: 'constant' })) };
   }
   if (key.values) {
     return { back: token.length, options: key.values.map((x) => ({ label: JSON.stringify(x), type: 'enum' })) };
   }
+  const { tasks, bundles, server_groups: groups, tags } = names(text, doc, extra);
+  const option = (detail, prefix = '') => (n) => ({ label: JSON.stringify(prefix + n), type: 'variable', detail });
+  let options;
   if (key.type === 'tasks') {
-    const { tasks, bundles } = names(doc, extra);
-    const mine = here && here.task;
-    const list = [
-      ...tasks.filter((t) => t !== mine).map((t) => ({ label: JSON.stringify(t), type: 'variable', detail: 'task' })),
-      ...(key.name === 'depends_on' ? [] : bundles.map((b) => ({ label: JSON.stringify('@' + b), type: 'variable', detail: 'bundle' }))),
+    options = [
+      ...tasks.filter((t) => key.name !== 'depends_on' || t !== (here && here.task)).map(option('task')),
+      ...(key.name === 'depends_on' ? [] : bundles.filter((b) => b !== (here && here.bundle)).map(option('bundle', '@'))),
     ];
-    // a list's items: after [ or a comma; target is one string
-    if (key.name !== 'target' && !/\[[^\]]*$/.test(value)) {
-      return { back: 0, options: [{ label: '[]', type: 'text', info: 'a list of tasks and @bundles' }] };
+  } else if (key.name === 'groups') {
+    options = groups.map(option('server group'));
+  } else if (key.name === 'tags') {
+    options = tags.map(option('tag'));
+  } else {
+    return null;
+  }
+  // a list's items: after [ or a comma; target is one string
+  if (key.name !== 'target') {
+    if (!/\[[^\]]*$/.test(typed)) {
+      return { back: 0, options: [{ label: '[]', type: 'text', info: key.type === 'tasks' ? 'a list of tasks and @bundles' : 'a list of names' }] };
     }
-    return { back: token.length, options: list };
+    const listed = new Set(typed.slice(0, typed.length - token.length).match(/"[^"\n]*"/g) || []);
+    options = options.filter((o) => !listed.has(o.label));
+  }
+  return { back: token.length, options };
+}
+
+// keyAt is the key written at offset in text, as { from, to, key }, or null: what its help is about.
+export function keyAt(text, offset, schema) {
+  const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
+  const line = text.slice(lineStart).split('\n', 1)[0];
+  if (inString(text.slice(0, lineStart))) {
+    return null;
+  }
+  const at = headerAt(text, offset);
+  const found = tableFor(schema, at ? at.path : []);
+  if (!found || !found.table) {
+    return null;
+  }
+  const first = /^(\s*)([A-Za-z0-9_-]+)\s*=/.exec(line);
+  if (!first) {
+    return null;
+  }
+  const spot = (from, name, keys) => {
+    const key = keys.find((x) => x.name === name);
+    return key && offset >= from && offset <= from + name.length ? { from, to: from + name.length, key } : null;
+  };
+  const own = spot(lineStart + first[1].length, first[2], found.table.keys);
+  if (own || first[2] !== 'ssh') {
+    return own;
+  }
+  const login = schema.find((t) => t.path === 'servers.hosts.*.ssh');
+  for (const m of line.matchAll(/([{,]\s*)([A-Za-z0-9_-]+)\s*=/g)) {
+    const inner = login && spot(lineStart + m.index + m[1].length, m[2], login.keys);
+    if (inner) {
+      return inner;
+    }
   }
   return null;
 }

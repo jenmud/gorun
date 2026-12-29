@@ -4,7 +4,7 @@
 // hidden, and always holds what the form posts: the text, as TOML for data-formats.
 import {
   EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection,
-  dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine, placeholder, ViewPlugin, Decoration,
+  dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine, placeholder,
 } from '@codemirror/view';
 import { EditorState, Compartment } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
@@ -13,26 +13,19 @@ import { toml } from '@codemirror/legacy-modes/mode/toml';
 import { yaml } from '@codemirror/legacy-modes/mode/yaml';
 import { shell } from '@codemirror/legacy-modes/mode/shell';
 import { json } from '@codemirror/lang-json';
-import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion, snippet } from '@codemirror/autocomplete';
+import { completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion } from '@codemirror/autocomplete';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 import { vim, Vim, getCM } from '@replit/codemirror-vim';
-import { complete, needsEnd, rootData, highlights, varsAt, openAction } from './template.js';
-import { keyComplete } from './keys.js';
+import { rootData, varsAt } from './template.js';
+import { suggest } from './suggest.js';
+import { loadPrefs, savePrefs } from './prefs.js';
 import { parseAs, stringifyAs, convert, errorText, formats } from './formats.js';
 
 // prefs are the viewer's choices, the same in every editor and kept in this browser.
-const prefKey = 'gorun.editor';
-const defaults = { mode: 'normal', format: 'toml', lines: true, edit: 'form' };
-let prefs = { ...defaults };
-try {
-  prefs = { ...defaults, ...JSON.parse(localStorage.getItem(prefKey) || '{}') };
-} catch (e) { /* no storage: the defaults */ }
+const prefs = loadPrefs();
 if (!formats.includes(prefs.format)) {
   prefs.format = 'toml';
-}
-function savePrefs() {
-  try { localStorage.setItem(prefKey, JSON.stringify(prefs)); } catch (e) { /* not kept */ }
 }
 
 const languages = {
@@ -71,6 +64,10 @@ const theme = EditorView.theme({
   // : prompt takes the focus from the text, so focus anywhere inside keeps it
   '&:not(.cm-focused):not(:focus-within) .cm-vim-panel': { display: 'none' },
   '&:not(.cm-focused):not(:focus-within) .cm-fat-cursor': { display: 'none' },
+});
+
+// templateTheme colours the {{ }} actions, and a key's help.
+const templateTheme = EditorView.theme({
   '.cm-tmpl': { backgroundColor: accent(0.16), borderRadius: '3px' },
   '.cm-tmpl-delim, .cm-tmpl-kw': { color: hue('accent-400'), fontWeight: '600' },
   '.cm-tmpl-fn': { color: hue('indigo-400') },
@@ -79,6 +76,7 @@ const theme = EditorView.theme({
   '.cm-tmpl-str': { color: hue('red-300') },
   '.cm-tmpl-num': { color: hue('orange-400') },
   '.cm-tmpl-comment': { color: hue('zinc-500'), fontStyle: 'italic' },
+  '.cm-key-help': { padding: '6px 10px', maxWidth: 'min(420px, 80vw)', lineHeight: '1.45' },
 });
 
 const colours = syntaxHighlighting(HighlightStyle.define([
@@ -91,94 +89,6 @@ const colours = syntaxHighlighting(HighlightStyle.define([
   { tag: t.invalid, color: hue('red-400') },
 ]));
 
-// templates colours the {{ }} actions in the text.
-const templates = ViewPlugin.fromClass(class {
-  constructor(view) { this.decorations = this.build(view); }
-  update(u) { if (u.docChanged) { this.decorations = this.build(u.view); } }
-  build(view) {
-    const marks = highlights(view.state.doc.toString())
-      .filter(([from, to]) => from < to)
-      .map(([from, to, cls]) => Decoration.mark({ class: 'cm-' + cls }).range(from, to));
-    return Decoration.set(marks, true);
-  }
-}, { decorations: (v) => v.decorations });
-
-// closeBlocks adds {{ end }} after the }} that closes an if, range, with, define or block that
-// nothing ends yet, with the cursor left inside the block.
-const closeBlocks = EditorView.inputHandler.of((view, from, to, text) => {
-  if (!text.endsWith('}') || from !== to) {
-    return false;
-  }
-  const doc = view.state.doc;
-  if (!needsEnd(doc.sliceString(0, from) + text.slice(0, -1), doc.sliceString(from))) {
-    return false;
-  }
-  view.dispatch({ changes: { from, insert: text + '{{ end }}' }, selection: { anchor: from + text.length }, userEvent: 'input.type', scrollIntoView: true });
-  return true;
-});
-
-const closing = new Set(['end', 'else', 'break', 'continue']);
-
-// blocks are the actions that open a block, written whole with their {{ end }}: the cursor goes
-// where the value goes, then Tab moves into the block.
-const blocks = {
-  if: 'if ${} }}${}{{ end }}',
-  range: 'range ${} }}${}{{ end }}',
-  with: 'with ${} }}${}{{ end }}',
-};
-const extraBlocks = [
-  { label: 'range $i, $v :=', type: 'keyword', info: 'Repeats the block for each item, with its index or key in $i and the item in $v', body: 'range $i, $v := ${} }}${}{{ end }}' },
-  { label: 'if else', type: 'keyword', info: 'One block when the value is set, another when it is not', body: 'if ${} }}${}{{ else }}${}{{ end }}' },
-];
-
-// blockApply writes a block whole, unless the text after the cursor already closes the action.
-function blockApply(pad, body, word) {
-  return (view, completion, from, to) => {
-    const after = view.state.doc.sliceString(to, to + 4);
-    if (/^\s*-?\}\}/.test(after)) {
-      view.dispatch({ changes: { from, to, insert: pad + word + ' ' }, selection: { anchor: from + pad.length + word.length + 1 } });
-      return;
-    }
-    snippet(pad + body)(view, completion, from, to);
-  };
-}
-
-// templateCompletion offers what a template can say at the cursor.
-function templateCompletion(ed) {
-  return (ctx) => {
-    const before = ctx.state.doc.sliceString(0, ctx.pos);
-    const r = complete(before, ed.templateRoot(ctx.pos));
-    if (!r) {
-      return null;
-    }
-    const start = before.slice(0, before.length - r.back);
-    if (!ctx.explicit && r.back === 0 && !/(\{\{-?\s?|\.|\$)$/.test(start)) {
-      return null;
-    }
-    const pad = /\{\{-?$/.test(start) ? ' ' : '';
-    const first = r.options.some((o) => o.type === 'keyword');
-    return {
-      from: ctx.pos - r.back,
-      validFor: /^[\w$]*$/,
-      options: [...r.options, ...(first ? extraBlocks : [])].map((o) => {
-        let apply = o.label;
-        if (o.body) {
-          apply = blockApply(pad, o.body, o.label.split(' ')[0]);
-        } else if (o.type === 'keyword' && blocks[o.label]) {
-          apply = blockApply(pad, blocks[o.label], o.label);
-        } else if (o.type === 'keyword') {
-          apply = pad + o.label + (closing.has(o.label) ? ' }}' : ' ');
-        } else if (o.type === 'function') {
-          apply = pad + o.label + ' ';
-        } else if (pad) {
-          apply = pad + o.label;
-        }
-        return { ...o, apply };
-      }),
-    };
-  };
-}
-
 // gorunfileKeys is the Gorunfile's tables and keys, which the page carries, for keyCompletion.
 let gorunfileKeys = null;
 function schema() {
@@ -187,67 +97,6 @@ function schema() {
     try { gorunfileKeys = el ? JSON.parse(el.textContent) : []; } catch (e) { gorunfileKeys = []; }
   }
   return gorunfileKeys;
-}
-
-// keyApply writes a key with room for its value, the cursor in it, and offers the values it
-// may take.
-function keyApply(key) {
-  const body = {
-    string: '${} = "${}"', template: '${} = "${}"', duration: '${} = "${}"', list: '${} = [${}]', tasks: '${} = [${}]',
-  }[key.type] || '${} = ${}';
-  return (view, completion, from, to) => {
-    snippet(body.replace('${}', key.name))(view, completion, from, to);
-    if (key.type === 'bool' || key.values || key.type === 'tasks') {
-      setTimeout(() => startCompletion(view), 0);
-    }
-  };
-}
-
-// keyCompletion offers a Gorunfile's table headers, the keys of the table the cursor is in, and
-// the values a key takes, outside templates.
-function keyCompletion(ed) {
-  return (ctx) => {
-    if (ed.format !== 'toml') {
-      return null;
-    }
-    const text = ctx.state.doc.toString();
-    const before = text.slice(0, ctx.pos);
-    if (openAction(before) >= 0) {
-      return null;
-    }
-    const extra = (ed.ta.dataset.targets || '').split(',').filter(Boolean);
-    const r = keyComplete(text, ctx.pos, schema(), ed.parsed, extra);
-    if (!r || r.options.length === 0) {
-      return null;
-    }
-    const line = before.slice(before.lastIndexOf('\n') + 1);
-    const header = /^\s*\[/.test(line);
-    if (!ctx.explicit && r.back === 0 && !header && !/=\s*\[?$|,\s*$/.test(line)) {
-      return null;
-    }
-    const closer = /^\s*\[\[/.test(line) ? ']]' : ']';
-    const closed = /^\s*\]/.test(ctx.state.doc.sliceString(ctx.pos, ctx.pos + 3));
-    return {
-      from: ctx.pos - r.back,
-      validFor: /^["\w@.:-]*$/,
-      options: r.options.map((o) => {
-        if (o.key) {
-          return { label: o.label, type: o.type, detail: o.detail, info: o.info, apply: keyApply(o.key) };
-        }
-        if (header && !o.label.endsWith('.')) {
-          return { ...o, apply: o.label + (closed ? '' : closer) };
-        }
-        if (o.label.startsWith('"')) {
-          // a quoted value takes the place of the quote after the cursor, if there is one
-          return { ...o, apply: (view, c, from, to) => {
-            const end = view.state.doc.sliceString(to, to + 1) === '"' ? to + 1 : to;
-            view.dispatch({ changes: { from, to: end, insert: o.label }, selection: { anchor: from + o.label.length } });
-          } };
-        }
-        return o;
-      }),
-    };
-  };
 }
 
 const byView = new WeakMap();
@@ -298,18 +147,23 @@ class Editor {
           highlightSpecialChars(), history(), drawSelection(), dropCursor(),
           EditorState.allowMultipleSelections.of(true), indentOnInput(), bracketMatching(),
           closeBrackets(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
-          // in templates { isn't paired, so typing }} is what closes an action, and adds {{ end }}
-          'template' in ta.dataset ? [
-            templates, closeBlocks, autocompletion({ override: [templateCompletion(this), ...(this.gorunfile ? [keyCompletion(this)] : [])], icons: true }),
-            EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['(', '[', "'", '"'] } }]),
-          ] : [],
+          'template' in ta.dataset ? suggest({
+            root: (pos) => this.templateRoot(pos),
+            gorunfile: this.gorunfile && {
+              schema,
+              on: () => this.format === 'toml',
+              parsed: () => this.parsed,
+              extra: (ta.dataset.targets || '').split(',').filter(Boolean),
+              whole: !('targets' in ta.dataset),
+            },
+          }) : [],
           keymap.of([
             { key: 'Mod-s', run: () => { this.save(); return true; } },
             ...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab,
           ]),
           this.language.of(languages[this.hasFormats ? this.format : this.lang]),
           ta.placeholder ? placeholder(this.placeholderText()) : [],
-          theme, colours,
+          theme, templateTheme, colours,
           EditorView.theme({ '&': { maxHeight: max }, '.cm-scroller': { minHeight: (rows * 1.5 + 0.8) + 'em' } }),
           EditorView.updateListener.of((u) => { if (u.docChanged) { this.sync(); } }),
           EditorView.contentAttributes.of({ 'aria-label': ta.getAttribute('aria-label') || ta.name }),
@@ -553,7 +407,7 @@ function setPref(pref, value, from) {
       return;
     }
     prefs.format = value;
-    savePrefs();
+    savePrefs(prefs);
     for (const e of editors) {
       if (e !== from) {
         e.setFormat(value);
@@ -562,7 +416,7 @@ function setPref(pref, value, from) {
     return;
   }
   prefs[pref] = value;
-  savePrefs();
+  savePrefs(prefs);
   for (const e of editors) {
     e.applyPrefs();
   }
@@ -696,7 +550,7 @@ function rawSwitches(root) {
     for (const b of sw.querySelectorAll('[data-mode]')) {
       b.addEventListener('click', () => {
         prefs.edit = b.dataset.mode;
-        savePrefs();
+        savePrefs(prefs);
         show(b.dataset.mode);
       });
     }

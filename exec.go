@@ -256,13 +256,13 @@ func (t *TaskExec) step(ctx context.Context, run runFunc, command string) (*Step
 
 // exitCode is the exit status err reports, 0 for nil, or exitError when it reports none.
 func exitCode(err error) int {
-	var sshErr *ssh.ExitError
+	var remote interface{ ExitStatus() int } // *ssh.ExitError
 	var execErr *exec.ExitError
 	switch {
 	case err == nil:
 		return 0
-	case errors.As(err, &sshErr):
-		return sshErr.ExitStatus()
+	case errors.As(err, &remote):
+		return remote.ExitStatus()
 	case errors.As(err, &execErr):
 		return execErr.ExitCode()
 	}
@@ -272,9 +272,9 @@ func exitCode(err error) int {
 // hasExitStatus reports whether err is a command exiting with a status, as opposed to one
 // that couldn't be run at all.
 func hasExitStatus(err error) bool {
-	var sshErr *ssh.ExitError
+	var remote interface{ ExitStatus() int } // *ssh.ExitError
 	var execErr *exec.ExitError
-	return errors.As(err, &sshErr) || errors.As(err, &execErr)
+	return errors.As(err, &remote) || errors.As(err, &execErr)
 }
 
 // runFunc runs command where the task runs, after the task's copies when copies is set, and
@@ -296,14 +296,7 @@ func (t *TaskExec) runLocal(ctx context.Context, command string, copies bool) ([
 		return nil, nil, err
 	}
 
-	name, args := t.task.localArgs(command, stdin != nil)
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Dir = t.task.WorkDir
-	configureCommand(cmd)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, &stdout, &stderr
-	err = cmd.Run()
-	return stdout.Bytes(), stderr.Bytes(), err
+	return t.startLocal(ctx, command, stdin)
 }
 
 // runRemote runs a command over SSH. When ctx ends first, the command is told to stop and the

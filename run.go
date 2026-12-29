@@ -20,8 +20,6 @@ import (
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/crypto/ssh"
-
-	"github.com/jenmud/gorun/internal/nats"
 )
 
 // ErrTasksFailed is what Run returns when it ran and at least one task failed.
@@ -545,10 +543,9 @@ func (c *Config) emit(event any) {
 	if c.Recorder != nil {
 		c.Recorder.Record(event)
 	}
-	if _, quiet := quietRuns.Load(c); publisher != nil && !quiet {
+	if _, quiet := quietRuns.Load(c); publishing() && !quiet {
 		if data, err := json.Marshal(event); err == nil {
-			_ = publisher.Publish(nats.Topic(), data)
-			_ = publisher.Flush()
+			publish(data)
 		}
 	}
 }

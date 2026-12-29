@@ -4,8 +4,18 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## Unreleased (since v0.69.1)
 
+- The library builds for WebAssembly, so a web page can load and check a Gorunfile in the browser.
+- `go run ./cmd/wasm` builds the gorun command itself for a web page, with its picker, live view and
+  history. There it acts out connections and commands. The website's playground uses it.
+- The Gorunfile editor suggests more: server groups for `groups`, tags in use for `tags`, the keys of a
+  login written as `ssh = { … }`, `ssh`, `vars` and `envvars` as keys, names on the next lines of a
+  list, and whole new tasks, servers, bundles, groups and schedules when you type `new`. Names come up
+  while the file has a mistake in it too, and a list doesn't offer what it already has.
+- Pointing at a key in the Gorunfile editor explains it.
+- Tab takes a suggestion, as Help says. Enter after a value typed in full starts a new line, and
+  nothing is suggested inside a multi-line script.
 - The docs show how to share one SSH login between servers with a group, step by step, and say which
   settings are required. The assistant answers from them.
 - The **Add a server** form says the SSH user can be left empty when a group has the login.

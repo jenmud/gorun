@@ -81,7 +81,8 @@ tests execute tasks locally.
 - `cmd/web/static/editor.js` is the web UI's code editor (CodeMirror, vim mode, Go template
   completion), bundled from `cmd/web/editor/src` and committed, so building gorun needs no Node.
   After editing `src/`, run `make editor` (npm ci, the `node --test` tests, esbuild) and commit
-  the bundle. Any `<textarea data-editor="toml|shell|text">` becomes an editor; `data-template`
+  the bundle. `suggest.js` (completion and key help), `template.js` and `prefs.js` are also bundled by the
+  website's playground from the gorun module, so keep their exports working. Any `<textarea data-editor="toml|shell|text">` becomes an editor; `data-template`
   adds completion, `data-formats` the TOML/YAML/JSON switch.
 - Pages load nothing from a CDN: `cmd/web/static/app.css` (Tailwind 3, built from the templates
   and the Go code's class names by `cmd/web/editor/tailwind.config.cjs`), `datastar.js` (vendored
@@ -110,6 +111,15 @@ tests execute tasks locally.
 - The instrumented build writes startup logs to stdout before `main`; `instrumentedBuild()` and
   `restoreStdout` in `cmd/main.go` exist to keep the TUI clean. `scripts/install.sh` wraps the
   binary for the same reason.
+- The root package also builds for WebAssembly (`GOOS=js GOARCH=wasm go build .`, checked in CI), so a
+  web page can load and lint Gorunfiles. `publish_js.go` and the
+  `!js` tag on `claude.go` and `publish.go` leave out the NATS and Claude clients, which cuts
+  the download from 6.7 to 4.1 MB gzipped. Keep large dependencies that loading and linting don't need out of it.
+- `go run ./cmd/wasm` builds the whole command for a web page (checked in CI), for the terminal in the
+  website's playground. `*_js.go` files hold what differs there: `process_js.go` acts out connections
+  and commands, `internal/store/drivers_js.go` keeps history in the page's SQLite, `cmd/check_js.go`
+  checks a Gorunfile for the page's editor, and `cmd/services_js.go` leaves out the web UI and the model. The build patches Bubble Tea, x/term and
+  cancelreader from `cmd/wasm/patch`: when one of them is updated and this build breaks, fix the patch.
 - `cmd/listview_test.go` opens `../recipes/04-dev-server/Gorunfile`; keep that path working.
 - Options may come after a command's arguments (`gorun run deploy -v`) because
   `parseInterspersed` (cmd/commands.go) parses again after each one; keep that when touching flag

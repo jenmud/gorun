@@ -1,0 +1,47 @@
+package term
+
+import (
+	"errors"
+	"syscall/js"
+)
+
+// The terminal is an object the page sets: gorunTTY, with cols, rows and raw(on).
+
+type state struct{ raw bool }
+
+func tty() js.Value { return js.Global().Get("gorunTTY") }
+
+func isTerminal(fd uintptr) bool { return fd <= 2 && tty().Truthy() }
+
+func makeRaw(fd uintptr) (*State, error) {
+	was, err := getState(fd)
+	if err == nil {
+		tty().Call("raw", true)
+	}
+	return was, err
+}
+
+func getState(fd uintptr) (*State, error) {
+	if !isTerminal(fd) {
+		return nil, errors.New("not a terminal")
+	}
+	return &State{state{tty().Get("isRaw").Truthy()}}, nil
+}
+
+func setState(_ uintptr, s *State) error {
+	tty().Call("raw", s.raw)
+	return nil
+}
+
+func restore(fd uintptr, s *State) error { return setState(fd, s) }
+
+func getSize(fd uintptr) (width, height int, err error) {
+	if !isTerminal(fd) {
+		return 0, 0, errors.New("not a terminal")
+	}
+	return tty().Get("cols").Int(), tty().Get("rows").Int(), nil
+}
+
+func readPassword(uintptr) ([]byte, error) {
+	return nil, errors.New("a web page can't read passwords")
+}

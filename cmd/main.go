@@ -18,14 +18,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/charmbracelet/x/term"
 	_ "github.com/joho/godotenv/autoload"
 	"go.opentelemetry.io/otel"
-	"golang.org/x/term"
 
 	"github.com/jenmud/gorun"
-	web "github.com/jenmud/gorun/cmd/websrv"
 	"github.com/jenmud/gorun/history"
-	"github.com/jenmud/gorun/internal/llm"
 )
 
 // version is set for releases with -ldflags "-X main.version=v1.2.3". Without it, buildVersion
@@ -220,8 +218,8 @@ func main() {
 		usageFatal(usageErrorf("no Gorunfile here or in a parent folder: gorun init writes one, and -f names another"))
 	}
 
-	stdoutTTY := term.IsTerminal(int(os.Stdout.Fd()))
-	s := session{tui: !o.plain && stdoutTTY, interactive: stdoutTTY && term.IsTerminal(int(os.Stdin.Fd()))}
+	stdoutTTY := term.IsTerminal(os.Stdout.Fd())
+	s := session{tui: !o.plain && stdoutTTY, interactive: stdoutTTY && term.IsTerminal(os.Stdin.Fd())}
 	// Set up logging before anything interactive starts, so the TUI, the
 	// history view and the web server all keep library logs (including OTEL
 	// export errors) out of the terminal.
@@ -268,7 +266,7 @@ func printCommand(ctx context.Context, o *options) bool {
 		fmt.Print(script)
 	case "pull-model":
 		// one "what path" line each, which the Dockerfile reads to copy just these into the image
-		libs, model, err := llm.Pull(ctx, llm.Dir(), os.Stderr)
+		libs, model, err := pullModel(ctx)
 		check(err)
 		fmt.Println("llama.cpp", libs)
 		fmt.Println("model", model)
@@ -321,8 +319,7 @@ func ownCommand(ctx context.Context, o *options, s session) bool {
 		if o.live && o.filename != "" {
 			usageFatal(usageErrorf("gorun web --live shows only runs started elsewhere, so it takes no Gorunfile"))
 		}
-		web.Version = version
-		web.Run(o.filename, s.logPath, o.live)
+		runWeb(o, s)
 	case "add":
 		if len(o.names) > 0 {
 			return false

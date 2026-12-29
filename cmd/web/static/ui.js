@@ -579,6 +579,12 @@ function gorunLive() {
 			el.classList.toggle('text-amber-300', slow);
 			el.title = expect ? (slow ? 'Slower than usual: it usually takes ' : 'Usually takes ') + dur(expect) : '';
 		});
+		// a running task's bar fills by its usual time; only finishing takes it to the end
+		document.querySelectorAll('[data-fill-from]').forEach(function (el) {
+			var d = el.dataset, pct = Math.min(Math.max((now - d.fillFrom) * 100 / d.fillUsual, 0), +d.fillMax);
+			el.style.width = pct.toFixed(1) + '%';
+			el.parentElement.setAttribute('aria-valuenow', Math.floor(pct));
+		});
 		document.querySelectorAll('[data-eta]').forEach(function (el) {
 			var left = +el.dataset.from + +el.dataset.eta - now;
 			set(el, left > 0 ? 'usually ' + dur(+el.dataset.eta) + ' · about ' + dur(left) + ' left' : 'usually ' + dur(+el.dataset.eta) + ' · over by ' + dur(-left));

@@ -291,6 +291,8 @@
 	background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
 	animation: gorun-working 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
+/* the stripe on its own, for a task that can't say how far it has got */
+.gorun-working-only { background: linear-gradient(90deg, transparent, rgb(var(--accent-500)), transparent); }
 .gorun-bar { transition: width 0.7s var(--glide); }
 
 /* The Live page's ring: how far the running runs have got. */

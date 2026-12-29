@@ -146,6 +146,24 @@ Over SSH, with a server's `ssh` table (or one of its groups'): `username`, `port
 local one: only tasks marked `local = true` run there, on the machine gorun runs on. See
 [servers](gorunfile.md#servers).
 
+## How do I share one SSH login between servers?
+
+Put it on a server group and have each server join the group:
+
+```toml
+[server_groups.web.ssh]
+username = "deploy"
+identityfile = "~/.ssh/id_ed25519"
+
+[servers.hosts.web-1]
+hostname = "10.0.0.11"
+groups = ["web"]
+```
+
+A server's own `ssh` settings win over the group's, one by one, so a server on another port sets
+only `port`. In the web UI, use **Add a server group** on Set up → Servers, then the group's name in
+a server's **groups**. See [share one SSH login](gorunfile.md#share-one-ssh-login).
+
 ## My command has `{{` in it and gorun breaks it
 
 Set `raw = true` on the task. Its command, check, verify and copies are then used exactly as

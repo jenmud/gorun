@@ -43,7 +43,7 @@ const scale = (name) => Object.fromEntries(shades.map((s) => [s, `rgb(var(--${na
 module.exports = {
 	// a tap must not leave a hover look behind on a phone
 	future: { hoverOnlyWhenSupported: true },
-	content: ['../ui/**/*.templ', '../ui/**/*.go', '../../websrv/**/*.go', '../static/ui.js', './src/editor.js'],
+	content: ['../ui/**/*.templ', '../ui/**/*.go', '../../websrv/**/*.go', '../static/ui.js', '../static/timeline.js', '../static/map.js', './src/editor.js'],
 	theme: {
 		extend: {
 			colors: {

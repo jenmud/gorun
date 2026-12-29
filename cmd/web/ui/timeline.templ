@@ -1,0 +1,38 @@
+package ui
+
+import "github.com/jenmud/gorun/cmd/web/static"
+
+// timeline is the strip of runs above the history's list. timeline.js fills it from
+// /history/timeline: the line in the middle stays put, and the runs slide under it.
+templ timeline() {
+	<section id="timeline" class="card gt mb-5" aria-label="Timeline of runs" hidden>
+		<div class="flex items-center gap-2 px-4 pt-3">
+			<h2 class="text-[15px] font-semibold text-zinc-50">Timeline</h2>
+			<div class="gt-key max-sm:hidden" aria-hidden="true">
+				<span data-state="passed">Passed</span>
+				<span data-state="failed">Failed</span>
+				<span data-state="running">Going</span>
+				<span data-state="coming">Scheduled</span>
+			</div>
+			<div class="ml-auto flex items-center gap-1.5">
+				<button type="button" data-step="-1" aria-label="The run before" title="The run before" class="btn btn-soft btn-sm">
+					@icon("left")
+				</button>
+				<button type="button" data-step="1" aria-label="The run after" title="The run after" class="btn btn-soft btn-sm">
+					@icon("right")
+				</button>
+				<button type="button" data-latest class="btn btn-soft btn-sm">Latest</button>
+			</div>
+		</div>
+		<div class="gt-view">
+			<div class="gt-roll" tabindex="0" role="group" aria-label="Runs by time. The left and right arrow keys go from run to run, and Enter opens one.">
+				<div class="gt-track"></div>
+			</div>
+			<div class="gt-line" aria-hidden="true"><span class="gt-clock"></span></div>
+		</div>
+		<p class="gt-zone"></p>
+		<div class="gt-about" aria-live="polite"></div>
+		<div class="gt-spent" id="timeline-spent" hidden></div>
+	</section>
+	<script src={ static.TimelineSrc() } defer></script>
+}

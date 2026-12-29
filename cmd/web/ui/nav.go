@@ -24,6 +24,7 @@ var (
 	runLink      = navPage{Key: "run", Href: "/run", Label: "Run", Icon: "run"}
 	historyLink  = navPage{Key: "history", Href: "/history", Label: "History", Icon: "history"}
 	statsLink    = navPage{Key: "stats", Href: "/stats", Label: "Stats", Icon: "stats"}
+	mapLink      = navPage{Key: "map", Href: "/map", Label: "Map", Icon: "map"}
 	setupLink    = navPage{Href: "/config", Label: "Set up", Icon: "setup", Tabs: []navPage{
 		{Key: "setup", Href: "/setup", Label: "Get started", Icon: "start"},
 		{Key: "config", Href: "/config", Label: "Servers", Icon: "servers"},
@@ -47,7 +48,7 @@ func pages(ctx context.Context) []navPage {
 	if noGorunfile(ctx) {
 		return []navPage{livePageLink, historyLink, statsLink, assistantLink, helpPageLink}
 	}
-	return []navPage{livePageLink, runLink, historyLink, statsLink, setupLink, checkLink, assistantLink, helpPageLink}
+	return []navPage{livePageLink, runLink, mapLink, historyLink, statsLink, setupLink, checkLink, assistantLink, helpPageLink}
 }
 
 // dockPages are the links in a phone's bottom bar, beside its Menu button.

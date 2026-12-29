@@ -1,0 +1,118 @@
+package ui
+
+import (
+	"net/url"
+	"strings"
+
+	"github.com/jenmud/gorun/cmd/web/static"
+)
+
+// runServersPath opens the run page with servers ticked.
+func runServersPath(names ...string) templ.SafeURL {
+	return templ.SafeURL("/run?" + url.Values{"server": names}.Encode())
+}
+
+// members are all the servers of an area's group, wherever they are drawn.
+func (a MapArea) members() []string {
+	out := []string{}
+	for _, s := range a.Servers {
+		out = append(out, s.Name)
+	}
+	return append(out, a.Also...)
+}
+
+func (a MapArea) title() string {
+	if a.Name == "" {
+		return "No group"
+	}
+	return a.Name
+}
+
+// MapPage draws the servers by group, joined to gorun. map.js colours each by its last run,
+// lights the ones a run is on, and opens a server's card.
+templ MapPage(d MapPageData) {
+	@pageHead("Map", "map") {
+		Your servers by group, coloured by how their last run went. Tap one to see its runs, or to run something on it.
+	}
+	if !d.Loaded {
+		@notLoaded()
+	} else if d.Servers == 0 {
+		@emptyState("map", "No servers yet") {
+			Add your first one in <a href="/setup" class="text-accent hover:underline">Get started</a>, and it shows here.
+		}
+	} else {
+		if !d.History {
+			@flash("History is off, because the database could not be opened, so the map can't show how runs went.", true)
+		}
+		<div id="map" class="gm">
+			<div class="mb-4 flex flex-wrap items-center gap-3">
+				<div class="gm-key" data-counts aria-live="polite"></div>
+				if d.Servers > 8 {
+					<input type="search" data-find aria-label="Find a server" placeholder="Find a server, tag or group" class="field sm:ml-auto sm:w-72"/>
+				}
+			</div>
+			<div class="gm-world">
+				<svg class="gm-wires" aria-hidden="true"></svg>
+				<div class="gm-hub"><span class="gm-hub-mark">@icon("run")</span><span>gorun</span></div>
+				<div class="gm-areas">
+					for _, a := range d.Areas {
+						@mapArea(a)
+					}
+				</div>
+			</div>
+			<aside class="gm-card glass" role="dialog" aria-label="Server" tabindex="-1" hidden></aside>
+		</div>
+		<script src={ static.MapSrc() } defer></script>
+	}
+}
+
+templ mapArea(a MapArea) {
+	<section class="gm-area card" data-area={ a.Name } data-size={ mapAreaSize(len(a.Servers)) } aria-label={ a.title() }>
+		<header class="flex items-center gap-2">
+			<h2 class="min-w-0 truncate text-[15px] font-semibold text-zinc-50">{ a.title() }</h2>
+			<span class="tag">{ itoa(len(a.members())) }</span>
+			if len(a.members()) > 0 {
+				<a href={ runServersPath(a.members()...) } class="btn btn-tint btn-sm ml-auto" aria-label={ "Run on " + a.title() }>Run on all</a>
+			}
+		</header>
+		if len(a.members()) == 0 {
+			<p class="mt-3 text-sm text-zinc-500">No server is in this group.</p>
+		}
+		<ul class="gm-servers">
+			for _, s := range a.Servers {
+				<li>
+					@mapServer(s)
+				</li>
+			}
+		</ul>
+		if len(a.Also) > 0 {
+			<p class="mt-3 flex flex-wrap items-center gap-1.5 text-[13px] text-zinc-400">
+				Also in this group:
+				for _, name := range a.Also {
+					<button type="button" class="gm-also" data-goto={ name }>{ name }</button>
+				}
+			</p>
+		}
+	</section>
+}
+
+templ mapServer(s MapServer) {
+	<button type="button" class="gm-server" data-server={ s.Name } data-address={ s.Address } data-groups={ strings.Join(s.GroupNames, "\n") } data-tags={ s.Tags } data-distro={ s.Distro } data-tasks={ itoa(s.Tasks) } data-local?={ s.Local } data-run={ string(runServersPath(s.Name)) } data-edit={ string(editPath("host", s.Name)) } data-find-in={ strings.ToLower(strings.Join([]string{s.Name, s.Address, s.Tags, s.Groups, s.Distro}, " ")) }>
+		<span class="gm-dot">
+			@icon("servers")
+			<span class="gm-mark"></span>
+		</span>
+		<span class="gm-name">{ s.Name }</span>
+	</button>
+}
+
+// mapAreaSize says how much room an area takes: a group of many servers gets the whole width.
+func mapAreaSize(n int) string {
+	switch {
+	case n > 12:
+		return "large"
+	case n > 4:
+		return "medium"
+	}
+	return "small"
+}

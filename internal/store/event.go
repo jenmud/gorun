@@ -12,7 +12,7 @@ type Event struct {
 	Type      string `json:"type"`
 	GorunUUID string `json:"gorun_uuid"`
 
-	// process_started and process_finished
+	// process_started and process_finished; a task has started_at too
 	Title      string    `json:"title"`
 	Servers    []string  `json:"servers"`
 	StartedAt  string    `json:"started_at"`
@@ -133,6 +133,9 @@ func (s *Store) Apply(ctx context.Context, ev *Event) {
 		}
 		check("save task", s.UpsertTask(ctx, ev.GorunUUID, ev.Server, ev.Task, ev.State, ev.Command, ev.Stdout, ev.Stderr, ev.ExitCode, time.Duration(ev.Duration)))
 		check("set task envvars", s.SetTaskEnvVars(ctx, ev.GorunUUID, ev.Server, ev.Task, ev.EnvVars, ev.Vars))
+		if ev.StartedAt != "" {
+			check("set task start", s.SetTaskStarted(ctx, ev.GorunUUID, ev.Server, ev.Task, parseTime(ev.StartedAt)))
+		}
 		if ev.Check != nil || ev.Verify != nil || ev.OS != "" || ev.Variant != "" {
 			check("set task steps", s.SetTaskOS(ctx, ev.GorunUUID, ev.Server, ev.Task, ev.Check, ev.Verify, ev.OS, ev.Variant))
 		}

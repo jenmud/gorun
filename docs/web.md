@@ -324,7 +324,7 @@ docker push youruser/gorun:0.34.0
 
 ## The pages
 
-The header holds **Live**, **Run**, **History**, **Stats**, **Set up**, **Check**, **Assistant** and **Help**.
+The header holds **Live**, **Run**, **Map**, **History**, **Stats**, **Set up**, **Check**, **Assistant** and **Help**.
 **Set up** has a tab for each of its parts: [Get started](#get-started), Servers ([Config](#config)),
 [Tasks](#tasks), [Bundles](#bundles), [Schedules](#schedules), the [Library](#library), Settings
 ([Config](#config)) and, for stored Gorunfiles, All Gorunfiles. **Check** has two: **Your servers** ([Doctor](#doctor)) and
@@ -407,6 +407,24 @@ line ([screenshot](screenshot-web-upload.png)). **Stop** cancels a run started f
 **Ask the assistant** opens the [assistant](#assistant) on that run, **History** opens a finished
 run's saved copy, and **Clear finished** drops the runs that are over. **Start a run** opens the
 Run page, and **Stats** the charts.
+
+### Map
+
+Every server, in an area for its group, joined by a wire to gorun and coloured by how its last run
+went: passed, failed, stopped before its turn, or not run yet. Another server's failure in the same
+run doesn't count against it, and a dry run (**Check only**) doesn't change its colour. While a run is
+going its servers turn blue and the wires to their groups move; the page follows by itself.
+
+- **Tap a server** for its card: address, groups, tags, its last five runs, **Run on it** and **Edit**.
+  Its groups are outlined while the card is open.
+- **Run on all** opens the Run page with every server of that group ticked. Links can do the same:
+  `/run?server=web-1&server=web-2`.
+- **A server in several groups** is drawn in the first one it lists, and named under *Also in this
+  group* in the others. Servers in none are under *No group*.
+- With more than eight servers, **Find a server** fades the ones whose name, address, tags or groups
+  don't match.
+
+Runs are matched to servers by name, from the newest 300 runs in the history.
 
 ### Stats
 
@@ -616,7 +634,20 @@ starts, fails, finishes or changes something. Adding a token needs you signed in
 
 ### History
 
-Every run, newest first, with its title, when it started, how long it took and the result. A run
+The **Timeline** at the top shows runs by time. Drag or swipe it, or use the arrow keys, and the runs
+slide under a line that stays put; the one under the line is described below, and a tap on it opens
+it. A bar is longer for a longer run, runs that overlap sit under each other, and long quiet
+stretches are squeezed, so it isn't to scale. To the right of *now* is what the schedules run in the
+next seven days, up to three times each, without paused ones. **Latest** goes back to the newest run. The days and times along the bottom are in
+the timezone picked in the menu.
+
+Rest the mouse on a run, or press **Time spent** under the timeline, to see where its time went: a row
+for each server, the last to finish first, with its tasks where they ran and the three that took the
+longest numbered. Tasks that ran at once sit under each other, a grey one found nothing to change, and a
+gap is time spent connecting or waiting. Runs saved by gorun v0.71.0 and earlier have no start times, so
+their tasks are drawn one after another.
+
+Below it is every run, newest first, with its title, when it started, how long it took and the result. A run
 has each server's tasks, slowest first; open a task for its exit code, duration, command, stdout,
 stderr, env vars and vars.
 

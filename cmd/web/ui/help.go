@@ -11,7 +11,7 @@ var helpSteps = []HelpPart{
 	{"servers", "Add servers"}, {"tasks", "Add a task"}, {"library", "Use the task library"},
 	{"editor", "Write it in the editor"}, {"vim", "Vim keys"}, {"raw", "Raw mode"},
 	{"bundles", "Group tasks into bundles"}, {"doctor", "Check servers and the file"}, {"run", "Run it"}, {"live", "Watch it live"},
-	{"stats", "Read the stats"},
+	{"map", "See your servers on the map"}, {"stats", "Read the stats"},
 	{"history", "Look back in History"}, {"schedules", "Schedule it"}, {"assistant", "Ask the assistant"},
 	{"webhooks", "Start runs and hear about them with webhooks"}, {"phone", "Use it on a phone"},
 }

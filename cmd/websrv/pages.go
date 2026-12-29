@@ -99,6 +99,9 @@ func (a *app) runPage(w http.ResponseWriter, r *http.Request) {
 				d.NoTasks = append(d.NoTasks, s.Name)
 			}
 		}
+		for i, s := range d.Servers { // the Map links here with a server or a group picked
+			d.Servers[i].Selected = slices.Contains(r.URL.Query()["server"], s.Name)
+		}
 		d.Tasks = taskOptions(cfg)
 		d.Bundles = bundleOptions(cfg, r.URL.Query().Get("bundle"))
 	case msg == "":

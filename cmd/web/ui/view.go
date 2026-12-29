@@ -137,6 +137,28 @@ type RunRow struct {
 	MarkedStoppedBy string
 }
 
+// MapPageData is everything the Map page shows. The servers' states come after, from /map/data.
+type MapPageData struct {
+	Loaded  bool // a Gorunfile is open
+	History bool // the history is open, so there are states to show
+	Servers int
+	Areas   []MapArea
+}
+
+// MapArea is a server group on the map, or the servers in none when it has no name.
+type MapArea struct {
+	Name    string
+	Servers []MapServer
+	Also    []string // servers in this group that are drawn in another one, their first
+}
+
+// MapServer is a server on the map.
+type MapServer struct {
+	ServerOption
+	GroupNames []string
+	Distro     string
+}
+
 // HistoryPageData is everything the history list shows.
 type HistoryPageData struct {
 	Runs  []RunRow

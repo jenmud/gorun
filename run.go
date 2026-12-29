@@ -484,6 +484,7 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 		task.onPhase = func(phase Phase) {
 			ev := sr.running(task, phase)
 			numbered(&ev, attempt)
+			ev.StartedAt = started
 			if previous.Err != nil {
 				ev.ExitCode, ev.Stderr, ev.Err = previous.ExitCode, previous.Stderr, previous.Err
 				previous = TaskEvent{}
@@ -525,7 +526,7 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 		ev.Command, _ = task.task.CommandFor(server)
 	}
 	ev.Stdout, ev.Stderr, ev.ExitCode = string(task.stdout), string(task.stderr), task.exitCode
-	ev.Duration = time.Since(started)
+	ev.StartedAt, ev.Duration = started, time.Since(started)
 	c.emit(ev)
 	sr.finish(name, err)
 }

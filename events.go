@@ -136,6 +136,8 @@ type TaskEvent struct {
 	ExitCode  int               `json:"exit_code"`
 	Err       error             `json:"error,omitempty"`
 	Duration  time.Duration     `json:"duration"`
+	// StartedAt is when the task's first attempt started; zero for a task that never did.
+	StartedAt time.Time `json:"started_at,omitzero"`
 	// Attempt and Attempts are set when a task has retries configured. A
 	// running event with Attempt greater than one means the previous attempt
 	// failed and the task is being retried.

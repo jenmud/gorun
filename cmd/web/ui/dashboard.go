@@ -281,24 +281,6 @@ func serverProgress(srv *ServerInfo) int {
 	return done * 100 / total
 }
 
-// processProgress is the percentage of the run's tasks that have finished.
-func processProgress(p *ProcessState) int {
-	total := 0
-	done := 0
-	for _, name := range p.ServerOrder {
-		for _, t := range p.Servers[name].Tasks {
-			total++
-			if t.State >= 2 {
-				done++
-			}
-		}
-	}
-	if total == 0 {
-		return 0
-	}
-	return done * 100 / total
-}
-
 // itoa is strconv.Itoa, short enough to use in templates.
 func itoa(n int) string {
 	return strconv.Itoa(n)

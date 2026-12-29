@@ -395,8 +395,14 @@ Running runs come first, under **Running now**, then **Finished**. A running run
 has been going and, once a run with its title has finished before, how long it usually takes and
 about how long is left; it turns amber once it is over. A running task shows its time too, and a
 finished task that took more than twice its usual time is marked **slow** (the usual times are the
-medians of the last 50 finished runs in History). The bar under each run is split into done,
-failed, skipped and running tasks.
+medians of the last 50 finished runs in History).
+
+There are progress bars at three levels. The bar under each run is split into done, failed, skipped
+and running tasks. Open the run and each server has the same bar for its own tasks. Open a server
+and each task has one: empty while it waits, green once done, red if it failed, amber if skipped.
+A running task's bar fills by how long the task usually takes, so it is an estimate, and it waits
+just short of the end until the task finishes. A task gorun hasn't timed before shows a moving
+stripe instead.
 
 **Find a run or server** keeps the runs whose title, id, servers, tasks or who started them match every word
 typed, and **Failures only** keeps the runs with a failure; both stay set as the page updates.

@@ -4,6 +4,12 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- The docs show how to share one SSH login between servers with a group, step by step, and say which
+  settings are required. The assistant answers from them.
+- The **Add a server** form says the SSH user can be left empty when a group has the login.
+
 ## v0.69.1 (since v0.69.0)
 
 - The list of unsaved tasks keeps its rounded corners.

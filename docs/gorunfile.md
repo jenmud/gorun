@@ -14,6 +14,7 @@ New to gorun? Start with the [tutorial](tutorial.md). This page explains every o
   - [SSH or local](#ssh-or-local) · [Choosing a server's tasks](#choosing-a-servers-tasks) · [Server variables](#server-variables)
 - [Bundles](#bundles)
 - [Server groups and tags](#server-groups-and-tags)
+  - [Share one SSH login](#share-one-ssh-login)
 - [Splitting a large Gorunfile](#splitting-a-large-gorunfile)
 - [How settings combine](#how-settings-combine)
 - [Parallelism](#parallelism)
@@ -532,6 +533,32 @@ A bundle or server list then names `nginx` once, whatever the servers run.
 
 ## Servers
 
+A server is one `[servers.hosts.<name>]` table. A remote one needs a **login**, and every server
+needs **tasks to run**; the rest is optional:
+
+| What | Required? | Where it can be set |
+|---|---|---|
+| a user | yes, over SSH | `username` in its `ssh` table or a [group's](#share-one-ssh-login), or `User` in `~/.ssh/config` |
+| a key or password | yes, over SSH | `identityfile` or `password` in the same places, or `IdentityFile` in `~/.ssh/config` |
+| tasks | yes, unless `gorun run TASK` names them | `tasks` on the server, on a group it joins, or under `[servers]` |
+| `hostname` | no | the server's name is its address when unset |
+| `port` | no | `22` when unset |
+
+```toml
+[tasks.uptime]
+cmd = "uptime"
+
+[servers.hosts.web-1]
+hostname = "10.0.0.11"
+tasks = ["uptime"]
+    [servers.hosts.web-1.ssh]
+    username = "deploy"
+    identityfile = "~/.ssh/id_ed25519"
+```
+
+`gorun list servers` shows what each server will run, and `gorun doctor` checks that gorun can log
+in. A list under `[servers]` is for every server:
+
 ```toml
 [servers]
 tasks = ["@baseline"]              # what every server runs, unless it says otherwise
@@ -561,8 +588,10 @@ hostname = "db-01.internal"
   read from your SSH config: `config_file` if set, otherwise `~/.ssh/config`.
 - Without an `identityfile`, gorun offers every `IdentityFile` your SSH config lists for the host, in
   order, like `ssh` does. Keys that are missing or need a passphrase are skipped. An `identityfile`
-  in the Gorunfile is the only key offered.
-- Share logins through a [server group](#server-groups-and-tags).
+  in the Gorunfile is the only key offered, and it can't have a passphrase.
+- gorun doesn't try `~/.ssh/id_ed25519` or your own user name by itself, and doesn't use ssh-agent.
+  `password` is used as written: it isn't read from the environment.
+- Share logins through a [server group](#share-one-ssh-login).
 - The global `[ssh]` table only uses `config_file`, and setting it gives **every** server SSH
   settings, so servers that would have run locally then use SSH too, and skip their
   `local = true` tasks.
@@ -605,9 +634,9 @@ vars = { port = 9090, redirects = ["docs"] }   # host: wins over the group
 cmd = "echo {{.Hostname}} {{.Server.Vars.region}} {{.Server.Vars.port}}"
 ```
 
-The layers merge the same way [envvars](#environment-variables-and-secrets) do — global, then each
-group in order, then the bundle, then the host, later ones winning — so a host overrides its
-group. A value can be a string, a number, a boolean, a nested table or a list of tables, and it
+The layers merge the same way [envvars](#environment-variables-and-secrets) do: global, then each
+group in order, then the host, later ones winning, so a host overrides its group. A bundle's vars
+only fill in what none of those set. A value can be a string, a number, a boolean, a nested table or a list of tables, and it
 can be nested the same way task vars can:
 
 ```toml
@@ -662,8 +691,49 @@ that bundle's tasks (and their dependencies).
 
 ## Server groups and tags
 
-A **server group** holds settings that servers share by joining it: `tags`, `tasks`, `envvars`,
-`log_level` and an `ssh` table.
+A **server group** holds settings that servers share by joining it: an `ssh` table, `tasks`, `tags`,
+`envvars`, `vars`, `distro` and `log_level`. None is required, and no server has to be in a group.
+
+### Share one SSH login
+
+Make a group, give it an `ssh` table, and name the group in each server's `groups`. This is a whole
+Gorunfile:
+
+```toml
+[tasks.uptime]
+cmd = "uptime"
+
+[server_groups.web]                # 1. a group, called "web"
+tasks = ["uptime"]                 #    what its servers run
+    [server_groups.web.ssh]        # 2. the login they share
+    username = "deploy"
+    identityfile = "~/.ssh/id_ed25519"
+
+[servers.hosts.web-1]
+hostname = "10.0.0.11"
+groups = ["web"]                   # 3. join the group: no ssh table needed
+
+[servers.hosts.web-2]
+hostname = "10.0.0.12"
+groups = ["web"]
+    [servers.hosts.web-2.ssh]
+    port = 2222                    # only the port differs; the rest is the group's
+```
+
+- To add a shared login to a Gorunfile you have, `[server_groups.web.ssh]` with its `username` and
+  `identityfile` is enough. Then put `groups = ["web"]` on each server and take out its own `ssh`
+  settings, which would win over the group's.
+- `gorun list servers` shows an address with a port for each server that got the login, and `local`
+  for one that has none. `gorun doctor -g web` checks that gorun can log in to them.
+- **In the web UI:** on **Set up → Servers**, **Add a server group** with its SSH user and identity
+  file. Then type the group's name in **groups** when you add or edit a server, leave the server's
+  own SSH user and identity file empty, and press **Save**. For a port, **Edit** the group and use
+  **Raw**.
+- `unknown server group` means the server names a group that isn't in the file, and `unknown bundle`
+  or `unknown task` that the group's `tasks` lists one that isn't, often because only part of an
+  example was copied.
+
+### Tags, and more than one group
 
 **Tags** label servers so you can pick them (`-t web`, or in the picker). A server's tags are
 its own plus its groups'.
@@ -803,6 +873,7 @@ includes it. It only loads in `gorun web`; anywhere else it is an error, and the
 export adds the shared tasks to the zip so it loads anywhere. A stored Gorunfile can include only other stored
 ones: it is kept in the database, not as a file, so it has no folder for a local or git include
 to start from.
+
 ## Schedules
 
 A `[[schedule]]` table runs a task or bundle on every server, on a cron pattern or once at a
@@ -858,7 +929,7 @@ Both can be set at the top of the file; `max_task_parallel` can also be set per 
 
 ## Appendix: keys by section
 
-Every key, grouped by the table it belongs to. `gorun init --example` prints the same list in place.
+Every key, grouped by the table it belongs to. A key is optional unless its line says **required**. `gorun init --example` prints the same list in place.
 
 ### Top level
 
@@ -878,7 +949,7 @@ Every key, grouped by the table it belongs to. `gorun init --example` prints the
 
 | Key | Description |
 |---|---|
-| `cmd`, `cmd_file` | the command (pick one), a [template](#templates) |
+| `cmd`, `cmd_file` | **required** (one of them), unless the task has copies or parts per distribution: the command, a [template](#templates) |
 | `copy` (also `copies`, `upload`, `files`) | file copies |
 | `depends_on` | tasks that must run first |
 | `sudo` | run with `sudo -n` |
@@ -905,21 +976,22 @@ distributions](#servers-with-different-distributions). Each may set `cmd`, `cmd_
 
 | Key | Description |
 |---|---|
-| `src` | a file, or a directory copied recursively |
+| `src` | **required**, or `content`: a file, or a directory copied recursively |
 | `src_file` | alias for `src` |
 | `render` | fill the `src` file in as a template for each server (files are sent as they are without it) |
 | `content` | inline text written to `dst` (a template) |
-| `dst` (also `dst_path`, `dest`) | destination path on the server (a template) |
+| `dst` (also `dst_path`, `dest`) | **required**, or `dir`: destination path on the server (a template) |
 | `dir` | destination directory, keeping the source file name (a template) |
 | `raw` | keep `dst`, `dir` and `content` exactly as written |
 | `mode` (also `perm`) | file mode, e.g. `0644` |
+| `owner`, `group` | who owns it on the server; needs `sudo = true` on the task |
 
 ### `[bundles.<name>]`
 
 | Key | Description |
 |---|---|
 | `description` | one line, shown in lists |
-| `tasks` | task names and `@bundles` |
+| `tasks` | **required**: task names and `@bundles` |
 | `vars` | template variables for the tasks it pulls in |
 | `raw` | keep its `vars` exactly as written |
 
@@ -934,7 +1006,7 @@ distributions](#servers-with-different-distributions). Each may set `cmd`, `cmd_
 | `raw` | keep its `vars` and `envvars` exactly as written |
 | `log_level` | log level |
 | `distro` | its servers' distribution or family, used instead of reading `/etc/os-release` |
-| `[ssh]` | `username`, `port`, `identityfile`, `password`, `config_file` |
+| `[ssh]` | the login its servers share: `username`, `port`, `identityfile`, `password`, `config_file` |
 
 ### `[[schedule]]`
 
@@ -961,5 +1033,6 @@ the default, or `run`). See [schedules](schedules.md).
 | `vars` | template variables for this host (read as `{{.Server.Vars.KEY}}`) |
 | `raw` | keep its own `vars` and `envvars` exactly as written |
 | `log_level` | log level for this host |
+| `max_task_parallel` | tasks at once on this host, instead of the file's |
 | `distro` | its distribution (`ubuntu`, `rocky`, ...) or family, used instead of reading `/etc/os-release`; only tasks with [parts per distribution](#servers-with-different-distributions) need it |
-| `[ssh]` | `username`, `port`, `identityfile`, `password`, `config_file` |
+| `[ssh]` | **required** for a remote server, unless a group it joins has one: `username`, `port`, `identityfile`, `password`, `config_file` |

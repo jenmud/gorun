@@ -12,6 +12,7 @@ func TestSearchFindsTheSectionThatAnswers(t *testing.T) {
 		"How do environment variables work?":     "Environment variables",
 		"which model does the assistant use?":    "assistant",
 		"where can I learn more about gorun":     "learn gorun",
+		"how do I share ssh details in a group?": "Share one SSH login",
 		"what does missed = run do in schedules": "Schedules",
 	}
 	for q, want := range tests {

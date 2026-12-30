@@ -1,0 +1,54 @@
+id = "user"
+title = "Add a user"
+description = "Creates a login user with a home folder. The check skips it when the user is there already."
+starter = 3
+keywords = []
+
+[variants]
+debian = '''
+[tasks.<<name>>]
+description = "Add the user <<user>>"
+check = "id <<user>> >/dev/null 2>&1"
+cmd = "useradd --create-home --shell /bin/bash <<user>>"
+verify = "id <<user>>"
+sudo = true
+rerun = "safe"
+'''
+redhat = '''
+[tasks.<<name>>]
+description = "Add the user <<user>>"
+check = "id <<user>> >/dev/null 2>&1"
+cmd = "useradd --create-home --shell /bin/bash <<user>>"
+verify = "id <<user>>"
+sudo = true
+rerun = "safe"
+'''
+alpine = '''
+[tasks.<<name>>]
+description = "Add the user <<user>>"
+check = "id <<user>> >/dev/null 2>&1"
+cmd = "adduser -D <<user>> && echo '<<user>>:*' | chpasswd -e"
+verify = "id <<user>>"
+sudo = true
+rerun = "safe"
+'''
+arch = '''
+[tasks.<<name>>]
+description = "Add the user <<user>>"
+check = "id <<user>> >/dev/null 2>&1"
+cmd = "useradd --create-home --shell /bin/bash <<user>>"
+verify = "id <<user>>"
+sudo = true
+rerun = "safe"
+'''
+
+[[params]]
+name = "user"
+help = "The user name"
+example = "deploy"
+kind = "user"
+
+[[params]]
+name = "name"
+help = "What to call the task"
+default = "user-<<user>>"

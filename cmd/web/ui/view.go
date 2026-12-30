@@ -573,8 +573,12 @@ type TasksPageData struct {
 	Notice  string
 	Error   string
 
-	// the add form's file choices, and the task being edited, if any
-	Files       []FileOption
+	// the add form's starters, the one picked, if any, and its file choices
+	Starters []StarterLink
+	Starter  *StarterForm
+	Files    []FileOption
+
+	// the task being edited, if any
 	EditingName string
 	Edit        EditFields
 

@@ -1,6 +1,8 @@
 package gorun
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -10,6 +12,10 @@ import (
 // lint without errors or warnings, and with the same task names for every family.
 func TestCatalogEntriesRenderAndLoad(t *testing.T) {
 	if _, err := loadCatalog(); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("app.conf", nil, 0o644); err != nil { // what the file entry copies
 		t.Fatal(err)
 	}
 	entries := Catalog()
@@ -23,11 +29,11 @@ func TestCatalogEntriesRenderAndLoad(t *testing.T) {
 		var names string
 		for _, family := range e.Families() {
 			t.Run(e.ID+"/"+family, func(t *testing.T) {
-				text, err := e.Render(family, nil)
+				text, err := e.Render(family, e.Examples())
 				if err != nil {
 					t.Fatal(err)
 				}
-				got, _ := e.TaskNames(family, nil)
+				got, _ := e.TaskNames(family, e.Examples())
 				if joined := strings.Join(got, ","); names == "" {
 					names = joined
 				} else if joined != names {
@@ -115,7 +121,7 @@ func TestCatalogForEveryFamilyMatchesEachFamily(t *testing.T) {
 	}
 	for _, e := range Catalog() {
 		t.Run(e.ID, func(t *testing.T) {
-			text, err := e.Render("", nil)
+			text, err := e.Render("", e.Examples())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -129,7 +135,7 @@ func TestCatalogForEveryFamilyMatchesEachFamily(t *testing.T) {
 					}
 					continue
 				}
-				single, err := e.Render(f, nil)
+				single, err := e.Render(f, e.Examples())
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -146,5 +152,93 @@ func TestCatalogForEveryFamilyMatchesEachFamily(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The starters come first, in their order, and are few.
+func TestStarters(t *testing.T) {
+	var ids []string
+	for _, e := range Starters() {
+		ids = append(ids, e.ID)
+	}
+	if got := strings.Join(ids, " "); got != "package service user file folder" {
+		t.Errorf("starters = %s", got)
+	}
+	if first := Catalog()[0].ID; first != "package" {
+		t.Errorf("the catalog starts with %s", first)
+	}
+}
+
+// Values left out follow the ones given, and each must be fit for where it is written.
+func TestCatalogValues(t *testing.T) {
+	for _, tc := range []struct{ id, values, want, err string }{
+		{"package", "pkg=nginx", "[tasks.nginx]", ""},
+		{"package", "pkg=python3.11", "[tasks.python3-11]", ""},
+		{"package", "pkg=nginx name=a.b", "", "isn't a usable name"},
+		{"package", "", "", "needs pkg"},
+		{"service", "pkg=redis svc=redis-server", "[tasks.redis-server-install]", ""},
+		{"user", "user=deploy", "[tasks.user-deploy]", ""},
+		{"user", "user=Deploy", "", "isn't a usable user"},
+		{"file", "src=conf/a.conf dst=/etc/a/a.conf", "[tasks.copy-a-conf]", ""},
+		{"file", "src=a dst=/etc/a/", "", "isn't a usable dst"},
+		{"file", "src=a dst=/a mode=rw", "", "isn't a usable mode"},
+		{"folder", "path=srv", "", "isn't a usable path"},
+		{"folder", "path=/", "", "isn't a usable path"},
+		{"folder", "path=/srv/app", "[tasks.folder-app]", ""},
+	} {
+		values := map[string]string{}
+		for _, kv := range strings.Fields(tc.values) {
+			k, v, _ := strings.Cut(kv, "=")
+			values[k] = v
+		}
+		e, _ := CatalogEntryByID(tc.id)
+		text, err := e.Render(FamilyDebian, values)
+		switch {
+		case tc.err != "" && (err == nil || !strings.Contains(err.Error(), tc.err)):
+			t.Errorf("%s %s: err = %v, want %q", tc.id, tc.values, err, tc.err)
+		case tc.err == "" && (err != nil || !strings.Contains(text, tc.want)):
+			t.Errorf("%s %s: %v, want %s in\n%s", tc.id, tc.values, err, tc.want, text)
+		}
+	}
+}
+
+// What most families share is written once, and only the odd one out gets a part.
+func TestCatalogWritesSharedSettingsOnce(t *testing.T) {
+	e, _ := CatalogEntryByID("user")
+	text, err := e.Render("", map[string]string{"user": "bob"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(text, "useradd") != 1 || !strings.Contains(text, "[tasks.user-bob.alpine]\ncmd = \"adduser -D bob ") || strings.Contains(text, "debian") {
+		t.Errorf("wrote\n%s", text)
+	}
+}
+
+// Tasks are saved as they were written, comments and all, unless a line in one could be taken for
+// a table's header.
+func TestTaskChangesKeepTheText(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "Gorunfile")
+	if err := os.WriteFile(file, []byte("title = \"x\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mine := "# mine\n[tasks.a]\nverify = \"true\"  # sure\ncmd = \"echo a\"\n\n[tasks.a.alpine]\ncmd = 'echo \"b\"'"
+	odd := "[tasks.b]\ncmd = \"\"\"\nif true; then\n[ -f /x ]\nfi\"\"\""
+	changes, err := TaskChanges(mine+"\n\n"+odd+"\n", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveChanges(changes); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(file)
+	if !strings.Contains(string(data), mine) {
+		t.Errorf("not kept as written:\n%s", data)
+	}
+	var cfg Config
+	if err := cfg.LoadFile(file); err != nil || !strings.Contains(cfg.Tasks["b"].Cmd, "[ -f /x ]\nfi") {
+		t.Errorf("task b: %v\n%s", err, data)
+	}
+	if _, err := TaskChanges("[tasks.c]\n[[tasks.c.copy]]\nsrc = \"nope\"\ndst = \"/x\"\n", file); err == nil || !strings.Contains(err.Error(), "isn't there") {
+		t.Errorf("a copy of a missing file: %v", err)
 	}
 }

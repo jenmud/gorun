@@ -235,9 +235,10 @@ gorun -t prod                           # the picker, with only the prod servers
 gorun init  # asks for your servers, the login and some starting tasks
 gorun init prod/Gorunfile --hosts 'web1=10.0.0.5,web2=10.0.0.6:2222' --user deploy \
     --add service:pkg=nginx,svc=nginx,name=nginx --add fail2ban
-gorun add                         # the library: what each entry does, asks for and runs on
+gorun add package:nginx           # write a task that installs nginx
+gorun add                         # what else it can write: the task library
 gorun add --distro alpine         # only the entries with Alpine tasks
-gorun add firewall-port:port=443  # save one entry's tasks into the Gorunfile
+gorun add firewall-port:port=443  # give a value by its name
 gorun add chrony --distro rocky   # only Rocky's commands, for a Gorunfile of Rocky servers
 ```
 
@@ -253,7 +254,49 @@ the entry has, and gorun reads each server's `/etc/os-release` and runs its part
 can be any mix. With `--distro`, it writes only that distribution's commands and tags the group
 with its family, such as `redhat`, so a later `gorun add` does the same.
 
-The **task library** is a catalog built into gorun. Each entry is written for each distribution's
+### Starting a task
+
+`gorun add` writes the first draft of a task for you. The five **starters** are the everyday ones:
+
+| You type | The task it writes |
+|---|---|
+| `gorun add package:nginx` | installs a package |
+| `gorun add service:nginx` | installs a package, starts its service, and starts it at boot. If the service has another name: `service:pkg=redis,svc=redis-server` |
+| `gorun add user:deploy` | adds a user with a home folder |
+| `gorun add folder:/srv/app` | makes a folder. Also takes `owner` (`root`) and `mode` (`755`) |
+| `gorun add file:src=app.conf,dst=/etc/app/app.conf` | copies a file from beside your Gorunfile, and again whenever you change it. Also takes `mode` (`644`) |
+
+It is an ordinary task in your own Gorunfile, with its check, command and verify there to read:
+
+```toml
+[tasks.nginx]
+description = "Install nginx"
+check = "dpkg -s nginx 2>/dev/null | grep -q 'ok installed'"
+cmd = "apt-get update && apt-get install -y nginx"
+verify = "dpkg -s nginx 2>/dev/null | grep -q 'ok installed'"
+envvars = { DEBIAN_FRONTEND = "noninteractive" }
+sudo = true
+retries = 2
+rerun = "safe"
+```
+
+- **It is yours.** Change it as you like. gorun never changes it afterwards, so updating gorun can't
+  break it, and a better starter in a newer gorun doesn't reach tasks you already have.
+- **It is written for your servers.** When gorun knows they all run one distribution, from their
+  `distro`, their tags, or in the web UI from earlier runs, it writes that one's commands. Otherwise
+  the task has a [part for each distribution](gorunfile.md#servers-with-different-distributions).
+- **When something changes on a distribution**, the task's verify fails and says so, and you fix that
+  line, as in any task you wrote. The starters are tested every week on Ubuntu, Debian, Rocky,
+  Fedora, Alpine and Arch.
+- **Run it** with `gorun check nginx`, which only looks, then `gorun run nginx`. To do it on every run,
+  list it in a server's tasks or in a bundle.
+
+In a terminal, `gorun add package` asks which package. The file starter sends the file to `.gorun/` in
+the login user's home folder and moves it into place as root, since that user can't write to `/etc`.
+
+### The task library
+
+The starters are part of the **task library**, a catalog built into gorun, which has bigger tasks too. Each entry is written for each distribution's
 package manager and init system, under the same task names, and every one has a check that skips
 it when there is nothing to do and a verify that confirms the change:
 
@@ -261,6 +304,9 @@ it when there is nothing to do and a verify that confirms the change:
 |---|---|---|---|---|---|
 | `package` | install one package | apt-get | dnf | apk | pacman |
 | `service` | install a package, start its service at boot | apt-get, systemd | dnf, systemd | apk, OpenRC | pacman, systemd |
+| `user` | add a user | useradd | useradd | adduser | useradd |
+| `file` | copy a file into place | ✓ | ✓ | ✓ | ✓ |
+| `folder` | make a folder | ✓ | ✓ | ✓ | ✓ |
 | `docker` | install Docker Engine | Docker's install script | Docker's dnf repository | apk, OpenRC | pacman |
 | `fail2ban` | ban addresses after failed SSH logins | ✓ | ✓ (from EPEL) | ✓ | ✓ |
 | `firewall-port` | allow one TCP port | ufw | firewalld | | |
@@ -289,20 +335,18 @@ table in `support.go`. An old release may still work, but a task can fail at its
 as `apt-get update` on an end-of-life Ubuntu, which the library doesn't work around.
 
 `--distro` takes `ubuntu`, `debian`, `rhel`, `rocky`, `alma`, `fedora`, `alpine` or `arch` (or the
-family: `debian`, `redhat`, `alpine`, `arch`), or `any`. Without it, `gorun add` uses the family the
-Gorunfile's server tags name, as a Gorunfile from an older `gorun init` has, else it writes every
-distribution's part. With one distribution, an entry with no tasks for it is refused. Written for
+family: `debian`, `redhat`, `alpine`, `arch`), or `any`. Without it, `gorun add` uses the one all
+your servers run, when their tags or `distro` say, else it writes every distribution's part. With one distribution, an entry with no tasks for it is refused. Written for
 every distribution, an entry that has no tasks for some (`firewall-port` and `auto-updates` have
 none for Alpine and Arch) fails on those servers before anything runs, and `gorun doctor` says so
 first. Package and service names can differ between distributions (`redis-server` on Debian,
 `redis` elsewhere), so set `pkg` and `svc` for yours.
 
-`gorun add` saves the entry's tasks into the Gorunfile; they run once a server or bundle lists them.
 Values may hold letters, digits and `. _ : / @ + = -` only, because they are written into
-commands. The entries are written from each distribution's documented commands; try a new one
+commands. The bigger entries are written from each distribution's documented commands; try a new one
 with `gorun check` (a dry run) before the first real run.
 
-The web UI has the same: **Library** adds an entry to the open Gorunfile, and **Gorunfiles →
+The web UI has the same: **Tasks → Add a task** has the starters, **Library** adds an entry to the open Gorunfile, and **Gorunfiles →
 Set one up with a few questions** is `gorun init` (see [the web UI](web.md#library)).
 
 ## Checking a Gorunfile before you run it

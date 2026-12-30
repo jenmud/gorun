@@ -1,0 +1,44 @@
+id = "file"
+title = "Copy a file"
+description = "Puts a file from beside your Gorunfile onto the server, with the permissions you pick. It is sent to the login user's .gorun folder and moved into place as root. The check skips it when the server has the same file already."
+starter = 4
+keywords = []
+
+[variants]
+any = '''
+[tasks.<<name>>]
+description = "Copy <<src>> to <<dst>>"
+check_copies = true
+check = 'test "$(md5sum < .gorun/<<name>>)" = "$(md5sum < <<dst>>)"'
+cmd = "install -D -m <<mode>> .gorun/<<name>> <<dst>>"
+verify = "test -f <<dst>>"
+sudo = true
+rerun = "safe"
+
+[[tasks.<<name>>.copy]]
+src = "<<src>>"
+dst = ".gorun/<<name>>"
+'''
+
+[[params]]
+name = "src"
+help = "The file here, beside your Gorunfile"
+example = "app.conf"
+kind = "path"
+
+[[params]]
+name = "dst"
+help = "Where it goes on the server"
+example = "/etc/app/app.conf"
+kind = "file"
+
+[[params]]
+name = "mode"
+help = "Its permissions"
+default = "644"
+kind = "mode"
+
+[[params]]
+name = "name"
+help = "What to call the task"
+default = "copy-<<dst>>"

@@ -16,6 +16,15 @@ func TestParseAdd(t *testing.T) {
 	if err != nil || e.ID != "package" || e.Params["pkg"] != "jq" || e.Params["name"] != "jq" {
 		t.Errorf("parseAdd = %+v, %v", e, err)
 	}
+	if e, err := parseAdd("package:jq"); err != nil || e.Params["pkg"] != "jq" {
+		t.Errorf("a value alone: %+v, %v", e, err)
+	}
+	for _, id := range []string{"nginx", "packge"} {
+		want := map[string]string{"nginx": "gorun add package:nginx", "packge": "did you mean package?"}[id]
+		if _, err := parseAdd(id); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", id, err, want)
+		}
+	}
 	for _, bad := range []string{"nope", "package:pkg", "package:=x"} {
 		if _, err := parseAdd(bad); err == nil {
 			t.Errorf("%q was accepted", bad)
@@ -62,8 +71,8 @@ func TestRunInitWizard(t *testing.T) {
 		"web1=10.0.0.5, web2", // servers
 		"deploy",              // user
 		"",                    // key
-		"1 9",                 // catalog picks: auto-updates and service
-		"", "", "",            // defaults of service's params
+		"6 2",                 // catalog picks: auto-updates and service
+		"", "nginx",           // the package has no default, so it is asked for again
 		"",
 	}, "\n") + "\n"
 	var out bytes.Buffer
@@ -148,7 +157,7 @@ func TestRunAddAndLintOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := runAdd(&out, &cfg, []string{"firewall-port:port=8080"}, "rocky"); err != nil || !strings.Contains(out.String(), "allow-8080") || !strings.Contains(out.String(), "RHEL") {
+	if err := runAdd(nil, &out, &cfg, []string{"firewall-port:port=8080"}, "rocky"); err != nil || !strings.Contains(out.String(), "allow-8080") || !strings.Contains(out.String(), "RHEL") {
 		t.Fatalf("runAdd = %v, %q", err, out.String())
 	}
 	var again gorun.Config
@@ -160,7 +169,7 @@ func TestRunAddAndLintOutput(t *testing.T) {
 	if !strings.Contains(again.Tasks["allow-8080"].Cmd, "firewall-cmd") {
 		t.Errorf("not the firewalld task: %q", again.Tasks["allow-8080"].Cmd)
 	}
-	if err := runAdd(&out, &again, []string{"firewall-port:port=9090"}, "alpine"); err == nil || !strings.Contains(err.Error(), "no tasks for Alpine") {
+	if err := runAdd(nil, &out, &again, []string{"firewall-port:port=9090"}, "alpine"); err == nil || !strings.Contains(err.Error(), "no tasks for Alpine") {
 		t.Errorf("firewall-port on Alpine: %v", err)
 	}
 	if !strings.Contains(out.String(), "allow-8080") || !strings.Contains(out.String(), "never runs") {
@@ -168,6 +177,34 @@ func TestRunAddAndLintOutput(t *testing.T) {
 	}
 	if nodes := lintTreeNodes(again.Lint()); len(nodes) == 0 || len(nodes[0].children) == 0 {
 		t.Errorf("tree = %+v", nodes)
+	}
+}
+
+// In a terminal, gorun add asks for what an entry needs, then shows the task it wrote.
+func TestRunAddAsks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Gorunfile")
+	if err := os.WriteFile(path, []byte("[servers.hosts.a]\nhostname = \"a\"\ndistro = \"ubuntu\"\n[servers.hosts.a.ssh]\nusername = \"u\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var cfg gorun.Config
+	if err := cfg.LoadFile(path); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := runAdd(strings.NewReader("\njq\n"), &out, &cfg, []string{"package"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"such as nginx", "[tasks.jq]\n", "apt-get install -y jq", "ordinary task", "gorun check jq"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, out.String())
+		}
+	}
+	// its only server runs Ubuntu, so the other distributions are left out
+	if strings.Contains(out.String(), "pacman") {
+		t.Errorf("wrote Arch's part too:\n%s", out.String())
+	}
+	if err := runAdd(nil, &out, &cfg, []string{"package"}, ""); err == nil || !strings.Contains(err.Error(), "needs pkg") {
+		t.Errorf("no value and no terminal: %v", err)
 	}
 }
 

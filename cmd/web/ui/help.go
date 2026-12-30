@@ -95,7 +95,7 @@ var helpEnv = []HelpRow{
 	{`gorun init`, "write a new Gorunfile from a few questions, checking each server, as Gorunfiles → Set one up does"},
 	{`gorun why`, "why the newest failed run failed, and the likely fix"},
 	{`gorun add --distro rocky`, "the task library, for one distribution, as the Library tab"},
-	{`gorun add package:pkg=jq`, "save a library entry's tasks into the Gorunfile"},
+	{`gorun add package:jq`, "write a task that installs jq; also service:, user:, folder: and file:"},
 	{`gorun doctor`, "check the Gorunfile, then that the servers are ready, as Check"},
 	{`gorun doctor --no-ssh`, "check the Gorunfile for mistakes, as Check → The Gorunfile"},
 	{`GORUN_ADDRESS=127.0.0.1:9090`, "where it listens (default :8080)"},

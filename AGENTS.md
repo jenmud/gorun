@@ -41,6 +41,11 @@
 - `docs/docs.go` (package `docs`) embeds `docs/*.md` and keyword-searches them by heading: the
   assistant sends the best sections with questions about gorun, so a docs change reaches its
   answers without retraining. `docs/faq.md` holds the questions people ask most.
+- `catalog/*.toml` is the task library. An entry with `starter = N` is a starter: the few everyday
+  tasks offered by **Add a task** and first by `gorun add`. MUD's rule is that people write their own
+  tasks, so a starter writes an ordinary task into their Gorunfile and gorun never changes it
+  afterwards. Keep them few, basic and free of the assistant. `scripts/starters/test.sh DISTRO...` runs them on
+  real servers in containers, and `.github/workflows/starters.yml` does each week.
 - `training/` fine-tunes the assistant's model (see its README). Its seeds become conversations in
   `cmd/websrv/dataset_test.go` (build tag `dataset`), through the real prompts, so a change to the
   assistant's prompt or context only reaches a trained model after rebuilding the data and

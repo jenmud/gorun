@@ -18,6 +18,11 @@ import (
 
 // tasksPage lists every task of the loaded file with its settings, like the terminal's task list.
 func (a *app) tasksPage(w http.ResponseWriter, r *http.Request) {
+	a.renderTasks(w, r, http.StatusOK, nil)
+}
+
+// renderTasks shows the Tasks page, with the add form as started, or as the address asks for.
+func (a *app) renderTasks(w http.ResponseWriter, r *http.Request, status int, started *ui.StarterForm) {
 	a.mu.Lock()
 	cfg := a.cfg
 	a.mu.Unlock()
@@ -31,6 +36,12 @@ func (a *app) tasksPage(w http.ResponseWriter, r *http.Request) {
 		}
 		d.Tasks = taskCards(cfg, a.taskAverages(r.Context()))
 		d.Files = fileOptions(cfg)
+		for _, e := range gorun.Starters() {
+			d.Starters = append(d.Starters, ui.StarterLink{ID: e.ID, Title: e.Title})
+		}
+		if d.Starter = started; started == nil {
+			d.Starter = starterForm(r.URL.Query().Get("start"), a.pageFamily(r, cfg), r.URL.Query())
+		}
 		if name := r.URL.Query().Get("edit"); name != "" {
 			a.mu.Lock()
 			pending := slices.Clone(a.pending)
@@ -42,6 +53,9 @@ func (a *app) tasksPage(w http.ResponseWriter, r *http.Request) {
 				d.HistoryOf, d.History = a.entityHistory(r.Context(), cfg, pending, kindTask, name)
 			}
 		}
+	}
+	if status != http.StatusOK {
+		w.WriteHeader(status)
 	}
 	a.page(w, r, "Tasks", "tasks", ui.TasksPage(d))
 }

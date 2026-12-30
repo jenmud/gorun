@@ -16,21 +16,56 @@ import (
 	"github.com/jenmud/gorun"
 )
 
-// parseAdd reads a -add value: a catalog id, then optionally :name=value,name=value.
+// parseAdd reads a gorun add argument: a catalog id, then optionally :name=value,name=value. A
+// value without a name is the entry's first one, so package:nginx is package:pkg=nginx.
 func parseAdd(spec string) (gorun.InitEntry, error) {
 	id, rest, _ := strings.Cut(spec, ":")
 	e := gorun.InitEntry{ID: id, Params: map[string]string{}}
-	if _, ok := gorun.CatalogEntryByID(id); !ok {
-		return e, fmt.Errorf("gorun add %s: the library has no such entry; gorun add lists them", id)
+	entry, ok := gorun.CatalogEntryByID(id)
+	if !ok {
+		return e, unknownEntry(id)
 	}
-	for _, kv := range strings.FieldsFunc(rest, func(r rune) bool { return r == ',' }) {
+	for i, kv := range strings.FieldsFunc(rest, func(r rune) bool { return r == ',' }) {
 		k, v, ok := strings.Cut(kv, "=")
-		if !ok || k == "" {
+		isName := slices.ContainsFunc(entry.Params, func(p gorun.CatalogParam) bool { return p.Name == kv })
+		if !ok && !isName && i == 0 && len(entry.Params) > 0 {
+			k, v = entry.Params[0].Name, kv
+		} else if !ok || k == "" {
 			return e, fmt.Errorf("gorun add %s: %q isn't name=value", id, kv)
 		}
 		e.Params[k] = v
 	}
 	return e, nil
+}
+
+// unknownEntry says the library has no id, and what was likely meant: a near name, or a package.
+func unknownEntry(id string) error {
+	var ids []string
+	for _, e := range gorun.Catalog() {
+		ids = append(ids, e.ID)
+	}
+	if near := suggest(id, ids); len(near) > 0 {
+		return fmt.Errorf("gorun add %s: the library has no such entry; did you mean %s?", id, near[0])
+	}
+	return fmt.Errorf("gorun add %s: the library has no such entry; gorun add lists them. To install the package %s: gorun add package:%s", id, id, id)
+}
+
+// askMissing asks for the values entries need and weren't given. The rest have defaults, which
+// are there to change in the task it writes.
+func askMissing(r *bufio.Reader, out io.Writer, entries []gorun.InitEntry) error {
+	for _, e := range entries {
+		entry, _ := gorun.CatalogEntryByID(e.ID)
+		for _, p := range entry.Params {
+			for p.Default == "" && e.Params[p.Name] == "" {
+				v, err := ask(r, out, fmt.Sprintf("%s, such as %s", p.Help, p.Example), "")
+				if err != nil {
+					return err
+				}
+				e.Params[p.Name] = v
+			}
+		}
+	}
+	return nil
 }
 
 func parseAdds(specs []string) ([]gorun.InitEntry, error) {
@@ -72,11 +107,17 @@ func writtenFor(family string) string {
 	return gorun.FamilyLabel(family)
 }
 
-// runAdd saves catalog entries, written for distro, into the loaded Gorunfile.
-func runAdd(w io.Writer, cfg *gorun.Config, specs []string, distro string) error {
+// runAdd saves catalog entries, written for distro, into the loaded Gorunfile, and shows the tasks
+// it wrote. With in, a terminal, it asks for what they still need.
+func runAdd(in io.Reader, w io.Writer, cfg *gorun.Config, specs []string, distro string) error {
 	entries, err := parseAdds(specs)
 	if err != nil {
 		return err
+	}
+	if in != nil {
+		if err := askMissing(bufio.NewReader(in), w, entries); err != nil {
+			return err
+		}
 	}
 	family, err := familyFor(cfg, distro)
 	if err != nil {
@@ -86,8 +127,41 @@ func runAdd(w io.Writer, cfg *gorun.Config, specs []string, distro string) error
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(w, "added %s to %s, written for %s\nthey run once a server or bundle lists them: put them in a server's tasks, or in a bundle\n", strings.Join(names, ", "), cfg.Path, writtenFor(family))
+	for _, e := range entries {
+		entry, _ := gorun.CatalogEntryByID(e.ID)
+		text, err := entry.Render(family, e.Params)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(w, "%s\n\n", strings.TrimSpace(text))
+	}
+	f := fileFlag(cfg.Path)
+	if found, ok := findGorunfile(); ok && sameFile(found, cfg.Path) {
+		f = ""
+	}
+	run := strings.Join(names, " ") + f
+	what := "it is an ordinary task: change it as you like, gorun won't touch it again"
+	if len(names) > 1 {
+		what = "they are ordinary tasks: change them as you like, gorun won't touch them again"
+	}
+	fmt.Fprintf(w, `added to %s, written for %s
+%s
+
+next: gorun check %s  shows what would change, and changes nothing
+      gorun run %s    does it
+to do it on every run, list it in a server's tasks or in a bundle
+`, cfg.Path, writtenFor(family), what, run, run)
 	return nil
+}
+
+// sameFile reports whether two paths are one file.
+func sameFile(a, b string) bool {
+	x, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	y, err := os.Stat(b)
+	return err == nil && os.SameFile(x, y)
 }
 
 // printFindings writes the lint findings as lines.
@@ -253,10 +327,10 @@ func printCatalog(w io.Writer, entries []gorun.CatalogEntry) {
 	for _, e := range entries {
 		fmt.Fprintf(w, "%s — %s\n    %s\n    for: %s\n", e.ID, e.Title, e.Description, familyNames(e))
 		for _, p := range e.Params {
-			fmt.Fprintf(w, "    %s=%s  %s\n", p.Name, p.Default, p.Help)
+			fmt.Fprintf(w, "    %s\n", paramLine(p, "  "))
 		}
 	}
-	fmt.Fprintln(w, "\nadd one with: gorun add package:pkg=jq,name=jq\nit is written for every distribution, and each server runs its own part; --distro ubuntu (or rocky, alpine, arch) writes one only")
+	fmt.Fprintln(w, "\nadd one with: gorun add package:nginx\nit is written into your Gorunfile as an ordinary task, yours to change, for every distribution, and each server runs its own part; --distro ubuntu (or rocky, alpine, arch) writes one only")
 }
 
 // catalogTreeNodes is a tree of the catalog's entries with their params and the tasks they add.
@@ -267,14 +341,45 @@ func catalogTreeNodes(entries []gorun.CatalogEntry) []*treeNode {
 		n.children = append(n.children, &treeNode{label: e.Description, detailSep: " "})
 		n.children = append(n.children, &treeNode{label: "for", detail: familyNames(e), detailSep: " "})
 		for _, p := range e.Params {
-			n.children = append(n.children, &treeNode{label: p.Name + "=" + p.Default, detail: p.Help})
+			n.children = append(n.children, &treeNode{label: paramLine(p, " — ")})
 		}
-		if names, err := e.TaskNames(e.Families()[0], nil); err == nil {
+		if names, err := e.TaskNames(e.Families()[0], e.Examples()); err == nil {
 			n.children = append(n.children, &treeNode{label: "adds", detail: strings.Join(names, ", "), detailSep: " "})
 		}
+		n.children = append(n.children, &treeNode{label: "add it with", detail: "gorun add " + addExample(e), detailSep: " "})
 		nodes = append(nodes, n)
 	}
 	return nodes
+}
+
+// paramLine is a param with its default, or an example of what it needs, and what it is for.
+func paramLine(p gorun.CatalogParam, sep string) string {
+	switch {
+	case p.Default == "":
+		return p.Name + sep + p.Help + ", such as " + p.Example
+	case strings.HasPrefix(p.Default, "<<"), strings.Contains(p.Default, "-<<"):
+		return p.Name + sep + p.Help + " (filled in for you)"
+	}
+	return p.Name + "=" + p.Default + sep + p.Help
+}
+
+// addExample is a gorun add argument that writes e with example values.
+func addExample(e gorun.CatalogEntry) string {
+	examples := e.Examples()
+	var values []string
+	for _, p := range e.Params {
+		if v, ok := examples[p.Name]; ok {
+			values = append(values, p.Name+"="+v)
+		}
+	}
+	switch len(values) {
+	case 0:
+		return e.ID
+	case 1:
+		_, v, _ := strings.Cut(values[0], "=")
+		return e.ID + ":" + v
+	}
+	return e.ID + ":" + strings.Join(values, ",")
 }
 
 // initFlags are what gorun init is given on the command line; the wizard asks for the rest.
@@ -555,11 +660,18 @@ func askTasks(r *bufio.Reader, out io.Writer, spec *gorun.InitSpec) error {
 		e := catalog[n-1]
 		entry := gorun.InitEntry{ID: e.ID, Params: map[string]string{}}
 		for _, p := range e.Params {
-			v, err := ask(r, out, fmt.Sprintf("  %s: %s", e.ID, p.Help), p.Default)
-			if err != nil {
-				return err
+			if strings.Contains(p.Default, "<<") {
+				continue // it follows from the others
 			}
-			entry.Params[p.Name] = v
+			question := fmt.Sprintf("  %s: %s", e.ID, p.Help)
+			if p.Default == "" {
+				question += ", such as " + p.Example
+			}
+			for entry.Params[p.Name] == "" {
+				if entry.Params[p.Name], err = ask(r, out, question, p.Default); err != nil {
+					return err
+				}
+			}
 		}
 		spec.Entries = append(spec.Entries, entry)
 	}

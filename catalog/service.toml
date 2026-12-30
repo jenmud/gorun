@@ -1,15 +1,16 @@
 id = "service"
-title = "Install a package and keep its service running"
+title = "Install a service"
 description = "Installs a package, then starts its service and starts it at boot: systemd, or OpenRC on Alpine. Package and service names can differ between distributions, such as redis-server on Debian and redis elsewhere."
+starter = 2
 keywords = ["install keep running", "install start boot", "install starts boot", "install enabled running", "enabled and running"]
 
 [variants]
 debian = '''
 [tasks.<<name>>-install]
 description = "Install <<pkg>>"
-check = "dpkg -s <<pkg>> >/dev/null 2>&1"
+check = "dpkg -s <<pkg>> 2>/dev/null | grep -q 'ok installed'"
 cmd = "apt-get update && apt-get install -y <<pkg>>"
-verify = "dpkg -s <<pkg>> >/dev/null 2>&1"
+verify = "dpkg -s <<pkg>> 2>/dev/null | grep -q 'ok installed'"
 envvars = { DEBIAN_FRONTEND = "noninteractive" }
 sudo = true
 retries = 2
@@ -85,14 +86,14 @@ rerun = "safe"
 [[params]]
 name = "pkg"
 help = "The package to install"
-default = "nginx"
+example = "nginx"
 
 [[params]]
 name = "svc"
-help = "The service the package provides"
-default = "nginx"
+help = "The service it provides, when its name differs"
+default = "<<pkg>>"
 
 [[params]]
 name = "name"
 help = "What to call the tasks"
-default = "nginx"
+default = "<<svc>>"

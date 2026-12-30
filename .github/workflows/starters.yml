@@ -1,0 +1,29 @@
+# Runs the task starters (gorun add package:..., and the web UI's Add a task) on a real server of
+# each distribution, so one that a distribution's change broke is found here and not by a person.
+# It runs each week too, since distributions change when gorun doesn't.
+
+name: Starters
+
+on:
+  pull_request:
+    paths: ['catalog/**', 'catalog.go', 'scripts/starters/**', '.github/workflows/starters.yml']
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  starters:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [ubuntu, debian, rocky, fedora, alpine, arch]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v4
+        with:
+          go-version: '1.27.4'
+      - run: scripts/starters/test.sh ${{ matrix.distro }}

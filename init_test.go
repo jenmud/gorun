@@ -88,7 +88,7 @@ func TestInitSpecRejectsMistakes(t *testing.T) {
 // An Alpine Gorunfile gets the Alpine tasks: apk and OpenRC.
 func TestInitSpecForAlpine(t *testing.T) {
 	servers, _ := ParseInitServers("box=10.0.0.9")
-	text, err := InitSpec{Distro: "alpine", User: "root", Servers: servers, Entries: []InitEntry{{ID: "service"}}}.Gorunfile()
+	text, err := InitSpec{Distro: "alpine", User: "root", Servers: servers, Entries: []InitEntry{{ID: "service", Params: map[string]string{"pkg": "nginx"}}}}.Gorunfile()
 	if err != nil {
 		t.Fatal(err)
 	}

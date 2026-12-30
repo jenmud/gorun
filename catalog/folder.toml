@@ -1,0 +1,39 @@
+id = "folder"
+title = "Make a folder"
+description = "Makes a folder, and any above it that are missing, with the owner and permissions you pick. The check skips it when all of that is right already."
+starter = 5
+keywords = []
+
+[variants]
+any = '''
+[tasks.<<name>>]
+description = "Make the folder <<path>>"
+check = "find <<path>> -maxdepth 0 -type d -user <<owner>> -perm <<mode>> 2>/dev/null | grep -q ."
+cmd = "mkdir -p <<path>> && chown <<owner>> <<path>> && chmod <<mode>> <<path>>"
+verify = "find <<path>> -maxdepth 0 -type d -user <<owner>> -perm <<mode>> | grep ."
+sudo = true
+rerun = "safe"
+'''
+
+[[params]]
+name = "path"
+help = "The folder on the server"
+example = "/srv/app"
+kind = "file"
+
+[[params]]
+name = "owner"
+help = "The user it belongs to"
+default = "root"
+kind = "user"
+
+[[params]]
+name = "mode"
+help = "Its permissions"
+default = "755"
+kind = "mode"
+
+[[params]]
+name = "name"
+help = "What to call the task"
+default = "folder-<<path>>"

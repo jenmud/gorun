@@ -359,7 +359,11 @@ func fileCommand(ctx context.Context, cancel context.CancelFunc, o *options, s s
 		}
 		return
 	case "add":
-		check(runAdd(os.Stdout, cfg, o.names, o.distro))
+		var in io.Reader
+		if s.interactive {
+			in = os.Stdin
+		}
+		check(runAdd(in, os.Stdout, cfg, o.names, o.distro))
 		return
 	}
 	// relative paths in the config are relative to the config file, not the working directory

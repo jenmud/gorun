@@ -19,7 +19,7 @@ templ TasksPage(d TasksPageData) {
 	if !d.Loaded {
 		@notLoaded()
 	} else {
-		@taskAddForm(d.Files, cardNames(d.Tasks))
+		@taskAddForm(d)
 		if d.Model != "" {
 			<div class="mb-4">
 				@generateTasksForm(d.Files, d.Model, d.Servers)
@@ -27,7 +27,7 @@ templ TasksPage(d TasksPageData) {
 		}
 		if len(d.Tasks) == 0 {
 			@emptyState("tasks", "No tasks yet") {
-				Add one above, or pick a ready-made one from the <a href="/catalog" class="text-accent hover:underline">Library</a>.
+				Add one above. Begin with a common one, such as <a href="/tasks?start=package" class="text-accent hover:underline">installing a package</a>, or write your own.
 			}
 		} else {
 			<div class="mb-3 flex items-center gap-3">
@@ -53,23 +53,101 @@ templ pageNotes(notice string, errMsg string) {
 	}
 }
 
-templ taskAddForm(files []FileOption, tasks []string) {
-	<details class="card group/add mb-4 p-4">
+// taskAddForm adds a task: a blank one, or one begun from a starter.
+templ taskAddForm(d TasksPageData) {
+	<details id="add-task" class="card group/add mb-4 p-4" open?={ d.Starter != nil }>
 		<summary class="fold items-center gap-2 text-sm font-semibold text-zinc-100">Add a task</summary>
-		<form method="post" action="/tasks/add" class="mt-4 space-y-4">
-			<div class="grid gap-4 sm:grid-cols-[1fr_2fr]">
-				@fieldLabel("Name", "") {
-					<input name="name" required placeholder="e.g. restart-web" class={ inputClass() + " font-mono" }/>
-				}
-				@fieldLabel("Description", "") {
-					<input name="description" placeholder="What the task does" class={ inputClass() }/>
+		<nav class="mt-4 flex flex-wrap items-center gap-2" aria-label="Start from">
+			@starterChip(d.Starter, "", "Blank")
+			for _, s := range d.Starters {
+				@starterChip(d.Starter, s.ID, s.Title)
+			}
+			if d.Starter != nil && !d.Starter.among(d.Starters) {
+				@starterChip(d.Starter, d.Starter.ID, d.Starter.Title)
+			}
+			<a href="/catalog" class="px-1 text-sm text-accent hover:underline">More in the Library</a>
+		</nav>
+		if d.Starter != nil {
+			@starterForm(*d.Starter, d.Files)
+		} else {
+			<form method="post" action="/tasks/add" class="mt-4 space-y-4">
+				<div class="grid gap-4 sm:grid-cols-[1fr_2fr]">
+					@fieldLabel("Name", "") {
+						<input name="name" required placeholder="e.g. restart-web" class={ inputClass() + " font-mono" }/>
+					}
+					@fieldLabel("Description", "") {
+						<input name="description" placeholder="What the task does" class={ inputClass() }/>
+					}
+				</div>
+				@taskFields(EditFields{}, true, cardNames(d.Tasks), "")
+				@fileSelect(d.Files)
+				@formFooter("Add task", "")
+			</form>
+		}
+	</details>
+}
+
+// starterChip is a choice of what to begin a task from, a link so it works without JavaScript.
+templ starterChip(picked *StarterForm, id, label string) {
+	if picked.starts(id) {
+		<a href={ starterPath(id, "") } aria-current="true" class="btn btn-primary btn-sm">{ label }</a>
+	} else {
+		<a href={ starterPath(id, "") } class="btn btn-soft btn-sm">{ label }</a>
+	}
+}
+
+// starterForm is a few boxes and the task they write, which ui.js rewrites as they are typed in.
+// The task can be changed before it is added: what is in the editor is what is saved.
+templ starterForm(f StarterForm, files []FileOption) {
+	<form method="post" action="/tasks/starter" data-starter={ f.Wrote } class="mt-4 space-y-4">
+		<input type="hidden" name="start" value={ f.ID }/>
+		<p class="text-sm text-zinc-400">{ f.Description }</p>
+		if len(f.Needed) > 0 {
+			<div class="grid gap-4 sm:grid-cols-2">
+				for _, p := range f.Needed {
+					@starterField(p)
 				}
 			</div>
-			@taskFields(EditFields{}, true, tasks, "")
+		}
+		@foldSection("More choices", "", false) {
+			<div class="grid gap-4 sm:grid-cols-2">
+				for _, p := range f.Optional {
+					@starterField(p)
+				}
+				<label class="block text-sm font-medium text-zinc-200">
+					Written for
+					<select name="distro" class={ inputClass() }>
+						for _, o := range f.Families {
+							<option value={ o.Value } selected?={ o.Value == f.Family }>{ o.Label }</option>
+						}
+					</select>
+				</label>
+			</div>
+		}
+		<p data-starter-error role="alert" class="notice notice-bad empty:hidden">{ f.Error }</p>
+		@fieldLabel("Your task", "This is what goes into your Gorunfile. Change anything you like, now or later: gorun won't touch it again.") {
+			<textarea name="tasks" rows="8" aria-label="Your task" data-editor="toml" data-template placeholder="Fill in the box above, and the task appears here." class={ inputClass() + " font-mono" }>{ f.Text }</textarea>
+			<p data-starter-kept hidden class="mt-1 text-xs text-zinc-400">
+				You changed the task, so the boxes no longer rewrite it.
+				<button type="button" data-starter-again class="text-accent hover:underline">Write it again</button>
+			</p>
+		}
+		if len(files) > 1 {
 			@fileSelect(files)
-			@formFooter("Add task", "")
-		</form>
-	</details>
+		} else {
+			for _, file := range files {
+				<input type="hidden" name="file" value={ file.Path }/>
+			}
+		}
+		@formFooter("Add task", "")
+	</form>
+}
+
+templ starterField(p ParamView) {
+	<label class="block text-sm font-medium text-zinc-200">
+		{ p.Help }
+		<input name={ "param." + p.Name } value={ p.Default } required?={ p.Required } placeholder={ p.Hint } autocomplete="off" autocapitalize="off" spellcheck="false" class={ inputClass() + " font-mono" }/>
+	</label>
 }
 
 // taskFields are a task's settings in its add and edit forms, most used first: the command,

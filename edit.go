@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -20,6 +21,9 @@ type Change struct {
 	File   string
 	Remove bool
 	Body   map[string]any
+	// Text is the entity's tables as written, headers and comments included. When set it is
+	// saved instead of Body, so a task keeps the order and comments a person gave it.
+	Text string
 }
 
 // kindTable is the table path each kind is written under.
@@ -144,7 +148,9 @@ func addEntity(lines []string, ch Change) ([]string, error) {
 
 	var block []string
 	var err error
-	if ch.Kind == KindSchedule {
+	if ch.Text != "" {
+		block = strings.Split(strings.TrimSpace(ch.Text), "\n")
+	} else if ch.Kind == KindSchedule {
 		block, err = encodeSchedule(ch.Name, ch.Body)
 	} else {
 		block, err = encodeTable(kindTable[ch.Kind], ch.Name, ch.Body)
@@ -156,6 +162,56 @@ func addEntity(lines []string, ch Change) ([]string, error) {
 		lines = append(lines, "")
 	}
 	return append(lines, block...), nil
+}
+
+// taskTexts splits Gorunfile text into each task's own tables, as written. A task whose tables
+// can't be told apart by their lines, such as an inline one or one with a command line that looks
+// like a table's header, is left out.
+func taskTexts(text string) map[string]string {
+	lines := strings.Split(text, "\n")
+	out := map[string]string{}
+	for _, s := range parseSections(lines) {
+		if len(s.path) >= 2 && s.path[0] == "tasks" {
+			out[s.path[1]] += strings.Join(lines[s.start:s.end], "\n") + "\n"
+		}
+	}
+	tasks, _ := catalogTasks(text)
+	for name, part := range out {
+		if got, err := catalogTasks(part); err != nil || len(got) != 1 || !reflect.DeepEqual(got[name], tasks[name]) {
+			delete(out, name)
+		}
+	}
+	return out
+}
+
+// TaskChanges returns a change that adds each task in text, Gorunfile TOML, to file as written.
+func TaskChanges(text, file string) ([]Change, error) {
+	tasks, err := catalogTasks(text)
+	if err != nil {
+		return nil, err
+	}
+	var typed struct {
+		Tasks map[string]Task `toml:"tasks"`
+	}
+	if _, err := toml.Decode(text, &typed); err != nil {
+		return nil, err
+	}
+	for _, name := range sortedKeys(typed.Tasks) {
+		t := typed.Tasks[name]
+		t.Name = name
+		if err := t.validateKeys(); err != nil {
+			return nil, err
+		}
+	}
+	if err := missingCopies(tasks, file); err != nil {
+		return nil, err
+	}
+	texts := taskTexts(text)
+	var out []Change
+	for _, name := range sortedKeys(tasks) {
+		out = append(out, Change{Kind: "task", Name: name, File: file, Body: tasks[name], Text: texts[name]})
+	}
+	return out, nil
 }
 
 // encodeSchedule renders a [[schedule]] table, with its name key first so the table reads

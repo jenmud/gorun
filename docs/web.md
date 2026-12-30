@@ -481,7 +481,13 @@ where it goes on the server), its **check** and its **verify** under its command
 it, with what each does; a task without them says so. The `check` and
 `verify` badges mark the tasks that have them.
 
-- **Add a task**: a name and description, the command, then its check and verify side by side,
+- **Add a task** begins from a common job or from **Blank**. Pick **Install a package**, **Install a
+  service**, **Add a user**, **Copy a file** or **Make a folder**, and type the name: the task appears
+  below as you type, with its check, command and verify. Change anything in it, then **Add task**.
+  What is in the editor is what is saved, and from then on it is a task like any other, which gorun
+  doesn't touch again. **More choices** has the task's name, the distribution it is written for, and
+  such as a file's permissions. It doesn't use the assistant.
+- **Blank** has a name and description, the command, then its check and verify side by side,
   its options (sudo, local servers only, depends on, timeout, retries), and the file to save
   into. **Files to copy** (with check copies) and **Variables** (vars and env vars) are folded
   sections, open when the task has some. **Depends on** is a dropdown of the other tasks: pick
@@ -583,15 +589,15 @@ and `[servers]`, and with none picked it runs those. Without JavaScript the fiel
 ### Library
 
 The task library: ready-made tasks (Docker, fail2ban, a firewall port, automatic updates, chrony,
-the time zone, a package and its service, a disk alert, a server's facts), each with a check and a verify, written
+the time zone, a package, a service, a user, a file, a folder, a disk alert, a server's facts), each with a check and a verify, written
 for each distribution: Ubuntu and Debian, RHEL, Rocky, Alma and Fedora, Alpine, and Arch. **Tasks
 for** at the top starts on **Every distribution**: an entry is added as one task with a
 [part for each distribution](gorunfile.md#servers-with-different-distributions), and each server
 runs its own part, so it fits a mix of servers. Pick a distribution to add only its commands and
 list only the entries with tasks for it (see the table in
-[running gorun](running.md#starting-a-gorunfile-and-the-task-library)); a Gorunfile whose servers
-are tagged with one family, as older guided ones are, starts on that one. Fill in an entry's values
-and **Add to the Gorunfile**: its tasks are saved into the file
+[running gorun](running.md#starting-a-gorunfile-and-the-task-library)); when gorun knows all
+your servers run one distribution, the page starts on that one. **See and change it first**
+opens an entry in **Add a task**. Or fill in its values here and **Add to the Gorunfile**: its tasks are saved into the file
 you pick straight away, then listed on a server or in a bundle to run. A value that couldn't be
 written safely into a command, such as one with a space or a `;`, is refused. The same as
 `gorun add`.

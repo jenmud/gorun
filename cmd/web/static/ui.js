@@ -658,6 +658,58 @@ function gorunRunPicker(form) {
 	show();
 }
 
+// A starter's form: the task is written again as its boxes are typed in, until it is changed by
+// hand; then it is kept as it is unless asked for again.
+function gorunStarter(form) {
+	var ta = form.elements.tasks, kept = form.querySelector('[data-starter-kept]'), error = form.querySelector('[data-starter-error]');
+	var wrote = form.dataset.starter.trim(), timer = 0, asked = 0, waiting = false;
+	function changed() { return ta.value.trim() !== wrote; }
+	function put(text) {
+		wrote = text.trim();
+		var ed = window.gorunEditor && window.gorunEditor.editors.find(function (e) { return e.ta === ta; });
+		if (ed) {
+			ed.view.dispatch({ changes: { from: 0, to: ed.view.state.doc.length, insert: wrote } });
+		} else {
+			ta.value = wrote;
+		}
+	}
+	// write asks for the task the boxes make now; an answer that a later one overtook is dropped
+	function write() {
+		clearTimeout(timer);
+		var q = new URLSearchParams(new FormData(form)), mine = ++asked;
+		q.delete('tasks');
+		q.delete('file');
+		return fetch('/tasks/starter?' + q).then(function (r) { return r.json(); }).then(function (d) {
+			if (mine !== asked) { return; }
+			waiting = false;
+			error.textContent = d.error || '';
+			put(d.text || '');
+			kept.hidden = true;
+		}).catch(function () {
+			if (mine !== asked) { return; }
+			waiting = false;
+			error.textContent = 'Could not reach gorun to write the task. Check it is still running.';
+		});
+	}
+	function typed(ev) {
+		if (!/^(param\.|distro$)/.test(ev.target.name || '')) { return; }
+		if (changed()) { kept.hidden = false; return; }
+		waiting = true;
+		clearTimeout(timer);
+		timer = setTimeout(write, 120);
+	}
+	form.addEventListener('input', typed);
+	form.querySelector('[data-starter-again]').addEventListener('click', write);
+	// enter pressed right after typing still adds what the boxes say
+	form.addEventListener('submit', function (ev) {
+		if (!waiting) { return; }
+		ev.preventDefault();
+		write().then(function () { if (!error.textContent && ta.value.trim()) { form.requestSubmit(); } });
+	});
+	var first = form.querySelector('input[required]');
+	if (first && !first.value && !form.querySelector(':disabled')) { first.focus({ preventScroll: true }); }
+}
+
 // The History page counts the ticked runs, and asks before it deletes any.
 function gorunPicked(form) { return form.querySelectorAll('input[name=run]:checked').length; }
 function gorunPickCount() {
@@ -690,6 +742,7 @@ document.addEventListener('DOMContentLoaded', function () {
 	gorunRunIndicator();
 	var picker = document.querySelector('[data-run-picker]');
 	if (picker) { gorunRunPicker(picker); }
+	document.querySelectorAll('[data-starter]').forEach(gorunStarter);
 	if (document.getElementById('dashboard')) { gorunLive(); }
 	gorunLock();
 });

@@ -143,7 +143,7 @@ func TestServerSelectionModel_Mouse(t *testing.T) {
 	if !m.confirmed || cmd == nil {
 		t.Fatal("clicking the run button should confirm and quit")
 	}
-	if diff := cmp.Diff([]gorun.Server{servers[1]}, m.chosen()); diff != "" {
+	if diff := cmp.Diff([]gorun.Server{servers[1]}, m.chosen(), cmp.AllowUnexported(gorun.Server{})); diff != "" {
 		t.Errorf("chosen mismatch (-want +got):\n%s", diff)
 	}
 }

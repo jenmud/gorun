@@ -10,6 +10,7 @@ var helpSteps = []HelpPart{
 	{"setup", "Get started in three steps"}, {"gorunfiles", "Open a Gorunfile"}, {"init", "Or set one up with questions"}, {"users", "Add yourself as a user"},
 	{"servers", "Add servers"}, {"tasks", "Add a task"}, {"library", "Use the task library"},
 	{"editor", "Write it in the editor"}, {"vim", "Vim keys"}, {"raw", "Raw mode"},
+	{"secrets", "Save passwords and keys"},
 	{"bundles", "Group tasks into bundles"}, {"doctor", "Check servers and the file"}, {"run", "Run it"}, {"live", "Watch it live"},
 	{"map", "See your servers on the map"}, {"stats", "Read the stats"},
 	{"history", "Look back in History"}, {"schedules", "Schedule it"}, {"assistant", "Ask the assistant"},
@@ -96,15 +97,17 @@ var helpEnv = []HelpRow{
 	{`gorun why`, "why the newest failed run failed, and the likely fix"},
 	{`gorun add --distro rocky`, "the task library, for one distribution, as the Library tab"},
 	{`gorun add package:jq`, "write a task that installs jq; also service:, user:, folder: and file:"},
+	{`gorun secret set DB_PASSWORD`, "save a password, token or key, encrypted, as the Secrets tab"},
 	{`gorun doctor`, "check the Gorunfile, then that the servers are ready, as Check"},
 	{`gorun doctor --no-ssh`, "check the Gorunfile for mistakes, as Check → The Gorunfile"},
 	{`GORUN_ADDRESS=127.0.0.1:9090`, "where it listens (default :8080)"},
 	{`GORUN_ADMIN_PASSWORD=...`, "a password that signs in as admin"},
 	{`GORUN_DB_PATH=postgres://...`, "the history database: an SQLite file, Postgres or MySQL"},
+	{`GORUN_SECRET_KEY_FILE=/run/secrets/gorun-key`, "the key to the saved secrets, when it is kept apart from the database"},
 	{`GORUN_LLM_URL=https://api.anthropic.com`, "the assistant asks Claude; the key goes in GORUN_LLM_API_KEY or ANTHROPIC_API_KEY"},
 	{`GORUN_LLM_MODEL=claude-sonnet-5-5`, "which model answers (Claude: claude-opus-5-5 by default)"},
 	{`GORUN_LLM_URL=http://localhost:11434/v1`, "the assistant asks a model server such as Ollama"},
-	{`TOKEN = "${REGISTRY_TOKEN}"`, "in env vars: a secret, filled in from gorun's environment when the task runs"},
+	{`TOKEN = "${REGISTRY_TOKEN}"`, "in env vars: a saved secret, or a variable in gorun's environment, filled in when the task runs"},
 }
 
 var helpEditorKeys = []HelpRow{

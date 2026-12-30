@@ -112,8 +112,9 @@ volumes:
 ```
 
 `GORUN_DB_PASSWORD` comes from a `.env` file beside `compose.yaml`. With the history in Postgres,
-the gorun container keeps no state of its own; `/var/lib/gorun` only holds the log and git include
-checkouts.
+the gorun container keeps no history of its own; `/var/lib/gorun` only holds the log and git include
+checkouts. If you save secrets, their key is there too, so mount a volume or give the container the key as a file:
+see [secrets in Docker](web.md#secrets-in-docker).
 
 ## MySQL
 
@@ -154,6 +155,25 @@ Gorunfile's schedules, though, so run one `gorun web` per database, or schedules
 Web UI users are shared too, with the key that signs their sessions, so signing in to one web
 service signs you in to every one on that database.
 
+Saved secrets are shared as well, but not the key that reads them: copy the first gorun's
+`gorun-secret.key` to every other one (see [the key](#the-key-for-saved-secrets)).
+
+## The key for saved secrets
+
+[Saved secrets](gorunfile.md#passwords-tokens-and-keys) are encrypted in the history database with a
+key kept outside it, so a copy of the database alone doesn't give them away. gorun makes the key with
+the first secret and lets only its own user read the file:
+
+| History in | Key file |
+|---|---|
+| SQLite | `gorun-secret.key` in the database's folder: `~/.gorun`, or `/var/lib/gorun` in Docker |
+| Postgres or MySQL | `~/.gorun/gorun-secret.key`, on each machine that runs gorun (`/var/lib/gorun/.gorun/` in Docker) |
+| any, with `GORUN_SECRET_KEY_FILE` set | the file it names, which must exist: `openssl rand -base64 32 > FILE` |
+
+Keep a copy somewhere safe, ideally not beside the database's backup: the two together are enough to
+read every secret. If the key is lost, gorun says so and stops a run that needs a secret. It never
+replaces the key while secrets exist. Put the file back, or delete the secrets and save them again.
+
 ## Migrations
 
 gorun creates and updates its own tables. Each database has numbered migration files,
@@ -176,4 +196,7 @@ again.
 
 Back up with the database's own tools: copy the SQLite file while gorun isn't writing (or use
 `sqlite3 gorun.db ".backup copy.db"`), `pg_dump gorun` for Postgres, or `mysqldump gorun` for MySQL.
+Back up [the key for saved secrets](#the-key-for-saved-secrets) too: a database without it can't give
+them back.
+
 To keep a history small, delete old runs from `gorun history` (`t` keeps only the newest N).

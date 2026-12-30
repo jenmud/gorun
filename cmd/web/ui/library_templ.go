@@ -1836,7 +1836,7 @@ func taskFields(e EditFields, required bool, tasks []string, self string) templ.
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = fieldLabel("Env vars", "Exported to the command. Write secrets as \"$NAME\".").Render(templ.WithChildren(ctx, templ_7745c5c3_Var97), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = fieldLabel("Env vars", "Exported to the command. Write secrets as \"$NAME\", and save them on the Secrets page.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var97), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

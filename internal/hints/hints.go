@@ -15,6 +15,8 @@ type rule struct {
 
 // rules are tried in order, so the more specific ones come first.
 var rules = []rule{
+	{re(`gorun: \$\S+ was empty: no secret called`), 0,
+		"The task got an empty value. Save the secret named here on the Secrets page, or with gorun secret set and its name, then run again."},
 	{re(`sudo: (a password is required|a terminal is required|\d+ incorrect password)`), 0,
 		"sudo asks for a password for this user. Allow it without one (a file in /etc/sudoers.d with NOPASSWD), or log in as root. gorun doctor checks this."},
 	{re(`could not get lock|is held by process|unable to acquire the dpkg frontend lock|another app is currently holding the yum lock|waiting for process with pid`), 0,

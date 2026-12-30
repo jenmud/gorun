@@ -83,6 +83,11 @@ type Config struct {
 	// tasks run their local commands in it, as they would beside a Gorunfile on disk.
 	StoredDir func(name string) (string, error) `toml:"-"`
 
+	// Secrets, when set, looks up the saved secret that $NAME in envvars or an SSH password names,
+	// before gorun's environment. Set it before LoadFile. history.Store's Secret method reads the
+	// ones gorun secret and the web UI save. A run hides their values from its events and logs.
+	Secrets SecretFunc `toml:"-"`
+
 	// Includes are the git includes LoadFile read, with the commit each one used.
 	Includes []IncludeSource `toml:"-"`
 

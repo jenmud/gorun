@@ -363,6 +363,8 @@ func loginFix(e *loginError, s Server) string {
 	switch {
 	case strings.Contains(e.err.Error(), "Too many authentication failures"):
 		return "The server hung up before the right key's turn. Name it as identityfile for " + s.Name + ", and gorun offers only that one."
+	case e.unset != "":
+		fix = "Nothing is saved as the secret " + e.unset + ", which " + s.Name + "'s password names. Save it on the Secrets page, or with `gorun secret set " + strings.ToUpper(e.unset) + "`."
 	case e.password && len(e.offered) == 0:
 		fix = "The server refused the password. Check it and the username for " + s.Name + ", or log in with a key."
 	case e.encrypted != "":

@@ -399,7 +399,8 @@ most serious first (`--no-ssh` stops there, and lists the suggestions too):
   into the Gorunfile (an `envvars` key such as `API_TOKEN` or `DB_PASSWORD` with a value that isn't
   a `$VAR`), an SSH password in the file, a private key readable by others, and a `cmd_file`,
   copy source or `identityfile` that can't be read.
-- **warning**: a server tagged with one distribution family (`redhat`, `debian`, ...) or with a
+- **warning**: a `$NAME` in `envvars` or an SSH `password` that is neither a [saved
+  secret](gorunfile.md#passwords-tokens-and-keys) nor in gorun's environment, a server tagged with one distribution family (`redhat`, `debian`, ...) or with a
   `distro` that runs a task using another family's tools, such as `apt-get` on a `redhat` server,
   which would fail there, or a task with parts per distribution that has none for it; a task's
   `redhat` part (or another) using another family's tools; a command that needs root (`apt-get`, `systemctl`, `ufw` and the like) without

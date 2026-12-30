@@ -141,6 +141,14 @@ it, and use **Set** on the Users page to give the user a new password; their old
 `GORUN_ADMIN_PASSWORD` is never stored, so a forgotten one is reset the same way: set a new value
 and restart. Another admin can also set the password on the Users page, with no restart.
 
+## How do I store a password, token or key?
+
+Save it with `gorun secret set DB_PASSWORD`, or on the web UI's **Secrets** page. Then use it by name
+in a task: `envvars = { DB_PASSWORD = "$DB_PASSWORD" }`, and `"$DB_PASSWORD"` in its command. It is kept
+encrypted, never in the Gorunfile, and shows as `***` in output and history. Back up the key file,
+`gorun-secret.key`, which is beside the history database. See
+[passwords, tokens and keys](gorunfile.md#passwords-tokens-and-keys).
+
 ## Can gorun run in Docker?
 
 Yes: the repository's Dockerfile builds an image that runs `gorun web` on port 8080. Keep

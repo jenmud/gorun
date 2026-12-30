@@ -30,6 +30,7 @@ arguments. `gorun help COMMAND` shows a command's options, and `gorun help --all
 | `gorun doctor` | check the Gorunfile (its errors and warnings first), then each chosen server over SSH, changing nothing: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock. `--no-ssh` checks only the Gorunfile, suggestions included (see [linting](running.md#linting-and-the-doctor)). Exits 1 when the Gorunfile has an error or a server fails |
 | `gorun why` | explain the newest failed run of the Gorunfile (of any, when there is none here): what failed on which servers, the end of what it printed, a likely fix, what it held up, and the command that runs it again (see [why a run failed](running.md#why-a-run-failed)) |
 | `gorun history` | browse past runs |
+| `gorun secret [list\|set NAME\|rm NAME]` | save a password, token or key once, encrypted, and use it in a Gorunfile as `$NAME`: `set` asks for the value without showing it, or reads it from a pipe or file (`gorun secret set DEPLOY_KEY < key`), `list` shows the names and never a value, and `rm` deletes one (see [secrets](gorunfile.md#passwords-tokens-and-keys)) |
 | `gorun web` | start the web service (web UI, scheduler and NATS) on the Gorunfile found here; with none, it keeps Gorunfiles in the history database. `--live` shows only the Live, Stats, History and Assistant pages, for runs started elsewhere |
 | `gorun add [NAME[:VALUE]...]` | with no names, list the built-in task library: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for. With names, write those entries' tasks into the Gorunfile, yours to change, such as `gorun add package:nginx`, `gorun add user:deploy` or `gorun add service:pkg=redis,svc=redis-server` (see [starting a task](running.md#starting-a-task)) |
 | `gorun version` | print the version (also `--version`) |
@@ -72,6 +73,7 @@ already set.
 |---|---|---|
 | `GORUN_NAME` | `gorun` | name for OpenTelemetry and NATS |
 | `GORUN_DB_PATH` | `~/.gorun/gorun.db` | history database: an SQLite file, or a `postgres://` or `mysql://` URL (see [storage](storage.md)) |
+| `GORUN_SECRET_KEY_FILE` | `gorun-secret.key` beside the SQLite database, else in `~/.gorun` | the file with the key that encrypts saved secrets. When set, the file must exist: `openssl rand -base64 32 > FILE` makes one (see [the key](storage.md#the-key-for-saved-secrets)) |
 | `GORUN_CACHE_DIR` | `~/.cache/gorun` | where git includes are fetched and kept, and the folders `gorun web` writes an imported Gorunfile's files to |
 | `GORUN_LOG_FILE` | `~/.gorun/gorun.log` | log file |
 | `GORUN_ADDRESS` | `:8080` | web UI listen address |

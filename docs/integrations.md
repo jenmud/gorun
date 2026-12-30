@@ -284,6 +284,21 @@ if err := cfg.Run(context.Background(), servers...); err != nil {
 }
 ```
 
+To use [saved secrets](gorunfile.md#passwords-tokens-and-keys), set `cfg.Secrets` before loading. The
+`history` package's `Store` (see [History](#history)) reads the ones `gorun secret` and the web UI save;
+any `func(name string) (value string, found bool, err error)` works, such as one that asks a vault.
+Without it, `$NAME` comes from the environment only.
+
+```go
+h, err := history.Open(history.DefaultPath())
+if err != nil {
+	log.Fatal(err)
+}
+defer h.Close()
+
+cfg.Secrets = h.Secret // before cfg.Load
+```
+
 `ServersPipeline` returns every server's resolved task list, and `RunTask` runs a single task
 (with its dependencies) on some or all servers. `AllServers` returns every configured server,
 `LocalServer` (and the package-level `gorun.LocalServer`) give a server that runs on this

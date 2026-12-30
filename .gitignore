@@ -31,6 +31,8 @@ go.work.sum
 *.db
 *.db-wal
 *.db-shm
+# the key to the secrets saved in one
+gorun-secret.key
 
 # Editor/IDE
 # .idea/

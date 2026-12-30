@@ -12,6 +12,7 @@ func TestFor(t *testing.T) {
 		want   string // a word of the hint; "" for none
 	}{
 		{127, "", "isn't installed"},
+		{1, "permission denied\ngorun: $DB_PASSWORD was empty: no secret called DB_PASSWORD is saved, and it isn't set in gorun's environment", "Save the secret"},
 		{1, "/bin/sh: 1: jq: not found", "isn't installed"},
 		{1, "HTTP/1.1 404: Not Found", ""},
 		{100, "E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 1234", "Another package manager"},

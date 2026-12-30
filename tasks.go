@@ -414,7 +414,11 @@ func templateData(s *Server, vars map[string]any) map[string]any {
 		if s.EnvVars != nil {
 			expanded.EnvVars = make(map[string]string, len(s.EnvVars))
 			for k, v := range s.EnvVars {
-				expanded.EnvVars[k] = ExpandEnv(v)
+				if s.run != nil {
+					expanded.EnvVars[k] = s.run.expand(k, v)
+				} else {
+					expanded.EnvVars[k] = ExpandEnv(v)
+				}
 			}
 		}
 		fields := reflect.ValueOf(expanded)

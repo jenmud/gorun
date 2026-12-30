@@ -310,16 +310,60 @@ cmd = 'echo "deploying to $APP_ENV"'
 envvars = { LOG_FORMAT = "json" }       # just this task
 ```
 
-**Secrets:** values expand `$VAR` and `${VAR}` from gorun's own environment, including a `.env`
-file in the directory you run gorun from. So the secret stays out of the Gorunfile:
+#### Passwords, tokens and keys
+
+Never write one in the Gorunfile. Save it once in gorun, then use it by name.
+
+**1. Save it**, on the web UI's [Secrets](web.md#secrets) page or in a terminal. gorun asks for the
+value and doesn't show it as you type:
+
+```bash
+gorun secret set REGISTRY_TOKEN
+```
+
+**2. Use it** in a task's `envvars` as `$NAME`, and read that variable in the command:
 
 ```toml
 [tasks.registry-login]
 cmd = 'printf %s "$TOKEN" | docker login -u me --password-stdin'
-envvars = { TOKEN = "${REGISTRY_TOKEN}" }
+envvars = { TOKEN = "$REGISTRY_TOKEN" }
 ```
 
-- Use `$$` for a literal `$`. An unset variable becomes an empty string.
+The `envvars` line is required: a task sees only the secrets it names there. The two names may be the
+same (`TOKEN = "$TOKEN"`).
+
+A name is letters, digits and `_`, and a value is 4 characters to 32 KB. A file, such as a private
+key, can be saved too, and written on the server with its lines intact:
+
+```bash
+gorun secret set DEPLOY_KEY < ~/.ssh/deploy_key
+```
+
+```toml
+[tasks.deploy-key]
+cmd = """umask 077; printf '%s\\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key"""
+envvars = { DEPLOY_KEY = "$DEPLOY_KEY" }
+```
+
+**How it is kept.** Secrets are encrypted (AES-256-GCM) in the [history database](storage.md). The key
+is a file of its own, `gorun-secret.key`, which gorun makes beside the SQLite database (normally in
+`~/.gorun`) with the first secret. **Back that file up:** without it the secrets can't be read, and
+have to be saved again. gorun never shows a saved value: replace it if you have lost it. See
+[the key](storage.md#the-key-for-saved-secrets).
+
+**Where values are hidden.** gorun writes `***` in place of a secret's value in what a task prints,
+its command, the logs, the history, webhooks and events, so also in the runs the assistant reads. It
+hides the usual rewritings too (quoted, in a URL, in JSON, base64), and the value of any `envvars` key
+that sounds secret, such as `DB_PASSWORD`. This stops accidents. It can't stop someone who may edit
+and run tasks from sending a secret somewhere, or printing it in a form gorun doesn't know.
+
+**From gorun's environment instead.** A name that isn't saved is looked up in gorun's own environment,
+including a `.env` file in the directory you run gorun from. That suits CI, which has its own secrets.
+A saved secret wins over a variable with the same name.
+
+- Use `$$` for a literal `$`.
+- A name found in neither place becomes an empty string. `gorun doctor` warns about it, and a task
+  that fails with one says which was empty.
 - Values are [templates](#templates), filled in for each server first, then `$VAR` expands, so a
   secret's value is never read as a template:
 
@@ -328,8 +372,7 @@ envvars = { TOKEN = "${REGISTRY_TOKEN}" }
   cmd = 'docker compose -f "$COMPOSE_FILE" up -d'
   envvars = { COMPOSE_FILE = "{{ .Server.Vars.config }}/docker-compose.yml" }
   ```
-- Values are sent to the task over stdin, so they don't appear in gorun's logs, the history, NATS
-  events or the server's process list.
+- Values are sent to the task over stdin, so they don't appear in the server's process list.
 
 ### Timeouts
 
@@ -586,7 +629,8 @@ hostname = "db-01.internal"
 
 - Anything missing (`username`, `port`, `identityfile`, and the real hostname of an alias) is
   read from your SSH config: `config_file` if set, otherwise `~/.ssh/config`.
-- `password` is used as written: it isn't read from the environment.
+- `password = "$DEPLOY_PASSWORD"` uses a [saved secret](#passwords-tokens-and-keys), or a variable from
+  gorun's environment. The `$NAME` must be the whole value; anything else is used as written.
 - Share logins through a [server group](#share-one-ssh-login).
 - The global `[ssh]` table only uses `config_file`, and setting it gives **every** server SSH
   settings, so servers that would have run locally then use SSH too, and skip their

@@ -118,6 +118,14 @@ func (s *Store) Record(event any) {
 	s.st.Apply(ctx, &ev)
 }
 
+// Secret returns the saved secret called name, and false when there is none. Set it as
+// Config.Secrets for a run to use the secrets that gorun secret and the web UI save here.
+func (s *Store) Secret(name string) (string, bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+	defer cancel()
+	return s.st.Secret(ctx, name)
+}
+
 // Runs lists every saved run, newest first.
 func (s *Store) Runs(ctx context.Context) ([]Run, error) {
 	runs, err := s.st.ListRuns(ctx)

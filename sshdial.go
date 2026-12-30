@@ -24,6 +24,13 @@ func NewSSHClient(ctx context.Context, server Server) (*ssh.Client, error) {
 	creds := server.SSH
 	alias := strings.Trim(cmp.Or(server.Hostname, server.Name), "[]") // [::1] is ::1
 	login := &loginError{password: creds.Password != ""}
+	password, unset, err := server.password()
+	if err != nil {
+		return nil, err
+	}
+	if login.unset = unset; unset != "" {
+		login.skipped = append(login.skipped, "$"+unset+", which isn't saved as a secret or set in gorun's environment")
+	}
 
 	cfg, err := readSSHConfig(creds.ConfigFile)
 	if err != nil {
@@ -83,7 +90,7 @@ func NewSSHClient(ctx context.Context, server Server) (*ssh.Client, error) {
 		auth = append(auth, ssh.PublicKeys(keys.signers...))
 	}
 	if creds.Password != "" {
-		auth = append(auth, ssh.Password(creds.Password))
+		auth = append(auth, ssh.Password(password))
 	}
 	client, err := dialSSH(ctx, net.JoinHostPort(host, strconv.Itoa(port)), &ssh.ClientConfig{
 		User:            login.user,

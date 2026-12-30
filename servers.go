@@ -54,6 +54,9 @@ type Server struct {
 
 	// Tasks is the resolved pipeline, including dependencies, set by ServerPipeline.
 	Tasks []Task `toml:"-"`
+
+	lookup SecretFunc  // Config.Secrets, set by Load, for an SSH password written as $NAME
+	run    *runSecrets // the run's secrets, set by Run; without it templates see only gorun's environment
 }
 
 // IsLocal reports whether the server runs on the local machine (no SSH configured).

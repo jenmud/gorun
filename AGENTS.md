@@ -12,7 +12,7 @@
   and `copyprogress.go`, `ssh.go` (SSH client and session limits), `groups.go` (bundles, server
   groups, server selection), `include.go`/`gitinclude.go` (includes), `schedules.go`/`scheduler.go`,
   `edit.go` (writing changes back to a Gorunfile), `events.go` (event types, NATS publishing),
-  `env.go` (secret expansion), `servers.go`, `logging.go`. `history/` is the public package over
+  `env.go` (`$VAR` expansion), `secrets.go` (saved secrets, hiding values), `servers.go`, `logging.go`. `history/` is the public package over
   `internal/store` that saves and reads runs for library users.
 - Run events have one wire type, `store.Event` in `internal/store/event.go`, used by the history
   store (`Store.Apply`), the web dashboard and the `history` package. A new event field goes
@@ -133,7 +133,10 @@ tests execute tasks locally.
 - The picker and live view need a TTY: without one `--plain` is forced and the picker can't open, so drive
   the binary from an agent shell with `gorun run` (or `gorun list`, `gorun check`).
 - Library code reads env through `internal/envvars.Get`/`Bool`, not `os.Getenv` directly.
-- Secrets never go in a Gorunfile: `env.go` expands `$VAR` from gorun's environment and feeds values
+- Every event leaves a run through `run.emit` (`run.go`), which replaces secret values by `***`
+  (`secrets.go`). Never call `OnEvent`, a recorder or NATS around it, and mask before logging.
+  Saved secrets are encrypted by `internal/store/secrets.go`; no page, command or prompt shows one.
+- Secrets never go in a Gorunfile: `env.go` expands `$VAR` from saved secrets, then gorun's environment, and feeds values
   over stdin (`envPrelude`) so they survive `sudo` and stay out of logs, events and the process list.
 - Releases (`.goreleaser.yaml`, tag `v*`) ship `gorun` (CGO_ENABLED=0, linux/darwin/windows,
   amd64+arm64) and `gorun-otel` (linux/amd64 only, built via `scripts/go-otel.sh`). Keep sqlite on

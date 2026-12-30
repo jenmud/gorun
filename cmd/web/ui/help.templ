@@ -94,16 +94,21 @@ templ HelpPage() {
 				<p>Every edit form, for tasks, bundles, schedules, servers and groups, has <strong>Form</strong> and <strong>Raw</strong>. Raw is the item's own TOML, with every setting, including the ones the form has no field for.</p>
 				<p>Keep it the one item, by the same name: to rename it, add a new one and remove the old.</p>
 			}
-			@helpStep(11, "bundles", "Group tasks into bundles", "bundles.webp", "The Bundles page with a bundle's tasks in order") {
+			@helpStep(11, "secrets", "Save passwords and keys", "secrets.webp", "The Secrets page with a saved password, and one the Gorunfile still needs") {
+				<p>On <a href="/secrets">Secrets</a>, save a password, token or key under a name, such as <code>DB_PASSWORD</code>. It is encrypted, and never shown again. In a task, give it an env var that names it, <code>envvars = &#123; DB_PASSWORD = "$DB_PASSWORD" &#125;</code>, and read <code>"$DB_PASSWORD"</code> in the command. A server's SSH <code>password</code> can name one too.</p>
+				<p>Live, History, webhooks and the assistant show <code>***</code> where a task prints one. That stops accidents, not people: anyone who may edit and run tasks can write one that gives a secret away.</p>
+				<p>The page lists the names your Gorunfile reads that nothing is saved for. In a terminal, <code>gorun secret set DB_PASSWORD</code> asks for the value. The key they are encrypted with is a file; the page says where. Back it up.</p>
+			}
+			@helpStep(12, "bundles", "Group tasks into bundles", "bundles.webp", "The Bundles page with a bundle's tasks in order") {
 				<p>A <strong>bundle</strong> is a named list of tasks, run in order, such as <code>webapp</code> = nginx, site, smoke. Give it to servers as <code>&#64;webapp</code>, run it from Run, or point a schedule at it.</p>
 				<p>On <a href="/bundles">Bundles</a>, pick its tasks from the list; the order you pick is the order they run.</p>
 			}
-			@helpStep(12, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → Your servers, after checking two servers") {
+			@helpStep(13, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → Your servers, after checking two servers") {
 				<p>Both checks are under <strong>Check</strong> in the menu. Before a first run, <a href="/doctor">Your servers</a> (Doctor) checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>
 				<p><a href="/lint">Your Gorunfile</a> (Lint) checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it; and suggestions, such as a task nothing uses. Each says why, shows the line of the command it is about, and its name links to what to fix.</p>
 				<p>In a terminal, <code>gorun doctor</code> and <code>gorun doctor --no-ssh</code> do the same, and exit 1 on a problem, for CI.</p>
 			}
-			@helpStep(13, "run", "Run it", "run.webp", "Ticking servers and a bundle on Run, then watching them on Live") {
+			@helpStep(14, "run", "Run it", "run.webp", "Ticking servers and a bundle on Run, then watching them on Live") {
 				<p><a href="/run">Run</a> asks three things. <strong>Where?</strong> Tick the servers. <strong>What?</strong> Their usual tasks, a bundle, or tasks you pick. <strong>How?</strong> Normal suits most runs. The bar at the bottom says what will happen; press <strong>Run now</strong>.</p>
 				<ul class="list-disc space-y-1 pl-5">
 					<li><strong>Check only</strong> is a dry run: only the checks run, and each task says whether it would.</li>
@@ -111,17 +116,17 @@ templ HelpPage() {
 				</ul>
 				<p>Runs read the saved Gorunfile, so save first.</p>
 			}
-			@helpStep(14, "live", "Watch it live", "live.webp", "The Live page during a run: the live numbers, Needs attention and a run in progress") {
+			@helpStep(15, "live", "Watch it live", "live.webp", "The Live page during a run: the live numbers, Needs attention and a run in progress") {
 				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. The panel at the top says in words how things are going, with a ring that fills as tasks finish, and counts the runs, servers and tasks going now. <strong>Needs attention</strong> lists the tasks that failed in the runs on the page, each linked to its run.</p>
 				<p>Running runs come first, each with how long it has been going and, once it has run before, how long it usually takes and when it should finish. A task that runs much longer than it usually does is marked <strong>slow</strong>. Open a run for a progress bar per server, a server for a bar per task, and a task for its output. A running task's bar goes by how long it usually takes. A failed task turns red.</p>
 				<p>Type in <strong>Find a run or server</strong> to find a run by its title, server, task or who started it, and tick <strong>Failures only</strong> to see just the runs that went wrong. Every page's header shows the runs going with their tasks done: click it to come back here.</p>
 				<p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page. Stop and Clear finished need you signed in.</p>
 			}
-			@helpStep(15, "map", "See your servers on the map", "map.webp", "The Map page during a run: a wire lit to the group it is on, and a server's card open") {
+			@helpStep(16, "map", "See your servers on the map", "map.webp", "The Map page during a run: a wire lit to the group it is on, and a server's card open") {
 				<p><a href="/map">Map</a> shows every server in its group, joined to gorun, and coloured by how its last run went: green passed, red failed, amber stopped, grey not run yet. While a run is going, its servers turn blue and the wires to their groups move. A dry run doesn't change a server's colour, as it changes nothing.</p>
 				<p>Tap a server for its card: its address, groups and tags, its last runs, <strong>Run on it</strong> and <strong>Edit</strong>. Its groups are outlined while the card is open. <strong>Run on all</strong> opens Run with the whole group ticked. A server in several groups is drawn in the first one it lists, and named in the others.</p>
 			}
-			@helpStep(16, "stats", "Read the stats", "stats.webp", "The Stats page: tiles, runs over time and the other charts") {
+			@helpStep(17, "stats", "Read the stats", "stats.webp", "The Stats page: tiles, runs over time and the other charts") {
 				<p><a href="/stats">Stats</a> charts the history like a monitoring dashboard. Pick a time range at the top, or drag across any time chart to zoom in; <strong>×</strong> goes back. Filter by server, task, who started the run, how it started (web, terminal, schedule or CI) or the run's title. The page refreshes itself every 30 seconds; change that with <strong>Refresh</strong>.</p>
 				<ul class="list-disc space-y-1 pl-5">
 					<li>The tiles at the top compare the range with the same length of time just before it.</li>
@@ -131,18 +136,18 @@ templ HelpPage() {
 					<li><strong>Recent failures</strong> and <strong>Slowest runs</strong> link to the runs in History.</li>
 				</ul>
 			}
-			@helpStep(17, "history", "Look back in History", "history.webp", "A failed run in History, opened to the failed task's error and its likely fix") {
+			@helpStep(18, "history", "Look back in History", "history.webp", "A failed run in History, opened to the failed task's error and its likely fix") {
 				<p><a href="/history">History</a> keeps every run: who started it, from where, each server's tasks, and for each task its command, exit code, output, env vars and vars. Scheduled runs are marked with their schedule.</p>
 				<p>Slide the <strong>Timeline</strong> above the list back and forward to see runs by time: drag it, swipe it, or press the arrows. The run under the line is described below it, and a tap on it opens it. A longer bar took longer, runs at the same time sit under each other, and quiet stretches are squeezed. To the right of <strong>now</strong> is what is scheduled in the next week. The days and times along the bottom are in the timezone you picked.</p>
 				<p>To see where a run's time went, rest the mouse on it, or press <strong>Time spent</strong> below it. Each server has a row with its tasks where they ran, and the three that took the longest are numbered. Tap a task for its name and time.</p>
 				<p>When a run failed, each error gorun recognises has a <strong>Likely fix</strong> under it. Fix the cause, then press <strong>Run again on the failed servers</strong>: it runs only the tasks that failed or were skipped there, and what they depend on, from the Gorunfile as it is saved now. It needs you signed in.</p>
 				<p>Tick runs and press <strong>Delete selected</strong> to delete them. <strong>Delete old runs</strong>, below the list, keeps the newest runs, as many as you type, and deletes the rest. Both ask first, and a run still going is never deleted. A run that hasn't finished or sent an event for an hour shows as <strong>stopped reporting</strong>: its program most likely stopped, such as a container that restarted itself mid-run, and it can be deleted. If you know a run has stopped, <strong>Mark stopped</strong> says so straight away: it shows as <strong>stopped · stale</strong>, and the assistant is told it went stale.</p>
 			}
-			@helpStep(18, "schedules", "Schedule it", "schedules.webp", "The Schedules page with a nightly schedule") {
+			@helpStep(19, "schedules", "Schedule it", "schedules.webp", "The Schedules page with a nightly schedule") {
 				<p>On <a href="/schedules">Schedules</a>, <strong>Add a schedule</strong>: a task or <code>&#64;bundle</code>, a time zone, and a cron pattern or one date and time. See the <a href="#cron">cron cheat sheet</a>.</p>
 				<p><strong>Pause</strong>, <strong>Resume</strong> and <strong>Skip next run</strong> act on one schedule. Times are shown in your browser's zone, or the one picked in <strong>Times in</strong>, in the menu at the top right.</p>
 			}
-			@helpStep(19, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
+			@helpStep(20, "assistant", "Ask the assistant", "assistant.webp", "The assistant page") {
 				<p>The <a href="/assistant">Assistant</a> (experimental) is a small model that runs on this machine, set up as a Linux systems administrator. It explains failed runs, summarises them, answers questions about your Gorunfile, and writes tasks and schedules: <strong>Save</strong> puts one in the Gorunfile. It answers from what it is sent and says when that doesn't show something, and asks first when a request leaves out what it needs, such as the servers or distribution. Read everything it writes before you run it.</p>
 				<p>It knows which distribution each server runs, from its <code>distro</code>, what the latest runs or Doctor read, or the Gorunfile's tags; for a server none of those place, it reads <code>/etc/os-release</code> over SSH first, and remembers it. It writes that family's commands: <code>dnf</code> on Rocky, not <code>apt-get</code>. When the servers run several, a task gets a part per family. A task using a package manager none of the servers has is sent back to the model to fix. A server it still can't place, such as one that is down, is named under the tasks, which assume Ubuntu or Debian there.</p>
 				<p>Every task it writes is read with <code>sh -n</code> before it is offered, and one that doesn't parse goes back to the model. To go further, pick a server in <strong>Try their checks on</strong>: gorun runs only the new tasks' <code>check</code> commands there, which change nothing, and a check the server can't run goes back to the model too. One still broken after that is offered in amber, for you to fix. Trying needs you signed in.</p>
@@ -150,12 +155,12 @@ templ HelpPage() {
 				<p>An admin picks who answers under <strong>Assistant settings</strong>, below the chat, in <strong>Provider</strong>: <strong>Built in</strong>, <strong>Claude</strong> with an Anthropic API key, or <strong>OpenAI</strong> or another OpenAI-compatible API such as Ollama. <strong>Save and switch</strong> takes effect at once and lasts across restarts. With Claude or another hosted API, questions, with the Gorunfile and run output, go to that API and are billed to its key, and the page says the chat isn't private.</p>
 				<p>Without picking one, <code>GORUN_LLM_URL</code>, <code>GORUN_LLM_MODEL</code> and <code>GORUN_LLM_API_KEY</code> decide, as when gorun starts with <code>GORUN_LLM_URL=https://api.anthropic.com</code>.</p>
 			}
-			@helpStep(20, "webhooks", "Start runs and hear about them with webhooks", "webhooks.webp", "The Webhooks page: a token, its recent calls and an outbound webhook") {
+			@helpStep(21, "webhooks", "Start runs and hear about them with webhooks", "webhooks.webp", "The Webhooks page: a token, its recent calls and an outbound webhook") {
 				<p>On <a href="/webhooks">Webhooks</a>, <strong>Add a token</strong> to let a git push, a CI pipeline or an alert start a run with <code>POST /hooks/&lt;token&gt;</code>, without signing in. Limit each token to the Gorunfiles and servers it may run, and tie it to tasks, a bundle or a schedule. The token is shown once; only its hash is kept. Making one needs you signed in.</p>
 				<p>A call can name what to run in a JSON body or the query string: <code>gorunfile</code>, <code>tasks</code> (or <code>task=</code>), <code>bundle</code>, <code>schedule</code>, <code>servers</code> (or <code>server=</code>), <code>check</code> and <code>force</code>. Each call is listed under <strong>Recent calls</strong>, and its run shows in History as started by <code>webhook</code>.</p>
 				<p><strong>Add a webhook</strong> to have gorun post to Slack, Discord or any URL when a run starts, fails, finishes or changes something. Each post has a summary and a link to the run; with a secret, the body is signed in the <code>X-Gorun-Signature-256</code> header. <strong>Send a test</strong> checks the URL.</p>
 			}
-			@helpStep(21, "phone", "Use it on a phone", "phone.webp", "Live, the Menu and History on a phone") {
+			@helpStep(22, "phone", "Use it on a phone", "phone.webp", "Live, the Menu and History on a phone") {
 				<p>Every page works on a phone. A bar at the bottom has the pages used most, and <strong>Menu</strong> opens the rest, with light or dark, the time zone, signing in, Webhooks, Users and GitHub. The Set up and Check tabs scroll sideways in one row.</p>
 				<p>History shows each run's start time, servers and tasks under its title, and Schedules scrolls sideways. On <a href="/stats">Stats</a>, tap a chart to see its numbers; tap elsewhere or scroll to hide them. Form fields don't make the phone zoom in.</p>
 			}

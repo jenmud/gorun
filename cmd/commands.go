@@ -156,6 +156,12 @@ var commands = []command{
 			fs.BoolVar(&o.plain, "plain", false, "")
 		},
 	},
+	{
+		name: "secret", args: "[set NAME|list|rm NAME]", summary: "save passwords, tokens and keys, encrypted, for tasks to use",
+		about: "Saves secrets, encrypted, in the history database, where the web UI's Secrets page shows their names too. A task reads one by name, envvars = { DB_PASSWORD = \"$DB_PASSWORD\" }, and runs hide its value from their output, the history and webhooks. No command shows a saved value.\n\n" +
+			"  gorun secret set NAME         asks for the value, without showing it\n  gorun secret set NAME < FILE  reads it from a file, such as a private key\n  gorun secret list             the names, and when each was saved\n  gorun secret rm NAME          deletes one",
+		maxArgs: -1, file: noFile,
+	},
 	{name: "version", summary: "print the version", about: "Prints gorun's version.", file: noFile},
 	{
 		name: "completion", args: "bash|zsh|fish", summary: "shell completion",
@@ -492,6 +498,7 @@ parent folder; -f names another.
   gorun history            browse past runs
   gorun web                the web UI, at http://localhost:8080
   gorun add [NAME...]      the task library; with names, save them into the Gorunfile
+  gorun secret set NAME    save a password, token or key, encrypted, for tasks to use
   gorun version, gorun completion bash|zsh|fish
 
 Choose servers with -s NAME, -g GROUP, -t TAG and -x NAME to skip one (each repeatable,
@@ -563,6 +570,7 @@ never overrides a variable already set):
   GORUN_ASSISTANT_CAPTURE             default: unset (gorun web: keep assistant answers in the history database for training)
   GORUN_ADMINS                        default: unset (gorun web: proxy users, by X-Forwarded-User, who are admins)
   GORUN_DB_PATH                       default: ~/.gorun/gorun.db; or a postgres:// or mysql:// URL
+  GORUN_SECRET_KEY_FILE               default: gorun-secret.key beside the database (the key the saved secrets are encrypted with; back it up)
   GORUN_CACHE_DIR                     default: ~/.cache/gorun (git includes are kept here)
   GORUN_LOG_FILE                      default: ~/.gorun/gorun.log (appended to on every run)
   GORUN_EVENT_TOPIC                   default: gorun.events

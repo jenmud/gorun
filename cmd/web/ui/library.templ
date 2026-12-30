@@ -148,7 +148,7 @@ templ taskFields(e EditFields, required bool, tasks []string, self string) {
 			@fieldLabel("Vars", "For templates, as {{ .vars.name }}. Not sent to the command.") {
 				<textarea name="vars" rows="3" aria-label="Vars" data-editor="toml" data-formats data-template placeholder="port = 8080" class={ inputClass() + " font-mono" }>{ e.Vars }</textarea>
 			}
-			@fieldLabel("Env vars", "Exported to the command. Write secrets as \"$NAME\".") {
+			@fieldLabel("Env vars", "Exported to the command. Write secrets as \"$NAME\", and save them on the Secrets page.") {
 				<textarea name="envvars" rows="3" aria-label="Env vars" data-editor="toml" data-formats data-template placeholder={ "APP_ENV = \"production\"" } class={ inputClass() + " font-mono" }>{ e.EnvVars }</textarea>
 			}
 		</div>

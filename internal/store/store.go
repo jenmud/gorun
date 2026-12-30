@@ -111,6 +111,7 @@ type RunDetail struct {
 type Store struct {
 	db      *sql.DB
 	dialect dialect
+	keyPath string // the file with the key to the saved secrets; see secrets.go
 }
 
 // Open opens the history database at location and applies the migrations it hasn't had.
@@ -124,7 +125,7 @@ func Open(location string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{db: db, dialect: dialectOf(location)}
+	s := &Store{db: db, dialect: dialectOf(location), keyPath: secretKeyPath(location)}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	if s.dialect == dialectSQLite {

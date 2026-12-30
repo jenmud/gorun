@@ -116,7 +116,7 @@ tasks = []
 		{Name: "alpha", Hostname: "alpha.internal", SSH: SSH{Port: 2222, User: "deploy"}, TaskNames: []string{"smoke-test"}},
 		{Name: "nothing", TaskNames: []string{}},
 	}
-	if diff := cmp.Diff(want, c.Servers); diff != "" {
+	if diff := cmp.Diff(want, c.Servers, cmp.AllowUnexported(Server{})); diff != "" {
 		t.Errorf("servers mismatch, should be in file order and inherit the global tasks unless overridden (-want +got):\n%s", diff)
 	}
 

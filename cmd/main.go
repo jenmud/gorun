@@ -315,6 +315,12 @@ func ownCommand(ctx context.Context, o *options, s session) bool {
 		check(whyCommand(ctx, o.filename))
 	case "history":
 		check(runHistoryTUI())
+	case "secret":
+		err := secretCommand(ctx, o.names)
+		if errors.As(err, new(usageError)) {
+			usageFatal(err)
+		}
+		check(err)
 	case "web":
 		if o.live && o.filename != "" {
 			usageFatal(usageErrorf("gorun web --live shows only runs started elsewhere, so it takes no Gorunfile"))
@@ -347,7 +353,7 @@ func fileCommand(ctx context.Context, cancel context.CancelFunc, o *options, s s
 		usageFatal(usageError{msg})
 	}
 
-	cfg := &gorun.Config{UpdateIncludes: o.command == "update-includes", Origin: gorun.Origin{Version: version, Trigger: "cli"}}
+	cfg := &gorun.Config{UpdateIncludes: o.command == "update-includes", Origin: gorun.Origin{Version: version, Trigger: "cli"}, Secrets: savedSecret}
 	o.checkFile(cfg.LoadFile(o.filename))
 	switch o.command {
 	case "update-includes":

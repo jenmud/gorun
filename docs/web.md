@@ -211,6 +211,38 @@ without a passphrase mounted into the container, readable by the `gorun` user, w
 > `-e GORUN_ADMIN_PASSWORD` (see [signing in](#signing-in)), or publish it only on a trusted
 > network, for example `-p 127.0.0.1:8080:8080`.
 
+### Secrets in Docker
+
+Save them on the [Secrets](#secrets) page, or in a terminal:
+
+```bash
+docker exec -it gorun gorun secret set DB_PASSWORD   # the first gorun is the container's name
+```
+
+The key that encrypts them is `/var/lib/gorun/gorun-secret.key`, so it is on the volume with the
+database and survives a new container. Back it up with the volume.
+
+To keep the key away from the data, make one with `openssl rand -base64 32 > gorun-secret.key`, mount
+it readable by the `gorun` user, and name it in `GORUN_SECRET_KEY_FILE`, before you save the first
+secret:
+
+```yaml
+services:
+  gorun:
+    image: ghcr.io/jenmud/gorun:latest
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      GORUN_SECRET_KEY_FILE: /etc/gorun/gorun-secret.key
+    volumes:
+      - gorun-data:/var/lib/gorun
+      - ./gorun-secret.key:/etc/gorun/gorun-secret.key:ro
+volumes:
+  gorun-data:
+```
+
+With the history in Postgres or MySQL, do this too, or keep `/var/lib/gorun` on a volume: the key is
+then made in its `.gorun` folder, and without a volume it is lost with the container.
+
 ### With the assistant's model built in
 
 The default image has no model: llama.cpp's Linux build needs glibc, which Alpine lacks, so its
@@ -326,7 +358,8 @@ docker push youruser/gorun:0.34.0
 
 The header holds **Live**, **Run**, **Map**, **History**, **Stats**, **Set up**, **Check**, **Assistant** and **Help**.
 **Set up** has a tab for each of its parts: [Get started](#get-started), Servers ([Config](#config)),
-[Tasks](#tasks), [Bundles](#bundles), [Schedules](#schedules), the [Library](#library), Settings
+[Tasks](#tasks), [Bundles](#bundles), [Schedules](#schedules), the [Library](#library),
+[Secrets](#secrets), Settings
 ([Config](#config)) and, for stored Gorunfiles, All Gorunfiles. **Check** has two: **Your servers** ([Doctor](#doctor)) and
 **Your Gorunfile** ([Lint](#lint)). The open stored Gorunfile's name sits after Help and opens the Gorunfiles
 page, and a dot shows whether live updates are on (hover it for the NATS address).
@@ -496,8 +529,8 @@ it, with what each does; a task without them says so. The `check` and
 - **Vars** and **Env vars** are TOML, one `name = value` per line. Vars are what the task's
   [templates](gorunfile.md#task-variables) read as `{{ .vars.name }}`, and can be numbers,
   strings, lists or `[table]` sections. Env vars are exported to the command and must be quoted
-  strings; write a secret as `TOKEN = "${REGISTRY_TOKEN}"`, so the Gorunfile keeps the reference
-  and gorun fills it in from its own environment when the task runs.
+  strings; write a secret as `TOKEN = "$REGISTRY_TOKEN"`, so the Gorunfile keeps only the name and gorun
+  fills in the [saved secret](#secrets) when the task runs.
 - **Files to copy** takes one copy per line: a local file or folder, `->`, and where it goes on
   the server, such as `scripts/stack-ok.sh -> /home/ubuntu/stack-ok.sh`. Start a line with
   `template` to render a Go template for each server. Local paths are relative to the Gorunfile.
@@ -595,6 +628,22 @@ and **Add to the Gorunfile**: its tasks are saved into the file
 you pick straight away, then listed on a server or in a bundle to run. A value that couldn't be
 written safely into a command, such as one with a space or a `;`, is refused. The same as
 `gorun add`.
+
+### Secrets
+
+Passwords, tokens and keys your tasks need, encrypted, so none is written in the Gorunfile.
+
+- **Your Gorunfile needs these** lists the names the open Gorunfile uses that are neither saved nor
+  in gorun's environment. Pick one to fill in its name.
+- **Save a secret**: give it a name such as `DB_PASSWORD` and paste the value, which may have several
+  lines. Then put `envvars = { DB_PASSWORD = "$DB_PASSWORD" }` in a task and use `"$DB_PASSWORD"` in
+  its command.
+- Each saved secret shows what uses it, with **Replace** and **Delete**. A value is never shown again,
+  to anyone.
+
+Saving, replacing and deleting always need a signed-in user, even with no login set up; anyone may
+see the names. What you type travels to gorun over the network, so serve the web UI over HTTPS. The
+same as [`gorun secret`](gorunfile.md#passwords-tokens-and-keys).
 
 ### Doctor
 
@@ -751,7 +800,7 @@ run their local commands, checks and verifies there, with `cmd_file` and copy so
 there, as they would beside the file on disk. So a repository like
 [mud-setup](https://github.com/jenmud/mud-setup), with tasks in `tasks/*.toml`, scripts in
 `tasks/scripts/` and config files in `files/`, imports and runs as it is. `.env` files are never
-kept, as they hold secrets: set those variables in gorun's environment. Neither is `.git/`.
+kept, as they hold secrets: save those on the [Secrets](#secrets) page, or set them in gorun's environment. Neither is `.git/`.
 Importing a lone Gorunfile, not a zip, keeps the files already kept, and importing a zip replaces
 them.
 

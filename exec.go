@@ -251,7 +251,7 @@ func (t *TaskExec) step(ctx context.Context, run runFunc, command string) (*Step
 	started := time.Now()
 	stdout, stderr, err := run(ctx, command, false)
 	res := &StepResult{Command: command, ExitCode: exitCode(err), Stdout: string(stdout), Stderr: string(stderr), Duration: time.Since(started)}
-	return res, err
+	return t.target.run.step(res), err
 }
 
 // exitCode is the exit status err reports, 0 for nil, or exitError when it reports none.
@@ -402,6 +402,9 @@ func (t *TaskExec) runRemote(ctx context.Context, command string, copies bool) (
 // so it shows wherever the output does.
 func (t *TaskExec) finish(ctx context.Context, err error) error {
 	span := trace.SpanFromContext(ctx)
+	// before anything logs them; events hide secrets again, in all their fields
+	secrets := t.target.run
+	t.stdout, t.stderr, err = []byte(secrets.text(string(t.stdout))), []byte(secrets.text(string(t.stderr))), secrets.error(err)
 	output := []any{slog.String("stderr", string(t.stderr)), slog.String("stdout", string(t.stdout))}
 	if err == nil {
 		t.exitCode = 0

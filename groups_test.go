@@ -184,7 +184,7 @@ func TestConfig_Load_Groups(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.server, func(t *testing.T) {
-			if diff := cmp.Diff(tt.want, serverByName(t, c, tt.server)); diff != "" {
+			if diff := cmp.Diff(tt.want, serverByName(t, c, tt.server), cmp.AllowUnexported(Server{})); diff != "" {
 				t.Errorf("server mismatch (-want +got):\n%s", diff)
 			}
 		})

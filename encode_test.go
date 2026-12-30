@@ -218,7 +218,7 @@ func TestEncodeRoundTrip(t *testing.T) {
 		}
 		want.Servers = append(want.Servers, s)
 	}
-	if diff := cmp.Diff(want, unsourced(got), equateEmpty); diff != "" {
+	if diff := cmp.Diff(want, unsourced(got), equateEmpty, cmp.AllowUnexported(Server{})); diff != "" {
 		t.Fatalf("round trip changed the config (-want +got):\n%s\n%s", diff, data)
 	}
 
@@ -240,7 +240,7 @@ func TestEncodeRoundTrip(t *testing.T) {
 	for _, s := range cfg.Servers {
 		decoded := raw.Servers.Hosts[s.Name]
 		decoded.Name = s.Name
-		if diff := cmp.Diff(s, decoded, equateEmpty); diff != "" {
+		if diff := cmp.Diff(s, decoded, equateEmpty, cmp.AllowUnexported(Server{})); diff != "" {
 			t.Errorf("server %s written differently (-want +got):\n%s", s.Name, diff)
 		}
 	}
@@ -381,7 +381,7 @@ func TestEncodeExampleGorunfiles(t *testing.T) {
 				t.Fatal(err)
 			}
 			second, data := encodeAndLoad(t, &first)
-			if diff := cmp.Diff(unsourced(first), unsourced(second), equateEmpty); diff != "" {
+			if diff := cmp.Diff(unsourced(first), unsourced(second), equateEmpty, cmp.AllowUnexported(Server{})); diff != "" {
 				t.Fatalf("loading the encoded file changed the config (-first +second):\n%s\n%s", diff, data)
 			}
 			again, err := second.Marshal()

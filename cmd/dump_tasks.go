@@ -85,14 +85,23 @@ func writeDumpedTask(cfg *gorun.Config, dir string, task gorun.Task, server *gor
 	if server != nil {
 		layers = []map[string]string{cfg.EnvVars, server.EnvVars, task.EnvVars}
 	}
-	env := map[string]string{}
+	written := map[string]string{}
 	for _, layer := range layers {
 		for k, v := range layer {
-			env[strings.ToUpper(k)] = gorun.ExpandEnv(v)
+			written[strings.ToUpper(k)] = v
 		}
 	}
 
 	var b strings.Builder
+	env := map[string]string{}
+	for _, k := range slices.Sorted(maps.Keys(written)) {
+		// a saved secret isn't decrypted into a file
+		if name := savedSecretIn(cfg, written[k]); name != "" {
+			fmt.Fprintf(&b, "# %s holds the saved secret %s: set it before running this\n", k, name)
+			continue
+		}
+		env[k] = gorun.ExpandEnv(written[k])
+	}
 	if len(env) > 0 {
 		line, err := gorun.EnvLine(env)
 		if err != nil {
@@ -110,4 +119,19 @@ func writeDumpedTask(cfg *gorun.Config, dir string, task gorun.Task, server *gor
 
 	path := filepath.Join(dir, task.Name)
 	return os.WriteFile(path, []byte(b.String()), 0755)
+}
+
+// savedSecretIn is the first saved secret that value reads with $NAME, or "".
+func savedSecretIn(cfg *gorun.Config, value string) string {
+	found := ""
+	if cfg.Secrets == nil {
+		return found
+	}
+	os.Expand(value, func(name string) string {
+		if _, ok, err := cfg.Secrets(name); found == "" && (ok || err != nil) {
+			found = strings.ToUpper(name)
+		}
+		return ""
+	})
+	return found
 }

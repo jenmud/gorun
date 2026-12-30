@@ -51,7 +51,7 @@ gorun does the everyday jobs with much less to learn.
 | When a run fails | a likely fix for common errors, and a button to run it again there | the error, and `--limit` to run it again there |
 
 **Choose Ansible** for Windows servers or network devices, server lists read from a cloud, encrypted
-secrets kept with your code, or modules that work out for themselves what to change: in gorun, your
+secrets kept in git with your code, or modules that work out for themselves what to change: in gorun, your
 own tasks need a check you write. gorun also needs `sudo` to work without a password.
 
 **Or use both.** gorun can run the playbooks you have, which gives them a Run button, a schedule and
@@ -108,7 +108,7 @@ When you need more:
 | send files and folders, and watch each upload | [copies](docs/gorunfile.md#copying-files), and the [big upload recipe](recipes/07-big-upload/README.md) |
 | run one task on different distributions | [a part for each](docs/gorunfile.md#servers-with-different-distributions) |
 | make each server's commands a little different | [templates](docs/gorunfile.md#templates) |
-| keep passwords and tokens out of the file | [secrets](docs/gorunfile.md#environment-variables-and-secrets) |
+| keep passwords, tokens and keys encrypted, out of the file | [secrets](docs/gorunfile.md#passwords-tokens-and-keys) |
 | share tasks between Gorunfiles, pinned to a version | [a git task library](recipes/06-task-library/README.md) |
 | organise many servers and tasks | [groups and tags](docs/gorunfile.md#server-groups-and-tags), [bundles](docs/gorunfile.md#bundles), [includes](docs/gorunfile.md#splitting-a-large-gorunfile) |
 | share one history across a team | [Postgres or MySQL](docs/storage.md) |

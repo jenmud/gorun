@@ -106,7 +106,7 @@ want = ["/tmp", "login user", "sudo"]
 
 [[qa]]
 q = ["How do I put a secret in a task?", "Where do passwords go?", "how should I pass an API token to a task?"]
-a = """Never write it in the Gorunfile. Put it in gorun's own environment, or a .env file where you run gorun, and reference it in envvars:
+a = """Never write it in the Gorunfile. Save it on the Secrets page, or with `gorun secret set REGISTRY_TOKEN`, and reference it in envvars. gorun's own environment, or a .env file where you run gorun, works too:
 
 ```toml
 [tasks.registry-login]
@@ -524,7 +524,7 @@ want = ["-server", "-task", "@"]
 
 [[qa]]
 q = ["How do I keep a secret like an API key out of the Gorunfile?", "where do passwords go in gorun?", "How do I pass a Stripe key to a task without writing it in the Gorunfile?"]
-a = """Put it in gorun's environment and reference it from the task's envvars:
+a = """Save it with `gorun secret set STRIPE_SECRET_KEY` (or on the web UI's Secrets page), or put it in gorun's environment, and reference it from the task's envvars:
 
 ```toml
 [tasks.app-env]
@@ -532,7 +532,7 @@ envvars = { STRIPE_KEY = "${STRIPE_SECRET_KEY}" }
 cmd = "printf 'STRIPE_KEY=%s\\n' \"$STRIPE_KEY\" > /etc/app/env"
 ```
 
-gorun expands ${STRIPE_SECRET_KEY} from its own environment (or a .env file next to where it runs, which you keep out of git) when the task runs, and passes the value over stdin, so it survives sudo and stays out of the Gorunfile, logs, run history and the process list. Env vars are never sent to the assistant either."""
+gorun expands ${STRIPE_SECRET_KEY} from its saved, encrypted secrets, then its own environment (or a .env file next to where it runs, which you keep out of git) when the task runs, and passes the value over stdin, so it survives sudo and stays out of the Gorunfile, logs, run history and the process list. Env vars are never sent to the assistant either."""
 want = ["envvars", "${", "environment"]
 
 [[qa]]

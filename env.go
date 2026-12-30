@@ -16,8 +16,8 @@ const envPrelude = `IFS= read -r __gorun_env && eval "$__gorun_env" && unset __g
 var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // ExpandEnv expands $VAR and ${VAR} in an envvars value from gorun's own
-// environment (including .env), so secrets such as tokens stay out of the
-// Gorunfile. $$ is a literal $.
+// environment (including .env). $$ is a literal $. A run also looks in the saved
+// secrets, first; see Config.Secrets.
 func ExpandEnv(value string) string {
 	return os.Expand(value, func(name string) string {
 		if name == "$" {
@@ -49,6 +49,7 @@ func envStdin(vars map[string]string) (io.Reader, error) {
 // upper-cased and sorted.
 func EnvLine(vars map[string]string) (string, error) {
 	var b strings.Builder
+	multiline := false
 	b.WriteString("export")
 	for _, k := range slices.Sorted(maps.Keys(vars)) {
 		name := strings.ToUpper(k)
@@ -57,11 +58,24 @@ func EnvLine(vars map[string]string) (string, error) {
 		}
 
 		v := vars[k]
-		if strings.ContainsAny(v, "\n\r") {
-			return "", fmt.Errorf("envvar %s must not contain a newline", name)
+		if strings.Contains(v, "\r") {
+			return "", fmt.Errorf("envvar %s must not contain a carriage return", name)
 		}
 
-		fmt.Fprintf(&b, " %s=%s", name, shellQuote(v))
+		fmt.Fprintf(&b, " %s=", name)
+		// the line can't hold a newline, so a value with some, such as a key, joins its lines with
+		// a variable that is one
+		for i, line := range strings.Split(v, "\n") {
+			if i > 0 {
+				b.WriteString(`"$__gorun_nl"`)
+				multiline = true
+			}
+			b.WriteString(shellQuote(line))
+		}
+	}
+	if multiline {
+		// $(...) drops trailing newlines, so an x guards this one
+		return `__gorun_nl=$(printf '\nx'); __gorun_nl=${__gorun_nl%x}; ` + b.String() + `; unset __gorun_nl`, nil
 	}
 
 	return b.String(), nil

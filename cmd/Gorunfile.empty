@@ -19,6 +19,8 @@ log_level = "info"                # debug | info | warn | error; servers and tas
 # max_parallel = 4                # hosts at once; 0 (default) = all; -parallel N overrides
 # max_task_parallel = -1            # tasks at once per host; 0 (default) = one at a time, -1 = all
 envvars = { APP_ENV = "development" }   # exported to every task (a task's own envvars win)
+# A password, token or key: save it with `gorun secret set DB_PASSWORD` (or on the web UI's Secrets
+# page), then name it in a task's envvars: envvars = { DB_PASSWORD = "$DB_PASSWORD" }
 # vars = { region = "home" }             # template data for every server: {{ .Server.Vars.region }}
 # raw = true                             # keep the global vars and envvars exactly as written
 # include = [

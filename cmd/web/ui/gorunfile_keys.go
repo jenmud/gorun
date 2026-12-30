@@ -38,7 +38,7 @@ var taskSettings = []TableKey{
 	{"shell", "string", nil, `The shell for local servers (default "sh -c").`},
 	{"sudo", "bool", nil, "Run the command with sudo -n: the login needs passwordless sudo."},
 	{"timeout", "duration", nil, `How long it may run, such as "5m" (default 30m); a timeout exits 124.`},
-	{"envvars", "table", nil, `Env vars exported to the command; values are templates. Write secrets as "$NAME".`},
+	{"envvars", "table", nil, `Env vars exported to the command; values are templates. Write secrets as "$NAME", and save them with gorun secret or on the Secrets page.`},
 	{"vars", "table", nil, "Template data for this task, read as {{ .vars.name }}; may nest tables and lists."},
 }
 
@@ -126,7 +126,7 @@ var GorunfileKeys = []KeyTable{
 		{"username", "string", nil, "The user to log in as."},
 		{"port", "int", nil, "The SSH port (default 22)."},
 		{"identityfile", "string", nil, "The only private key to offer, such as ~/.ssh/id_ed25519. Unset, keys are found as ssh does."},
-		{"password", "string", nil, `A password; write "$NAME" to read it from gorun's environment.`},
+		{"password", "string", nil, `A password; write "$NAME" for a saved secret, or a variable in gorun's environment.`},
 		{"config_file", "string", nil, "An SSH config file for the user, port, key and hostname it doesn't set."},
 		{"config", "string", nil, "Another spelling of config_file."},
 	}},

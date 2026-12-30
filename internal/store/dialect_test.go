@@ -201,7 +201,7 @@ func dropTables(t *testing.T, location string) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	for _, table := range []string{"tasks", "servers", "runs", "gorunfiles", "users", "settings", "assistant_captures", "gorunfile_files", "hook_tokens", "hook_calls", "webhooks", "schema_migrations"} {
+	for _, table := range []string{"tasks", "servers", "runs", "gorunfiles", "users", "settings", "assistant_captures", "gorunfile_files", "hook_tokens", "hook_calls", "webhooks", "secrets", "schema_migrations"} {
 		if _, err := db.Exec("DROP TABLE IF EXISTS " + table); err != nil {
 			t.Fatalf("drop %s: %v", table, err)
 		}
@@ -215,11 +215,19 @@ func exerciseStore(t *testing.T, location string) {
 		t.Fatal(err)
 	}
 	start := time.Date(2026, 11, 27, 1, 2, 3, 4, time.UTC)
+	st.keyPath = filepath.Join(t.TempDir(), "secret.key")
 
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
+		}
+	}
+	for _, value := range []string{"first value", "second value"} {
+		_, err := st.SetSecret(ctx, "DB_PASSWORD", value, "mud")
+		must(err)
+		if got, ok, err := st.Secret(ctx, "DB_PASSWORD"); got != value || !ok || err != nil {
+			t.Errorf("secret = %q, %v, %v; want %q", got, ok, err, value)
 		}
 	}
 	for i, id := range []string{"run-1", "run-2", "run-3"} {

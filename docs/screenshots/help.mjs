@@ -163,6 +163,14 @@ if (process.env.SETUP_SSH) {
   });
 }
 
+// Secrets: one saved, and one the Gorunfile still needs
+p = await ctx.newPage();
+await go("/secrets");
+await p.fill("form[action='/secrets/set'] input[name=name]", "DB_PASSWORD");
+await p.fill("form[action='/secrets/set'] textarea", "correct-horse-battery");
+await Promise.all([p.waitForNavigation(), p.click("form[action='/secrets/set'] button")]);
+await go("/secrets", 800); await shot("secrets");
+
 // Webhooks: a token, a call with it and a webhook that posts to a team channel
 p = await ctx.newPage();
 p.on("dialog", (d) => d.accept());

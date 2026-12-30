@@ -407,6 +407,7 @@ func (l *loader) finish() error {
 		if _, ok := DistroFamily(server.Distro); server.Distro != "" && !ok {
 			return fmt.Errorf("error with loading config: server %q: %w", server.Name, unknownDistro(server.Distro))
 		}
+		server.lookup = c.Secrets
 		c.Servers = append(c.Servers, server)
 	}
 	return nil

@@ -32,6 +32,7 @@ var (
 		{Key: "bundles", Href: "/bundles", Label: "Bundles", Icon: "bundles"},
 		{Key: "schedules", Href: "/schedules", Label: "Schedules", Icon: "schedules"},
 		{Key: "catalog", Href: "/catalog", Label: "Library", Icon: "library"},
+		{Key: "secrets", Href: "/secrets", Label: "Secrets", Icon: "secrets"},
 		{Key: "settings", Href: "/config/settings", Label: "Settings", Icon: "settings"},
 		storedTab,
 	}}

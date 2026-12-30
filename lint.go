@@ -229,8 +229,8 @@ func (c *Config) lintServers(add addFinding) {
 		if s.SSH.User == "" && s.SSH.ConfigFile == "" && s.SSH.Config == "" && c.SSH.ConfigFile == "" {
 			add(SeverityInfo, "server", s.Name, "", "has no username, so gorun logs in as the User ~/.ssh/config has for it, or as who gorun runs as")
 		}
-		if s.SSH.Password != "" {
-			add(SeverityError, "server", s.Name, "", "has a password written in the Gorunfile: use an identityfile (an SSH key) instead")
+		if s.SSH.Password != "" && passwordRef(s.SSH.Password) == "" {
+			add(SeverityError, "server", s.Name, "", "has a password written in the Gorunfile: use an identityfile (an SSH key) instead, or save the password as a secret and write its name, such as password = \"$SSH_PASSWORD\"")
 		}
 		if key := s.SSH.Identityfile; key != "" {
 			path := expandHome(key)
@@ -248,8 +248,8 @@ func (c *Config) lintServers(add addFinding) {
 	}
 }
 
-// lintSecrets finds values that look like secrets written into the file. Secrets belong in
-// gorun's environment: a $VAR in an envvar is filled from there.
+// lintSecrets finds values that look like secrets written into the file, and $NAMEs that nothing
+// fills in. Secrets belong in the saved secrets, or gorun's environment.
 func (c *Config) lintSecrets(add addFinding) {
 	check := func(kind, name, owner string, env map[string]string) { // owner starts the message
 		for _, k := range slices.Sorted(maps.Keys(env)) {
@@ -257,7 +257,7 @@ func (c *Config) lintSecrets(add addFinding) {
 			if !secretKey.MatchString(k) || v == "" || strings.HasPrefix(v, "$") || strings.Contains(v, "{{") {
 				continue
 			}
-			add(SeverityError, kind, name, "", "%s sets %s to a value in the file: secrets never go in a Gorunfile, set it to $%s and put the value in gorun's environment", owner, k, k)
+			add(SeverityError, kind, name, "", "%s sets %s to a value in the file: secrets never go in a Gorunfile. Save it with gorun secret set %s (or on the Secrets page) and write \"$%s\" here", owner, k, strings.ToUpper(k), strings.ToUpper(k))
 		}
 	}
 	check("file", "envvars", "the global envvars", c.EnvVars)
@@ -269,6 +269,21 @@ func (c *Config) lintSecrets(add addFinding) {
 	}
 	for _, s := range c.Servers {
 		check("server", s.Name, "its envvars", s.EnvVars)
+	}
+	if c.Secrets == nil {
+		return // the saved secrets aren't at hand, so nothing can be said to be missing
+	}
+	for _, ref := range c.SecretRefs() {
+		if _, set := os.LookupEnv(ref.Name); set {
+			continue
+		}
+		by := strings.Join(ref.UsedBy, ", ")
+		switch _, saved, err := c.Secrets(strings.ToUpper(ref.Name)); {
+		case err != nil:
+			add(SeverityError, "secret", ref.Name, "", "used by %s, can't be read: %v", by, err)
+		case !saved:
+			add(SeverityWarning, "secret", ref.Name, "", "used by %s, isn't saved, or set in gorun's environment, so it is empty when a task runs: gorun secret set %s, or add it on the Secrets page", by, strings.ToUpper(ref.Name))
+		}
 	}
 }
 

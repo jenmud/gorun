@@ -4,6 +4,18 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## v0.74.0 (since v0.73.0)
+
+- Save passwords, tokens and keys encrypted: `gorun secret set DB_PASSWORD`, or the new **Secrets** page
+  under Set up. Use one in a task with `envvars = { DB_PASSWORD = "$DB_PASSWORD" }`, or as a server's SSH
+  `password = "$NAME"`. Variables from gorun's environment and `.env` work as before.
+- Back up `gorun-secret.key`, made beside the history database with the first secret. In Docker it is on
+  the `/var/lib/gorun` volume; `GORUN_SECRET_KEY_FILE` puts it elsewhere.
+- A secret's value shows as `***` in output, logs, history, webhooks and events. So does any `envvars`
+  value whose name sounds secret. Runs saved before this version keep what they printed.
+- `gorun doctor`, Lint and a failed task name a `$NAME` that is neither saved nor in the environment.
+- `envvars` values may have several lines, such as a private key.
+
 ## v0.73.0 (since v0.72.0)
 
 - On Live, open a run to see a progress bar for each server, and open a server to see one for each task.

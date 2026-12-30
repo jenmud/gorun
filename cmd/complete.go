@@ -105,6 +105,7 @@ _gorun() {
         list) COMPREPLY=($(compgen -W "$(gorun __complete kinds 2>/dev/null)" -- "$cur")) ;;
         add) COMPREPLY=($(compgen -W "$(gorun __complete library 2>/dev/null)" -- "$cur")) ;;
         help) COMPREPLY=($(compgen -W "$(gorun __complete commands 2>/dev/null)" -- "$cur")) ;;
+        secret) COMPREPLY=($(compgen -W "set list rm" -- "$cur")) ;;
         completion) COMPREPLY=($(compgen -W "bash zsh fish" -- "$cur")) ;;
         init) COMPREPLY=($(compgen -f -- "$cur")) ;;
     esac
@@ -129,6 +130,7 @@ complete -c gorun -n '__fish_seen_subcommand_from run check' -a '(gorun __comple
 complete -c gorun -n '__fish_seen_subcommand_from list' -a '(gorun __complete kinds 2>/dev/null)'
 complete -c gorun -n '__fish_seen_subcommand_from add' -a '(gorun __complete library 2>/dev/null)'
 complete -c gorun -n '__fish_seen_subcommand_from help' -a '(gorun __complete commands 2>/dev/null)'
+complete -c gorun -n '__fish_seen_subcommand_from secret' -a 'set list rm'
 complete -c gorun -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
 complete -c gorun -s f -l file -r -F -d 'the Gorunfile'
 complete -c gorun -s s -l server -x -a '(gorun __complete servers (__gorun_file) 2>/dev/null)' -d 'only this server'

@@ -116,10 +116,13 @@ func (a *app) storedPage(ctx context.Context, d *ui.ConfigPageData) bool {
 	return true
 }
 
-// newConfig is an empty config that reads stored Gorunfiles from the database when the service
-// keeps them there.
+// newConfig is an empty config that reads the saved secrets, and stored Gorunfiles when the
+// service keeps them, from the database.
 func (a *app) newConfig() *gorun.Config {
 	cfg := &gorun.Config{}
+	if a.store != nil {
+		cfg.Secrets = a.savedSecret
+	}
 	if a.keepsStored {
 		cfg.Stored, cfg.StoredDir = a.storedText, a.storedDir
 	}

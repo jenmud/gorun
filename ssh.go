@@ -57,6 +57,7 @@ type loginError struct {
 	guessed   bool     // no username was set, so user is who gorun runs as
 	refused   bool     // the server answered, but let nobody in
 	password  bool     // a password was tried too
+	unset     string   // the secret the password names, when nothing is saved under it
 	offered   []string // the keys the server was offered
 	skipped   []string // what couldn't be used, and why
 	encrypted string   // the first key left out because it needs a passphrase

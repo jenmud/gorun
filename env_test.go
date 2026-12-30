@@ -33,7 +33,7 @@ func TestEnvLine(t *testing.T) {
 		t.Errorf("envLine = %q, want %q", got, want)
 	}
 
-	for _, vars := range []map[string]string{{"A": "two\nlines"}, {"BAD-NAME": "x"}, {"1A": "x"}} {
+	for _, vars := range []map[string]string{{"A": "carriage\rreturn"}, {"BAD-NAME": "x"}, {"1A": "x"}} {
 		if _, err := EnvLine(vars); err == nil {
 			t.Errorf("EnvLine(%v) succeeded, want an error", vars)
 		}

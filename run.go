@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -53,7 +54,8 @@ func (c *Config) Run(ctx context.Context, server ...Server) error {
 	}
 	started := time.Now()
 
-	servers, err := c.plan(server)
+	secrets := newRunSecrets(c.Secrets)
+	servers, err := c.plan(server, secrets)
 	if err != nil {
 		return err
 	}
@@ -65,11 +67,12 @@ func (c *Config) Run(ctx context.Context, server ...Server) error {
 	}
 
 	origin := c.origin()
+	r := &run{cfg: c, spanAttrs: runSpanSummary(c, origin), secrets: secrets}
 	// one span for the whole run, carrying who started it and where; the servers' spans are its
 	// children and repeat the main fields, so either can be searched by user or host
 	ctx, span := tracer.Start(ctx, "gorun.run", trace.WithAttributes(runAttributes(c, origin)...))
 	defer span.End()
-	c.emit(ProcessStartedEvent{
+	r.emit(ProcessStartedEvent{
 		Type:      "process_started",
 		GorunUUID: c.GorunUUID,
 		Title:     c.Title,
@@ -92,10 +95,9 @@ func (c *Config) Run(ctx context.Context, server ...Server) error {
 			plan.TaskMeta = append(plan.TaskMeta, TaskMeta{Name: t.Name, Description: t.Description, Details: t.Details, Rerun: t.Rerun,
 				Check: t.Check, CheckCopies: t.CheckCopies, Verify: t.Verify, Copies: t.CopySummaries()})
 		}
-		c.emit(plan)
+		r.emit(plan)
 	}
 
-	r := &run{cfg: c, spanAttrs: runSpanSummary(c, origin)}
 	limit := len(servers)
 	if c.MaxParallel > 0 {
 		limit = min(limit, c.MaxParallel)
@@ -115,7 +117,7 @@ func (c *Config) Run(ctx context.Context, server ...Server) error {
 	wg.Wait()
 
 	failed := int(r.failed.Load())
-	c.emit(ProcessFinishedEvent{
+	r.emit(ProcessFinishedEvent{
 		Type:       "process_finished",
 		GorunUUID:  c.GorunUUID,
 		Success:    failed == 0,
@@ -138,7 +140,7 @@ func (c *Config) Run(ctx context.Context, server ...Server) error {
 
 // plan returns the servers that have something to run, sorted by name, each with its tasks in
 // run order and ready to execute: the task filter applied, envvars merged and log levels set.
-func (c *Config) plan(servers []Server) ([]Server, error) {
+func (c *Config) plan(servers []Server, secrets *runSecrets) ([]Server, error) {
 	if len(servers) == 0 {
 		servers = c.Servers
 	}
@@ -146,6 +148,7 @@ func (c *Config) plan(servers []Server) ([]Server, error) {
 
 	planned := map[string]Server{} // by name: a server given twice runs once
 	for _, s := range servers {
+		s.run = secrets
 		s, err := c.ServerPipeline(s)
 		if err != nil {
 			return nil, fmt.Errorf("error building servers task execution pipeline: %w", err)
@@ -182,6 +185,12 @@ func (c *Config) plan(servers []Server) ([]Server, error) {
 	if len(planned) == 0 {
 		return nil, c.noTasksError(servers)
 	}
+	for _, s := range planned {
+		_, _, _ = s.password() // so it is hidden from the first event on
+	}
+	if err := secrets.failure(); err != nil {
+		return nil, err // rather than run with an empty password
+	}
 
 	out := make([]Server, 0, len(planned))
 	for _, s := range planned {
@@ -199,12 +208,12 @@ func (c *Config) prepareTask(s *Server, t Task) (Task, error) {
 	}
 	t.LogLevel = cmp.Or(t.LogLevel, s.LogLevel)
 	// A task's environment is the global envvars, then the server's (with its groups'), then
-	// its own, later ones winning. Names are upper-cased and values expand $VAR from gorun's
-	// environment.
+	// its own, later ones winning. Names are upper-cased and values expand $VAR from the
+	// saved secrets and gorun's environment.
 	env := map[string]string{}
 	for _, layer := range []map[string]string{c.EnvVars, s.EnvVars, t.EnvVars} {
 		for k, v := range layer {
-			env[strings.ToUpper(k)] = ExpandEnv(v)
+			env[strings.ToUpper(k)] = s.run.expand(k, v)
 		}
 	}
 	t.EnvVars = env
@@ -244,6 +253,7 @@ func withDefaults[V any](m, defaults map[string]V) map[string]V {
 // run is the state shared by every server of one Run.
 type run struct {
 	cfg                                  *Config
+	secrets                              *runSecrets          // what its $NAMEs stand for, hidden from all it reports
 	spanAttrs                            []attribute.KeyValue // the run's main fields, for every server span
 	failed, skipped, unchanged, wouldRun atomic.Int64         // tasks, counted for ProcessFinishedEvent
 }
@@ -262,11 +272,12 @@ func (r *run) runServer(ctx context.Context, server Server) {
 	)
 	// fail reports a server that can't run at all: every one of its tasks counts as failed
 	fail := func(err error) {
+		err = r.secrets.error(err)
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
 		logger.ErrorContext(ctx, "error with running tasks", slog.String("reason", err.Error()))
 		r.failed.Add(int64(len(server.Tasks)))
-		c.emit(ServerErrorEvent{Type: "server_error", GorunUUID: c.GorunUUID, Server: server.Name, Err: err})
+		r.emit(ServerErrorEvent{Type: "server_error", GorunUUID: c.GorunUUID, Server: server.Name, Err: err})
 	}
 
 	var client *ssh.Client
@@ -396,7 +407,7 @@ func (sr *serverRun) skip(ctx context.Context, task *TaskExec, err error) {
 	ev := sr.event(task, TaskSkipped)
 	ev.Command, _ = task.task.CommandFor(sr.server)
 	ev.Stderr, ev.Err = err.Error(), err
-	sr.cfg.emit(ev)
+	sr.emit(ev)
 	sr.skipped.Add(1)
 	taskSkipped.Add(ctx, 1, metric.WithAttributes(attribute.String("task.name", name), attribute.String("server.name", sr.server.Name)))
 	sr.finish(name, err)
@@ -448,7 +459,7 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 	defer func() { <-sr.slots }()
 
 	task.progress = func(p CopyProgress) {
-		c.emit(CopyProgressEvent{
+		sr.emit(CopyProgressEvent{
 			Type:           "copy_progress",
 			GorunUUID:      c.GorunUUID,
 			Server:         server.Name,
@@ -489,7 +500,7 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 				ev.ExitCode, ev.Stderr, ev.Err = previous.ExitCode, previous.Stderr, previous.Err
 				previous = TaskEvent{}
 			}
-			c.emit(ev)
+			sr.emit(ev)
 		}
 
 		err = task.Execute(ctx)
@@ -508,6 +519,11 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 		}
 	}
 
+	if err != nil && !task.stopped {
+		for _, name := range sr.emptyNames(task.task) {
+			task.appendStderr(fmt.Sprintf("gorun: $%s was empty: no secret called %s is saved, and it isn't set in gorun's environment", name, strings.ToUpper(name)))
+		}
+	}
 	ev := sr.event(task, TaskDone)
 	numbered(&ev, attempt)
 	switch {
@@ -527,17 +543,41 @@ func (sr *serverRun) runTask(ctx context.Context, task *TaskExec) {
 	}
 	ev.Stdout, ev.Stderr, ev.ExitCode = string(task.stdout), string(task.stderr), task.exitCode
 	ev.StartedAt, ev.Duration = started, time.Since(started)
-	c.emit(ev)
+	sr.emit(ev)
 	sr.finish(name, err)
+}
+
+// emptyNames are the $NAMEs behind the envvars task's commands use that nothing filled in: a likely
+// cause when it fails, and one the command's own error rarely names.
+func (sr *serverRun) emptyNames(task Task) []string {
+	commands := task.Cmd + "\n" + task.Check + "\n" + task.Verify
+	written := sr.event(&TaskExec{task: task}, TaskFailed).EnvVars
+	var names []string
+	for _, k := range slices.Sorted(maps.Keys(written)) {
+		if !strings.Contains(commands, k) {
+			continue
+		}
+		os.Expand(written[k], func(name string) string {
+			if envName.MatchString(name) && !slices.Contains(names, name) {
+				if _, ok := sr.secrets.value(name, k); !ok {
+					names = append(names, name)
+				}
+			}
+			return ""
+		})
+	}
+	return names
 }
 
 // quietRuns holds the configs whose runs aren't published to NATS: trial runs no one watches,
 // such as TryChecks'.
 var quietRuns sync.Map
 
-// emit sends an event to the OnEvent callback and the Recorder, if they are set, and publishes
+// emit hides the run's secrets in an event, and sends it to the OnEvent callback and the Recorder, if they are set, and publishes
 // it to NATS when a publisher is available.
-func (c *Config) emit(event any) {
+func (r *run) emit(event any) {
+	c := r.cfg
+	event = r.secrets.event(event)
 	if c.OnEvent != nil {
 		c.OnEvent(event)
 	}

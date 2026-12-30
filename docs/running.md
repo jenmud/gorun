@@ -293,6 +293,8 @@ rerun = "safe"
 
 In a terminal, `gorun add package` asks which package. The file starter sends the file to `.gorun/` in
 the login user's home folder and moves it into place as root, since that user can't write to `/etc`.
+Like every copy, it needs `scp` on the server; if a small RHEL or Fedora image says `scp: command not
+found`, install `openssh-clients` there.
 
 ### The task library
 

@@ -1,4 +1,5 @@
-# A server of each distribution, with an init, sshd and a user who may sudo, for test.sh.
+# A server of each distribution for test.sh, with an init, sshd and sudo, as an installed one has.
+# Copies need scp there, which RHEL and Fedora servers get from openssh-clients.
 
 FROM ubuntu:latest AS ubuntu
 RUN apt-get update && apt-get install -y systemd-sysv openssh-server sudo && systemctl enable ssh
@@ -7,10 +8,10 @@ FROM debian:stable AS debian
 RUN apt-get update && apt-get install -y systemd-sysv openssh-server sudo && systemctl enable ssh
 
 FROM rockylinux/rockylinux:9-ubi-init AS rocky
-RUN dnf install -y openssh-server sudo && systemctl enable sshd
+RUN dnf install -y openssh-server openssh-clients sudo && systemctl enable sshd
 
 FROM fedora:latest AS fedora
-RUN dnf install -y systemd openssh-server sudo && systemctl enable sshd
+RUN dnf install -y systemd openssh-server openssh-clients sudo && systemctl enable sshd
 
 FROM archlinux:base AS arch
 RUN pacman -Syu --noconfirm openssh sudo && systemctl enable sshd

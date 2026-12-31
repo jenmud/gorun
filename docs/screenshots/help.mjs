@@ -63,6 +63,7 @@ await shot("init");
 // Bundles with one being edited and its regular check ticked (nothing is saved)
 await go("/bundles?edit=webapp");
 await p.check("form[action='/bundles/edit'] input[name=watch]"); await wait(300);
+await p.evaluate(() => scrollTo(0, 150)); await wait(300); // to show when it is checked
 await shot("bundles");
 await go("/schedules"); await shot("schedules");
 await go("/assistant"); await shot("assistant");

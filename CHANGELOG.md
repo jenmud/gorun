@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## v0.77.0 (since v0.76.0)
 
 - Choose when a watched bundle is checked: edit the bundle and give a cron pattern and a time zone, as for a
   schedule, or set `watch_cron` and `watch_timezone`. Without them it stays every day at 07:00. Live now says

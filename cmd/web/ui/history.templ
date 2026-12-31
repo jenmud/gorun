@@ -223,7 +223,18 @@ templ runAgain(d RunDetailData) {
 // likelyFix is what to try for a failure gorun recognises.
 templ likelyFix(hint string) {
 	if hint != "" {
-		<p class="mt-2 rounded-xl bg-emerald-500/10 p-3 text-sm text-zinc-200"><span class="font-semibold text-emerald-300">Likely fix:</span> { hint }</p>
+		<p class="mt-2 rounded-xl bg-emerald-500/10 p-3 text-sm text-zinc-200"><span class="font-semibold text-emerald-300">Likely fix:</span> <span>@fixText(hint)</span></p>
+	}
+}
+
+// fixText is a fix with the commands in it, between backticks, set as code.
+templ fixText(fix string) {
+	for i, part := range strings.Split(fix, "`") {
+		if i%2 == 1 {
+			<code class="font-mono text-[0.9em]">{ part }</code>
+		} else {
+			{ part }
+		}
 	}
 }
 

@@ -287,7 +287,7 @@ var adminPaths = []string{"/users", "/assistant/models/", "/assistant/provider",
 // web UI records who started it.
 // A webhook token starts runs too, so making one needs a signed-in user as well, and so does
 // the setup wizard's sample run. Secrets are what runs use, and whoever changes one is recorded.
-var runPaths = []string{"/run", "/webhooks/tokens/add", "/setup/run", "/secrets/set", "/secrets/delete"}
+var runPaths = []string{"/run", "/run/retry", "/webhooks/tokens/add", "/setup/run", "/secrets/set", "/secrets/delete"}
 
 // guard lets anyone look, signed-in users change things, and only admins manage users and models.
 // Starting a run always needs a signed-in user.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Captures video 13 in $OUT (default: ./build/cap): a dry run, a step that fails and is tried again, the
-# doctor's warnings about missing checks, and the daily check of a bundle.
+# doctor's warnings about missing checks, and the regular check of a bundle.
 #   GORUN_SRC=/path/to/gorun PW=/path/with/playwright-core ./record.sh
 # gorun web serves record/Gorunfile, whose tasks only touch files under $work/state, under a made-up
 # host and user name, in UTC. Needs Go, unshare, chromium and node with playwright-core.

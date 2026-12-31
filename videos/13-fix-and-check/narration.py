@@ -45,11 +45,12 @@ NARRATION = {
         "Run the doctor again, and the warnings are gone."
     ),
     "watch": (
-        "Now that the checks are there, gorun can use them every day. A bundle is a named list of tasks. "
-        "Edit the one you care about, and turn on, Check every day that servers still have this. "
-        "In the file, that's one line: watch equals true.\n"
-        "gorun web checks once straight away, and then every morning at seven. It only looks, and never changes a server. "
-        "The Live page tells you how they are, in one line. Here, all three web servers are as they should be."
+        "Now that the checks are there, gorun can use them on its own. A bundle is a named list of tasks. "
+        "Edit the one you care about, and turn on, Check regularly that servers still have this. "
+        "Under it, you pick when. It starts at every day, seven in the morning, written as a cron pattern, like a schedule's.\n"
+        "In the file, watch equals true is enough. Add a time only if you want a different one, like every six hours.\n"
+        "gorun web checks once straight away, and then at the time you picked. It only looks, and never changes a server. "
+        "The Live page tells you how they are, in one line, and when it looks next. Here, all three web servers are as they should be."
     ),
     "drift": (
         "Then one day, somebody deletes the site's files on web two. The next check notices. "
@@ -60,7 +61,7 @@ NARRATION = {
     ),
     "outro": (
         "So that's how to fix and check. Look first, with Check only. When a step fails, fix the cause, and try again from there. "
-        "Give every task a check and a verify. And let gorun look every day, so you don't have to.\n"
+        "Give every task a check and a verify. And let gorun look regularly, so you don't have to.\n"
         "Start with one bundle you care about. Thanks so much for watching, and I'll see you next time!"
     ),
 }

@@ -1,6 +1,6 @@
 // Drives gorun's web UI with Playwright and screenshots each step, for record.sh.
 //   node capture.mjs <shop url> <url of steps/before> <out dir> <receiver port> <state dir>
-// It takes the posts of an outbound webhook on the receiver port and saves the daily check's to outdated.json.
+// It takes the posts of an outbound webhook on the receiver port and saves the regular check's to outdated.json.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import http from "node:http";
@@ -74,11 +74,13 @@ await p.waitForTimeout(5000); await under(web3()); await shot("retried");
 // the doctor's warnings on the file without checks
 await p.goto(before + "/lint"); await p.waitForTimeout(1200); await shot("lint");
 
-// the daily check: turn it on, see it well, then lose web-2's files and have it look again
+// the regular check: turn it on, see it well, then lose web-2's files and have it look again
 await go("/");
 await p.click("button:has-text('Clear finished')"); await p.waitForTimeout(600);
 await go("/bundles?edit=shop-site");
-await p.check("input[name=watch]"); await shot("watch-on"); await save();
+await p.check("input[name=watch]");
+await under(p.getByText("Edit bundle").first()); await p.evaluate(() => scrollBy(0, -70)); await shot("watch-on");
+await save();
 await go("/", 3500); await live("watch-good");
 fs.rmSync(`${state}/web-2/site`);
 await go("/bundles?edit=web-basics", 600); await p.check("input[name=watch]"); await save(); // a new bundle to watch: checked at once

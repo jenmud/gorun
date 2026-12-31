@@ -2,7 +2,7 @@
 
 A 4-minute tutorial for people new to servers: a dry run (**Check only**) and reading its steps, a step
 that fails, what went wrong and **Try again from here**, why every task needs a check and a verify
-and the doctor's warnings about the ones without, and the daily check of a bundle (`watch = true`)
+and the doctor's warnings about the ones without, and the regular check of a bundle (`watch = true`)
 with its line on Live and its message. Same synthetic voice, pace and look as the other videos.
 
 | File | What |
@@ -10,7 +10,7 @@ with its line on Live and its message. Same synthetic voice, pace and look as th
 | `narration.py` | the spoken script, one entry per scene |
 | `build.py` | scenes and slides; the shared rendering, voice and assembly code is in `../common.py` |
 | `record.sh` | runs `gorun doctor --no-ssh` on `steps/`, then `gorun web` on `record/Gorunfile`, under a made-up host and user name |
-| `capture.mjs` | drives the web UI with Playwright, screenshots each step, and keeps the daily check's post (run by `record.sh`) |
+| `capture.mjs` | drives the web UI with Playwright, screenshots each step, and keeps the regular check's post (run by `record.sh`) |
 | `record/` | a small shop on local stand-ins: a step is done when its file is in the server's state folder, so checks, the failure and the fix really happen |
 | `steps/` | the same two tasks without, and with, a check and a verify |
 

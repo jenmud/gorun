@@ -62,7 +62,7 @@ def doctor(name):
 
 
 def message():
-    """The daily check's post, as a chat would show it."""
+    """The regular check's post, as a chat would show it."""
     text = html.escape(json.loads((CAP / "outdated.json").read_text())["text"])
     return page(
         '<div class="wrap" style="display:flex;flex-direction:column;justify-content:center">'
@@ -128,8 +128,8 @@ SCENES = [
         (2, doctor("doctor-after")),
     ]),
     ("watch", None, [
-        (6, shot("watch-on", "Set up, Bundles, Edit: check it every day")),
-        (3, code('[bundles.shop-site]\ndescription = "What every web server needs"\ntasks = ["packages", "nginx", "site", "enable"]\nwatch = true', 3, 4, "Gorunfile", window_lines=4, font=36)),
+        (9, shot("watch-on", "Set up, Bundles, Edit: check it regularly, and when")),
+        (5, code('[bundles.shop-site]\ndescription = "What every web server needs"\ntasks = ["packages", "nginx", "site", "enable"]\nwatch = true                     # every day at 07:00\nwatch_cron = "0 */6 * * *"       # or when you say: every 6 hours', 3, 5, "Gorunfile", window_lines=5, font=36)),
         (8, shot("watch-good", "Live: one line about the bundles you watch")),
     ]),
     ("drift", None, [
@@ -140,7 +140,7 @@ SCENES = [
         ("", "Check only", "see what will change, before anything does"),
         ("", "Try again from here", "fix the cause, then carry on from the failed step"),
         ("", "A check and a verify", "on every task; gorun doctor names the ones without"),
-        ("", "Check every day", "on the bundles you care about"),
+        ("", "Check regularly", "on the bundles you care about"),
     ]))]),
 ]
 
@@ -152,7 +152,7 @@ CHAPTERS = {
     "retry": "Try again from here",
     "why": "Why tasks need a check and a verify",
     "add": "Adding them",
-    "watch": "Check every day",
+    "watch": "Check regularly",
     "drift": "When a server has changed",
     "outro": "Wrap up",
 }

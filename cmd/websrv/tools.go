@@ -164,15 +164,27 @@ func catalogViews(entries []gorun.CatalogEntry, family string, picked map[string
 		}
 		v := ui.CatalogEntryView{ID: e.ID, Title: e.Title, Description: e.Description, Families: strings.Join(labels, "; "), Picked: picked[e.ID], Values: values[e.ID]}
 		for _, p := range e.Params {
-			v.Params = append(v.Params, ui.ParamView{Name: p.Name, Help: p.Help, Default: p.Default})
+			v.Params = append(v.Params, paramView(p))
 		}
 		if !e.Supports(family) {
 			family = e.Families()[0]
 		}
-		v.Tasks, _ = e.TaskNames(family, nil)
+		v.Tasks, _ = e.TaskNames(family, e.Examples())
 		out = append(out, v)
 	}
 	return out
+}
+
+// paramView is a catalog value's field: its default is filled in, unless it follows the others.
+func paramView(p gorun.CatalogParam) ui.ParamView {
+	v := ui.ParamView{Name: p.Name, Help: p.Help, Default: p.Default, Hint: p.Default, Required: p.Default == ""}
+	switch {
+	case v.Required:
+		v.Hint = "such as " + p.Example
+	case strings.Contains(p.Default, "<<"):
+		v.Default, v.Hint = "", "filled in for you"
+	}
+	return v
 }
 
 // catalogPage lists the task catalog, with a form to add each entry to the open Gorunfile.
@@ -187,7 +199,7 @@ func (a *app) catalogPage(w http.ResponseWriter, r *http.Request) {
 		d.Loaded, d.Path = true, cfg.Path
 		d.Files = fileOptions(cfg)
 		d.Families = familyOptions()
-		family := pageFamily(cfg, r.URL.Query().Get("distro"))
+		family := a.pageFamily(r, cfg)
 		d.Family = familyValue(family)
 		d.Entries = catalogViews(gorun.CatalogFor(family), family, nil, nil)
 	}
@@ -334,9 +346,8 @@ func (a *app) initHandler(w http.ResponseWriter, r *http.Request) {
 	redirectWith(w, r, "/doctor", fmt.Sprintf("Created and opened %s. Check that the servers are ready, then run it.", name), false)
 }
 
-// pageFamily is the family a page shows the catalog for: the one picked, else the one the open
-// Gorunfile's server tags name (as older Gorunfiles from init are tagged), else "" for every
-// distribution.
+// pageFamily is the family a page shows the catalog for: the one picked, else the one all of
+// cfg's servers run, else "" for every distribution.
 func pageFamily(cfg *gorun.Config, picked string) string {
 	if picked == "any" {
 		return ""
@@ -350,6 +361,13 @@ func pageFamily(cfg *gorun.Config, picked string) string {
 		}
 	}
 	return ""
+}
+
+// pageFamily is the family a page writes tasks for: the one picked in its address, else the one
+// all of cfg's servers run, as far as gorun has seen, else "" for every distribution.
+func (a *app) pageFamily(r *http.Request, cfg *gorun.Config) string {
+	seen, _ := a.seenDistros(r.Context(), cfg)
+	return pageFamily(seen, r.URL.Query().Get("distro"))
 }
 
 // familyValue is a family's value in the pages' distribution pickers.

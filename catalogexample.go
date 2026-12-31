@@ -1,7 +1,6 @@
 package gorun
 
 import (
-	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -85,7 +84,8 @@ func CatalogExample(request string, cfg *Config) string {
 	values := guessValues(e, request)
 	text, err := e.Render(family, values)
 	if err != nil {
-		if text, err = e.Render(family, nil); err != nil {
+		values = e.Examples()
+		if text, err = e.Render(family, values); err != nil {
 			return ""
 		}
 	}
@@ -103,9 +103,10 @@ func CatalogExample(request string, cfg *Config) string {
 	b.WriteString("Its tasks, written for these servers, load and work. Base your reply on them: keep their " +
 		"commands, check and verify, and change only what the request asks for")
 	if len(e.Params) > 0 {
+		values, _ = e.fill(values) // Render took them
 		names := make([]string, len(e.Params))
 		for i, p := range e.Params {
-			names[i] = fmt.Sprintf("%s (%s, here %s)", p.Name, lowerFirst(p.Help), cmp.Or(values[p.Name], p.Default))
+			names[i] = fmt.Sprintf("%s (%s, here %s)", p.Name, lowerFirst(p.Help), values[p.Name])
 		}
 		b.WriteString(", such as " + strings.Join(names, "; "))
 	}
@@ -144,12 +145,11 @@ var notPackages = map[string]bool{"a": true, "an": true, "the": true, "and": tru
 	"packages": true, "on": true, "every": true, "all": true, "my": true, "our": true, "some": true}
 
 // guessValues fills in what request plainly says of e's params: a port, a number for a number,
-// a time zone, and the package after "install". The params that default to the package's default,
-// such as a task or service named after it, follow it. Anything else keeps its default.
+// a time zone, and the package after "install". Anything else keeps its default, which for a task
+// or service named after the package follows it.
 func guessValues(e CatalogEntry, request string) map[string]string {
 	values := map[string]string{}
 	numbers := slices.Compact(numberPattern.FindAllString(request, -1))
-	var pkgDefault string
 	for _, p := range e.Params {
 		switch {
 		case p.Name == "tz":
@@ -158,19 +158,12 @@ func guessValues(e CatalogEntry, request string) map[string]string {
 			}
 		case p.Name == "pkg":
 			if m := installPattern.FindStringSubmatch(request); m != nil && !notPackages[strings.ToLower(m[1])] {
-				values[p.Name], pkgDefault = strings.ToLower(m[1]), p.Default
+				values[p.Name] = strings.ToLower(m[1])
 			}
 		case p.Name == "port" && portPattern.MatchString(request):
 			values[p.Name] = portPattern.FindStringSubmatch(request)[1]
 		case isNumber(p.Default) && len(numbers) == 1:
 			values[p.Name] = numbers[0]
-		}
-	}
-	if pkgDefault != "" {
-		for _, p := range e.Params {
-			if p.Name != "pkg" && p.Default == pkgDefault {
-				values[p.Name] = values["pkg"]
-			}
 		}
 	}
 	return values

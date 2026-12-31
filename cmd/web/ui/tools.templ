@@ -104,7 +104,7 @@ templ DoctorPage(d DoctorPageData) {
 
 templ CatalogPage(d CatalogPageData) {
 	@pageHead("Task library", "library") {
-		Ready-made tasks that work on every common Linux. Add one, fill in the blanks, and it is in your Gorunfile. Each skips itself when there is nothing to do and checks that it worked. The same as <code class="code">gorun add</code>.
+		Ready-made tasks that work on every common Linux. Add one, fill in the blanks, and it is in your Gorunfile, an ordinary task that is yours to change. Each skips itself when there is nothing to do and checks that it worked. The same as <code class="code">gorun add</code>.
 	}
 	@pageNotes(d.Notice, d.Error)
 	if !d.Loaded {
@@ -130,7 +130,7 @@ templ CatalogPage(d CatalogPageData) {
 						<input type="hidden" name="distro" value={ d.Family }/>
 						for _, p := range e.Params {
 							<label class="text-xs text-zinc-500">{ p.Help }
-								<input name={ "param." + p.Name } value={ p.Default } class={ inputClass() }/>
+								<input name={ "param." + p.Name } value={ p.Default } required?={ p.Required } placeholder={ p.Hint } class={ inputClass() }/>
 							</label>
 						}
 						<label class="text-xs text-zinc-500">Save into
@@ -140,7 +140,10 @@ templ CatalogPage(d CatalogPageData) {
 								}
 							</select>
 						</label>
-						<div class="flex items-end"><button class={ addButtonClass() }>Add to the Gorunfile</button></div>
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
+							<button class={ addButtonClass() }>Add to the Gorunfile</button>
+							<a href={ starterPath(e.ID, d.Family) } class="text-sm text-accent hover:underline">See and change it first</a>
+						</div>
 					</form>
 				</li>
 			}
@@ -202,7 +205,7 @@ templ InitPage(d InitPageData) {
 							<div class="mt-2 grid gap-2 sm:grid-cols-2">
 								for _, p := range e.Params {
 									<label class="text-xs text-zinc-500">{ p.Help }
-										<input name={ "param." + e.ID + "." + p.Name } value={ e.Values[p.Name] } placeholder={ p.Default } class={ inputClass() }/>
+										<input name={ "param." + e.ID + "." + p.Name } value={ e.Values[p.Name] } placeholder={ p.Hint } class={ inputClass() }/>
 									</label>
 								}
 							</div>

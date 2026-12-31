@@ -32,7 +32,7 @@ arguments. `gorun help COMMAND` shows a command's options, and `gorun help --all
 | `gorun history` | browse past runs |
 | `gorun secret [list\|set NAME\|rm NAME]` | save a password, token or key once, encrypted, and use it in a Gorunfile as `$NAME`: `set` asks for the value without showing it, or reads it from a pipe or file (`gorun secret set DEPLOY_KEY < key`), `list` shows the names and never a value, and `rm` deletes one (see [secrets](gorunfile.md#passwords-tokens-and-keys)) |
 | `gorun web` | start the web service (web UI, scheduler and NATS) on the Gorunfile found here; with none, it keeps Gorunfiles in the history database. `--live` shows only the Live, Stats, History and Assistant pages, for runs started elsewhere |
-| `gorun add [NAME[:k=v,...]...]` | with no names, list the built-in task library: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for. With names, save those entries' tasks into the Gorunfile, such as `gorun add fail2ban:n=3` |
+| `gorun add [NAME[:VALUE]...]` | with no names, list the built-in task library: ready-made tasks for Ubuntu and Debian, RHEL and its rebuilds, Alpine and Arch, with the values each asks for. With names, write those entries' tasks into the Gorunfile, yours to change, such as `gorun add package:nginx`, `gorun add user:deploy` or `gorun add service:pkg=redis,svc=redis-server` (see [starting a task](running.md#starting-a-task)) |
 | `gorun version` | print the version (also `--version`) |
 | `gorun completion bash\|zsh\|fish` | print a [shell completion](integrations.md#shell-completion) script |
 | `gorun help [COMMAND]` | the commands, or one command's options (also `-h`); `--all` shows every command and environment variable |

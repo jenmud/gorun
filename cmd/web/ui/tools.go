@@ -1,5 +1,12 @@
 package ui
 
+import (
+	"net/url"
+	"slices"
+
+	"github.com/a-h/templ"
+)
+
 // FindingView is one lint finding.
 type FindingView struct {
 	Severity, Kind, Name, Message string
@@ -42,7 +49,46 @@ type DoctorPageData struct {
 }
 
 // ParamView is a value a catalog entry asks for.
-type ParamView struct{ Name, Help, Default string }
+type ParamView struct {
+	Name, Help string
+	Default    string // what its field starts with
+	Hint       string // what its field shows while empty
+	Required   bool   // it has no default
+}
+
+// StarterLink is a starter to begin a task from.
+type StarterLink struct{ ID, Title string }
+
+// StarterForm is the Tasks page's form for a task begun from a catalog entry: a few boxes, and the
+// task they write, to read and change before it is added.
+type StarterForm struct {
+	ID, Title, Description string
+	Needed, Optional       []ParamView
+	Family                 string
+	Families               []FamilyOption
+	Text                   string // the task as it is in the editor
+	Wrote                  string // the task the boxes write, without changes made by hand
+	Error                  string
+}
+
+// starts reports whether the form is for the entry id; "" is a blank task.
+func (f *StarterForm) starts(id string) bool {
+	return f == nil && id == "" || f != nil && f.ID == id
+}
+
+// among reports whether the form's entry is one of links; the Library has more.
+func (f *StarterForm) among(links []StarterLink) bool {
+	return slices.ContainsFunc(links, func(l StarterLink) bool { return f.starts(l.ID) })
+}
+
+// starterPath opens the add form on a starter, or on a blank task without one.
+func starterPath(id, family string) templ.SafeURL {
+	q := url.Values{"start": {id}}
+	if family != "" {
+		q.Set("distro", family)
+	}
+	return templ.SafeURL("/tasks?" + q.Encode())
+}
 
 // CatalogEntryView is one entry of the task catalog.
 type CatalogEntryView struct {

@@ -4,6 +4,23 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- **Add a task** on the Tasks page begins from a common job: install a package or a service, add a
+  user, copy a file, make a folder. Type the name and the task appears, with its check, command and
+  verify, to read and change before you add it. After that it is your task, and gorun never changes it.
+- The same in a terminal: `gorun add package:nginx`, `service:`, `user:`, `folder:` and `file:`.
+  `gorun add package` asks which package, and `gorun add` shows the task it wrote.
+- Tasks from the library read better: written in the order you would, for your servers' distribution
+  alone when gorun knows they all run the same one, and with what the distributions share written once.
+- The starters are tested on Ubuntu, Debian, Rocky, Fedora, Alpine and Arch, each week and with every
+  change to them.
+- Fix: a task from the library is named after its package when you give no name. `gorun add
+  package:pkg=nginx` used to write a task called `htop`. `package` and `service` now need their
+  package: they no longer fall back to an example one.
+- Fix: the library's check for a package on Ubuntu and Debian took one that was removed, with its
+  settings left behind, for installed.
+
 ## v0.74.0 (since v0.73.0)
 
 - Save passwords, tokens and keys encrypted: `gorun secret set DB_PASSWORD`, or the new **Secrets** page

@@ -145,8 +145,8 @@ var commands = []command{
 		flags:   func(fs *flag.FlagSet, o *options) { fs.BoolVar(&o.live, "live", false, "") },
 	},
 	{
-		name: "add", args: "[NAME[:k=v,...]...]", summary: "the task library; with names, save them into the Gorunfile",
-		about: "With no names, lists the built-in task library (Docker, fail2ban, firewall, chrony, ...). With names, saves those entries' tasks into the Gorunfile, e.g. gorun add package:pkg=jq,name=jq. Tasks are written for every distribution, and each server runs its own part.",
+		name: "add", args: "[NAME[:VALUE]...]", summary: "write a task for you to change: install a package, add a user, copy a file, ...",
+		about: "Writes an ordinary task into your Gorunfile, with its check, command and verify, for you to read and change; gorun doesn't touch it afterwards.\n\n  gorun add                          what it can write\n  gorun add package:nginx            install a package\n  gorun add service:nginx            install it, and keep its service running\n  gorun add user:deploy              add a user\n  gorun add folder:/srv/app          make a folder\n  gorun add file:src=app.conf,dst=/etc/app/app.conf\n\nThe library has bigger ones too, such as docker and fail2ban. A task is written for every distribution, and each server runs its own part.",
 		options: fileOption + `  --distro D           only this distribution: ubuntu, debian, rhel, rocky, alma, fedora, alpine or arch
   --plain              plain text instead of the tree
 `,

@@ -317,6 +317,8 @@ func (a *app) routes() *http.ServeMux {
 	withFile("POST /schedules/edit", a.editEntity(kindSchedule, "/schedules"))
 	withFile("POST /schedules/add", a.addEntity(kindSchedule, "/schedules"))
 	withFile("POST /tasks/add", a.addEntity(kindTask, "/tasks"))
+	withFile("GET /tasks/starter", a.starterHandler)
+	withFile("POST /tasks/starter", a.starterAdd)
 	withFile("POST /tasks/edit", a.editEntity(kindTask, "/tasks"))
 	withFile("POST /bundles/add", a.addEntity(kindBundle, "/bundles"))
 	withFile("POST /bundles/edit", a.editEntity(kindBundle, "/bundles"))

@@ -130,8 +130,27 @@ func (a *app) rememberedDistro(ctx context.Context, s gorun.Server) (gorun.OS, b
 // still can't place are read now, when a.probeOS is set: their /etc/os-release, over SSH, with
 // status told which. cfg is shared, so its servers are copied rather than changed.
 func (a *app) withDistros(ctx context.Context, cfg *gorun.Config, status func(string)) *gorun.Config {
+	c, unknown := a.seenDistros(ctx, cfg)
+	for name, o := range a.probeDistros(ctx, serversOf(c), unknown, status) {
+		i := slices.IndexFunc(c.Servers, func(s gorun.Server) bool { return s.Name == name })
+		c.Servers[i].OS = o
+	}
+	return c
+}
+
+// serversOf is cfg's servers, or none without a cfg.
+func serversOf(cfg *gorun.Config) []gorun.Server {
+	if cfg == nil {
+		return nil
+	}
+	return cfg.Servers
+}
+
+// seenDistros is withDistros without asking any server: it returns a copy of cfg with the
+// distributions seen so far, and the indexes of the servers with none.
+func (a *app) seenDistros(ctx context.Context, cfg *gorun.Config) (*gorun.Config, []int) {
 	if cfg == nil || len(cfg.Servers) == 0 {
-		return cfg
+		return cfg, nil
 	}
 	runs := a.runDistros(ctx)
 	c := *cfg
@@ -153,11 +172,7 @@ func (a *app) withDistros(ctx context.Context, cfg *gorun.Config, status func(st
 		}
 	}
 	a.noteDistros(ctx, kept)
-	for name, o := range a.probeDistros(ctx, c.Servers, unknown, status) {
-		i := slices.IndexFunc(c.Servers, func(s gorun.Server) bool { return s.Name == name })
-		c.Servers[i].OS = o
-	}
-	return &c
+	return &c, unknown
 }
 
 // probeDistros reads the distribution of the servers at indexes unknown, a few at once, and

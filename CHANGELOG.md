@@ -4,6 +4,14 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased (since v0.78.0)
+
+- A save that fails can't be missed: a message at the top of the window says why, and the editor goes to the
+  line that is wrong and marks it, whether you saved with the button, Ctrl+S or `:wq`.
+- Text pasted into an editor gets ordinary spaces in place of the invisible ones web pages add, which made a
+  Gorunfile fail with *illegal character in key*.
+- In a short window, the Gorunfile editor no longer covers its Save button.
+
 ## v0.78.0 (since v0.77.0)
 
 - `gorun web` starts with a login: when nobody is an admin yet, it makes the user `admin`, prints a generated

@@ -55,7 +55,7 @@ templ pageNotes(notice string, errMsg string) {
 		<p class="notice notice-good mb-4">{ notice }</p>
 	}
 	if errMsg != "" {
-		<p class="notice notice-bad mb-4">{ errMsg }</p>
+		<p data-page-error role="alert" class="notice notice-bad mb-4">{ errMsg }</p>
 	}
 }
 

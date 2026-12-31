@@ -613,10 +613,14 @@ above it:
   text is converted when you switch, and saved as TOML whichever you use. Comments are kept
   until you edit the text in YAML or JSON, which have no place for them; switching back to TOML
   without editing brings them back. Text that doesn't parse is marked under the editor, and the
-  form isn't sent until it is fixed.
+  form isn't sent until it is fixed: saving says why in a message at the top of the window, and goes to the
+  line that is wrong. So does a Gorunfile that parses but doesn't load, when the error names a line.
 - **Line numbers**, to show or hide them.
 
 The choices apply to every editor, and the browser keeps them.
+
+Pasted text gets ordinary spaces: text copied from a web page often has invisible non-breaking ones, which
+neither TOML nor a shell takes for a space.
 
 In a field that takes [templates](gorunfile.md#task-variables), typing `{{` lists what can go
 there: `if`, `range`, `with`, `else`, `end` and the other actions, the template functions (`index`,

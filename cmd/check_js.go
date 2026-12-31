@@ -59,7 +59,7 @@ func checkForPage(path string) pageCheck {
 		c.Tasks += len(resolved.Tasks)
 	}
 	for _, f := range cfg.Lint() {
-		c.Findings = append(c.Findings, pageFinding{f.Severity, f.Kind, f.Name, f.Message})
+		c.Findings = append(c.Findings, pageFinding{f.Severity, f.Kind, f.Name, shortFinding(f)})
 	}
 	return c
 }

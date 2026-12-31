@@ -682,13 +682,14 @@ parts per distribution has no part, since a run would stop there, and warns when
 the library has no tasks for, gets a warning that names what is supported. The page lists the
 supported releases, as the Library and the guided form do; see
 [running gorun](running.md#starting-a-gorunfile-and-the-task-library) for the list. Nothing is changed.
-Each problem says what to try. The same as `gorun doctor`.
+Each problem says what to try. Below it are the errors and warnings from [Lint](#lint), such as tasks
+with no check or verify. The same as `gorun doctor`.
 
 ### Lint
 
 What `gorun doctor --no-ssh` finds in the open Gorunfile, most serious first: errors (a hanging `apt-get`,
 a secret in the file, an unreadable key or file), warnings (a command that needs sudo without
-it) and suggestions (a task nothing uses, a task with no check or verify). A finding's name links
+it, tasks with no check or verify) and suggestions (a task nothing uses). A finding's name links
 to the task or bundle, to fix it.
 
 ### Schedules

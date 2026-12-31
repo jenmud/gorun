@@ -6,6 +6,10 @@ the release notes when a version is cut.
 
 ## Unreleased
 
+- `gorun doctor` warns about tasks with no `check` or no `verify`, and **Your servers** under Check now lists
+  the Gorunfile's errors and warnings too. Each is one warning that names every such task, however many there
+  are, and tasks without them still run. For a task that should run every time, write `check = "false"`.
+  Before, these were suggestions, and missed tasks that use `cmd_file` or only copy files.
 - Fix a failed step where it failed: on **Live** it shows what went wrong and the likely fix, and **Try again
   from here** runs that step and the ones after it that didn't finish, in the same list. What is done isn't
   repeated. A server that couldn't be reached has **Try again**.

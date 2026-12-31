@@ -117,7 +117,7 @@ var commands = []command{
 	},
 	{
 		name: "doctor", summary: "is the Gorunfile right, and is each server ready? changes nothing",
-		about: "Checks the Gorunfile for mistakes and risks (tasks nothing uses, missing sudo, secrets in the file, tasks that always run, unreadable files), then each chosen server over SSH: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock. Changes nothing. Exits 1 on a Gorunfile error or a failing server.",
+		about: "Checks the Gorunfile for mistakes and risks (tasks nothing uses, missing sudo, secrets in the file, tasks with no check or verify, unreadable files), then each chosen server over SSH: it connects, who it logs in as, its distribution, passwordless sudo, free disk and the clock. Changes nothing. Exits 1 on a Gorunfile error or a failing server.",
 		options: fileOption + serverOptions + `  --no-ssh             check only the Gorunfile, and list suggestions too
   --plain              plain text instead of the tree
 `,

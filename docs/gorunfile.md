@@ -427,8 +427,11 @@ sudo   = true
 | anything else | runs the task |
 | can't finish (timeout, lost connection) | fails the task, rather than run it blind |
 
-- **A task without a `check` (or `check_copies`) always runs.** That is the default: leave both
-  out for a task that must run every time.
+- **A task without a `check` (or `check_copies`) always runs.** `gorun doctor` warns about it, and
+  about a command with no `verify`; the task still runs.
+- **For a task that must run every time**, such as a restart or a report, write `check = "false"`:
+  it never passes, and says you mean it. Where the command failing is all there is to confirm,
+  write `verify = "true"`. Neither is warned about.
 - **Unchanged is a success.** Tasks that depend on it still run, and the run still passes.
 - **Verify failing fails the task**, with the verify's exit code. Its reason and the end of its
   output are added to the task's stderr, and tasks that depend on it are skipped.

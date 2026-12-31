@@ -25,9 +25,7 @@ func (a *app) lintPage(w http.ResponseWriter, r *http.Request) {
 	if cfg != nil {
 		d.Loaded, d.Path = true, cfg.Path
 		for _, f := range cfg.Lint() {
-			d.Findings = append(d.Findings, ui.FindingView{
-				Severity: string(f.Severity), Kind: f.Kind, Name: f.Name, Message: f.Message, Line: f.Line, Href: findingHref(f),
-			})
+			d.Findings = append(d.Findings, findingView(f))
 			switch f.Severity {
 			case gorun.SeverityError:
 				d.Errors++
@@ -41,6 +39,15 @@ func (a *app) lintPage(w http.ResponseWriter, r *http.Request) {
 	a.page(w, r, "Lint", "lint", ui.LintPage(d))
 }
 
+// findingView is a finding as the pages show it.
+func findingView(f gorun.Finding) ui.FindingView {
+	v := ui.FindingView{Severity: string(f.Severity), Kind: f.Kind, Name: f.Name, Message: f.Message, Line: f.Line, Href: findingHref(f)}
+	for _, name := range f.Tasks {
+		v.Tasks = append(v.Tasks, ui.TaskLink{Name: name, Href: findingHref(gorun.Finding{Kind: "task", Name: name})})
+	}
+	return v
+}
+
 // findingHref is the page that edits what a finding is about.
 func findingHref(f gorun.Finding) string {
 	q := url.QueryEscape(f.Name)
@@ -52,6 +59,9 @@ func findingHref(f gorun.Finding) string {
 	case "schedule":
 		return "/schedules"
 	case "server", "group", "file":
+		if len(f.Tasks) > 0 {
+			return "/tasks"
+		}
 		return "/config"
 	}
 	return ""
@@ -115,6 +125,11 @@ func (a *app) renderDoctor(w http.ResponseWriter, r *http.Request, reports *[]go
 	d := ui.DoctorPageData{Error: errMsg}
 	if cfg != nil {
 		d.Loaded, d.Path = true, cfg.Path
+		for _, f := range cfg.Lint() {
+			if f.Severity != gorun.SeverityInfo {
+				d.Findings = append(d.Findings, findingView(f))
+			}
+		}
 		pipes, _ := cfg.ServersPipeline()
 		ticked := r.Form["server"]
 		for _, s := range cfg.Servers {

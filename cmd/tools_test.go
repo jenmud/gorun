@@ -233,3 +233,15 @@ func TestDoctorAndCatalogViews(t *testing.T) {
 		t.Errorf("catalog output = %q", out.String())
 	}
 }
+
+// A file full of tasks with no check doesn't fill the doctor's output with their names.
+func TestShortFindingNamesAFewTasks(t *testing.T) {
+	f := gorun.Finding{Message: "no check", Tasks: strings.Split("a b c d e f g h i j", " ")}
+	if got := shortFinding(f); !strings.HasPrefix(got, "no check: a, b, c, d, e, f, g, h and 2 more") {
+		t.Errorf("got %q", got)
+	}
+	f.Tasks = f.Tasks[:8]
+	if got := shortFinding(f); got != "no check: a, b, c, d, e, f, g, h" {
+		t.Errorf("got %q", got)
+	}
+}

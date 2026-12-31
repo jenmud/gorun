@@ -99,12 +99,12 @@ templ HelpPage() {
 				<p>Live, History, webhooks and the assistant show <code>***</code> where a task prints one. That stops accidents, not people: anyone who may edit and run tasks can write one that gives a secret away.</p>
 				<p>The page lists the names your Gorunfile reads that nothing is saved for. In a terminal, <code>gorun secret set DB_PASSWORD</code> asks for the value. The key they are encrypted with is a file; the page says where. Back it up.</p>
 			}
-			@helpStep(12, "bundles", "Group tasks into bundles", "bundles.webp", "The Bundles page with a bundle's tasks in order") {
+			@helpStep(12, "bundles", "Group tasks into bundles", "bundles.webp", "Editing a bundle on Bundles: its tasks in order, and the daily check turned on") {
 				<p>A <strong>bundle</strong> is a named list of tasks, run in order, such as <code>webapp</code> = nginx, site, smoke. Give it to servers as <code>&#64;webapp</code>, run it from Run, or point a schedule at it.</p>
 				<p>On <a href="/bundles">Bundles</a>, pick its tasks from the list; the order you pick is the order they run.</p>
 				<p>On the bundles you care about, turn on <strong>Check every day that servers still have this</strong>. gorun then does a dry run at 07:00, never changing a server, and Live and your <a href="/webhooks">webhooks</a> say when one needs a change.</p>
 			}
-			@helpStep(13, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → Your servers, after checking two servers") {
+			@helpStep(13, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → Your servers, after a check, with the Gorunfile's warnings below") {
 				<p>Both checks are under <strong>Check</strong> in the menu. Before a first run, <a href="/doctor">Your servers</a> (Doctor) checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try, and the Gorunfile's own errors and warnings are listed below. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>
 				<p><a href="/lint">Your Gorunfile</a> (Lint) checks the Gorunfile itself, most serious first: errors, such as an <code>apt-get</code>, <code>dnf</code> or <code>pacman</code> that would wait for an answer, a secret written into the file, or a key anyone can read; warnings, such as a command that needs sudo without it, or tasks with no check or verify; and suggestions, such as a task nothing uses. Each says why, shows the line of the command it is about, and its name links to what to fix.</p>
 				<p>In a terminal, <code>gorun doctor</code> and <code>gorun doctor --no-ssh</code> do the same, and exit 1 on a problem, for CI.</p>

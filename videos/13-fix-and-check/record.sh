@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 src=${GORUN_SRC:-$here/../..}
 out=${OUT:-$here/build/cap}; mkdir -p "$out"
 work=/tmp/gorun-demo-13; rm -rf "$work"; mkdir -p "$work"; trap 'stop_ours "$work"; rm -rf "$work"' EXIT
-(cd "$src" && go build -ldflags "-X main.version=${VERSION:-v0.76.0}" -o "$work/gorun" ./cmd)
+(cd "$src" && go build -ldflags "-X main.version=${VERSION:-v0.77.0}" -o "$work/gorun" ./cmd)
 
 # the doctor, before and after the tasks have a check and a verify
 for s in before after; do

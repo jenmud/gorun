@@ -15,6 +15,8 @@ const go = async (path, ms = 1000) => { await p.goto(base + path); await wait(ms
 const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
 
 // the Gorunfile, kept in the database, and the users that runs need
+// as admin, whose password help.sh sets: only someone signed in may add one
+await p.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
 await go("/gorunfiles");
 await p.fill("form[action='/gorunfiles/new'] input[name=name]", "web");
 await p.click("button:has-text('Create and open')"); await p.waitForURL(/\/config/, { waitUntil: "domcontentloaded" });
@@ -24,8 +26,7 @@ await p.click("form[action='/config/import'] button:has-text('Import')"); await 
 await go("/gorunfiles");
 await p.click("form[action='/gorunfiles/delete']:has(input[value=default]) button", { timeout: 5000 }).catch(() => {});
 await go("/gorunfiles"); await shot("gorunfiles");
-// admin, whose password help.sh sets, adds alice, an admin, who adds bob
-await p.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
+// admin adds alice, an admin, who adds bob
 await go("/users");
 for (const name of ["alice", "bob"]) {
   await p.fill("form[action='/users/add'] input[name=name]", name);

@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## v0.78.0 (since v0.77.0)
 
 - `gorun web` starts with a login: when nobody is an admin yet, it makes the user `admin`, prints a generated
   password where it starts (`docker logs` in Docker), and asks you to choose your own when you first sign in.
@@ -12,6 +12,7 @@ the release notes when a version is cut.
   auth proxy. **A gorun with no login gets one when you upgrade**: look for the password in its output.
 - Webhooks post to Microsoft Teams: pick **Microsoft Teams** on the Webhooks page and paste the address from
   Teams' **Workflows** app. Each run arrives as a card with what happened and a **View run** button.
+  **Not tried in a real Teams channel yet**: press **Send a test** and look for the card in Teams.
 
 ## v0.77.0 (since v0.76.0)
 

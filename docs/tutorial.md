@@ -389,6 +389,7 @@ description = "Render the Caddyfile for this server and install it"
 check_copies = true                                        # the staged copy is up to date
 check = "cmp -s /tmp/myapp.Caddyfile /opt/myapp/Caddyfile" # and it is the one installed
 cmd = "cp /tmp/myapp.Caddyfile /opt/myapp/Caddyfile"
+verify = "cmp -s /tmp/myapp.Caddyfile /opt/myapp/Caddyfile"
 sudo = true
 depends_on = ["app-dirs"]
 [[tasks.caddyfile.copy]]
@@ -400,16 +401,21 @@ dst = "/tmp/myapp.Caddyfile"
 If a server has no MD5 tool, the comparison is skipped and the files are copied, so it never
 fails a run.
 
-**Some tasks should always run.** Leave out `check` and `check_copies` and the task runs every
-time, as before. `registry-login` has no check, so a rotated token is always picked up, and
-`compose-up` always runs `docker compose up`, which does nothing when nothing changed. It gets a
-`verify`, so a stack that didn't come up fails the deploy instead of passing it:
+**Some tasks should always run.** A task with no check runs every time, but `gorun doctor` warns
+about it, since the check may just have been forgotten. `check = "false"` never passes, so it says
+you mean it. `registry-login` has it, so a rotated token is always picked up, and so does
+`compose-up`: `docker compose up` does nothing when nothing changed. It also gets a `verify`, so a
+stack that didn't come up fails the deploy instead of passing it:
 
 ```toml
 [tasks.compose-up]
+check = "false"
 cmd_file = "./scripts/compose-up.sh"
 verify = "cd /opt/myapp && test $(docker compose ps --status running --quiet | wc -l) -eq 2"
 ```
+
+The health checks get `check = "false"` too, and `verify = "true"`: they change nothing, so the
+command failing is all there is to confirm.
 
 Two flags go with it:
 

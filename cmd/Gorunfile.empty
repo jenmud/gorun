@@ -40,13 +40,17 @@ envvars = { APP_ENV = "development" }   # exported to every task (a task's own e
 
 [tasks.hello]
 description = "Say hello"         # one line, shown in lists, the picker and the TUI
+check = "false"                   # nothing to skip: run it every time
 cmd = "echo 'hello from {{.Name}}, tags:{{range .Tags}} #{{.}}{{end}}'"   # a template, filled in per server
+verify = "true"                   # it changes nothing, so there is nothing to confirm
 rerun = "safe"                    # safe | unsafe; omit if you don't know
 local = true                      # runs on localhost below; tasks without it only run over SSH
 
 [tasks.show-env]
 description = "Print the environment this server runs with"
+check = "false"
 cmd = 'echo "APP_ENV=$APP_ENV REGION=$REGION"'
+verify = "true"
 depends_on = ["hello"]            # always pulled in and run first
 rerun = "safe"
 local = true
@@ -74,7 +78,8 @@ local = true
 #                                 # (md5sum, md5 or openssl there; with none, it just copies):
 #                                 # all the same (and check, if set, exits 0) = unchanged
 # verify = "curl -fs localhost:8080/health"  # runs after the command: non-zero fails the task
-#                                 # without check or check_copies, a task always runs
+#                                 # without check or check_copies, a task always runs, and
+#                                 # gorun doctor warns: check = "false" says you mean it
 # envvars = { NGINX_PORT = "8080", SITE = "{{ .Name }}" }  # values are templates too
 # vars = { port = 8080 }          # template data for this task only: {{.vars.port}}
 #                                 # may nest: [[tasks.example.vars.sites]] is a list

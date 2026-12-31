@@ -49,6 +49,7 @@ depends_on = ["docker-install"]
 description = "Create the /opt/myapp directories"
 check = "test -d /opt/myapp/data && test -d /opt/myapp/caddy-data"
 cmd = "mkdir -p /opt/myapp/data /opt/myapp/caddy-data"
+verify = "test -d /opt/myapp/data && test -d /opt/myapp/caddy-data"
 sudo = true
 rerun = "safe"
 timeout = "30s"
@@ -59,6 +60,7 @@ description = "Render the Caddyfile for this server and install it"
 check_copies = true
 check = "cmp -s /tmp/myapp.Caddyfile /opt/myapp/Caddyfile"
 cmd = "cp /tmp/myapp.Caddyfile /opt/myapp/Caddyfile"
+verify = "cmp -s /tmp/myapp.Caddyfile /opt/myapp/Caddyfile"
 sudo = true
 rerun = "safe"
 timeout = "1m"
@@ -79,6 +81,7 @@ description = "Render docker-compose.yml for this server and install it"
 check_copies = true
 check = "cmp -s /tmp/myapp.docker-compose.yml /opt/myapp/docker-compose.yml"
 cmd = "cp /tmp/myapp.docker-compose.yml /opt/myapp/docker-compose.yml"
+verify = "cmp -s /tmp/myapp.docker-compose.yml /opt/myapp/docker-compose.yml"
 sudo = true
 rerun = "safe"
 timeout = "1m"
@@ -90,8 +93,9 @@ dst = "/tmp/myapp.docker-compose.yml"
 
 [tasks.registry-login]
 description = "Log docker in to the registry, so it can pull the private image"
-# no check: it always runs, so a rotated token is always picked up
+check = "false"     # always run it, so a rotated token is always picked up
 cmd_file = "./scripts/registry-login.sh"
+verify = "true"     # docker login fails by itself when the token is wrong
 sudo = true
 rerun = "safe"
 timeout = "1m"
@@ -104,6 +108,7 @@ REGISTRY_TOKEN = "${REGISTRY_TOKEN}"
 
 [tasks.compose-up]
 description = "Start or update the stack, then reload caddy"
+check = "false"     # always run it: compose does nothing when nothing changed
 cmd_file = "./scripts/compose-up.sh"
 verify = "cd /opt/myapp && test $(docker compose ps --status running --quiet | wc -l) -eq 2"
 sudo = true
@@ -114,18 +119,23 @@ retry_delay = "15s"
 depends_on = ["registry-login", "caddyfile", "compose-file"]
 
 #
-# Health checks: read-only tasks, and they don't depend on any setup task.
+# Health checks: read-only tasks, and they don't depend on any setup task. They look every time
+# (check = "false"), and the command failing is the answer (verify = "true").
 #
 
 [tasks.health-docker]
 description = "Check docker is running"
+check = "false"
 cmd = "systemctl is-active docker"
+verify = "true"
 rerun = "safe"
 timeout = "30s"
 
 [tasks.health-containers]
 description = "Check the app and caddy containers are running"
+check = "false"
 cmd = "cd /opt/myapp && test $(docker compose ps --status running --quiet | wc -l) -eq 2"
+verify = "true"
 sudo = true
 rerun = "safe"
 timeout = "1m"
@@ -134,7 +144,9 @@ retry_delay = "5s"
 
 [tasks.health-https]
 description = "Check the site answers over HTTPS"
+check = "false"
 cmd = "curl -fsS -o /dev/null https://{{.Hostname}}/"
+verify = "true"
 rerun = "safe"
 timeout = "3m"
 retries = 5

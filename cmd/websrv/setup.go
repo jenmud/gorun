@@ -27,7 +27,9 @@ const setupTask = "hello-gorun"
 func setupTaskBody() map[string]any {
 	return map[string]any{
 		"description": "Sample task from Get started: says hello and shows the server's system and uptime. It changes nothing.",
+		"check":       "false", // run it every time
 		"cmd":         "echo \"Hello from $(hostname)\"\nuname -srm\nuptime",
+		"verify":      "true",
 	}
 }
 

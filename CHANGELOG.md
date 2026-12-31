@@ -6,6 +6,10 @@ the release notes when a version is cut.
 
 ## Unreleased
 
+- `gorun doctor` warns about tasks with no `check` or no `verify`, and **Your servers** under Check now lists
+  the Gorunfile's errors and warnings too. Each is one warning that names every such task, however many there
+  are, and tasks without them still run. For a task that should run every time, write `check = "false"`.
+  Before, these were suggestions, and missed tasks that use `cmd_file` or only copy files.
 - **Run** shows what will run before you press the button: a line for each server, with a dot per step and
   how long it usually takes. Click it for its tasks as numbered steps, in the order they run, with the ones
   another task needs first.

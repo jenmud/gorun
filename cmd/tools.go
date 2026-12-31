@@ -164,6 +164,18 @@ func sameFile(a, b string) bool {
 	return err == nil && os.SameFile(x, y)
 }
 
+// shortFinding is a finding's text with only the first few of its tasks, for where it isn't the
+// main thing shown.
+func shortFinding(f gorun.Finding) string {
+	const most = 8
+	more := len(f.Tasks) - most
+	if more <= 0 {
+		return f.Text()
+	}
+	f.Tasks = f.Tasks[:most]
+	return fmt.Sprintf("%s and %d more (gorun doctor --no-ssh names them all)", f.Text(), more)
+}
+
 // printFindings writes the lint findings as lines.
 func printFindings(w io.Writer, findings []gorun.Finding) {
 	if len(findings) == 0 {
@@ -173,7 +185,7 @@ func printFindings(w io.Writer, findings []gorun.Finding) {
 	counts := map[gorun.Severity]int{}
 	for _, f := range findings {
 		counts[f.Severity]++
-		fmt.Fprintf(w, "%-7s %s %s: %s\n", f.Severity, f.Kind, f.Name, f.Message)
+		fmt.Fprintf(w, "%-7s %s %s: %s\n", f.Severity, f.Kind, f.Name, f.Text())
 		if f.Line != "" {
 			fmt.Fprintf(w, "        > %s\n", f.Line)
 		}
@@ -192,7 +204,11 @@ func lintTreeNodes(findings []gorun.Finding) []*treeNode {
 				if f.Line != "" {
 					detail += ": " + f.Line
 				}
-				group.children = append(group.children, &treeNode{label: f.Kind + " " + f.Name, detail: detail})
+				n := &treeNode{label: f.Kind + " " + f.Name, detail: detail}
+				for _, name := range f.Tasks {
+					n.children = append(n.children, &treeNode{label: name})
+				}
+				group.children = append(group.children, n)
 			}
 		}
 		if len(group.children) > 0 {
@@ -278,7 +294,7 @@ func runDoctor(ctx context.Context, cfg *gorun.Config, o *options, interactive b
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintf(os.Stdout, "Gorunfile: %s\n", lintSummary(findings))
 	for _, f := range findings {
-		fmt.Fprintf(os.Stdout, "  %-7s %s %s: %s\n", f.Severity, f.Kind, f.Name, f.Message)
+		fmt.Fprintf(os.Stdout, "  %-7s %s %s: %s\n", f.Severity, f.Kind, f.Name, shortFinding(f))
 	}
 	fmt.Fprintln(os.Stdout)
 	printDoctor(os.Stdout, reports)

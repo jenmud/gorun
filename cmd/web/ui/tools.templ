@@ -1,6 +1,9 @@
 package ui
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 templ LintPage(d LintPageData) {
 	@pageHead("Check your Gorunfile", "doctor") {
@@ -19,25 +22,47 @@ templ LintPage(d LintPageData) {
 			<span>{ plural(d.Notes, "suggestion") }</span>
 			in <span class="font-mono text-xs text-zinc-300">{ d.Path }</span>
 		</p>
-		<ul class="card divide-y divide-zinc-800">
-			for _, f := range d.Findings {
-				<li class="flex flex-wrap items-baseline gap-3 px-4 py-3">
-					<span class={ "w-16 shrink-0 text-xs font-semibold capitalize " + severityClass(f.Severity) }>{ f.Severity }</span>
-					if f.Href != "" {
-						<a href={ templ.SafeURL(f.Href) } class="font-mono text-sm text-accent hover:underline">{ f.Kind } { f.Name }</a>
-					} else {
-						<span class="font-mono text-sm text-zinc-200">{ f.Kind } { f.Name }</span>
-					}
-					<span class="min-w-0 flex-1 text-sm text-zinc-400">
-						{ f.Message }
-						if f.Line != "" {
-							<code class="well mt-1 block whitespace-pre-wrap break-all">{ f.Line }</code>
-						}
-					</span>
-				</li>
-			}
-		</ul>
+		@findingList(d.Findings)
 	}
+}
+
+// findingList is what lint found, each with a link to what it is about.
+templ findingList(findings []FindingView) {
+	<ul class="card divide-y divide-zinc-800">
+		for _, f := range findings {
+			<li class="flex flex-wrap items-baseline gap-3 px-4 py-3">
+				<span class={ "w-16 shrink-0 text-xs font-semibold capitalize " + severityClass(f.Severity) }>{ f.Severity }</span>
+				if f.Href != "" {
+					<a href={ templ.SafeURL(f.Href) } class="font-mono text-sm text-accent hover:underline">{ f.Kind } { f.Name }</a>
+				} else {
+					<span class="font-mono text-sm text-zinc-200">{ f.Kind } { f.Name }</span>
+				}
+				<span class="min-w-0 flex-1 text-sm text-zinc-400">
+					{ f.Message }
+					if len(f.Tasks) > 8 {
+						<details class="mt-1">
+							<summary class="cursor-pointer text-accent">Show the { strconv.Itoa(len(f.Tasks)) } tasks</summary>
+							@taskLinks(f.Tasks)
+						</details>
+					} else if len(f.Tasks) > 0 {
+						@taskLinks(f.Tasks)
+					}
+					if f.Line != "" {
+						<code class="well mt-1 block whitespace-pre-wrap break-all">{ f.Line }</code>
+					}
+				</span>
+			</li>
+		}
+	</ul>
+}
+
+// taskLinks names tasks, each linking to the page that edits it.
+templ taskLinks(tasks []TaskLink) {
+	<span class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+		for _, t := range tasks {
+			<a href={ templ.SafeURL(t.Href) } class="font-mono text-accent hover:underline">{ t.Name }</a>
+		}
+	</span>
 }
 
 templ DoctorPage(d DoctorPageData) {
@@ -95,6 +120,11 @@ templ DoctorPage(d DoctorPageData) {
 					</section>
 				}
 			</div>
+		}
+		if len(d.Findings) > 0 {
+			<h2 class="mb-3 mt-6 text-base font-semibold text-zinc-50">Worth fixing in your Gorunfile</h2>
+			@findingList(d.Findings)
+			<p class="mt-3 text-sm text-zinc-400"><a href="/lint" class="text-accent hover:underline">Your Gorunfile</a> lists suggestions too.</p>
 		}
 	}
 	<div class="mt-6">

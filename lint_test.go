@@ -3,6 +3,7 @@ package gorun
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -68,8 +69,6 @@ cmd = "true"
 		text string
 	}{
 		{SeverityWarning, "install", "needs root"},
-		{SeverityInfo, "install", "no check"},
-		{SeverityInfo, "install", "no verify"},
 		{SeverityInfo, "install", "safe to run again"},
 		{SeverityError, "hang", "without -y"},
 		{SeverityError, "dnf", "dnf without -y"},
@@ -193,5 +192,60 @@ func TestHostnameWithoutSSHSettingsIsPointedOut(t *testing.T) {
 	}
 	if err := c.CanRun([]string{"up"}); err == nil || !strings.Contains(err.Error(), "[servers.hosts.web.ssh]") {
 		t.Errorf("CanRun = %v", err)
+	}
+}
+
+// However many tasks have no check or verify, each is one warning, after the others.
+func TestLintWarnsOfTasksWithoutChecks(t *testing.T) {
+	findings := lintText(t, `
+[tasks.bare]
+cmd = "true"
+
+[tasks.script]
+cmd_file = "lint.go"
+
+[tasks.files]
+copy = [{ src = "lint.go", dst = "/tmp/a" }]
+
+[tasks.synced]
+copy = [{ src = "lint.go", dst = "/tmp/b" }]
+check_copies = true
+
+[tasks.restart]
+cmd = "true"
+check = "false"
+verify = "true"
+
+[tasks.group]
+depends_on = ["bare"]
+
+[tasks.partly]
+check = "false"
+[tasks.partly.debian]
+cmd = "true"
+verify = "true"
+[tasks.partly.alpine]
+cmd = "true"
+
+[bundles.none]
+tasks = []
+`)
+	var got []string
+	for _, f := range findings {
+		if f.Severity == SeverityWarning {
+			got = append(got, f.Kind+" "+f.Name+" "+strings.Join(f.Tasks, ","))
+		}
+	}
+	want := []string{"bundle none ", "file tasks bare,files,script", "file tasks bare,partly,script"}
+	if !slices.Equal(got, want) {
+		t.Errorf("warnings = %q, want %q", got, want)
+	}
+	if LintHasErrors(findings) {
+		t.Error("a missing check is an error")
+	}
+
+	one := lintText(t, "[tasks.bare]\ncmd = \"true\"\nverify = \"true\"\n")
+	if !has(one, SeverityWarning, "task", "bare", "has no check") {
+		t.Errorf("one task isn't named: %v", one)
 	}
 }

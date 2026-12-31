@@ -219,12 +219,11 @@ Save them on the [Secrets](#secrets) page, or in a terminal:
 docker exec -it gorun gorun secret set DB_PASSWORD   # the first gorun is the container's name
 ```
 
-The key that encrypts them is `/var/lib/gorun/gorun-secret.key`, so it is on the volume with the
+The key that encrypts them, and the webhooks and assistant's API key, is `/var/lib/gorun/gorun-secret.key`, so it is on the volume with the
 database and survives a new container. Back it up with the volume.
 
 To keep the key away from the data, make one with `openssl rand -base64 32 > gorun-secret.key`, mount
-it readable by the `gorun` user, and name it in `GORUN_SECRET_KEY_FILE`, before you save the first
-secret:
+it readable by the `gorun` user, and name it in `GORUN_SECRET_KEY_FILE`, before gorun first starts:
 
 ```yaml
 services:
@@ -864,7 +863,7 @@ memory.
 
 The choice is kept in the history database, so it lasts across restarts, and it wins over
 `GORUN_LLM_URL`, `GORUN_LLM_MODEL` and `GORUN_LLM_API_KEY`; **Use gorun's environment settings**
-forgets it. The API key is kept there too, readable by whoever can read that database, and is
+forgets it. The API key is kept there too, [encrypted](storage.md#the-key-for-saved-secrets), and is
 never shown on the page again. Without a history database the choice lasts until gorun stops.
 
 ### Assistant

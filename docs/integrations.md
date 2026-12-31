@@ -106,7 +106,8 @@ The formats:
 
 Every post has `X-Gorun-Event`, and, when the webhook has a secret, `X-Gorun-Signature-256:
 sha256=<hex>`: the HMAC-SHA256 of the body with the secret, as GitHub signs its webhooks. Leave
-the secret empty to have one made; it is shown once. Check it before trusting a post:
+the secret empty to have one made; it is shown once. gorun keeps the secret and the URL
+[encrypted](storage.md#the-key-for-saved-secrets). Check it before trusting a post:
 
 ```python
 import hmac, hashlib

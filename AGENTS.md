@@ -136,6 +136,10 @@ tests execute tasks locally.
 - Every event leaves a run through `run.emit` (`run.go`), which replaces secret values by `***`
   (`secrets.go`). Never call `OnEvent`, a recorder or NATS around it, and mask before logging.
   Saved secrets are encrypted by `internal/store/secrets.go`; no page, command or prompt shows one.
+- Every token, API key and secret gorun stores is encrypted, or hashed when only a comparison needs it.
+  A new one goes through `SetSecretSetting` or `sealingKey` and `seal` (`internal/store/sealed.go`),
+  is listed in `allKept` and `ForgetUnreadable`, and never appears in an error or a log. A webhook's
+  URL counts: Slack's and Discord's hold a token.
 - Secrets never go in a Gorunfile: `env.go` expands `$VAR` from saved secrets, then gorun's environment, and feeds values
   over stdin (`envPrelude`) so they survive `sudo` and stay out of logs, events and the process list.
 - Releases (`.goreleaser.yaml`, tag `v*`) ship `gorun` (CGO_ENABLED=0, linux/darwin/windows,

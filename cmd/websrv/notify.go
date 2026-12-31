@@ -8,9 +8,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"path"
 	"slices"
 	"strings"
@@ -250,6 +252,13 @@ func (a *app) deliverAll(event string, matches []string, run hookRun) {
 // deliver posts one event to one webhook, trying again after a network error or a 5xx or 429
 // answer, and notes how it went. It returns the last status and error.
 func (a *app) deliver(ctx context.Context, h store.Webhook, event string, run hookRun, attempts int) (int, error) {
+	if h.Unreadable != nil {
+		slog.ErrorContext(ctx, "webhook not sent", "webhook", h.Name, "error", h.Unreadable)
+		if err := a.store.SetWebhookResult(context.Background(), h.ID, time.Now(), 0, h.Unreadable.Error()); err != nil {
+			slog.ErrorContext(ctx, "webhooks: note the delivery", "error", err)
+		}
+		return 0, h.Unreadable
+	}
 	if base := cmp.Or(strings.TrimRight(envvars.Get("GORUN_PUBLIC_URL"), "/"), h.BaseURL); base != "" && run.ID != "" {
 		run.URL = base + "/history/" + run.ID
 	}
@@ -288,11 +297,21 @@ func (a *app) deliver(ctx context.Context, h store.Webhook, event string, run ho
 	return status, err
 }
 
+// withoutURL is err without the URL Go's HTTP client puts in front: a Slack or Discord URL is a
+// secret, and the error is logged, saved and shown.
+func withoutURL(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue.Err
+	}
+	return err
+}
+
 // post1 sends one signed request, and returns the answer's status.
 func post1(ctx context.Context, h store.Webhook, event string, body []byte) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.URL, bytes.NewReader(body))
 	if err != nil {
-		return 0, err
+		return 0, withoutURL(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "gorun/"+cmp.Or(Version, "dev"))
@@ -302,7 +321,7 @@ func post1(ctx context.Context, h store.Webhook, event string, body []byte) (int
 	}
 	resp, err := notifyClient.Do(req)
 	if err != nil {
-		return 0, err
+		return 0, withoutURL(err)
 	}
 	_ = resp.Body.Close()
 	return resp.StatusCode, nil

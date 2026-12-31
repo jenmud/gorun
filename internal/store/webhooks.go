@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"database/sql"
@@ -44,6 +45,7 @@ type Webhook struct {
 	Format     string   // json, slack or discord
 	Events     []string // started, finished, failed, changed
 	Secret     string   // signs the body with HMAC-SHA256; it must be kept to sign, so it isn't hashed
+	Unreadable error    // why URL and Secret, which are kept encrypted, are empty
 	BaseURL    string   // the web UI's address, for links to runs
 	CreatedBy  string
 	CreatedAt  time.Time
@@ -136,9 +138,13 @@ func (s *Store) AddWebhook(ctx context.Context, h Webhook) (string, error) {
 	if h.ID == "" {
 		h.ID = newID()
 	}
+	key, err := s.sealingKey(ctx)
+	if err != nil {
+		return "", err
+	}
 	return h.ID, s.exec(ctx, `INSERT INTO webhooks (id, name, url, format, events, secret, base_url, created_by, created_at, last_at, last_status, last_error)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		h.ID, h.Name, h.URL, h.Format, toJSON(nonNil(h.Events)), h.Secret, h.BaseURL, h.CreatedBy, timeText(h.CreatedAt), timeText(h.LastAt), h.LastStatus, h.LastError)
+		h.ID, h.Name, key.seal(h.URL, "webhook url|"+h.ID), h.Format, toJSON(nonNil(h.Events)), key.seal(h.Secret, "webhook secret|"+h.ID), h.BaseURL, h.CreatedBy, timeText(h.CreatedAt), timeText(h.LastAt), h.LastStatus, h.LastError)
 }
 
 // Webhooks lists the outbound webhooks by name.
@@ -149,6 +155,12 @@ func (s *Store) Webhooks(ctx context.Context) ([]Webhook, error) {
 		var created, last string
 		if err := row.Scan(&h.ID, &h.Name, &h.URL, &h.Format, &events, &h.Secret, &h.BaseURL, &h.CreatedBy, &created, &last, &h.LastStatus, &h.LastError); err != nil {
 			return h, err
+		}
+		var uerr, serr error
+		h.URL, uerr = s.open(h.URL, "webhook url|"+h.ID)
+		h.Secret, serr = s.open(h.Secret, "webhook secret|"+h.ID)
+		if h.Unreadable = cmp.Or(uerr, serr); h.Unreadable != nil {
+			h.URL, h.Secret = "", ""
 		}
 		fromJSON(events, &h.Events)
 		h.CreatedAt = readTime(created)

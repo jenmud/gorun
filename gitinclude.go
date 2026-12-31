@@ -179,7 +179,7 @@ func (g *gitIncludes) files(pattern string) ([]string, error) {
 	}
 	if !slices.Contains(g.roots, real) {
 		g.roots = append(g.roots, real)
-		g.sources = append(g.sources, IncludeSource{Source: spec.repo, Ref: spec.ref, Commit: commit, Dir: real})
+		g.sources = append(g.sources, IncludeSource{Source: redactURL(spec.repo), Ref: spec.ref, Commit: commit, Dir: real})
 	}
 
 	matches, err := filepath.Glob(filepath.Join(real, spec.path))
@@ -208,7 +208,7 @@ func (g *gitIncludes) commit(spec gitSpec) (string, error) {
 		if commit, err = lsRemote(spec.repo, spec.ref); err != nil {
 			return "", err
 		}
-		slog.Info("git include resolved", "source", spec.repo, "ref", spec.ref, "commit", commit)
+		slog.Info("git include resolved", "source", redactURL(spec.repo), "ref", spec.ref, "commit", commit)
 	}
 	if g.locked[key] != commit {
 		g.changed = true
@@ -308,7 +308,7 @@ func checkout(spec gitSpec, commit string) (string, error) {
 		return dir, nil
 	}
 
-	slog.Info("fetching git include", "source", spec.repo, "ref", spec.ref, "commit", commit)
+	slog.Info("fetching git include", "source", redactURL(spec.repo), "ref", spec.ref, "commit", commit)
 	tmp := fmt.Sprintf("%s.tmp-%d", dir, os.Getpid())
 	_ = os.RemoveAll(tmp)
 	if err := os.MkdirAll(tmp, 0o755); err != nil {

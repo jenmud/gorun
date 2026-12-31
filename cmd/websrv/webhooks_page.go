@@ -79,6 +79,9 @@ func (a *app) renderWebhooks(w http.ResponseWriter, r *http.Request, d ui.Webhoo
 		if u, err := url.Parse(h.URL); err == nil {
 			host = u.Host
 		}
+		if h.Unreadable != nil {
+			host = "can't be read: " + h.Unreadable.Error()
+		}
 		d.Hooks = append(d.Hooks, ui.WebhookRow{
 			ID: h.ID, Name: h.Name, Host: host, Format: h.Format, Events: strings.Join(h.Events, ", "), Signed: h.Secret != "",
 			CreatedBy: h.CreatedBy, Created: h.CreatedAt, LastAt: h.LastAt, LastStatus: h.LastStatus, LastError: h.LastError,

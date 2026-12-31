@@ -155,14 +155,17 @@ Gorunfile's schedules, though, so run one `gorun web` per database, or schedules
 Web UI users are shared too, with the key that signs their sessions, so signing in to one web
 service signs you in to every one on that database.
 
-Saved secrets are shared as well, but not the key that reads them: copy the first gorun's
+Saved secrets and webhooks are shared as well, but not the key that reads them: copy the first gorun's
 `gorun-secret.key` to every other one (see [the key](#the-key-for-saved-secrets)).
 
 ## The key for saved secrets
 
 [Saved secrets](gorunfile.md#passwords-tokens-and-keys) are encrypted in the history database with a
-key kept outside it, so a copy of the database alone doesn't give them away. gorun makes the key with
-the first secret and lets only its own user read the file:
+key kept outside it, so a copy of the database alone doesn't give them away. The same key encrypts the
+rest of what gorun keeps for itself: webhook addresses and signing secrets, the assistant's API key,
+and the key that signs you in to the web UI. (Passwords for the web UI and webhook tokens are kept only
+as hashes, which nothing can turn back.) gorun makes the key the first time it needs one, and lets only
+its own user read the file:
 
 | History in | Key file |
 |---|---|
@@ -171,8 +174,20 @@ the first secret and lets only its own user read the file:
 | any, with `GORUN_SECRET_KEY_FILE` set | the file it names, which must exist: `openssl rand -base64 32 > FILE` |
 
 Keep a copy somewhere safe, ideally not beside the database's backup: the two together are enough to
-read every secret. If the key is lost, gorun says so and stops a run that needs a secret. It never
-replaces the key while secrets exist. Put the file back, or delete the secrets and save them again.
+read every secret. If the key is lost, gorun says so, stops a run that needs a secret, and doesn't send
+webhooks it can't read. It never replaces the key while something needs it. Put the file back. If it is
+gone for good, `gorun secret reset` lists what can't be read and deletes it once you type `yes`; then
+save those again.
+
+**Upgrading from v0.73.0 or older.** Those versions kept webhook addresses, signing secrets and the
+assistant's API key unencrypted. The first `gorun web` of a newer version encrypts them:
+
+- **With SQLite** there is nothing to do but back up the new key file. Copies of the database made
+  before the upgrade still hold the old values, so delete them, or replace the API key and webhooks.
+- **With Postgres or MySQL**, make the key first, in a place that outlives the machine or container:
+  `openssl rand -base64 32 > FILE`, with `GORUN_SECRET_KEY_FILE` naming it. Until there is one, gorun
+  leaves the old values as they are, keeps using them, and says so each time `gorun web` starts.
+- An older gorun can't read the new values, so upgrade every gorun web on the same database.
 
 ## Migrations
 

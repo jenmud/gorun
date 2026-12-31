@@ -52,7 +52,9 @@ func (a *app) secretsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, s := range secrets {
 		d.Secrets = append(d.Secrets, ui.SecretRow{Name: s.Name, UsedBy: usedBy[s.Name], By: s.UpdatedBy, At: s.UpdatedAt, Readable: s.Readable})
-		d.BadKey = d.BadKey || !s.Readable
+	}
+	if d.Unreadable, err = a.store.Unreadable(r.Context()); err != nil {
+		slog.ErrorContext(r.Context(), "secrets: find what can't be read", "error", err)
 	}
 	a.page(w, r, "Secrets", "secrets", ui.SecretsPage(d))
 }

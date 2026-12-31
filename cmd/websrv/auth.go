@@ -66,9 +66,11 @@ func newAuth(ctx context.Context, password, admins, proxyUsers string, st *store
 		// kept in the database, so every gorun on it accepts the same sessions
 		key, err := st.SessionKey(ctx)
 		if err != nil {
-			slog.ErrorContext(ctx, "web sessions: read the session key", "error", err)
+			slog.ErrorContext(ctx, "web sessions: read the session key; signing in lasts until gorun stops", "error", err)
 		}
-		a.key = key
+		if err == nil || password == "" {
+			a.key = key
+		}
 	}
 	if a.key == nil && password != "" {
 		m := hmac.New(sha256.New, []byte(password))

@@ -147,6 +147,16 @@ func run(configPath, logPath string, live bool) error {
 		log.Printf("gorun web: NATS disabled: %v", err)
 	}
 
+	if st != nil {
+		n, err := st.EncryptStored(context.Background())
+		if n > 0 {
+			log.Printf("gorun web: encrypted %d webhook and assistant settings saved before v0.74.0; their key is %s, so back it up", n, st.SecretKeyPath())
+		}
+		if err != nil {
+			log.Printf("gorun web: some webhook or assistant settings are not encrypted yet: %v", err)
+		}
+	}
+
 	a := &app{
 		store: st,
 		nc:    nc,

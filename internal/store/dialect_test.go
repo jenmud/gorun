@@ -209,13 +209,14 @@ func dropTables(t *testing.T, location string) {
 }
 
 func exerciseStore(t *testing.T, location string) {
+	t.Setenv("HOME", t.TempDir()) // where a server database's key goes
+	t.Setenv(secretKeyEnv, "")
 	ctx := context.Background()
 	st, err := Open(location)
 	if err != nil {
 		t.Fatal(err)
 	}
 	start := time.Date(2026, 11, 27, 1, 2, 3, 4, time.UTC)
-	st.keyPath = filepath.Join(t.TempDir(), "secret.key")
 
 	must := func(err error) {
 		t.Helper()
@@ -454,4 +455,5 @@ func exerciseWebhooks(t *testing.T, st *Store) {
 		t.Errorf("Webhooks = %+v", hooks)
 	}
 	must(st.DeleteWebhook(ctx, hid))
+	testSealedDialect(t, st)
 }

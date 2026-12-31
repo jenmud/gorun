@@ -60,7 +60,7 @@ templ HelpPage() {
 				<p>Pick the server's <strong>Tasks</strong> on the same form: they are what a run on it does, in the order picked, and replace the ones from its groups. Pick none to use the groups' tasks. On Run, a server with neither is marked <em>no tasks of its own</em>.</p>
 				<p>Changes to servers and groups wait until <strong>Save</strong>, in the bar at the top, which checks the Gorunfile loads and writes it. <strong>Edit as text</strong> opens the whole Gorunfile in the editor instead.</p>
 			}
-			@helpStep(6, "tasks", "Add a task", "add-task.webp", "Adding a task with a command, check and verify, then saving it") {
+			@helpStep(6, "tasks", "Add a task", "add-task.webp", "Picking Install a package, typing its name, then reading the task it writes and adding it") {
 				<p>On <a href="/tasks">Tasks</a>, open <strong>Add a task</strong>. For a common job, pick <strong>Install a package</strong>, <strong>Add a user</strong> or another beside <strong>Blank</strong> and type its name: the task is written below, for you to read and change before you add it. For anything else, keep <strong>Blank</strong>. Give it a name, a description and a <strong>command</strong>, run with <code>sh</code> on each server. It is saved to the Gorunfile at once.</p>
 				<ul class="list-disc space-y-1 pl-5">
 					<li><strong>Check</strong> runs first: when it exits 0 there is nothing to do, and the task is marked unchanged.</li>
@@ -94,7 +94,7 @@ templ HelpPage() {
 				<p>Every edit form, for tasks, bundles, schedules, servers and groups, has <strong>Form</strong> and <strong>Raw</strong>. Raw is the item's own TOML, with every setting, including the ones the form has no field for.</p>
 				<p>Keep it the one item, by the same name: to rename it, add a new one and remove the old.</p>
 			}
-			@helpStep(11, "secrets", "Save passwords and keys", "secrets.webp", "The Secrets page with a saved password, and one the Gorunfile still needs") {
+			@helpStep(11, "secrets", "Save passwords and keys", "secrets.webp", "The Secrets page: a saved password, and the form that saves another") {
 				<p>On <a href="/secrets">Secrets</a>, save a password, token or key under a name, such as <code>DB_PASSWORD</code>. It is encrypted, and never shown again. In a task, give it an env var that names it, <code>envvars = &#123; DB_PASSWORD = "$DB_PASSWORD" &#125;</code>, and read <code>"$DB_PASSWORD"</code> in the command. A server's SSH <code>password</code> can name one too.</p>
 				<p>Live, History, webhooks and the assistant show <code>***</code> where a task prints one. That stops accidents, not people: anyone who may edit and run tasks can write one that gives a secret away.</p>
 				<p>The page lists the names your Gorunfile reads that nothing is saved for. In a terminal, <code>gorun secret set DB_PASSWORD</code> asks for the value. The key they are encrypted with is a file; the page says where. Back it up.</p>

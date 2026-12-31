@@ -99,15 +99,14 @@ async function clip(name, path, scenario) {
 const type = (text, delay = 70) => p.keyboard.type(text, { delay });
 const cm = (field) => p.locator(`textarea[name=${field}] + .gorun-editor .cm-content`).first();
 
+// Add a task, begun from Install a package: the task is written as the name is typed
 await clip("add-task", "/tasks", async () => {
-  await p.click("summary:has-text('Add a task')"); await wait(500);
-  await p.click("form[action='/tasks/add'] input[name=name]"); await type("restart-app");
-  await p.click("form[action='/tasks/add'] input[name=description]"); await type("Restart the app", 40);
-  await cm("cmd").click(); await type("systemctl restart app");
-  await p.locator("form[action='/tasks/add'] textarea[name=check] + .gorun-editor .cm-content").scrollIntoViewIfNeeded();
-  await p.locator("form[action='/tasks/add'] textarea[name=verify] + .gorun-editor .cm-content").click(); await type("systemctl is-active app");
-  await p.check("form[action='/tasks/add'] input[name=sudo]"); await wait(400);
-  await p.click("form[action='/tasks/add'] button:has-text('Add task')"); await wait(800);
+  await p.click("summary:has-text('Add a task')"); await wait(900);
+  await Promise.all([p.waitForNavigation(), p.click("#add-task a:has-text('Install a package')")]); await wait(900);
+  const f = "form[action='/tasks/starter']";
+  await p.click(`${f} input[name='param.pkg']`); await type("jq", 250); await wait(1800);
+  await p.locator(`${f} button:has-text('Add task')`).scrollIntoViewIfNeeded(); await wait(2500);
+  await Promise.all([p.waitForNavigation(), p.click(`${f} button:has-text('Add task')`)]); await wait(800);
   await p.evaluate(() => scrollTo(0, 0)); await wait(2000);
 });
 
@@ -163,7 +162,7 @@ if (process.env.SETUP_SSH) {
   });
 }
 
-// Secrets: one saved, and one the Gorunfile still needs
+// Secrets: one saved, above the form
 p = await ctx.newPage();
 await go("/secrets");
 await p.fill("form[action='/secrets/set'] input[name=name]", "DB_PASSWORD");
@@ -214,8 +213,7 @@ await go("/map", 1500); await p.locator(".gm-server").first().click(); await wai
 await wait(14000);
 await go("/stats", 2500); await shot("stats");
 await go("/history", 1500);
-await p.click("td a[href^='/history/']") // not the timeline's, which only picks a run
-await wait(1500);
+await p.click("a:has-text('Open run')"); await wait(1500);
 // the failed run: Run again at the top, then the failed task with its likely fix
 await p.setViewportSize({ width: viewport.width, height: 1000 });
 await p.getByText("Likely fix").first().scrollIntoViewIfNeeded(); await wait(400);

@@ -13,7 +13,7 @@ type Origin struct {
 	PID      int    `json:"pid,omitempty"`
 	Version  string `json:"version,omitempty"` // gorun's version
 
-	// Trigger is how the run was started: cli (gorun -r -plain), tui, web, schedule, or
+	// Trigger is how the run was started: cli (gorun -r -plain), tui, web, schedule, watch, or
 	// library for a program built on the gorun package.
 	Trigger string `json:"trigger,omitempty"`
 

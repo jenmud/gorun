@@ -519,6 +519,9 @@ templ bundleAddForm(files []FileOption, targets []string) {
 				@taskPicker("Tasks", "tasks", "", targets, true)
 			</div>
 			<div class="sm:col-span-2">
+				@watchSwitch(false)
+			</div>
+			<div class="sm:col-span-2">
 				@fileSelect(files)
 			</div>
 			<div class="sm:col-span-2">
@@ -537,6 +540,7 @@ templ bundleEditPanel(d BundlesPageData) {
 			@rawMode(d.Edit, d.Targets, "space-y-3") {
 				@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
 				@editField("Description", "description", d.Edit.Description, "")
+				@watchSwitch(d.Edit.Watch)
 			}
 			<div class="flex gap-2">
 				<button type="submit" class="btn btn-primary">Save bundle</button>
@@ -546,6 +550,17 @@ templ bundleEditPanel(d BundlesPageData) {
 	</section>
 }
 
+// watchSwitch turns the daily check of a bundle on.
+templ watchSwitch(on bool) {
+	<label class="flex items-start gap-2.5 text-sm text-zinc-200">
+		<input type="checkbox" role="switch" class="switch" name="watch" checked?={ on }/>
+		<span>
+			Check every day that servers still have this
+			<span class="block text-xs text-zinc-500">For the servers with these tasks in their own list. It only looks and never changes a server. Live, and your webhooks, say when one needs a change.</span>
+		</span>
+	</label>
+}
+
 templ bundleCard(b BundleCard) {
 	<li id={ "bundle-" + b.Name } data-filter={ bundleFilter(b) } class="card">
 		<details>
@@ -553,6 +568,9 @@ templ bundleCard(b BundleCard) {
 				<span class="font-mono text-sm font-semibold text-zinc-100">{ "@" + b.Name }</span>
 				if b.Description != "" {
 					<span class="min-w-0 flex-1 truncate text-sm text-zinc-400">{ b.Description }</span>
+				}
+				if b.Watch {
+					<span class="tag" title="Checked every day. Live says when a server needs a change.">Checked daily</span>
 				}
 				<span class="ml-auto text-xs text-zinc-400">{ itoa(len(b.Expanded)) } tasks</span>
 			</summary>

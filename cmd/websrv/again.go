@@ -62,12 +62,17 @@ func sameGorunfile(d *store.RunDetail, path string) bool {
 	if d.Origin == nil || d.Origin.Gorunfile == "" || path == "" {
 		return false
 	}
+	return d.Origin.Gorunfile == originPath(path)
+}
+
+// originPath is the Gorunfile at path as a run's origin names it.
+func originPath(path string) string {
 	if _, stored := gorun.StoredName(path); !stored {
 		if abs, err := filepath.Abs(path); err == nil {
-			path = abs
+			return abs
 		}
 	}
-	return d.Origin.Gorunfile == path
+	return path
 }
 
 // runAgain starts the unfinished tasks of the saved run id again, on the servers it failed on.
@@ -127,7 +132,9 @@ func (a *app) runChanges(w http.ResponseWriter, r *http.Request, id, path string
 	}
 	cfg.Origin = webOrigin(r)
 	a.mu.Lock()
-	a.dash.Remove(id)
+	if !a.isWatchedRun(id) { // that one stays until gorun has looked again
+		a.dash.Remove(id)
+	}
 	a.mu.Unlock()
 	a.launchWeb(w, r, cfg, servers)
 }

@@ -94,13 +94,19 @@ the most specific: `failed`, then `changed`, then `finished`. gorun posts about 
 sees, from the web UI, a token, a schedule, or the terminal over NATS. With several `gorun web`
 services on the same NATS, each one posts.
 
+A bundle with [`watch = true`](gorunfile.md#know-when-a-server-has-changed) adds one more, **outdated**, when
+the daily check finds a server that newly needs a change: *web-2 needs 2 changes (Copy site files, Open the
+firewall)*. Every webhook gets it, whichever events it asked for. A daily check never posts the other
+events, so a day when all is well, or when a server can't be reached, sends nothing; Live shows those.
+
 The formats:
 
 - **JSON**, for any URL: `{"event", "text", "sent_at", "run": {...}}`, where `run` has the
   run's `id`, `title`, `url`, `gorunfile`, `schedule`, `trigger`, `started_by`, `labels`,
   `servers`, `check_only`, `finished`, `success`, `total_tasks`, `changed`, `unchanged`,
   `failed`, `skipped`, `duration_seconds`, `started_at`, `finished_at` and up to ten
-  `failures` (`server`, `task`, `error`).
+  `failures` (`server`, `task`, `error`). An `outdated` post has `outdated`, each server with its `tasks`
+  to change.
 - **Slack**: an incoming webhook's `{"text": ...}`, with a link to the run.
 - **Discord**: a webhook's `content` and an embed coloured by the event.
 
@@ -159,7 +165,7 @@ each run, as does the history in the web UI and the terminal. It is sent on the
 | the user gorun runs as, and their id | `user`, `uid` | `user.name`, `user.id` |
 | the machine, its OS and CPU, gorun's process id | `hostname`, `os`, `arch`, `pid` | `host.name`, `os.type`, `host.arch`, `process.pid` |
 | gorun's version | `version` | `gorun.version` |
-| how the run started: `cli` (`gorun run --plain`), `tui`, `web`, `schedule`, or `library` for a program built on gorun | `trigger` | `gorun.trigger` |
+| how the run started: `cli` (`gorun run --plain`), `tui`, `web`, `schedule`, `watch` (the daily check of watched bundles), or `library` for a program built on gorun | `trigger` | `gorun.trigger` |
 | the directory gorun ran in, the Gorunfile, and gorun's command line | `workdir`, `gorunfile`, `command` | `process.working_directory`, `gorun.gorunfile`, `process.command_line` |
 | the address the user is logged in from, when gorun runs in an SSH session | `ssh_client` | `gorun.ssh_client` |
 | for a web run, the browser's address, and the user an auth proxy says is signed in | `client`, `web_user` | `client.address`, `gorun.web_user` |

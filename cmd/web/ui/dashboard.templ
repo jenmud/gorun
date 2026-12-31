@@ -6,8 +6,14 @@ import (
 	"time"
 )
 
-templ Dashboard(s DashboardState) {
-	@liveNow(liveSummary(s))
+templ Dashboard(all DashboardState) {
+	{{ s := all.withoutWatches() }}
+	{{ sum := liveSummary(s) }}
+	{{ sum.Outdated = all.outdated() }}
+	@liveNow(sum)
+	for _, w := range all.Watches {
+		@watchLine(all, w)
+	}
 	if issues := attention(s); len(issues) > 0 {
 		@attentionBox(issues)
 	}

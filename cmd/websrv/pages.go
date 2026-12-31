@@ -219,8 +219,14 @@ func startedOn(servers int) string {
 // launch starts cfg's run on servers in the background, where the Live page can cancel it, and
 // returns its UUID, which starts with prefix.
 func (a *app) launch(cfg *gorun.Config, prefix string, servers []gorun.Server) string {
-	uuid := fmt.Sprintf("%s-%d-%d", prefix, os.Getpid(), time.Now().UnixNano())
-	cfg.GorunUUID = uuid
+	uuid := newRunID(cfg, prefix)
+	a.start(cfg, servers, func(error) {})
+	return uuid
+}
+
+// start is launch for a run that has its UUID. done is told how it ended.
+func (a *app) start(cfg *gorun.Config, servers []gorun.Server, done func(error)) {
+	uuid := cfg.GorunUUID
 	ctx, cancel := context.WithCancel(context.Background())
 	a.mu.Lock()
 	a.runs[uuid] = cancel
@@ -233,11 +239,18 @@ func (a *app) launch(cfg *gorun.Config, prefix string, servers []gorun.Server) s
 			a.mu.Unlock()
 			cancel()
 		}()
-		if err := cfg.Run(ctx, servers...); err != nil {
+		err := cfg.Run(ctx, servers...)
+		if err != nil {
 			log.Printf("gorun web: run %s: %v", uuid, err)
 		}
+		done(err)
 	}()
-	return uuid
+}
+
+// newRunID gives cfg's run a UUID that starts with prefix.
+func newRunID(cfg *gorun.Config, prefix string) string {
+	cfg.GorunUUID = fmt.Sprintf("%s-%d-%d", prefix, os.Getpid(), time.Now().UnixNano())
+	return cfg.GorunUUID
 }
 
 // webOrigin is the origin of a run started from the web UI: the browser's address, and the

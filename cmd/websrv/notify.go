@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/jenmud/gorun"
+	"github.com/jenmud/gorun/cmd/web/ui"
 	"github.com/jenmud/gorun/internal/envvars"
 	"github.com/jenmud/gorun/internal/store"
 )
@@ -35,6 +36,9 @@ const (
 	notifyFinished = "finished" // every run that ends
 	notifyFailed   = "failed"   // runs that failed
 	notifyChanged  = "changed"  // runs where a task changed something
+	// notifyOutdated is a daily check that found a server needing a change. It goes to every
+	// webhook, as turning on a bundle's watch is what asks for it.
+	notifyOutdated = "outdated"
 )
 
 // notifyEvents are the events, in the order the page lists them.
@@ -97,6 +101,8 @@ type hookRun struct {
 	StartedAt  string            `json:"started_at,omitempty"`
 	FinishedAt string            `json:"finished_at,omitempty"`
 	Failures   []hookFailure     `json:"failures,omitempty"`
+	Outdated   []ui.Outdated     `json:"outdated,omitempty"`
+	note       string            // what else a daily check's message says
 }
 
 // hookPayload is the generic JSON body.
@@ -108,7 +114,8 @@ type hookPayload struct {
 }
 
 // notify notes what a run event says about its run, and posts to the webhooks when it starts
-// or finishes. It never blocks the event: the posts go out in the background.
+// or finishes. It never blocks the event: the posts go out in the background. A daily check of the
+// watched bundles posts only through watchFinished.
 func (a *app) notify(ev store.Event) {
 	n := &a.notifier
 	n.mu.Lock()
@@ -120,6 +127,9 @@ func (a *app) notify(ev store.Event) {
 	case "process_started":
 		n.runs[ev.GorunUUID] = &runNote{start: ev}
 		n.mu.Unlock()
+		if isWatchRun(ev.Origin) {
+			return
+		}
 		a.deliverAll(notifyStarted, []string{notifyStarted}, summarize(ev, store.Event{}, nil))
 		return
 	case "task":
@@ -139,6 +149,9 @@ func (a *app) notify(ev store.Event) {
 			start, failures = note.start, note.failures
 		} else {
 			start = a.startFromHistory(ev.GorunUUID)
+		}
+		if isWatchRun(start.Origin) {
+			return
 		}
 		run := summarize(start, ev, failures)
 		event, matches := finishedEvents(run)
@@ -237,7 +250,7 @@ func (a *app) deliverAll(event string, matches []string, run hookRun) {
 			return
 		}
 		for _, h := range hooks {
-			if !slices.ContainsFunc(h.Events, func(e string) bool { return slices.Contains(matches, e) }) {
+			if event != notifyOutdated && !slices.ContainsFunc(h.Events, func(e string) bool { return slices.Contains(matches, e) }) {
 				continue
 			}
 			a.notifier.wg.Add(1)
@@ -371,7 +384,7 @@ func eventColor(event string) int {
 	switch event {
 	case notifyFailed:
 		return 0xdc2626
-	case notifyChanged:
+	case notifyChanged, notifyOutdated:
 		return 0xd97706
 	case notifyStarted:
 		return 0x7c3aed
@@ -392,6 +405,8 @@ func summaryText(event string, run hookRun) string {
 	switch event {
 	case notifyStarted:
 		return fmt.Sprintf("gorun: %q started on %s%s", run.Title, on, who)
+	case notifyOutdated:
+		return outdatedText(run)
 	case "test":
 		return "gorun: a test from the Webhooks page"
 	}

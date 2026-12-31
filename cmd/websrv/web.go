@@ -62,7 +62,8 @@ type app struct {
 	topic    string
 	hub      *hub
 	auth     *auth
-	notifier notifier // posts runs to the outbound webhooks
+	notifier notifier      // posts runs to the outbound webhooks
+	watchNow chan struct{} // wakes watchLoop; nil until it runs
 
 	// pushSoon is set while a coalesced dashboard push is waiting, so task events and copy
 	// progress from many servers at once cost one render per interval, not one per event.
@@ -75,6 +76,7 @@ type app struct {
 	pending []gorun.Change                // unsaved editor changes
 	runs    map[string]context.CancelFunc // runs started from this page, by UUID
 	sched   *gorun.Scheduler              // fires the loaded Gorunfile's schedules, if any
+	watches []*watch                      // the Gorunfiles with bundles to check every day
 	nats    natsState                     // how this service reaches NATS; set once at startup
 	// seenOS is the distributions read from servers by gorun doctor or before the assistant
 	// wrote tasks, by server name, kept in the history database; seenLoaded is set once it was
@@ -209,6 +211,8 @@ func run(configPath, logPath string, live bool) error {
 	defer stop()
 	defer a.stopScheduler()
 	defer a.stopBackground()
+	a.watchNow = make(chan struct{}, 1)
+	go a.watchLoop(ctx)
 
 	// requests end with the server: an answer the model is writing stops, rather than holding up
 	// the exit until it is finished
@@ -448,6 +452,9 @@ func (a *app) applyEvent(data []byte) {
 
 	a.store.Apply(context.Background(), &ev)
 	a.notify(ev)
+	if ev.Type == "process_finished" {
+		a.watchFinished(ev)
+	}
 	switch ev.Type {
 	case "process_started":
 		a.pushDashboard() // a new run shows at once

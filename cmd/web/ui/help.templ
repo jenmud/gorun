@@ -102,6 +102,7 @@ templ HelpPage() {
 			@helpStep(12, "bundles", "Group tasks into bundles", "bundles.webp", "The Bundles page with a bundle's tasks in order") {
 				<p>A <strong>bundle</strong> is a named list of tasks, run in order, such as <code>webapp</code> = nginx, site, smoke. Give it to servers as <code>&#64;webapp</code>, run it from Run, or point a schedule at it.</p>
 				<p>On <a href="/bundles">Bundles</a>, pick its tasks from the list; the order you pick is the order they run.</p>
+				<p>On the bundles you care about, turn on <strong>Check every day that servers still have this</strong>. gorun then does a dry run at 07:00, never changing a server, and Live and your <a href="/webhooks">webhooks</a> say when one needs a change.</p>
 			}
 			@helpStep(13, "doctor", "Check the servers and the Gorunfile", "doctor.webp", "Check → Your servers, after checking two servers") {
 				<p>Both checks are under <strong>Check</strong> in the menu. Before a first run, <a href="/doctor">Your servers</a> (Doctor) checks each ticked server over SSH and changes nothing: can it log in, who as, which distribution, does <code>sudo</code> work without a password, how full is the disk, how far off is the clock, is systemd there. Each problem says what to try. It also warns when a server runs a release older than the library supports, or a distribution it has no tasks for.</p>

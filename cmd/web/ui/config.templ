@@ -552,6 +552,7 @@ templ editModal(d ConfigPageData) {
 						case "bundle":
 							@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
 							@editField("Description", "description", d.Edit.Description, "")
+							@watchSwitch(d.Edit.Watch)
 						case "schedule":
 							@editField("Target", "target", d.Edit.Target, "a task, or @bundle")
 							@editField("Cron", "cron", d.Edit.Cron, "e.g. 0 2 * * * (clear it to use once at)")

@@ -22,6 +22,9 @@ type Bundle struct {
 	Description string         `toml:"description,omitempty"`
 	Tasks       []string       `toml:"tasks,omitempty"`
 	Vars        map[string]any `toml:"vars,omitempty"`
+	// Watch has the web server check each day whether servers still have the bundle's tasks as
+	// they should be, with a check-only run, and say when they don't. It never changes a server.
+	Watch bool `toml:"watch,omitempty"`
 	// Raw keeps the bundle's vars exactly as written, with no templating.
 	Raw bool `toml:"raw,omitempty"`
 }
@@ -182,6 +185,42 @@ func (c *Config) expandTaskRefs(strict bool, refs ...string) ([]string, error) {
 		return nil, err
 	}
 	return names, nil
+}
+
+// WatchedBundles lists the names of the bundles with watch set, sorted.
+func (c *Config) WatchedBundles() []string {
+	var names []string
+	for _, name := range slices.Sorted(maps.Keys(c.Bundles)) {
+		if c.Bundles[name].Watch {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// WatchedServers returns the servers whose own task list has tasks of a watched bundle, each with
+// only those tasks and what they depend on, ready for a check-only Run. A server that isn't meant
+// to have a bundle's tasks isn't checked for them.
+func (c *Config) WatchedServers() ([]Server, error) {
+	var refs []string
+	for _, name := range c.WatchedBundles() {
+		refs = append(refs, BundlePrefix+name)
+	}
+	watched, err := c.ExpandTaskRefs(refs...)
+	if err != nil {
+		return nil, err
+	}
+	var out []Server
+	for _, s := range c.Servers {
+		s.TaskNames = slices.DeleteFunc(slices.Clone(s.TaskNames), func(name string) bool { return !slices.Contains(watched, name) })
+		if s, err = c.ServerPipeline(s); err != nil {
+			return nil, err
+		}
+		if len(s.Tasks) > 0 {
+			out = append(out, s)
+		}
+	}
+	return out, nil
 }
 
 // ExpandTaskPatterns turns gorun run's arguments into task names. Each argument is a

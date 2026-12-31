@@ -93,6 +93,7 @@ func (a *app) startScheduler(cfg *gorun.Config) {
 // newScheduler starts a scheduler for cfg's schedules, keeping the pauses and skips in old, or
 // returns nil when cfg has none.
 func (a *app) newScheduler(cfg *gorun.Config, old []gorun.ScheduleStatus) *gorun.Scheduler {
+	a.setWatch(cfg)
 	if len(cfg.Schedules) == 0 {
 		return nil
 	}
@@ -306,6 +307,7 @@ func editFields(body map[string]any) ui.EditFields {
 	sudo, _ := body["sudo"].(bool)
 	local, _ := body["local"].(bool)
 	checkCopies, _ := body["check_copies"].(bool)
+	watch, _ := body["watch"].(bool)
 	copies, inline := copyLines(body)
 	retries := ""
 	switch n := body["retries"].(type) {
@@ -336,6 +338,7 @@ func editFields(body map[string]any) ui.EditFields {
 		Tasks:        list("tasks"),
 		Sudo:         sudo,
 		Local:        local,
+		Watch:        watch,
 		Target:       str(body, "target"),
 		Cron:         str(body, "cron"),
 		At:           atForPicker(str(body, "at"), zoneOr(str(body, "timezone"))),
@@ -473,6 +476,7 @@ func applyEdit(kind string, body map[string]any, form url.Values) error {
 			return errors.New("a bundle needs at least one task")
 		}
 		put(body, "description", form.Get("description"))
+		putFlag("watch")
 	case kindSchedule:
 		return applyScheduleEdit(body, form)
 	}
@@ -982,6 +986,9 @@ func newChange(kind, name, file string, form url.Values) (gorun.Change, error) {
 			return gorun.Change{}, errors.New("a bundle needs at least one task")
 		}
 		setIf(body, "description", form.Get("description"))
+		if form.Get("watch") != "" {
+			body["watch"] = true
+		}
 	case kindSchedule:
 		var err error
 		if body, err = newScheduleBody(form); err != nil {

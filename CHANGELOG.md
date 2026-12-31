@@ -4,6 +4,14 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- Know when a server has changed: add `watch = true` to a bundle, or turn on **Check every day that servers
+  still have this** when you edit it. gorun does a dry run of it every day at 07:00 on the servers that list its
+  tasks. It never changes a server. Live says how they are in one line, with a button to run what is needed.
+- Your webhooks get a message only when a server newly needs a change, such as *web-2 needs 2 changes (Copy
+  site files, Open the firewall)*. Tasks without a `check` can't be judged, so gorun says how many there are.
+
 ## v0.75.0 (since v0.74.0)
 
 - **Run** shows what will run before you press the button: a line for each server, with a dot per step and

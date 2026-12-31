@@ -68,6 +68,37 @@ function gorunAsk(text, agree) {
 		box.showModal();
 	});
 }
+// gorunToast says that something went wrong, over whatever part of the page is in view. It stays
+// until it is closed, or until the function it returns is called; a new one takes its place.
+function gorunToast(title, text) {
+	document.querySelectorAll('.gorun-toast').forEach(function (old) { old.remove(); });
+	var box = document.createElement('div');
+	box.className = 'gorun-toast glass';
+	box.setAttribute('role', 'alert');
+	var words = document.createElement('div');
+	words.className = 'min-w-0 flex-1';
+	[[title, 'font-semibold text-red-300'], [text, 'mt-0.5 break-words text-zinc-200']].forEach(function (part) {
+		var p = document.createElement('p');
+		p.className = part[1];
+		p.textContent = part[0];
+		words.appendChild(p);
+	});
+	var close = document.createElement('button');
+	close.type = 'button';
+	close.className = 'btn btn-soft btn-sm';
+	close.textContent = 'Close';
+	close.addEventListener('click', function () { box.remove(); });
+	box.append(words, close);
+	document.body.appendChild(box);
+	return function () { box.remove(); };
+}
+// A page that comes back with an error shows it in its place; when that isn't in view, a toast says it.
+window.addEventListener('load', function () {
+	var told = document.querySelector('[data-page-error]');
+	if (!told || told.dataset.pageError === 'told') { return; }
+	var at = told.getBoundingClientRect();
+	if (at.bottom <= 0 || at.top >= window.innerHeight) { gorunToast('Something went wrong', told.textContent); }
+});
 // A form with data-confirm asks it before it is sent. data-confirm-with names a function that
 // gives the question for what is picked, or '' to send nothing.
 (function () {

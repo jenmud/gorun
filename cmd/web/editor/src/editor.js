@@ -4,9 +4,9 @@
 // hidden, and always holds what the form posts: the text, as TOML for data-formats.
 import {
   EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection,
-  dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine, placeholder,
+  dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine, placeholder, Decoration, WidgetType,
 } from '@codemirror/view';
-import { EditorState, Compartment } from '@codemirror/state';
+import { EditorState, Compartment, StateEffect, StateField } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, bracketMatching, indentOnInput, foldGutter, foldKeymap } from '@codemirror/language';
 import { toml } from '@codemirror/legacy-modes/mode/toml';
@@ -20,7 +20,7 @@ import { vim, Vim, getCM } from '@replit/codemirror-vim';
 import { rootData, varsAt } from './template.js';
 import { suggest } from './suggest.js';
 import { loadPrefs, savePrefs } from './prefs.js';
-import { parseAs, stringifyAs, convert, errorText, formats } from './formats.js';
+import { parseAs, stringifyAs, convert, errorText, errorPlace, placeIn, plainSpaces, formats } from './formats.js';
 
 // prefs are the viewer's choices, the same in every editor and kept in this browser.
 const prefs = loadPrefs();
@@ -54,6 +54,8 @@ const theme = EditorView.theme({
   '&.cm-focused .cm-activeLine': { backgroundColor: accent(0.07) },
   '&.cm-focused .cm-activeLineGutter': { backgroundColor: accent(0.14), color: hue('zinc-300') },
   '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: 'none', color: hue('zinc-400') },
+  '.cm-error-line, &.cm-focused .cm-error-line.cm-activeLine': { backgroundColor: hue('red-500', 0.18), boxShadow: `inset 3px 0 0 ${hue('red-500')}` },
+  '.cm-error-note': { padding: '2px 8px 4px', backgroundColor: hue('red-500', 0.1), boxShadow: `inset 3px 0 0 ${hue('red-500')}`, color: hue('red-300'), fontFamily: 'Inter, system-ui, sans-serif', whiteSpace: 'normal' },
   '.cm-placeholder': { color: hue('zinc-500') },
   '.cm-panels, .cm-tooltip': { backgroundColor: hue('zinc-900'), color: hue('zinc-200') },
   '.cm-panels': { borderRadius: '0 0 0.75rem 0.75rem' },
@@ -88,6 +90,38 @@ const colours = syntaxHighlighting(HighlightStyle.define([
   { tag: [t.comment, t.meta], color: hue('zinc-500'), fontStyle: 'italic' },
   { tag: t.invalid, color: hue('red-400') },
 ]));
+
+// ErrorNote says what is wrong right under the line it is about.
+class ErrorNote extends WidgetType {
+  constructor(text) { super(); this.text = text; }
+  eq(other) { return other.text === this.text; }
+  toDOM() {
+    const el = document.createElement('div');
+    el.className = 'cm-error-note';
+    el.textContent = this.text;
+    return el;
+  }
+}
+
+// errorMark is the line that stopped a save, marked until the text is right: { pos, text } or null.
+const setErrorMark = StateEffect.define();
+const errorMark = StateField.define({
+  create: () => Decoration.none,
+  update(marks, tr) {
+    marks = marks.map(tr.changes);
+    for (const e of tr.effects) {
+      if (e.is(setErrorMark)) {
+        const line = e.value && tr.state.doc.lineAt(e.value.pos);
+        marks = !line ? Decoration.none : Decoration.set([
+          Decoration.line({ class: 'cm-error-line' }).range(line.from),
+          Decoration.widget({ widget: new ErrorNote(e.value.text), block: true, side: 1 }).range(line.to),
+        ]);
+      }
+    }
+    return marks;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
 
 // gorunfileKeys is the Gorunfile's tables and keys, which the page carries, for keyCompletion.
 let gorunfileKeys = null;
@@ -163,8 +197,9 @@ class Editor {
           ]),
           this.language.of(languages[this.hasFormats ? this.format : this.lang]),
           ta.placeholder ? placeholder(this.placeholderText()) : [],
-          theme, templateTheme, colours,
-          EditorView.theme({ '&': { maxHeight: max }, '.cm-scroller': { minHeight: (rows * 1.5 + 0.8) + 'em' } }),
+          theme, templateTheme, colours, errorMark,
+          EditorView.clipboardInputFilter.of(plainSpaces),
+          EditorView.theme({ '&': { maxHeight: max }, '.cm-scroller': { minHeight: `min(${rows * 1.5 + 0.8}em, calc(${max} - 2.5rem))` } }),
           EditorView.updateListener.of((u) => { if (u.docChanged) { this.sync(); } }),
           EditorView.contentAttributes.of({ 'aria-label': ta.getAttribute('aria-label') || ta.name }),
         ],
@@ -271,13 +306,63 @@ class Editor {
     this.status.classList.toggle('text-zinc-500', !bad);
   }
 
+  // fail says that a save was stopped: in a toast, wherever the page is scrolled to, and at the
+  // line it is about, when it names one.
+  fail(title, text, place) {
+    const label = this.hasFormats && place && !placeIn(text) ? 'Line ' + place.line + ': ' + text : text;
+    if (place) {
+      const doc = this.view.state.doc;
+      const line = doc.line(Math.min(Math.max(place.line, 1), doc.lines));
+      const pos = Math.min(line.from + place.col - 1, line.to);
+      this.marked = true;
+      this.view.dispatch({
+        selection: { anchor: pos },
+        effects: [setErrorMark.of({ pos, text }), EditorView.scrollIntoView(pos, { y: 'center' })],
+      });
+    }
+    for (let d = this.host.closest('details'); d; d = d.parentElement.closest('details')) {
+      d.open = true;
+    }
+    this.focus();
+    if (window.gorunToast) {
+      this.toast = window.gorunToast(title, label);
+    }
+    if (place) {
+      requestAnimationFrame(() => this.showCursor());
+    }
+  }
+
+  // showCursor scrolls the page when the line isn't clear of the toast above and the bar below.
+  showCursor() {
+    const at = this.view.coordsAtPos(this.view.state.selection.main.head);
+    const toast = document.querySelector('.gorun-toast');
+    const top = toast ? toast.offsetTop + toast.offsetHeight : 0;
+    if (at && (at.top < top + 16 || at.bottom > window.innerHeight - 160)) {
+      window.scrollBy({ top: at.top - Math.max(top + 32, window.innerHeight / 2 - 60), behavior: 'instant' });
+    }
+  }
+
+  // clearFail takes the marks and the toast away once the text is right.
+  clearFail() {
+    if (this.marked) {
+      this.marked = false;
+      this.view.dispatch({ effects: setErrorMark.of(null) });
+    }
+    if (this.toast) {
+      this.toast();
+      this.toast = null;
+    }
+  }
+
   // sync puts what the form posts into the textarea: TOML for a field with formats, and says
   // when the text doesn't parse.
   sync() {
     const text = this.view.state.doc.toString();
     this.bad = '';
+    this.badPlace = null;
     if (!this.hasFormats) {
       this.ta.value = text;
+      this.clearFail();
       return;
     }
     if (this.shown !== null && text === this.shown) {
@@ -292,12 +377,14 @@ class Editor {
       this.parsed = table;
       this.ta.value = this.format === 'toml' ? text : stringifyAs(table, 'toml');
       this.note(this.format === 'toml' ? '' : 'Saved as TOML.');
+      this.clearFail();
     } catch (e) {
-      this.bad = errorText(e);
+      this.bad = errorText(e, text);
+      this.badPlace = errorPlace(e);
       if (this.format === 'toml') {
         this.ta.value = text;
       }
-      this.note(this.format.toUpperCase() + ': ' + this.bad, true);
+      this.note(this.format.toUpperCase() + (this.badPlace ? ', line ' + this.badPlace.line : '') + ': ' + this.bad, true);
     }
   }
 
@@ -484,14 +571,14 @@ document.addEventListener('submit', (ev) => {
     if (e.bad) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      e.focus();
+      e.fail('Not saved', e.bad, e.badPlace);
       return;
     }
     if (e.required && !e.ta.value.trim()) {
       ev.preventDefault();
       ev.stopImmediatePropagation();
       e.note('Fill this in.', true);
-      e.focus();
+      e.fail('Not saved', (e.ta.getAttribute('aria-label') || 'This') + ' is empty: fill it in.', null);
       return;
     }
   }
@@ -560,3 +647,13 @@ function rawSwitches(root) {
 
 window.gorunEditor = { enhance, startCompletion, Vim, getCM, editors };
 enhance();
+
+// A Gorunfile sent back by the server names the line that is wrong, in TOML: go to it.
+const told = document.querySelector('[data-page-error]');
+const whole = told && editors.find((e) => e.gorunfile && !('targets' in e.ta.dataset));
+if (whole) {
+  const [, title, all] = /^(Not saved): (.*)$/s.exec(told.textContent) || [null, 'Something went wrong', told.textContent];
+  const text = all.replace(/^.*?error with loading config: /s, ''); // the page's own note has it all
+  whole.fail(title, text, whole.format === 'toml' ? placeIn(text) : null);
+  told.dataset.pageError = 'told';
+}

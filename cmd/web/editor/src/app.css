@@ -425,6 +425,9 @@ a[data-locked] { pointer-events: none; }
 	.gorun-modal > * { border-radius: 1.75rem 1.75rem 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); animation-name: gorun-sheet; }
 }
 
+/* What went wrong, over whatever is in view (gorunToast in ui.js): below the header, clear of the bar on a phone. */
+.gorun-toast { position: fixed; inset: calc(var(--gorun-header, 3.5rem) + 0.75rem) 0 auto 0; z-index: 60; display: flex; align-items: flex-start; gap: 0.75rem; width: min(30rem, calc(100vw - 1.5rem)); max-height: 40dvh; overflow-y: auto; margin-inline: auto; padding: 0.875rem 1rem; border-radius: 1.25rem; font-size: 0.875rem; line-height: 1.4; background: rgb(var(--zinc-800)); animation: gorun-pop 0.4s var(--glide) both; }
+
 /* A question to answer before going on (gorunAsk in ui.js). */
 .gorun-ask {
 	margin: auto;

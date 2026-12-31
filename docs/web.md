@@ -720,8 +720,8 @@ Each `[[schedule]]` with its target, timing, zone, status and next run.
 ### Webhooks
 
 Tokens that start runs with `POST /hooks/<token>`, each limited to the servers and Gorunfiles it
-may run, and the calls they made; and the Slack, Discord or other URLs gorun posts to when a run
-starts, fails, finishes or changes something. Adding a token needs you signed in. See
+may run, and the calls they made; and the Slack, Discord, Microsoft Teams or other URLs gorun posts to when a
+run starts, fails, finishes or changes something. Adding a token needs you signed in. See
 [webhooks](integrations.md#webhooks).
 
 ### History

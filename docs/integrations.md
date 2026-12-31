@@ -80,7 +80,7 @@ Every call with a known token is listed under **Recent calls**, refused ones too
 came from and why. Its run shows in History and Stats as started by `webhook`, with a
 `webhook=<token name>` label. Runs started by a token reach the history even without NATS.
 
-### Post to Slack, Discord or any URL
+### Post to Slack, Discord, Teams or any URL
 
 **Add a webhook** names a URL, a format and the events to post on:
 
@@ -109,6 +109,21 @@ The formats:
   to change.
 - **Slack**: an incoming webhook's `{"text": ...}`, with a link to the run.
 - **Discord**: a webhook's `content` and an embed coloured by the event.
+- **Microsoft Teams**: a card with the run's name, coloured by the event, what happened, and a **View run**
+  button.
+
+To post to a Teams channel or chat:
+
+1. In Teams, open **Workflows** and pick **Send webhook alerts to a channel**, or **to a chat**. Not the ones
+   *from specific people* or *from people in an org*: they want a Microsoft sign-in, which gorun doesn't have.
+2. Choose the team and channel, or the chat, save it, and copy the webhook URL it shows.
+3. In gorun, paste it under **Add a webhook**, pick **Microsoft Teams** and the events, and press **Add webhook**.
+4. Press **Send a test** and look for the card in Teams. Teams answers `202` before the workflow has posted
+   anything, so `202` alone doesn't prove it arrived. If no card comes, check that the format is Microsoft
+   Teams, then look at the workflow's run history in Workflows.
+
+Teams' older addresses, on `webhook.office.com`, stopped working when Microsoft retired them in May 2026, so
+gorun refuses them.
 
 Every post has `X-Gorun-Event`, and, when the webhook has a secret, `X-Gorun-Signature-256:
 sha256=<hex>`: the HMAC-SHA256 of the body with the secret, as GitHub signs its webhooks. Leave

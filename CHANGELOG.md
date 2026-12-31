@@ -4,6 +4,11 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- Webhooks post to Microsoft Teams: pick **Microsoft Teams** on the Webhooks page and paste the address from
+  Teams' **Workflows** app. Each run arrives as a card with what happened and a **View run** button.
+
 ## v0.77.0 (since v0.76.0)
 
 - Choose when a watched bundle is checked: edit the bundle and give a cron pattern and a time zone, as for a

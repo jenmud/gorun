@@ -794,7 +794,7 @@ watch_timezone = "Australia/Sydney"            # optional; default the time zone
   starts after missing a check, and after a run of the Gorunfile if the last check found something. Bundles
   with different times are checked apart, and each time has its own line on Live.
 - **What you see:** a line on [Live](web.md#live), and a message to your
-  [webhooks](integrations.md#post-to-slack-discord-or-any-url) only when a server newly needs a change.
+  [webhooks](integrations.md#post-to-slack-discord-teams-or-any-url) only when a server newly needs a change.
 - **What it can't tell:** a task without a `check` can't be judged, so gorun says how many steps that is.
   One meant to run every time, with `check = "false"`, is left out: it never counts as a change.
 

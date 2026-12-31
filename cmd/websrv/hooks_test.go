@@ -307,11 +307,83 @@ func TestFinishedEventsPickTheMostSpecific(t *testing.T) {
 
 func TestHookBodyFormats(t *testing.T) {
 	run := hookRun{ID: "r", Title: "Deploy", URL: "https://g/history/r", Servers: []string{"a"}, Finished: true, Success: true, Total: 1, Changed: 1}
-	for format, key := range map[string]string{"slack": `"text":`, "discord": `"embeds":`, "json": `"run":`} {
+	for format, key := range map[string]string{"slack": `"text":`, "discord": `"embeds":`, "teams": `"AdaptiveCard"`, "json": `"run":`} {
 		b, err := hookBody(format, notifyChanged, run)
 		if err != nil || !strings.Contains(string(b), key) || !strings.Contains(string(b), "https://g/history/r") {
 			t.Errorf("%s: %s, %v", format, b, err)
 		}
+	}
+}
+
+// A Teams workflow posts each attachment's content as a card, and refuses one it can't read.
+func TestTeamsCard(t *testing.T) {
+	type message struct {
+		Type        string
+		Attachments []struct {
+			ContentType string
+			Content     struct {
+				Type, Version string
+				Body          []struct {
+					Type    string
+					Inlines []struct{ Type, Text, Color string }
+				}
+				Actions []struct{ Type, Title, URL string }
+			}
+		}
+	}
+	card := func(event string, run hookRun) message {
+		t.Helper()
+		b, err := hookBody("teams", event, run)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m message
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		if m.Type != "message" || len(m.Attachments) != 1 || m.Attachments[0].ContentType != "application/vnd.microsoft.card.adaptive" {
+			t.Fatalf("not a Teams message: %s", b)
+		}
+		return m
+	}
+	run := hookRun{Title: "deploy_web_app", URL: "https://g/history/r", Servers: []string{"web-1"}, Finished: true, Total: 1, Failed: 1,
+		Failures: []hookFailure{{Server: "web-1", Task: "copy_site_files"}}}
+	c := card(notifyFailed, run).Attachments[0].Content
+	if len(c.Body) != 2 || c.Body[0].Type != "RichTextBlock" || c.Body[0].Inlines[0].Text != run.Title || c.Body[0].Inlines[0].Color != "Attention" {
+		t.Errorf("title: %+v", c.Body)
+	} else if got := c.Body[1].Inlines[0].Text; got != summaryText(notifyFailed, run) || !strings.Contains(got, "copy_site_files") {
+		t.Errorf("text: %q", got)
+	}
+	if len(c.Actions) != 1 || c.Actions[0].Type != "Action.OpenUrl" || c.Actions[0].URL != run.URL {
+		t.Errorf("actions: %+v", c.Actions)
+	}
+	run.URL = ""
+	if c := card(notifyFailed, run).Attachments[0].Content; len(c.Actions) != 0 {
+		t.Errorf("a button with nowhere to go: %+v", c.Actions)
+	}
+}
+
+func TestAddingATeamsWebhook(t *testing.T) {
+	a, _ := newTestApp(t)
+	t.Cleanup(a.stopScheduler)
+	add := func(to string) string {
+		rec := post(t, a, "/webhooks/add", url.Values{"name": {"ops"}, "url": {to}, "format": {"teams"}, "event": {notifyFailed}})
+		loc, _ := url.QueryUnescape(rec.Header().Get("Location"))
+		return loc
+	}
+	if got := add("https://contoso.webhook.office.com/webhookb2/x"); !strings.Contains(got, "May 2026") {
+		t.Errorf("a retired address: %q", got)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusAccepted) }))
+	t.Cleanup(srv.Close)
+	add(srv.URL)
+	hooks, err := a.store.Webhooks(context.Background())
+	if err != nil || len(hooks) != 1 || hooks[0].Format != "teams" {
+		t.Fatalf("webhooks: %+v, %v", hooks, err)
+	}
+	rec := post(t, a, "/webhooks/test", url.Values{"id": {hooks[0].ID}})
+	if loc, _ := url.QueryUnescape(rec.Header().Get("Location")); !strings.Contains(loc, "check that the message arrives") {
+		t.Errorf("a test Teams took: %q", loc)
 	}
 }
 

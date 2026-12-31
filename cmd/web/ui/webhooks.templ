@@ -55,7 +55,7 @@ type HookCallRow struct {
 
 // WebhookRow is one outbound webhook.
 type WebhookRow struct {
-	ID, Name, Host string // Host only, as the rest of a Slack or Discord URL is its secret
+	ID, Name, Host string // Host only, as the rest of a Slack, Discord or Teams URL is its secret
 	Format         string
 	Events         string
 	Signed         bool
@@ -79,7 +79,7 @@ templ WebhooksPage(d WebhooksPageData) {
 		@flash(d.Flash, d.FlashBad)
 	}
 	@pageHead("Webhooks", "webhooks") {
-		Let other programs start runs, and have gorun tell Slack, Discord or any address when a run starts, fails or finishes.
+		Let other programs start runs, and have gorun tell Slack, Discord, Microsoft Teams or any address when a run starts, fails or finishes.
 	}
 	if d.NoStore {
 		<p class="text-sm text-zinc-400">The history database isn't open, so tokens and webhooks can't be kept.</p>
@@ -257,6 +257,7 @@ templ WebhooksPage(d WebhooksPageData) {
 							<option value={ f }>{ formatLabel(f) }</option>
 						}
 					</select>
+					<p class="text-[11px] text-zinc-500">For Microsoft Teams: in Teams, open <strong>Workflows</strong>, pick <strong>Send webhook alerts to a channel</strong> (or <strong>to a chat</strong>), then paste its address above.</p>
 					<fieldset class="text-xs text-zinc-300">
 						<legend class="mb-1 text-zinc-500">Post when a run</legend>
 						for _, e := range d.Events {
@@ -277,6 +278,8 @@ func formatLabel(f string) string {
 		return "Slack"
 	case "discord":
 		return "Discord"
+	case "teams":
+		return "Microsoft Teams"
 	}
 	return "JSON (any URL)"
 }

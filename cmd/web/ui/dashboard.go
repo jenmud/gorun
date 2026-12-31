@@ -91,7 +91,7 @@ type DashboardState struct {
 	ProcessOrder []string
 	// Expect is how long runs and tasks usually take, from the history; nil without one.
 	Expect *Expected
-	// Watches are the Gorunfiles with bundles checked every day; their runs show as one line each.
+	// Watches are the Gorunfiles with bundles checked regularly; their runs show as one line each.
 	Watches []Watch
 	// Gorunfile is the open Gorunfile, which failed steps are tried again from, or "" without one.
 	Gorunfile string

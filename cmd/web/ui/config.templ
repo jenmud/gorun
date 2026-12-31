@@ -219,15 +219,18 @@ templ zonePickerScript() {
 	try { browser = window.gorunZone ? window.gorunZone() : (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'); } catch (e) {}
 	var zones = (typeof Intl.supportedValuesOf === 'function') ? Intl.supportedValuesOf('timeZone').slice() : [];
 	document.querySelectorAll('select[data-zone-picker]').forEach(function (sel) {
-		var current = sel.getAttribute('data-value') || browser;
+		// a bundle's check can also follow the zone gorun runs in; a new one starts on the browser's
+		var own = sel.getAttribute('data-zone-own');
+		var current = sel.getAttribute('data-value') || (own && !sel.hasAttribute('data-zone-new') ? '' : browser);
 		var list = zones.slice();
-		if (list.indexOf(current) === -1) { list.unshift(current); }
+		if (current && list.indexOf(current) === -1) { list.unshift(current); }
 		if (list.indexOf('UTC') === -1) { list.push('UTC'); }
+		if (own) { list.unshift(''); }
 		sel.innerHTML = '';
 		list.forEach(function (z) {
 			var o = document.createElement('option');
 			o.value = z;
-			o.textContent = z;
+			o.textContent = z || own;
 			sel.appendChild(o);
 		});
 		sel.value = current;
@@ -552,7 +555,8 @@ templ editModal(d ConfigPageData) {
 						case "bundle":
 							@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
 							@editField("Description", "description", d.Edit.Description, "")
-							@watchSwitch(d.Edit.Watch)
+							@watchFields(d.Edit)
+							@watchTimes()
 						case "schedule":
 							@editField("Target", "target", d.Edit.Target, "a task, or @bundle")
 							@editField("Cron", "cron", d.Edit.Cron, "e.g. 0 2 * * * (clear it to use once at)")

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // BundlePrefix marks a task list entry as a reference to a bundle rather than a task,
@@ -22,11 +23,38 @@ type Bundle struct {
 	Description string         `toml:"description,omitempty"`
 	Tasks       []string       `toml:"tasks,omitempty"`
 	Vars        map[string]any `toml:"vars,omitempty"`
-	// Watch has the web server check each day whether servers still have the bundle's tasks as
+	// Watch has the web server check regularly whether servers still have the bundle's tasks as
 	// they should be, with a check-only run, and say when they don't. It never changes a server.
 	Watch bool `toml:"watch,omitempty"`
+	// WatchCron is when it checks, in five fields as a schedule's cron; empty is WatchDaily.
+	WatchCron string `toml:"watch_cron,omitempty"`
+	// WatchTimezone is the IANA zone WatchCron is read in; empty is the web server's own zone.
+	WatchTimezone string `toml:"watch_timezone,omitempty"`
 	// Raw keeps the bundle's vars exactly as written, with no templating.
 	Raw bool `toml:"raw,omitempty"`
+}
+
+// WatchDaily is when a watched bundle is checked unless its watch_cron says otherwise.
+const WatchDaily = "0 7 * * *"
+
+// WatchTime is when b is checked while Watch is set: a cron pattern, and its time zone, which is
+// empty for the web server's own.
+func (b Bundle) WatchTime() (cron, timezone string) {
+	return cmp.Or(b.WatchCron, WatchDaily), b.WatchTimezone
+}
+
+// NextWatch returns the first time after the given one that b is due for a check. With no
+// watch_timezone the pattern is read in the zone of after. The bool is false when it never is.
+func (b Bundle) NextWatch(after time.Time) (time.Time, bool, error) {
+	if _, err := (Schedule{Timezone: b.WatchTimezone}).location(); err != nil {
+		return time.Time{}, false, fmt.Errorf("watch_%w", err)
+	}
+	spec, err := parseCron(b.WatchTime())
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("watch_%w", err)
+	}
+	next := spec.Next(after)
+	return next, !next.IsZero(), nil
 }
 
 // ServerGroup holds defaults shared by the servers that join it, defined as
@@ -88,6 +116,9 @@ func (c *Config) validateLibrary() error {
 		}
 		if _, err := c.ExpandTaskRefs(BundlePrefix + name); err != nil {
 			return err
+		}
+		if _, _, err := c.Bundles[name].NextWatch(time.Now()); err != nil {
+			return fmt.Errorf("bundle %q: %w", name, err)
 		}
 	}
 
@@ -200,11 +231,13 @@ func (c *Config) WatchedBundles() []string {
 
 // WatchedServers returns the servers whose own task list has tasks of a watched bundle, each with
 // only those tasks and what they depend on, ready for a check-only Run. A server that isn't meant
-// to have a bundle's tasks isn't checked for them.
-func (c *Config) WatchedServers() ([]Server, error) {
+// to have a bundle's tasks isn't checked for them. Naming bundles leaves the other ones out.
+func (c *Config) WatchedServers(bundles ...string) ([]Server, error) {
 	var refs []string
 	for _, name := range c.WatchedBundles() {
-		refs = append(refs, BundlePrefix+name)
+		if len(bundles) == 0 || slices.Contains(bundles, name) {
+			refs = append(refs, BundlePrefix+name)
+		}
 	}
 	watched, err := c.ExpandTaskRefs(refs...)
 	if err != nil {

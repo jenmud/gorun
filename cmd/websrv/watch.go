@@ -14,19 +14,19 @@ import (
 	"github.com/jenmud/gorun/internal/store"
 )
 
-// The daily check of watched bundles: a check-only run of the tasks of every bundle with watch set, on the
+// The regular check of watched bundles: a check-only run of the tasks of every bundle with watch set, on the
 // servers that list them. Live shows what the last one found in a line, and the webhooks are told
 // when a server newly needs a change.
 
 const (
-	watchHour    = 7 // when the check is due, in this machine's time zone
 	watchTrigger = "watch"
-	watchTitle   = "Daily check"
+	watchTitle   = "Regular check"
 )
 
-// watch is the daily check of one Gorunfile.
+// watch is the regular check of the bundles of one Gorunfile that are checked at the same times.
 type watch struct {
-	path      string // as gorun loads it
+	path      string       // as gorun loads it
+	when      gorun.Bundle // only its watch_cron and watch_timezone, which say when it is due
 	bundles   []string
 	titles    map[string]string // task descriptions, which the history doesn't keep
 	noServers bool
@@ -41,50 +41,85 @@ type watch struct {
 
 func isWatchRun(o *store.Origin) bool { return o != nil && o.Trigger == watchTrigger }
 
-// watchSlot is when the latest daily check was due.
-func watchSlot(now time.Time) time.Time {
-	due := time.Date(now.Year(), now.Month(), now.Day(), watchHour, 0, 0, 0, now.Location())
-	if due.After(now) {
-		due = time.Date(now.Year(), now.Month(), now.Day()-1, watchHour, 0, 0, 0, now.Location())
-	}
-	return due
+// next is when w is due after the time given, in this machine's time zone unless it has its own. It
+// is zero for a date that never comes.
+func (w *watch) next(after time.Time) time.Time {
+	next, _, _ := w.when.NextWatch(after) // the pattern was checked when the Gorunfile loaded
+	return next
 }
 
-// due reports whether w should be checked: once a day, and at once when what it watches changed or
-// a run may have put things right.
+// due reports whether w should be checked: when a time it is due at has passed since the last check,
+// and at once when what it watches changed or a run may have put things right.
 func (w *watch) due(now time.Time) bool {
-	going := w.running != "" && now.Sub(w.at) < 12*time.Hour // else its end was never heard
-	return !w.noServers && !going &&
-		(w.again || w.at.Before(watchSlot(now)) || !slices.Equal(w.checked, w.bundles))
+	if w.noServers || w.running != "" && now.Sub(w.at) < 12*time.Hour { // after that its end was never heard
+		return false
+	}
+	if w.again || w.at.IsZero() || !slices.Equal(w.checked, w.bundles) {
+		return true
+	}
+	next := w.next(w.at.In(now.Location()))
+	return !next.IsZero() && !next.After(now)
 }
 
 // setWatch notes which bundles of cfg, just loaded, are watched.
 func (a *app) setWatch(cfg *gorun.Config) {
-	bundles := cfg.WatchedBundles()
-	if !a.keepsStored {
-		a.dropWatches(func(w *watch) bool { return w.path != cfg.Path })
+	var want []*watch // one for each time, in the order of their first bundles
+	titles := map[string]string{}
+	for name, t := range cfg.Tasks {
+		titles[name] = t.Description
 	}
-	if len(bundles) == 0 {
-		a.dropWatches(func(w *watch) bool { return w.path == cfg.Path })
+	for _, name := range cfg.WatchedBundles() {
+		var when gorun.Bundle
+		when.WatchCron, when.WatchTimezone = cfg.Bundles[name].WatchTime()
+		i := slices.IndexFunc(want, func(w *watch) bool { return sameTime(w.when, when) })
+		if i < 0 {
+			i = len(want)
+			want = append(want, &watch{path: cfg.Path, when: when, titles: titles})
+		}
+		want[i].bundles = append(want[i].bundles, name)
+	}
+	for _, w := range want {
+		servers, err := cfg.WatchedServers(w.bundles...)
+		w.noServers = err == nil && len(servers) == 0
+	}
+
+	// a watch goes on with what it last found when it has the same bundles as before, whatever its
+	// time is now, or else the same time
+	keep := map[*watch]bool{}
+	a.mu.Lock()
+	reuse := func(same func(old, w *watch) bool) {
+		for i, w := range want {
+			j := slices.IndexFunc(a.watches, func(old *watch) bool { return old.path == cfg.Path && !keep[old] && same(old, w) })
+			if keep[w] || j < 0 {
+				continue
+			}
+			old := a.watches[j]
+			old.when, old.bundles, old.titles, old.noServers, old.err = w.when, w.bundles, w.titles, w.noServers, ""
+			want[i], keep[old] = old, true
+		}
+	}
+	reuse(func(old, w *watch) bool { return slices.Equal(old.bundles, w.bundles) })
+	reuse(func(old, w *watch) bool { return sameTime(old.when, w.when) })
+	for _, w := range want {
+		if !keep[w] {
+			keep[w] = true
+			a.watches = append(a.watches, w)
+		}
+	}
+	a.mu.Unlock()
+	a.dropWatches(func(w *watch) bool {
+		return !keep[w] && (w.path == cfg.Path || !a.keepsStored)
+	})
+	if len(want) == 0 {
 		return
 	}
-	servers, err := cfg.WatchedServers()
-	a.mu.Lock()
-	i := slices.IndexFunc(a.watches, func(w *watch) bool { return w.path == cfg.Path })
-	if i < 0 {
-		i = len(a.watches)
-		a.watches = append(a.watches, &watch{path: cfg.Path})
-	}
-	w := a.watches[i]
-	w.bundles, w.noServers, w.err = bundles, err == nil && len(servers) == 0, ""
-	w.titles = map[string]string{}
-	for name, t := range cfg.Tasks {
-		w.titles[name] = t.Description
-	}
-	a.showWatches()
-	a.mu.Unlock()
 	a.pushDashboard()
 	a.wakeWatch()
+}
+
+// sameTime reports whether two bundles are checked at the same times.
+func sameTime(a, b gorun.Bundle) bool {
+	return a.WatchCron == b.WatchCron && a.WatchTimezone == b.WatchTimezone
 }
 
 // dropWatches forgets the watches gone picks, and takes their checks off Live.
@@ -113,15 +148,19 @@ func (a *app) showWatches() {
 		if w.noServers && !open {
 			continue // such as a library Gorunfile the others include
 		}
-		v := ui.Watch{Path: originPath(w.path), Bundles: w.bundles, Open: open, NoServers: w.noServers, Running: w.running, Last: w.last, Error: w.err}
-		if len(a.watches) > 1 {
-			v.Name = a.storedNameOf(w.path)
+		v := ui.Watch{Path: originPath(w.path), Bundles: w.bundles, When: ui.WatchWhen(w.when), Next: w.next(time.Now()), Open: open, NoServers: w.noServers, Running: w.running, Last: w.last, Error: w.err}
+		for _, o := range a.watches {
+			if o.path != w.path {
+				v.Name = a.storedNameOf(w.path)
+			} else if o != w {
+				v.Several = true
+			}
 		}
 		a.dash.Watches = append(a.dash.Watches, v)
 	}
 }
 
-// isWatchedRun reports whether id is a daily check on Live. Callers hold a.mu.
+// isWatchedRun reports whether id is a regular check on Live. Callers hold a.mu.
 func (a *app) isWatchedRun(id string) bool {
 	return slices.ContainsFunc(a.watches, func(w *watch) bool { return w.last == id })
 }
@@ -171,14 +210,17 @@ func (a *app) watchTick(ctx context.Context, now time.Time) {
 // startWatch loads w's Gorunfile as it is now and starts its check in the background.
 func (a *app) startWatch(w *watch) {
 	cfg := a.newConfig()
+	a.mu.Lock()
+	bundles := w.checked
+	a.mu.Unlock()
 	err := cfg.LoadFile(w.path)
 	var servers []gorun.Server
 	if err == nil {
 		cfg.ResolvePaths(filepath.Dir(cfg.Path))
-		servers, err = cfg.WatchedServers()
+		servers, err = cfg.WatchedServers(bundles...)
 	}
 	if err != nil {
-		slog.Error("the daily check didn't start", "gorunfile", w.path, "error", err)
+		slog.Error("the regular check didn't start", "gorunfile", w.path, "error", err)
 	}
 	a.mu.Lock()
 	w.err, w.noServers = "", err == nil && len(servers) == 0
@@ -197,7 +239,7 @@ func (a *app) startWatch(w *watch) {
 		return
 	}
 	cfg.Title, cfg.CheckOnly = watchTitle, true
-	cfg.Origin = gorun.Origin{Version: Version, Trigger: watchTrigger, Labels: map[string]string{watchTrigger: strings.Join(w.checked, ",")}}
+	cfg.Origin = gorun.Origin{Version: Version, Trigger: watchTrigger, Labels: map[string]string{watchTrigger: strings.Join(bundles, ",")}}
 	if a.nc == nil {
 		cfg.Recorder = a
 	}
@@ -216,7 +258,7 @@ func (a *app) watchEnded(w *watch, id string, err error) {
 	}
 }
 
-// watchFinished takes note of a run that ended: a daily check's result replaces the last one, and
+// watchFinished takes note of a run that ended: a regular check's result replaces the last one, and
 // tells the webhooks when a server newly needs a change; any other run may have put things right.
 func (a *app) watchFinished(ev store.Event) {
 	a.mu.Lock()
@@ -246,7 +288,7 @@ func (a *app) watchFinished(ev store.Event) {
 }
 
 // newlyOutdated reports whether now has a step to change that before didn't, so a server left as it
-// is doesn't send the same message every day.
+// is doesn't send the same message after every check.
 func newlyOutdated(before, now ui.WatchResult) bool {
 	for _, o := range now.Outdated {
 		i := slices.IndexFunc(before.Outdated, func(b ui.Outdated) bool { return b.Server == o.Server })
@@ -305,17 +347,32 @@ func (a *app) restoreWatch(ctx context.Context, w *watch) {
 	}
 	runs, err := a.store.ListRuns(ctx)
 	if err != nil {
-		slog.WarnContext(ctx, "read the last daily check", "error", err)
+		slog.WarnContext(ctx, "read the last regular check", "error", err)
 		return
 	}
 	path := originPath(w.path)
-	for _, r := range slices.Backward(runs) {
-		if !r.Finished || !isWatchRun(r.Origin) || r.Origin.Gorunfile != path {
+	a.mu.Lock()
+	bundles := w.bundles
+	i := -1 // the newest check of these bundles, else of any of them
+	for j, r := range slices.Backward(runs) {
+		if !r.Finished || !isWatchRun(r.Origin) || r.Origin.Gorunfile != path || a.isWatchedRun(r.ID) {
 			continue
 		}
+		had := strings.Split(r.Origin.Labels[watchTrigger], ",")
+		if slices.Equal(had, bundles) {
+			i = j
+			break
+		}
+		if i < 0 && slices.ContainsFunc(bundles, func(b string) bool { return slices.Contains(had, b) }) {
+			i = j
+		}
+	}
+	a.mu.Unlock()
+	if i >= 0 {
+		r := runs[i]
 		d, err := a.store.GetRun(ctx, r.ID)
 		if err != nil {
-			slog.WarnContext(ctx, "read the last daily check", "error", err)
+			slog.WarnContext(ctx, "read the last regular check", "error", err)
 			return
 		}
 		a.mu.Lock()
@@ -327,7 +384,6 @@ func (a *app) restoreWatch(ctx context.Context, w *watch) {
 		a.showWatches()
 		a.mu.Unlock()
 		a.pushDashboard()
-		return
 	}
 }
 

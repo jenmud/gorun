@@ -55,7 +55,8 @@ func (s Schedule) Next(after time.Time) (time.Time, bool, error) {
 		if err != nil {
 			return time.Time{}, false, err
 		}
-		return spec.Next(after.In(time.UTC)).UTC(), true, nil
+		next := spec.Next(after.In(time.UTC))
+		return next.UTC(), !next.IsZero(), nil // zero for a date that never comes, such as 30 February
 	}
 	at, err := s.atTime()
 	if err != nil {
@@ -70,12 +71,22 @@ func (s Schedule) cronSpec() (cron.Schedule, error) {
 	if tz == "" {
 		tz = "UTC"
 	}
-	// CRON_TZ binds the pattern to the zone, so DST changes follow the zone's rules.
-	spec, err := cron.ParseStandard("CRON_TZ=" + tz + " " + s.Cron)
-	if err != nil {
-		return nil, fmt.Errorf("cron %q: %w", s.Cron, err)
+	return parseCron(s.Cron, tz)
+}
+
+// parseCron parses a cron pattern in a time zone; with none it follows the zone of the time given
+// to Next.
+func parseCron(pattern, tz string) (cron.Schedule, error) {
+	spec := pattern
+	if tz != "" {
+		// CRON_TZ binds the pattern to the zone, so DST changes follow the zone's rules.
+		spec = "CRON_TZ=" + tz + " " + pattern
 	}
-	return spec, nil
+	parsed, err := cron.ParseStandard(spec)
+	if err != nil {
+		return nil, fmt.Errorf("cron %q: %w", pattern, err)
+	}
+	return parsed, nil
 }
 
 // atTime returns the one-off time in UTC. A value with no offset is read in the schedule's zone.

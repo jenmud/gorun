@@ -1,5 +1,11 @@
 package ui
 
+import (
+	"cmp"
+
+	"github.com/jenmud/gorun"
+)
+
 templ notLoaded() {
 	@emptyState("files", "No Gorunfile loaded.") {
 		It is the file that lists your servers and tasks. Load one in <a href="/config/settings#load" class="text-accent hover:underline">Settings</a>.
@@ -469,6 +475,8 @@ templ BundlesPage(d BundlesPageData) {
 		@notLoaded()
 	} else {
 		@bundleAddForm(d.Files, d.Targets)
+		@watchTimes()
+		@zonePickerScript()
 		if len(d.Bundles) == 0 {
 			@emptyState("bundles", "No bundles yet") {
 				Add one above to run several tasks with one click.
@@ -519,7 +527,7 @@ templ bundleAddForm(files []FileOption, targets []string) {
 				@taskPicker("Tasks", "tasks", "", targets, true)
 			</div>
 			<div class="sm:col-span-2">
-				@watchSwitch(false)
+				@watchFields(EditFields{})
 			</div>
 			<div class="sm:col-span-2">
 				@fileSelect(files)
@@ -540,7 +548,7 @@ templ bundleEditPanel(d BundlesPageData) {
 			@rawMode(d.Edit, d.Targets, "space-y-3") {
 				@taskPicker("Tasks", "tasks", d.Edit.Tasks, d.Targets, true)
 				@editField("Description", "description", d.Edit.Description, "")
-				@watchSwitch(d.Edit.Watch)
+				@watchFields(d.Edit)
 			}
 			<div class="flex gap-2">
 				<button type="submit" class="btn btn-primary">Save bundle</button>
@@ -550,15 +558,40 @@ templ bundleEditPanel(d BundlesPageData) {
 	</section>
 }
 
-// watchSwitch turns the daily check of a bundle on.
-templ watchSwitch(on bool) {
-	<label class="flex items-start gap-2.5 text-sm text-zinc-200">
-		<input type="checkbox" role="switch" class="switch" name="watch" checked?={ on }/>
-		<span>
-			Check every day that servers still have this
-			<span class="block text-xs text-zinc-500">For the servers with these tasks in their own list. It only looks and never changes a server. Live, and your webhooks, say when one needs a change.</span>
-		</span>
-	</label>
+// watchFields turn the regular check of a bundle on and say when it runs, with a schedule's cron and
+// time zone. The times show once it is on.
+templ watchFields(e EditFields) {
+	<div class="group/watch space-y-3">
+		<label class="flex items-start gap-2.5 text-sm text-zinc-200">
+			<input type="checkbox" role="switch" class="switch" name="watch" checked?={ e.Watch }/>
+			<span>
+				Check regularly that servers still have this
+				<span class="block text-xs text-zinc-500">For the servers with these tasks in their own list. It only looks and never changes a server. Live, and your webhooks, say when one needs a change.</span>
+			</span>
+		</label>
+		<div class="hidden gap-3 group-has-[[name=watch]:checked]/watch:grid sm:grid-cols-2">
+			<label class="block text-xs text-zinc-400">
+				Cron (minute, hour, day, month, weekday)
+				<input name="watch_cron" value={ cmp.Or(e.WatchCron, gorun.WatchDaily) } list="watch-times" autocomplete="off" placeholder={ "e.g. " + gorun.WatchDaily } class={ inputClass() }/>
+				<span class="mt-1 block text-zinc-500"><span class="font-mono">0 7 * * *</span> is every day at 07:00, <span class="font-mono">0 */6 * * *</span> every 6 hours. <a href="/help#cron" class="text-accent hover:underline">More times</a></span>
+			</label>
+			<label class="block text-xs text-zinc-400">
+				Time zone
+				<select name="watch_timezone" data-zone-picker data-zone-own="The one gorun runs in" data-zone-new?={ !e.Watch } data-value={ e.WatchZone } class={ inputClass() }>
+					<option value={ e.WatchZone }>{ cmp.Or(e.WatchZone, "The one gorun runs in") }</option>
+				</select>
+			</label>
+		</div>
+	</div>
+}
+
+// watchTimes are the suggestions of every watchFields on the page.
+templ watchTimes() {
+	<datalist id="watch-times">
+		for _, t := range WatchTimes {
+			<option value={ t.Code }>{ t.Text }</option>
+		}
+	</datalist>
 }
 
 templ bundleCard(b BundleCard) {
@@ -570,7 +603,7 @@ templ bundleCard(b BundleCard) {
 					<span class="min-w-0 flex-1 truncate text-sm text-zinc-400">{ b.Description }</span>
 				}
 				if b.Watch {
-					<span class="tag" title="Checked every day. Live says when a server needs a change.">Checked daily</span>
+					<span class="tag" title="Live says when a server needs a change.">{ "Checked " + b.WatchWhen }</span>
 				}
 				<span class="ml-auto text-xs text-zinc-400">{ itoa(len(b.Expanded)) } tasks</span>
 			</summary>

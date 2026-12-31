@@ -4,6 +4,13 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- Choose when a watched bundle is checked: edit the bundle and give a cron pattern and a time zone, as for a
+  schedule, or set `watch_cron` and `watch_timezone`. Without them it stays every day at 07:00. Live now says
+  when the next check is.
+- A schedule whose cron never comes, such as 30 February, no longer runs over and over.
+
 ## v0.76.0 (since v0.75.0)
 
 - Know when a server has changed: add `watch = true` to a bundle, or turn on **Check every day that servers

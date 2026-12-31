@@ -423,11 +423,11 @@ that fills as tasks finish, over numbers: runs going, servers busy and tasks run
 tasks on the page, and the runs finished. **Needs attention** lists every failed task and every
 server that could not run, each linking to its run, with **ask why** to start the assistant on it.
 
-With a bundle [checked every day](#bundles), a line under the panel says how your servers are: *All 4 servers
-are as they should be*, or *web-2 needs 2 changes*, with when gorun last looked, which servers it couldn't
+With a bundle [checked regularly](#bundles), a line under the panel says how your servers are: *All 4 servers
+are as they should be*, or *web-2 needs 2 changes*, with when gorun last looked and when it looks next, which servers it couldn't
 reach and how many steps have no check. Click it for those servers' steps, then **Run 2 changes** to put
 them right; gorun looks again when that run ends. If those servers have steps without a check, they run too,
-and the button counts them. The daily checks aren't listed as runs here, but each one is in History.
+and the button counts them. These checks aren't listed as runs here, but each one is in History.
 
 Running runs come first, under **Running now**, then **Finished**. A running run shows how long it
 has been going and, once a run with its title has finished before, how long it usually takes and
@@ -638,8 +638,8 @@ and the bundles that use it, with the same word matching and count as the Tasks 
 
 - **Add a bundle**: name, tasks, description, file.
 - **Edit** on a bundle: change its tasks and description.
-- **Check every day that servers still have this**, on both forms: gorun does a dry run of the bundle each day at
-  07:00, on the servers with its tasks in their own list, and never changes one. [Live](#live) shows the result
+- **Check regularly that servers still have this**, on both forms: gorun does a dry run of the bundle every day at
+  07:00, or at the times you give as cron and a time zone, on the servers with its tasks in their own list, and never changes one. [Live](#live) shows the result
   and your webhooks are told only when a server newly needs a change
   ([more](gorunfile.md#know-when-a-server-has-changed)).
 

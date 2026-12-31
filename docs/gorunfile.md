@@ -773,22 +773,26 @@ that bundle's tasks (and their dependencies).
 
 ### Know when a server has changed
 
-Add `watch = true` to a bundle you care about, and [`gorun web`](web.md#bundles) checks every day that
-your servers still have it:
+Add `watch = true` to a bundle you care about, and [`gorun web`](web.md#bundles) checks regularly that
+your servers still have it, every day at 07:00 unless you say when:
 
 ```toml
 [bundles.baseline]
 tasks = ["timezone", "monitoring-tools"]
 watch = true                                   # optional, off unless you set it
+watch_cron = "0 */6 * * *"                     # optional, every 6 hours; default "0 7 * * *", every day at 07:00
+watch_timezone = "Australia/Sydney"            # optional; default the time zone gorun web runs in
 ```
 
-- **It only looks.** The daily check is a dry run: it runs the tasks' [checks](#checks-run-only-when-needed)
+- **It only looks.** The check is a dry run: it runs the tasks' [checks](#checks-run-only-when-needed)
   and nothing else, so it never changes a server.
 - **Which servers:** the ones with the bundle's tasks in their own task list, whether from the server, its
   groups or `[servers]`. A server that isn't meant to have the bundle isn't checked for it.
-- **When:** at 07:00 in the time zone of the machine `gorun web` runs on (set `TZ` in Docker, such as
-  `TZ=Australia/Sydney`). It also checks when you turn `watch` on, when `gorun web` starts after missing
-  a check, and after a run of the Gorunfile if the last check found something.
+- **When:** `watch_cron` takes the same five fields as a [schedule's `cron`](schedules.md), `minute hour day
+  month weekday`, read in `watch_timezone`. Without one that is the time zone of the machine `gorun web` runs
+  on, which in Docker is UTC unless you set `TZ`. It also checks when you turn `watch` on, when `gorun web`
+  starts after missing a check, and after a run of the Gorunfile if the last check found something. Bundles
+  with different times are checked apart, and each time has its own line on Live.
 - **What you see:** a line on [Live](web.md#live), and a message to your
   [webhooks](integrations.md#post-to-slack-discord-or-any-url) only when a server newly needs a change.
 - **What it can't tell:** a task without a `check` can't be judged, so gorun says how many steps that is.
@@ -1100,7 +1104,9 @@ distributions](#servers-with-different-distributions). Each may set `cmd`, `cmd_
 |---|---|
 | `description` | one line, shown in lists |
 | `tasks` | **required**: task names and `@bundles` |
-| `watch` | `true` has `gorun web` check every day that servers still have it, and say when one needs a change ([how](#know-when-a-server-has-changed)); off by default |
+| `watch` | `true` has `gorun web` check regularly that servers still have it, and say when one needs a change ([how](#know-when-a-server-has-changed)); off by default |
+| `watch_cron` | when `watch` checks, in five fields such as `"0 */6 * * *"`; default `"0 7 * * *"`, every day at 07:00 |
+| `watch_timezone` | the IANA time zone of `watch_cron`, such as `"Australia/Sydney"`; default the one `gorun web` runs in |
 | `vars` | template variables for the tasks it pulls in |
 | `raw` | keep its `vars` exactly as written |
 

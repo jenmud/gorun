@@ -90,7 +90,9 @@ var GorunfileKeys = []KeyTable{
 	{Path: "bundles.*", Title: "Bundles", Header: "[bundles.<name>]", Keys: []TableKey{
 		{"description", "string", nil, "One line, shown in the picker and the lists."},
 		{"tasks", "tasks", nil, `Tasks and other "@bundles", in order.`},
-		{"watch", "bool", nil, "Check every day that servers still have it, and say when one needs a change."},
+		{"watch", "bool", nil, "Check regularly that servers still have it, and say when one needs a change."},
+		{"watch_cron", "string", nil, `When to check, in five fields such as "0 */6 * * *"; default "0 7 * * *", every day at 07:00.`},
+		{"watch_timezone", "string", nil, `The IANA zone of watch_cron, such as "Australia/Sydney"; default the zone gorun web runs in.`},
 		{"vars", "table", nil, "Template data for the tasks it pulls in."},
 		{"raw", "bool", nil, "Keep its vars exactly as written."},
 	}},

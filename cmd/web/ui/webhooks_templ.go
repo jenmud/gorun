@@ -722,7 +722,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, " <h2 class=\"mb-3 mt-10 text-lg font-semibold text-zinc-100\">Get told about runs</h2><p class=\"mb-3 text-sm text-zinc-400\">Each of these is also told when a <a href=\"/bundles\" class=\"text-accent hover:underline\">bundle checked every day</a> finds a server that needs a change.</p><div class=\"space-y-4\"><section class=\"card min-w-0\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, " <h2 class=\"mb-3 mt-10 text-lg font-semibold text-zinc-100\">Get told about runs</h2><p class=\"mb-3 text-sm text-zinc-400\">Each of these is also told when a <a href=\"/bundles\" class=\"text-accent hover:underline\">bundle checked regularly</a> finds a server that needs a change.</p><div class=\"space-y-4\"><section class=\"card min-w-0\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

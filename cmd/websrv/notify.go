@@ -36,7 +36,7 @@ const (
 	notifyFinished = "finished" // every run that ends
 	notifyFailed   = "failed"   // runs that failed
 	notifyChanged  = "changed"  // runs where a task changed something
-	// notifyOutdated is a daily check that found a server needing a change. It goes to every
+	// notifyOutdated is a regular check that found a server needing a change. It goes to every
 	// webhook, as turning on a bundle's watch is what asks for it.
 	notifyOutdated = "outdated"
 )
@@ -102,7 +102,7 @@ type hookRun struct {
 	FinishedAt string            `json:"finished_at,omitempty"`
 	Failures   []hookFailure     `json:"failures,omitempty"`
 	Outdated   []ui.Outdated     `json:"outdated,omitempty"`
-	note       string            // what else a daily check's message says
+	note       string            // what else a regular check's message says
 }
 
 // hookPayload is the generic JSON body.
@@ -114,7 +114,7 @@ type hookPayload struct {
 }
 
 // notify notes what a run event says about its run, and posts to the webhooks when it starts
-// or finishes. It never blocks the event: the posts go out in the background. A daily check of the
+// or finishes. It never blocks the event: the posts go out in the background. A regular check of the
 // watched bundles posts only through watchFinished.
 func (a *app) notify(ev store.Event) {
 	n := &a.notifier

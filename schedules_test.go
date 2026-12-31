@@ -171,3 +171,9 @@ tasks = ["hello"]
 		t.Error("the scheduled target ran from a plain run")
 	}
 }
+
+func TestScheduleThatNeverComes(t *testing.T) {
+	if at, ok, err := (Schedule{Name: "s", Cron: "0 0 30 2 *"}).Next(time.Now()); ok || err != nil {
+		t.Errorf("30 February comes at %v, %v", at, err)
+	}
+}

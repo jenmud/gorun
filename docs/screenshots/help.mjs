@@ -60,7 +60,7 @@ await p.check("form[action='/gorunfiles/init'] input[value=service]");
 await p.check("form[action='/gorunfiles/init'] input[value=fail2ban]");
 await p.evaluate(() => scrollTo(0, 0)); await wait(300);
 await shot("init");
-// Bundles with one being edited and its daily check ticked (nothing is saved)
+// Bundles with one being edited and its regular check ticked (nothing is saved)
 await go("/bundles?edit=webapp");
 await p.check("form[action='/bundles/edit'] input[name=watch]"); await wait(300);
 await shot("bundles");

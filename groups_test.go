@@ -2,6 +2,9 @@ package gorun
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -496,5 +499,33 @@ func TestServerPipelineExpandsBundles(t *testing.T) {
 	}
 	if diff := cmp.Diff([]string{"packages", "timezone", "users"}, got); diff != "" {
 		t.Errorf("pipeline mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWatchTimeIsChecked(t *testing.T) {
+	for set, want := range map[string]string{
+		`watch_cron = "0 */6 * * *"`:      "",
+		`watch_cron = "noon"`:             `bundle "b": watch_cron "noon"`,
+		`watch_timezone = "Mars/Olympus"`: `bundle "b": watch_timezone "Mars/Olympus"`,
+	} {
+		path := filepath.Join(t.TempDir(), "Gorunfile")
+		src := "[tasks.a]\ncmd = \"true\"\n[bundles.b]\ntasks = [\"a\"]\n" + set + "\n"
+		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		c := &Config{}
+		err := c.LoadFile(path)
+		if want != "" {
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Errorf("%s: error = %v", set, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(c.Lint(), func(f Finding) bool { return strings.Contains(f.Message, "add watch = true") }) {
+			t.Errorf("%s: no warning that nothing checks it", set)
+		}
 	}
 }

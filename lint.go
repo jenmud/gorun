@@ -84,6 +84,9 @@ func (c *Config) Lint() []Finding {
 		if len(c.Bundles[name].Tasks) == 0 {
 			add(SeverityWarning, "bundle", name, "", "has no tasks")
 		}
+		if b := c.Bundles[name]; !b.Watch && b.WatchCron+b.WatchTimezone != "" {
+			add(SeverityWarning, "bundle", name, "", "says when to check it, but nothing does: add watch = true")
+		}
 		if _, ok := c.Tasks[name]; ok {
 			add(SeverityError, "bundle", name, "", "a task has the same name, so gorun run %s can't tell which you mean; rename one", name)
 		}

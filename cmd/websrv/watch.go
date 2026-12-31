@@ -186,7 +186,8 @@ func (a *app) startWatch(w *watch) {
 		w.err = err.Error()
 	}
 	if err == nil && len(servers) > 0 && slices.Contains(a.watches, w) {
-		w.running = newRunID(cfg, watchTrigger)
+		w.running = newRunID(watchTrigger)
+		cfg.GorunUUID = w.running
 	}
 	id := w.running
 	a.showWatches()
@@ -219,11 +220,11 @@ func (a *app) watchEnded(w *watch, id string, err error) {
 // tells the webhooks when a server newly needs a change; any other run may have put things right.
 func (a *app) watchFinished(ev store.Event) {
 	a.mu.Lock()
-	p := a.dash.Processes[ev.GorunUUID]
+	p := a.dash.Card(ev.GorunUUID)
 	for _, w := range a.watches {
 		if w.running != ev.GorunUUID {
 			last, ok := a.dash.WatchResult(w.last)
-			if ok && !p.CheckOnly && p.Origin != nil && p.Origin.Gorunfile == originPath(w.path) && len(last.Outdated)+len(last.Failed) > 0 {
+			if ok && p != nil && !p.CheckOnly && p.Origin != nil && p.Origin.Gorunfile == originPath(w.path) && len(last.Outdated)+len(last.Failed) > 0 {
 				w.again = true
 				defer a.wakeWatch()
 			}

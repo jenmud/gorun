@@ -321,6 +321,7 @@ func (a *app) routes() *http.ServeMux {
 	withFile("GET /run", a.runPage)
 	withFile("GET /run/steps", a.runStepsHandler)
 	withFile("POST /run", a.startRunHandler)
+	withFile("POST /run/retry", a.retryHandler)
 	withFile("GET /map", a.mapPage)
 	withFile("GET /map/data", a.mapDataHandler)
 	withFile("GET /tasks", a.tasksPage)
@@ -483,10 +484,11 @@ func (a *app) render(c templ.Component, locked bool) string {
 // change things.
 func (a *app) pushDashboard() {
 	a.mu.Lock()
-	open := a.render(ui.Dashboard(a.dash), false)
+	dash := a.liveDash()
+	open := a.render(ui.Dashboard(dash), false)
 	locked := open
 	if a.auth.on() {
-		locked = a.render(ui.Dashboard(a.dash), true)
+		locked = a.render(ui.Dashboard(dash), true)
 	}
 	a.mu.Unlock()
 	a.hub.broadcast(patch("#dashboard", open), patch("#dashboard", locked))

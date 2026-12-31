@@ -35,7 +35,7 @@ templ watchLine(s DashboardState, w Watch) {
 					for _, name := range s.Processes[w.Last].ServerOrder {
 						{{ srv := s.Processes[w.Last].Servers[name] }}
 						if len(outdatedSteps(srv)) > 0 || slices.Contains(r.Failed, name) {
-							@serverBlock(s.Processes[w.Last], srv, s.Expect)
+							@serverBlock(s.Processes[w.Last], srv, s.Expect, Gate{})
 						}
 					}
 					if r.Unknown > 0 {

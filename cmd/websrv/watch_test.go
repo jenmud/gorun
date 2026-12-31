@@ -200,6 +200,38 @@ func TestWatchWaitsForARun(t *testing.T) {
 	}
 }
 
+// A failed step tried again on Live moves its own card, and gorun looks again when that ends too.
+func TestWatchLooksAgainAfterARetry(t *testing.T) {
+	a, path, mark := newWatchApp(t, watchSrc)
+	check(t, a, time.Now())
+	o := &store.Origin{Gorunfile: path}
+	for _, ev := range []store.Event{
+		{Type: "process_started", GorunUUID: "deploy", StartedAt: time.Now().Format(time.RFC3339Nano), Origin: o},
+		{Type: "plan", GorunUUID: "deploy", Server: "local-1", Tasks: []string{"site"}},
+		{Type: "task", GorunUUID: "deploy", Server: "local-1", Task: "site", State: store.StateFailed},
+		{Type: "process_finished", GorunUUID: "deploy"},
+	} {
+		a.applyEvent(eventJSON(t, ev))
+	}
+	check(t, a, time.Now())
+	if !a.dash.StartRetry("deploy", "local-1", "retry") {
+		t.Fatal("the retry didn't start")
+	}
+	a.watchTick(context.Background(), time.Now().AddDate(0, 0, 1))
+	if a.watches[0].running != "" {
+		t.Error("checked during a retry")
+	}
+	if err := os.WriteFile(mark, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.applyEvent(eventJSON(t, store.Event{Type: "task", GorunUUID: "retry", Server: "local-1", Task: "site", State: store.StateDone}))
+	a.applyEvent(eventJSON(t, store.Event{Type: "process_finished", GorunUUID: "retry", Success: true}))
+	if !check(t, a, time.Now()) {
+		t.Error("not checked again after the retry")
+	}
+	wants(t, "after the retry", get(t, a, "/").Body.String(), "Nothing to change on 1 server")
+}
+
 func TestWatchSlot(t *testing.T) {
 	zone := time.FixedZone("x", 10*3600)
 	for in, want := range map[int]int{6: 30, 7: 31, 23: 31} {

@@ -117,7 +117,7 @@ func chipDotClass(p *ProcessState, srv *ServerInfo) string {
 		return "bg-red-500"
 	case serverProgress(srv) == 100:
 		return "bg-emerald-500"
-	case p.Finished:
+	case serverOver(p, srv):
 		return "bg-zinc-500"
 	}
 	return "animate-pulse bg-accent-400"
@@ -175,6 +175,7 @@ func liveSummary(s DashboardState) LiveSummary {
 // Attention is a failure on the live page worth a look.
 type Attention struct {
 	Run, Title, Server, Task, Reason string
+	Latest                           string // the run it failed in: Run, or a retry of it
 	Exit                             int
 }
 
@@ -186,12 +187,12 @@ func attention(s DashboardState) []Attention {
 		for _, name := range p.ServerOrder {
 			srv := p.Servers[name]
 			if srv.Error != "" {
-				out = append(out, Attention{Run: uuid, Title: p.Title, Server: name, Reason: firstLine(srv.Error)})
+				out = append(out, Attention{Run: uuid, Title: p.Title, Server: name, Latest: serverRun(p, srv), Reason: firstLine(srv.Error)})
 			}
 			for _, tn := range srv.Order {
 				t := srv.Tasks[tn]
 				if t.State == store.StateFailed {
-					out = append(out, Attention{Run: uuid, Title: p.Title, Server: name, Task: tn, Exit: t.ExitCode, Reason: firstLine(cmp.Or(t.Error, lastLine(t.Stderr)))})
+					out = append(out, Attention{Run: uuid, Title: p.Title, Server: name, Latest: serverRun(p, srv), Task: tn, Exit: t.ExitCode, Reason: firstLine(cmp.Or(t.Error, lastLine(t.Stderr)))})
 				}
 			}
 		}
@@ -225,8 +226,8 @@ func runFilterText(p *ProcessState) string {
 
 // runStartedMs is the run's start in Unix milliseconds, for the page's ticking clocks.
 func runStartedMs(p *ProcessState) string {
-	t, err := time.Parse(time.RFC3339Nano, p.StartedAt)
-	if err != nil {
+	t := p.clockStart()
+	if t.IsZero() {
 		return ""
 	}
 	return itoa64(t.UnixMilli())

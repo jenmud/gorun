@@ -11,6 +11,9 @@ the release notes when a version is cut.
   tasks. It never changes a server. Live says how they are in one line, with a button to run what is needed.
 - Your webhooks get a message only when a server newly needs a change, such as *web-2 needs 2 changes (Copy
   site files, Open the firewall)*. Tasks without a `check` can't be judged, so gorun says how many there are.
+- Fix a failed step where it failed: on **Live** it shows what went wrong and the likely fix, and **Try again
+  from here** runs that step and the ones after it that didn't finish, in the same list. What is done isn't
+  repeated. A server that couldn't be reached has **Try again**.
 
 ## v0.75.0 (since v0.74.0)
 

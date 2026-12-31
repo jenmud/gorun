@@ -214,7 +214,7 @@ func watchLine(s DashboardState, w Watch) templ.Component {
 			for _, name := range s.Processes[w.Last].ServerOrder {
 				srv := s.Processes[w.Last].Servers[name]
 				if len(outdatedSteps(srv)) > 0 || slices.Contains(r.Failed, name) {
-					templ_7745c5c3_Err = serverBlock(s.Processes[w.Last], srv, s.Expect).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = serverBlock(s.Processes[w.Last], srv, s.Expect, Gate{}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

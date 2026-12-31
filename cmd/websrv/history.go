@@ -96,9 +96,7 @@ func (a *app) markStopped(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.InfoContext(r.Context(), "run marked stopped", "run", id, "by", signedIn(r))
 	a.mu.Lock()
-	if p, ok := a.dash.Processes[id]; ok {
-		p.Finished = true
-	}
+	a.dash.End(id)
 	a.mu.Unlock()
 	a.pushDashboard()
 	http.Redirect(w, r, "/history/"+url.PathEscape(id), http.StatusSeeOther) // its notice says what happened

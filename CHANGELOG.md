@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## v0.75.0 (since v0.74.0)
 
 - **Run** shows what will run before you press the button: a line for each server, with a dot per step and
   how long it usually takes. Click it for its tasks as numbered steps, in the order they run, with the ones

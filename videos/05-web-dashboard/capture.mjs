@@ -77,14 +77,14 @@ await p.check("input[name=what][value=bundle]"); await p.check("input[name=bundl
 await shot("run-picker");
 await p.click("button:has-text('Run now')");
 await p.waitForTimeout(3000);
-await click("details.group\\/run > summary"); await shot("live-run");
+await shot("live-run"); // a run started here opens by itself
 await click("details.group\\/srv:has-text('web-1') > summary"); await under(p.locator("details.group\\/run").first()); await shot("live-srv");
 await go("/map", 2500); await shot("map-run"); // while it is still going
 await p.waitForTimeout(12000);
 await go("/", 1200); // the run is still open, as it was left
 await shot("live-done");
 await shot("live-attention");
-await click("details.group\\/srv:has-text('web-3') > summary"); await under(p.locator("details.group\\/srv:has-text('web-3')").first()); await shot("live-fail");
+await under(p.locator("details.group\\/srv:has-text('web-3')").first()); await shot("live-fail"); // a server that fails opens by itself
 // Stats: the charts, then the server and task tables
 await go("/stats?range=1h", 2500); await shot("stats");
 await under(p.getByRole("heading", { name: "Servers", exact: true }).first()); await shot("stats-tables");
@@ -104,7 +104,7 @@ await p.click("main table a[href^='/history/']"); await p.waitForTimeout(1500); 
 await p.getByText("exit 7").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 220)); await p.waitForTimeout(400); await shot("run-fail");
 // run it again on the failed server only, then let that run finish
 await p.click("button:has-text('Run again on')"); await p.waitForTimeout(2500);
-await click("details.group\\/run > summary"); await click("details.group\\/srv:has-text('web-3') > summary"); await top(); await shot("run-again");
+await click("details.group\\/srv:has-text('web-3') > summary"); await top(); await shot("run-again");
 await p.waitForTimeout(12000);
 await go("/tasks"); await shot("tasks"); await click("summary:has-text('nginx')"); await shot("tasks-open");
 await go("/tasks?edit=site", 1500); await shot("tasks-edit");

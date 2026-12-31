@@ -50,7 +50,7 @@ type LiveSummary struct {
 	ServersBusy, TasksRunning             int
 	Done, Total                           int  // tasks of the running runs
 	Failed                                int  // failed tasks across the page
-	Outdated                              bool // a daily check found a server that needs a change
+	Outdated                              bool // a regular check found a server that needs a change
 }
 
 // percent is how much of the running runs' work is done.

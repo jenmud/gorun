@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/cmd/web/ui"
 	"github.com/jenmud/gorun/internal/store"
 )
@@ -233,12 +234,83 @@ func TestWatchLooksAgainAfterARetry(t *testing.T) {
 	wants(t, "after the retry", get(t, a, "/").Body.String(), "Nothing to change on 1 server")
 }
 
-func TestWatchSlot(t *testing.T) {
+func TestWatchDue(t *testing.T) {
 	zone := time.FixedZone("x", 10*3600)
-	for in, want := range map[int]int{6: 30, 7: 31, 23: 31} {
-		if got := watchSlot(time.Date(2026, 12, 31, in, 0, 0, 0, zone)); got.Day() != want || got.Hour() != watchHour {
-			t.Errorf("at %d:00 the check was due %v", in, got)
+	at := func(day, hour int) time.Time { return time.Date(2026, 12, day, hour, 0, 0, 0, zone) }
+	for name, c := range map[string]struct {
+		when      gorun.Bundle
+		last, now time.Time
+		want      bool
+	}{
+		"before 07:00":        {gorun.Bundle{}, at(30, 8), at(31, 6), false},
+		"at 07:00":            {gorun.Bundle{}, at(30, 8).UTC(), at(31, 7), true},
+		"days missed":         {gorun.Bundle{}, at(20, 8), at(31, 6), true},
+		"every 6 hours, not":  {gorun.Bundle{WatchCron: "0 */6 * * *"}, at(31, 6), at(31, 11), false},
+		"every 6 hours":       {gorun.Bundle{WatchCron: "0 */6 * * *"}, at(31, 6), at(31, 12), true},
+		"07:00 UTC, not":      {gorun.Bundle{WatchTimezone: "UTC"}, at(30, 18), at(31, 16), false},
+		"07:00 UTC":           {gorun.Bundle{WatchTimezone: "UTC"}, at(30, 18), at(31, 17), true},
+		"a day that is never": {gorun.Bundle{WatchCron: "0 0 30 2 *"}, at(1, 0), at(31, 0), false},
+	} {
+		w := &watch{when: c.when, at: c.last}
+		if got := w.due(c.now); got != c.want {
+			t.Errorf("%s: due = %v", name, got)
 		}
+	}
+}
+
+// Bundles checked at other times get a line and a check of their own, and one whose time changes
+// keeps what was last found.
+func TestWatchedBundlesHaveTheirOwnTimes(t *testing.T) {
+	two := watchSrc + "\n[bundles.often]\nwatch = true\nwatch_cron = \"0 * * * *\"\ntasks = [\"other\"]\n"
+	a, path, _ := newWatchApp(t, strings.Replace(two, "check = \"false\"", "check = \"test -f MARK.other\"", 1))
+	idle := func() {
+		t.Helper()
+		waitFor(t, func() bool {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			return a.watches[0].running+a.watches[1].running == "" && len(a.runs) == 0
+		})
+	}
+	noon := time.Date(2026, 12, 31, 12, 30, 0, 0, time.Local)
+	a.watchTick(context.Background(), noon)
+	idle()
+	wants(t, "two times", get(t, a, "/").Body.String(), "@base", "@often", "local-1 needs 1 change", "2 servers need 2 changes")
+	base, often := a.watches[0].last, a.watches[1].last
+	a.watchTick(context.Background(), noon.Add(time.Hour))
+	idle()
+	if a.watches[0].last != base || a.watches[1].last == often {
+		t.Error("an hour later, want only @often checked again")
+	}
+
+	post(t, a, "/bundles/edit", url.Values{"name": {"base"}, "tasks": {"site, port, reload"}, "watch": {"on"}, "watch_cron": {"30 13 * * *"}, "watch_timezone": {"UTC"}, "edit_mode": {"form"}})
+	if src, _ := os.ReadFile(path); !strings.Contains(string(src), `watch_cron = "30 13 * * *"`) || !strings.Contains(string(src), `watch_timezone = "UTC"`) {
+		t.Errorf("not saved: %s", src)
+	}
+	if len(a.watches) != 2 || a.watches[0].last != base || a.watches[0].when.WatchCron != "30 13 * * *" {
+		t.Error("the new time lost what the last check found")
+	}
+	wants(t, "form", get(t, a, "/bundles?edit=base").Body.String(), `value="30 13 * * *"`, `data-value="UTC"`, "Checked on cron 30 13 * * * (UTC)", "Checked every hour")
+
+	// a restart gives each its own last check back
+	b := &app{store: a.store, hub: a.hub, runs: map[string]context.CancelFunc{}}
+	if err := b.loadConfig(path); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range b.watches {
+		b.restoreWatch(context.Background(), w)
+	}
+	if b.watches[0].last != base || b.watches[1].last != a.watches[1].last {
+		t.Error("the last checks got mixed up after a restart")
+	}
+
+	// a time that can't be read is refused, and the usual one isn't written
+	res := post(t, a, "/bundles/edit", url.Values{"name": {"base"}, "tasks": {"site"}, "watch": {"on"}, "watch_cron": {"noon"}, "edit_mode": {"form"}})
+	if src, _ := os.ReadFile(path); strings.Contains(string(src), "noon") {
+		t.Errorf("saved a cron nothing can read: %v", res)
+	}
+	post(t, a, "/bundles/edit", url.Values{"name": {"base"}, "tasks": {"site"}, "watch": {"on"}, "watch_cron": {gorun.WatchDaily}, "watch_timezone": {""}, "edit_mode": {"form"}})
+	if src, _ := os.ReadFile(path); strings.Count(string(src), "watch_") != 1 {
+		t.Errorf("the usual time is written out: %s", src)
 	}
 }
 

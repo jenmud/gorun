@@ -349,6 +349,7 @@ func bundleCards(cfg *gorun.Config) []ui.BundleCard {
 			Vars:        b.Vars,
 			UsedBy:      usedBy[name],
 			Watch:       b.Watch,
+			WatchWhen:   ui.WatchWhen(b),
 		}
 		for _, ref := range b.Tasks {
 			item := ui.BundleItem{Ref: ref}

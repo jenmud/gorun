@@ -7,19 +7,46 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/internal/store"
 )
 
-// Watch is a Gorunfile with bundles gorun checks every day, and the runs that checked them.
+// Watch is a Gorunfile with bundles gorun checks at the same times, and the runs that checked them.
 type Watch struct {
 	Path      string // as a run's origin names it
 	Name      string // tells it apart from the other stored Gorunfiles; empty with only one
+	Several   bool   // the Gorunfile has other bundles checked at other times
 	Bundles   []string
-	Open      bool   // it is the open Gorunfile, so its changes can be run from here
-	NoServers bool   // no server lists a task of these bundles
-	Running   string // the check going on, by run id
-	Last      string // the last check that finished
-	Error     string // why the last check didn't start
+	When      string    // when they are checked, in words
+	Next      time.Time // the next time
+	Open      bool      // it is the open Gorunfile, so its changes can be run from here
+	NoServers bool      // no server lists a task of these bundles
+	Running   string    // the check going on, by run id
+	Last      string    // the last check that finished
+	Error     string    // why the last check didn't start
+}
+
+// WatchTimes are the times to check that the bundle forms suggest, with what they are in words.
+var WatchTimes = []HelpRow{
+	{gorun.WatchDaily, "every day at 07:00"},
+	{"0 7,19 * * *", "every day at 07:00 and 19:00"},
+	{"0 7 * * 1-5", "weekdays at 07:00"},
+	{"0 7 * * 1", "Mondays at 07:00"},
+	{"0 */6 * * *", "every 6 hours"},
+	{"0 * * * *", "every hour"},
+}
+
+// WatchWhen says when b is checked: in words for the suggested times, else as its cron pattern.
+func WatchWhen(b gorun.Bundle) string {
+	cron, zone := b.WatchTime()
+	when := "on cron " + cron
+	if i := slices.IndexFunc(WatchTimes, func(r HelpRow) bool { return r.Code == cron }); i >= 0 {
+		when = WatchTimes[i].Text
+	}
+	if zone != "" {
+		when += " (" + zone + ")"
+	}
+	return when
 }
 
 // Outdated is a server that needs a change: the steps whose check found something to do.
@@ -29,7 +56,7 @@ type Outdated struct {
 	Titles []string `json:"-"` // their descriptions, or names without one
 }
 
-// isWatch reports whether a run is a daily check, which shows as a line and not as a run.
+// isWatch reports whether a run is a regular check, which shows as a line and not as a run.
 func (s DashboardState) isWatch(uuid string) bool {
 	return slices.ContainsFunc(s.Watches, func(w Watch) bool { return uuid != "" && (uuid == w.Running || uuid == w.Last) })
 }
@@ -45,7 +72,7 @@ func (s DashboardState) withoutWatches() DashboardState {
 	return s
 }
 
-// Busy reports whether a run that isn't a daily check is going on the Gorunfile at path. One that
+// Busy reports whether a run that isn't a regular check is going on the Gorunfile at path. One that
 // started over a day ago has most likely stopped without saying so.
 func (s DashboardState) Busy(path string) bool {
 	for _, p := range s.withoutWatches().Processes {
@@ -75,7 +102,7 @@ func outdatedSteps(srv *ServerInfo) []*TaskInfo {
 	return out
 }
 
-// outdated reports whether a daily check found a server that needs a change.
+// outdated reports whether a regular check found a server that needs a change.
 func (s DashboardState) outdated() bool {
 	return slices.ContainsFunc(s.Watches, func(w Watch) bool {
 		r, _ := s.WatchResult(w.Last)
@@ -83,7 +110,7 @@ func (s DashboardState) outdated() bool {
 	})
 }
 
-// WatchResult is what a daily check found.
+// WatchResult is what a regular check found.
 type WatchResult struct {
 	Servers  int
 	Outdated []Outdated

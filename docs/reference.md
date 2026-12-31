@@ -139,7 +139,7 @@ The instrumented build also honours the standard `OTEL_*` variables (see
 | `local` | run only on local (no-SSH) servers; without it, the task runs only over SSH |
 | `[tasks.<name>.debian]`, `.redhat`, `.alpine`, `.arch` | the task's `cmd`, `cmd_file`, `check`, `verify`, `shell`, `sudo`, `timeout`, `copy`, `envvars` and `vars` for servers of that family; gorun reads each server's `/etc/os-release` to choose ([servers with different distributions](gorunfile.md#servers-with-different-distributions)) |
 
-**`[bundles.<name>]`**: `tasks` (task names and `@bundles`), `description`, `vars` (template variables for the tasks it pulls in), `watch` ([check every day](gorunfile.md#know-when-a-server-has-changed) that servers still have it) and `raw` (keep its vars as written).
+**`[bundles.<name>]`**: `tasks` (task names and `@bundles`), `description`, `vars` (template variables for the tasks it pulls in), `watch` ([check regularly](gorunfile.md#know-when-a-server-has-changed) that servers still have it), `watch_cron` and `watch_timezone` (when; default every day at 07:00) and `raw` (keep its vars as written).
 
 **`[server_groups.<name>]`**: `tags`, `tasks`, `envvars`, `vars`, `raw` (keep its vars and envvars as written), `log_level`, `distro` (its servers' distribution, instead of reading `/etc/os-release`) and an `ssh` table.
 

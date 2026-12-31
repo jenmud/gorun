@@ -126,9 +126,9 @@ fails, finishes or changes something, signed with HMAC-SHA256. See
 
 ## How do I know when a server is no longer set up as it should be?
 
-Add `watch = true` to the bundles you care about, or turn on **Check every day that servers still have
+Add `watch = true` to the bundles you care about, or turn on **Check regularly that servers still have
 this** when you edit one under **Set up → Bundles**. `gorun web` then does a dry run of them every day at
-07:00, on the servers that list them. It never changes a server. **Live** shows a line such as *web-2 needs 2
+07:00, or at the times you pick, on the servers that list them. It never changes a server. **Live** shows a line such as *web-2 needs 2
 changes*, with a button to run them, and your webhooks get a message when something new needs a change. Only
 tasks with a `check` can be judged. See [know when a server has changed](gorunfile.md#know-when-a-server-has-changed).
 

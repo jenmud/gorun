@@ -339,6 +339,8 @@ func editFields(body map[string]any) ui.EditFields {
 		Sudo:         sudo,
 		Local:        local,
 		Watch:        watch,
+		WatchCron:    str(body, "watch_cron"),
+		WatchZone:    str(body, "watch_timezone"),
 		Target:       str(body, "target"),
 		Cron:         str(body, "cron"),
 		At:           atForPicker(str(body, "at"), zoneOr(str(body, "timezone"))),
@@ -476,11 +478,32 @@ func applyEdit(kind string, body map[string]any, form url.Values) error {
 			return errors.New("a bundle needs at least one task")
 		}
 		put(body, "description", form.Get("description"))
-		putFlag("watch")
+		applyWatch(body, form)
 	case kindSchedule:
 		return applyScheduleEdit(body, form)
 	}
 	return nil
+}
+
+// applyWatch writes whether and when a bundle is checked. Switched off, it keeps no time either, and
+// the usual time isn't written.
+func applyWatch(body map[string]any, form url.Values) {
+	if form.Get("watch") == "" {
+		delete(body, "watch")
+		delete(body, "watch_cron")
+		delete(body, "watch_timezone")
+		return
+	}
+	body["watch"] = true
+	for _, k := range []string{"watch_cron", "watch_timezone"} {
+		if !form.Has(k) {
+			continue
+		}
+		delete(body, k)
+		if v := formText(form.Get(k)); v != gorun.WatchDaily {
+			setIf(body, k, v)
+		}
+	}
 }
 
 // maxBrowse caps how many entries the picker lists, so a huge folder stays usable.
@@ -986,9 +1009,7 @@ func newChange(kind, name, file string, form url.Values) (gorun.Change, error) {
 			return gorun.Change{}, errors.New("a bundle needs at least one task")
 		}
 		setIf(body, "description", form.Get("description"))
-		if form.Get("watch") != "" {
-			body["watch"] = true
-		}
+		applyWatch(body, form)
 	case kindSchedule:
 		var err error
 		if body, err = newScheduleBody(form); err != nil {

@@ -125,7 +125,9 @@ local = true
 description = "What every server gets"
 tasks = ["hello", "show-env"]     # tasks and/or other "@bundles"
 # vars = { port = 8080 }              # template data for this bundle's tasks
-# watch = true                        # gorun web checks it every day and says when a server needs a change
+# watch = true                        # gorun web checks it regularly and says when a server needs a change
+# watch_cron = "0 */6 * * *"          # when: every 6 hours; default "0 7 * * *", every day at 07:00
+# watch_timezone = "Australia/Sydney" # default: the time zone gorun web runs in
 # raw = true                          # keep this bundle's vars exactly as written
 
 #

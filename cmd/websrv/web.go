@@ -76,7 +76,7 @@ type app struct {
 	pending []gorun.Change                // unsaved editor changes
 	runs    map[string]context.CancelFunc // runs started from this page, by UUID
 	sched   *gorun.Scheduler              // fires the loaded Gorunfile's schedules, if any
-	watches []*watch                      // the Gorunfiles with bundles to check every day
+	watches []*watch                      // the Gorunfiles with bundles to check regularly
 	nats    natsState                     // how this service reaches NATS; set once at startup
 	// seenOS is the distributions read from servers by gorun doctor or before the assistant
 	// wrote tasks, by server name, kept in the history database; seenLoaded is set once it was

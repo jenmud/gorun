@@ -26,8 +26,7 @@ await shot("web-parts");
 await go("/run");
 for (const s of ["web-1", "app-1", "cache-1"]) await p.check(`input[name=server][value=${s}]`);
 await p.click("button:has-text('Run now')");
-await p.waitForTimeout(6000);
-await p.locator("details.group\\/run > summary").first().click().catch(() => {}); await p.waitForTimeout(400);
+await p.waitForTimeout(6000); // the run opens by itself
 for (const s of ["web-1", "app-1"]) { await p.locator(`details.group\\/srv:has-text('${s}') > summary`).first().click().catch(() => {}); await p.waitForTimeout(300); }
 await p.locator("details.group\\/srv:has-text('app-1') li details:has(> summary:has-text('agent')) > summary").first().click().catch(() => {}); await p.waitForTimeout(400);
 await p.locator("details.group\\/srv:has-text('app-1')").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 200)); await p.waitForTimeout(300);

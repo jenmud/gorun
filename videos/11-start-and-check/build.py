@@ -95,7 +95,7 @@ def lines_of(text, start, count):
 
 INIT = (CAP / "init-Gorunfile.toml").read_text()
 i0, i1 = lines_of(INIT, "[servers]", 22)
-n0, n1 = lines_of(INIT, "[tasks.nginx]", 22)
+n0, n1 = lines_of(INIT, "[tasks.nginx-install]", 22)
 a0, a1 = lines_of(DEMO, "# One task, a part per distribution", 15)
 s0, s1 = lines_of(DEMO, "[servers.hosts.web-1]", 11)
 INIT_CMD = "gorun init prod/Gorunfile --hosts 'web1=10.0.0.5,app1=10.0.0.6,cache1=10.0.0.7' --user deploy --add service:pkg=nginx,svc=nginx,name=nginx --add fail2ban --add facts"
@@ -116,8 +116,8 @@ SCENES = [
         (5, shot("web-setup-run", "Run a sample task, and see what it printed", DEMO_BADGE, width=1500)),
     ]),
     ("library", None, [
-        (8, out("gorun add", "library", exit_code=False, font=26, keep=lambda t: " — " in t or t.strip().startswith("for:"))),
-        (4, out("gorun add firewall-port:port=443 -f prod/Gorunfile", "add")),
+        (8, out("gorun add", "library", exit_code=False, font=32, keep=lambda t: " — " in t)),
+        (4, out("gorun add firewall-port:port=443 -f prod/Gorunfile", "add", exit_code=False, font=26, last=-5)),
         (5, shot("web-library-facts", "Library: each entry with its values, for every distribution")),
     ]),
     ("parts", None, [

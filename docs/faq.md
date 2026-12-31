@@ -11,6 +11,14 @@ browser and shows its plan and a simulated run. The source is at
 [the Gorunfile](gorunfile.md) covers every option. `gorun init --example` prints a starting Gorunfile that
 documents every key.
 
+## Why does the doctor warn that a task has no check or verify?
+
+Without a `check`, gorun can't tell if the work is already done, so the task runs every time. Without
+a `verify`, nothing confirms the change took. It is a warning: the task still runs. Add them, such
+as `check = "command -v nginx"` and `verify = "nginx -v"`. For a task that should run every time, such
+as a restart or a report, write `check = "false"`. If the command failing is all there is to
+confirm, write `verify = "true"`. See [checks](gorunfile.md#checks-run-only-when-needed).
+
 ## How do I start a Gorunfile, and check it and my servers?
 
 `gorun init` asks for your servers and how to log in, checks it can log in to each one, asks

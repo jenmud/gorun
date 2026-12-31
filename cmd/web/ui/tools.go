@@ -7,11 +7,15 @@ import (
 	"github.com/a-h/templ"
 )
 
+// TaskLink is a task and the page that edits it.
+type TaskLink struct{ Name, Href string }
+
 // FindingView is one lint finding.
 type FindingView struct {
 	Severity, Kind, Name, Message string
-	Line                          string // the command line it is about, if any
-	Href                          string // where to fix it, when there is a page for it
+	Line                          string     // the command line it is about, if any
+	Href                          string     // where to fix it, when there is a page for it
+	Tasks                         []TaskLink // the tasks it is about, when there are several
 }
 
 // LintPageData is everything the Lint page shows.
@@ -45,7 +49,9 @@ type DoctorPageData struct {
 	Servers []DoctorServerView
 	Reports []DoctorReportView
 	Ran     bool
-	Error   string
+	// Findings are the errors and warnings lint has for the Gorunfile.
+	Findings []FindingView
+	Error    string
 }
 
 // ParamView is a value a catalog entry asks for.

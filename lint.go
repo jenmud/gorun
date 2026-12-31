@@ -33,11 +33,21 @@ type Finding struct {
 	Message string
 	// Line is the command line it is about, when it is about one.
 	Line string
+	// Tasks are the tasks it is about, when it is about several at once: Kind is then "file".
+	Tasks []string
+}
+
+// Text is the message, with the tasks it is about when there are several.
+func (f Finding) Text() string {
+	if len(f.Tasks) == 0 {
+		return f.Message
+	}
+	return f.Message + ": " + strings.Join(f.Tasks, ", ")
 }
 
 // String is the finding as one line.
 func (f Finding) String() string {
-	return fmt.Sprintf("%s: %s %s: %s", f.Severity, f.Kind, f.Name, f.Message)
+	return fmt.Sprintf("%s: %s %s: %s", f.Severity, f.Kind, f.Name, f.Text())
 }
 
 var (
@@ -52,13 +62,13 @@ var (
 type addFinding func(sev Severity, kind, name, line, format string, args ...any)
 
 // Lint finds mistakes and risks in the loaded Gorunfile that loading it doesn't: tasks nothing
-// uses, commands that need sudo, secrets written into the file, tasks that always run, missing
+// uses, commands that need sudo, secrets written into the file, tasks with no check or verify, missing
 // files and a private key anyone can read. Call it after ResolvePaths, so the paths it checks
 // are the ones a run uses. Findings come most serious first, then by where they are.
 func (c *Config) Lint() []Finding {
 	var out []Finding
 	add := func(sev Severity, kind, name, line, format string, args ...any) {
-		out = append(out, Finding{sev, kind, name, fmt.Sprintf(format, args...), line})
+		out = append(out, Finding{Severity: sev, Kind: kind, Name: name, Message: fmt.Sprintf(format, args...), Line: line})
 	}
 
 	used := c.usedTasks()
@@ -88,6 +98,8 @@ func (c *Config) Lint() []Finding {
 			add(SeverityInfo, "schedule", s.Name, "", "has no description, so the Schedules page can't say what it is for")
 		}
 	}
+
+	out = append(out, c.lintChecks()...) // after the other warnings, which matter more
 
 	rank := map[Severity]int{SeverityError: 0, SeverityWarning: 1, SeverityInfo: 2}
 	slices.SortStableFunc(out, func(a, b Finding) int { return rank[a.Severity] - rank[b.Severity] })
@@ -126,6 +138,39 @@ func lintTaskVariants(name string, t Task, add addFinding) {
 	if base, err := t.ForOS(OS{}); err == nil && base.hasCommand() {
 		lintTask(name, base, once("as written for other distributions: "))
 	}
+}
+
+// lintChecks warns about the tasks with no check and those with no verify, on any distribution
+// they have a part for. Each is one finding however many tasks it is about, so a file full of
+// them doesn't bury the rest.
+func (c *Config) lintChecks() []Finding {
+	var noCheck, noVerify []string
+	for _, name := range slices.Sorted(maps.Keys(c.Tasks)) {
+		runs := c.Tasks[name].AsRun()
+		if slices.ContainsFunc(runs, func(t Task) bool {
+			return (t.hasCommand() || len(t.copies()) > 0) && strings.TrimSpace(t.Check) == "" && !t.CheckCopies
+		}) {
+			noCheck = append(noCheck, name)
+		}
+		if slices.ContainsFunc(runs, func(t Task) bool { return t.hasCommand() && strings.TrimSpace(t.Verify) == "" }) {
+			noVerify = append(noVerify, name)
+		}
+	}
+	var out []Finding
+	warn := func(names []string, one, many, why string) {
+		switch len(names) {
+		case 0:
+		case 1:
+			out = append(out, Finding{Severity: SeverityWarning, Kind: "task", Name: names[0], Message: one + why})
+		default:
+			out = append(out, Finding{Severity: SeverityWarning, Kind: "file", Name: "tasks", Message: fmt.Sprintf("%d %s%s", len(names), many, why), Tasks: names})
+		}
+	}
+	warn(noCheck, "has no check, so it runs", "tasks have no check, so they run",
+		` every time and gorun can't tell if the work is already done. Add a check that exits 0 when there is nothing to do, check_copies = true for copied files, or check = "false" if running every time is what you want`)
+	warn(noVerify, "has no verify, so nothing", "tasks have no verify, so nothing",
+		` confirms the change took. Add a verify that fails when it didn't, or verify = "true" if the command failing is enough to tell`)
+	return out
 }
 
 // LintHasErrors reports whether any finding is an error.
@@ -169,12 +214,6 @@ func (c *Config) usedTasks() map[string]bool {
 
 func lintTask(name string, t Task, add addFinding) {
 	command := t.Cmd
-	if command != "" && t.Check == "" && !t.CheckCopies {
-		add(SeverityInfo, "task", name, "", "has no check, so it runs every time; a check that exits 0 when there is nothing to do makes a run skip it")
-	}
-	if command != "" && t.Verify == "" {
-		add(SeverityInfo, "task", name, "", "has no verify, so nothing confirms the change took")
-	}
 	if t.Rerun == "" && command != "" && !t.Local {
 		add(SeverityInfo, "task", name, "", `doesn't say if it is safe to run again: set rerun = "safe" or "unsafe"`)
 	}

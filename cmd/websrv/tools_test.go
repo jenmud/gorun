@@ -28,7 +28,7 @@ func TestDoctorPageChecksTickedServers(t *testing.T) {
 	}
 	rec := post(t, a, "/doctor", url.Values{"server": {"local-1"}})
 	body := rec.Body.String()
-	for _, want := range []string{"local-1", "connect", "disk", "clock", "sudo"} {
+	for _, want := range []string{"no check", "/tasks?edit=hello", "local-1", "connect", "disk", "clock", "sudo"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("results lack %q:\n%s", want, body)
 		}

@@ -168,6 +168,7 @@ func TestWatchSaysWhatItCannotTell(t *testing.T) {
 		want, not string
 	}{
 		"all checked":  {strings.Replace(watchSrc, `"site", "port", "reload"`, `"port"`, 1), "Your server is as it should be", "no check"},
+		"every time":   {strings.Replace(strings.Replace(watchSrc, `"site", "port", "reload"`, `"port", "reload"`, 1), "touch MARK.reloaded\"", "true\"\ncheck = \"false\"", 1), "Your server is as it should be", "local-1 needs"},
 		"none checked": {strings.Replace(watchSrc, `"site", "port", "reload"`, `"reload"`, 1), "tell if your servers are up to date", "as it should be"},
 		"check breaks": {strings.Replace(strings.Replace(watchSrc, `"site", "port", "reload"`, `"port"`, 1), "check = \"true\"", "check = \"sleep 5\"\ntimeout = \"50ms\"", 1), "local-1 couldn", "as it should be"},
 	} {

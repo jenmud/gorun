@@ -405,9 +405,12 @@ most serious first (`--no-ssh` stops there, and lists the suggestions too):
   which would fail there, or a task with parts per distribution that has none for it; a task's
   `redhat` part (or another) using another family's tools; a command that needs root (`apt-get`, `systemctl`, `ufw` and the like) without
   `sudo = true`, a download piped into a shell, `retries` on a `rerun = "unsafe"` task without
-  `retry_unsafe`, two servers that are the same host and user, and an empty bundle.
-- **suggestion**: a task nothing uses, a task with no check (it runs every time), no verify, or no
-  `rerun` setting.
+  `retry_unsafe`, two servers that are the same host and user, and an empty bundle. Last come the
+  tasks with no `check` (they run every time, and gorun can't tell if the work is done) and those with
+  no `verify` (nothing confirms the change took), one warning for each that names every such task. A
+  task that only copies files needs `check_copies` or a `check`, and no verify. To say that a task has none on purpose, see
+  [checks](gorunfile.md#checks-run-only-when-needed).
+- **suggestion**: a task nothing uses, or one with no `rerun` setting.
 
 Then it connects to each chosen server and checks: that it can log in (and, if not, what to
 try), who it logs in as, its distribution and whether the task library has tasks for it, that a

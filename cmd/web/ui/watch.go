@@ -59,12 +59,16 @@ func (s DashboardState) Busy(path string) bool {
 	return false
 }
 
+// everyTime reports whether t is meant to run every time, written check = "false": it is never out of
+// date, though its check always says there is something to do.
+func everyTime(t *TaskInfo) bool { return strings.TrimSpace(planCheck(t)) == "false" }
+
 // outdatedSteps are the steps of srv whose check found something to do. One without a check isn't
 // among them: nothing says whether it is done.
 func outdatedSteps(srv *ServerInfo) []*TaskInfo {
 	var out []*TaskInfo
 	for _, name := range srv.Order {
-		if t := srv.Tasks[name]; t.State == store.StateWouldRun && planCheck(t) != "" {
+		if t := srv.Tasks[name]; t.State == store.StateWouldRun && planCheck(t) != "" && !everyTime(t) {
 			out = append(out, t)
 		}
 	}
@@ -85,7 +89,7 @@ type WatchResult struct {
 	Outdated []Outdated
 	Failed   []string // servers that couldn't be checked, or not all of them
 	NoCheck  []string // tasks without a check
-	Steps    int      // across the servers
+	Steps    int      // across the servers, without those meant to run every time
 	Unknown  int      // of those, how many have no check
 	At       time.Time
 }
@@ -111,6 +115,9 @@ func (s DashboardState) WatchResult(uuid string) (WatchResult, bool) {
 		failed := srv.Error != ""
 		for _, tn := range srv.Order {
 			t := srv.Tasks[tn]
+			if everyTime(t) {
+				continue
+			}
 			r.Steps++
 			switch {
 			case t.State == store.StateWouldRun && planCheck(t) == "":
@@ -237,7 +244,13 @@ func (s DashboardState) toRun(uuid string) DryRun {
 			servers = append(servers, srv)
 		}
 	}
-	return countDryRun(servers...)
+	c := countDryRun(servers...)
+	for _, srv := range servers {
+		for _, t := range srv.Tasks {
+			c.Unsure = c.Unsure || everyTime(t)
+		}
+	}
+	return c
 }
 
 // watched names the bundles as task lists write them.

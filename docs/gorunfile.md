@@ -427,8 +427,11 @@ sudo   = true
 | anything else | runs the task |
 | can't finish (timeout, lost connection) | fails the task, rather than run it blind |
 
-- **A task without a `check` (or `check_copies`) always runs.** That is the default: leave both
-  out for a task that must run every time.
+- **A task without a `check` (or `check_copies`) always runs.** `gorun doctor` warns about it, and
+  about a command with no `verify`; the task still runs.
+- **For a task that must run every time**, such as a restart or a report, write `check = "false"`:
+  it never passes, and says you mean it. Where the command failing is all there is to confirm,
+  write `verify = "true"`. Neither is warned about.
 - **Unchanged is a success.** Tasks that depend on it still run, and the run still passes.
 - **Verify failing fails the task**, with the verify's exit code. Its reason and the end of its
   output are added to the task's stderr, and tasks that depend on it are skipped.
@@ -789,6 +792,7 @@ watch = true                                   # optional, off unless you set it
 - **What you see:** a line on [Live](web.md#live), and a message to your
   [webhooks](integrations.md#post-to-slack-discord-or-any-url) only when a server newly needs a change.
 - **What it can't tell:** a task without a `check` can't be judged, so gorun says how many steps that is.
+  One meant to run every time, with `check = "false"`, is left out: it never counts as a change.
 
 To watch a bundle that comes from a git repository, put it in one of your own:
 `[bundles.mine]` with `tasks = ["@web-baseline"]` and `watch = true`.

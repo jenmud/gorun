@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased (since v0.78.0)
+## v0.78.1 (since v0.78.0)
 
 - A save that fails can't be missed: a message at the top of the window says why, and the editor goes to the
   line that is wrong and marks it, whether you saved with the button, Ctrl+S or `:wq`.

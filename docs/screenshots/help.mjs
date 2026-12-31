@@ -43,9 +43,13 @@ await p.click("summary:has-text('Add a server')"); await wait(300);
 }
 await shot("config");
 await go("/catalog"); await shot("library");
+// two servers, then the Gorunfile's own warnings under them
 await go("/doctor");
+for (const s of ["web-2", "web-3"]) await p.uncheck(`input[name=server][value=${s}]`);
 await Promise.all([p.waitForNavigation(), p.click("button:has-text('Check the ticked servers')")]);
-await wait(400); await shot("doctor");
+await p.setViewportSize({ width: viewport.width, height: 1000 });
+await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await wait(400); await shot("doctor");
+await p.setViewportSize(viewport);
 await go("/gorunfiles/init");
 await p.fill("form[action='/gorunfiles/init'] input[name=name]", "shop");
 await p.fill("form[action='/gorunfiles/init'] input[name=title]", "Shop servers");
@@ -56,7 +60,10 @@ await p.check("form[action='/gorunfiles/init'] input[value=service]");
 await p.check("form[action='/gorunfiles/init'] input[value=fail2ban]");
 await p.evaluate(() => scrollTo(0, 0)); await wait(300);
 await shot("init");
-await go("/bundles"); await shot("bundles");
+// Bundles with one being edited and its daily check ticked (nothing is saved)
+await go("/bundles?edit=webapp");
+await p.check("form[action='/bundles/edit'] input[name=watch]"); await wait(300);
+await shot("bundles");
 await go("/schedules"); await shot("schedules");
 await go("/assistant"); await shot("assistant");
 await go("/tasks?edit=upstreams");

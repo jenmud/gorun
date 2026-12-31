@@ -4,7 +4,7 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
-## Unreleased
+## v0.76.0 (since v0.75.0)
 
 - Know when a server has changed: add `watch = true` to a bundle, or turn on **Check every day that servers
   still have this** when you edit it. gorun does a dry run of it every day at 07:00 on the servers that list its

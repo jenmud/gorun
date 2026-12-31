@@ -15,7 +15,7 @@ work=$(mktemp -d); trap 'pkill -f "$work/gorun" 2>/dev/null || true; rm -rf "$wo
 (cd "$src" && go build ${VERSION:+-ldflags "-X main.version=$VERSION"} -o "$work/gorun" ./cmd)
 port=$((20000 + RANDOM % 20000))
 # a stand-in os-release, so the Doctor page shows a demo server and not this machine
-printf 'PRETTY_NAME="Ubuntu 24.04.1 LTS"\nID=ubuntu\nID_LIKE=debian\n' > "$work/os-release"
+printf 'PRETTY_NAME="Ubuntu 24.04.1 LTS"\nID=ubuntu\nVERSION_ID="24.04"\nID_LIKE=debian\n' > "$work/os-release"
 # an SSH server for Get started, with a key gorun finds as ~/.ssh/id_ed25519 (a tmpfs /home/dev)
 mkdir -p "$work/ssh"
 setup_ssh=

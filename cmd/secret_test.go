@@ -59,3 +59,40 @@ func TestSecretCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestSecretReset(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("GORUN_SECRET_KEY_FILE", "")
+	ctx := context.Background()
+	st, err := store.Open(filepath.Join(dir, "gorun.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	reset := func(answer string) string {
+		t.Helper()
+		var out bytes.Buffer
+		if err := resetSecrets(ctx, strings.NewReader(answer), &out, st); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if _, err := st.SetSecret(ctx, "TOKEN", "value-1", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := reset("yes\n"); !strings.Contains(got, "nothing to reset") {
+		t.Errorf("with its key there: %s", got)
+	}
+	if err := os.Remove(st.SecretKeyPath()); err != nil {
+		t.Fatal(err)
+	}
+	for _, no := range []string{"", "y\n", "no\n"} {
+		if got := reset(no); !strings.Contains(got, "secret TOKEN") || !strings.Contains(got, "nothing deleted") {
+			t.Errorf("answering %q: %s", no, got)
+		}
+	}
+	reset("yes\n")
+	if left, err := st.Secrets(ctx); err != nil || len(left) != 0 {
+		t.Errorf("left after a reset: %+v, %v", left, err)
+	}
+}

@@ -26,10 +26,19 @@ the release notes when a version is cut.
 - Save passwords, tokens and keys encrypted: `gorun secret set DB_PASSWORD`, or the new **Secrets** page
   under Set up. Use one in a task with `envvars = { DB_PASSWORD = "$DB_PASSWORD" }`, or as a server's SSH
   `password = "$NAME"`. Variables from gorun's environment and `.env` work as before.
-- Back up `gorun-secret.key`, made beside the history database with the first secret. In Docker it is on
+- Back up `gorun-secret.key`, made beside the history database when gorun first needs it. In Docker it is on
   the `/var/lib/gorun` volume; `GORUN_SECRET_KEY_FILE` puts it elsewhere.
 - A secret's value shows as `***` in output, logs, history, webhooks and events. So does any `envvars`
   value whose name sounds secret. Runs saved before this version keep what they printed.
+- Webhook addresses and signing secrets, the assistant's API key and the key that signs you in are
+  encrypted too. Ones saved before are encrypted the first time `gorun web` starts, and nobody is
+  signed out. **With Postgres or MySQL, make a key first**: see
+  [upgrading](docs/storage.md#the-key-for-saved-secrets). Database backups made before still hold the
+  old values.
+- `gorun secret reset` clears what can't be read when the key file is lost for good.
+- Fix: a webhook that couldn't be delivered showed its whole address, which for Slack and Discord holds
+  a token, on the Webhooks page and in the log.
+- Fix: a user name or token in a git include's address is no longer kept in the history.
 - `gorun doctor`, Lint and a failed task name a `$NAME` that is neither saved nor in the environment.
 - `envvars` values may have several lines, such as a private key.
 

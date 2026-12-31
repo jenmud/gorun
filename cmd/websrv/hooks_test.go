@@ -314,3 +314,35 @@ func TestHookBodyFormats(t *testing.T) {
 		}
 	}
 }
+
+// A Slack or Discord URL is a secret, so a failed delivery never quotes it, and one gorun can't
+// read says why instead of posting nowhere.
+func TestWebhookURLStaysSecret(t *testing.T) {
+	t.Setenv("GORUN_SECRET_KEY_FILE", "")
+	a, _ := newTestApp(t)
+	t.Cleanup(a.stopScheduler)
+	ctx := context.Background()
+	srv := httptest.NewServer(http.NotFoundHandler())
+	srv.Close() // nothing answers there
+	id, err := a.store.AddWebhook(ctx, store.Webhook{Name: "ops", URL: srv.URL + "/services/url-token", Format: "slack", Events: []string{notifyFailed}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	test := func() string {
+		rec := post(t, a, "/webhooks/test", url.Values{"id": {id}})
+		loc, _ := url.QueryUnescape(rec.Header().Get("Location"))
+		return loc + get(t, a, "/webhooks").Body.String()
+	}
+	if got := test(); strings.Contains(got, "url-token") || !strings.Contains(got, "refused") {
+		t.Errorf("a failed test shows the URL, or not why: %s", got)
+	}
+	if err := os.Remove(a.store.SecretKeyPath()); err != nil {
+		t.Fatal(err)
+	}
+	if got := test(); !strings.Contains(got, "is missing") {
+		t.Errorf("without the key: %s", got)
+	}
+	if got := get(t, a, "/secrets").Body.String(); !strings.Contains(got, "webhook ops") || !strings.Contains(got, "gorun secret reset") {
+		t.Error("the Secrets page doesn't say the webhook can't be read")
+	}
+}

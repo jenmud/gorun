@@ -65,7 +65,8 @@ func secretKeyPath(location string) string {
 	return filepath.Join(home, ".gorun", file)
 }
 
-// SecretKeyPath is the file that holds the key to the saved secrets. It is made with the first one.
+// SecretKeyPath is the file that holds the key to the saved secrets. It is made when gorun
+// first has something to encrypt.
 func (s *Store) SecretKeyPath() string { return s.keyPath }
 
 // secretKey is the key the secrets are encrypted with, and an id that tells it from others.
@@ -119,7 +120,7 @@ func makeSecretKey(path string) error {
 }
 
 // secretAAD ties a value to its name, so one row's value can't be passed off as another's.
-func secretAAD(name string) []byte { return []byte("gorun secret|" + name) }
+func secretAAD(name string) string { return "gorun secret|" + name }
 
 // SetSecret encrypts value and saves it as name, replacing the one there was, and returns the
 // name it was saved under.
@@ -139,46 +140,21 @@ func (s *Store) SetSecret(ctx context.Context, name, value, by string) (string, 
 		return "", errors.New("a secret is text: it can't have a carriage return or a zero byte in it")
 	}
 
-	saved, err := s.Secrets(ctx)
+	key, err := s.sealingKey(ctx)
 	if err != nil {
 		return "", err
 	}
-	key, err := readSecretKey(s.keyPath)
-	switch {
-	case errors.Is(err, fs.ErrNotExist) && len(saved) > 0:
-		return "", s.missingKey()
-	case errors.Is(err, fs.ErrNotExist) && envvars.Get(secretKeyEnv) != "":
-		// one made here could be gone with the container, when a mount was forgotten
-		return "", fmt.Errorf("%s names %s, which doesn't exist: make it with openssl rand -base64 32 > %s", secretKeyEnv, s.keyPath, s.keyPath)
-	case errors.Is(err, fs.ErrNotExist):
-		if err := makeSecretKey(s.keyPath); err != nil {
-			return "", fmt.Errorf("make the key to the secrets: %w", err)
-		}
-		key, err = readSecretKey(s.keyPath)
-	}
-	if err != nil {
-		return "", fmt.Errorf("the key to the secrets: %w", err)
-	}
-	// one key for all, so that a gorun with the wrong one is noticed now and not in a run
-	for _, old := range saved {
-		if !old.Readable {
-			return "", s.wrongKey()
-		}
-	}
-
-	nonce := make([]byte, key.aead.NonceSize())
-	_, _ = rand.Read(nonce)
-	sealed := base64.StdEncoding.EncodeToString(key.aead.Seal(nonce, nonce, []byte(value), secretAAD(name)))
+	sealed := key.encrypt(value, secretAAD(name))
 	cols := []string{"name", "value", "key_id", "updated_by", "updated_at"}
 	return name, s.exec(ctx, s.dialect.upsert("secrets", cols, cols[:1], cols[1:]), name, sealed, key.id, by, stamp(time.Now()))
 }
 
 func (s *Store) missingKey() error {
-	return fmt.Errorf("the key to the saved secrets, %s, is missing: put it back from a backup or the gorun that saved them, or delete the secrets and save them again", s.keyPath)
+	return fmt.Errorf("the key to the saved secrets, %s, is missing: put it back from a backup or the gorun that saved them, or if it is lost for good, run gorun secret reset and save them again", s.keyPath)
 }
 
 func (s *Store) wrongKey() error {
-	return fmt.Errorf("the key in %s isn't the one the saved secrets were encrypted with: copy that key here from the gorun that saved them, or delete the secrets and save them again", s.keyPath)
+	return fmt.Errorf("the key in %s isn't the one the saved secrets were encrypted with: copy that key here from the gorun that saved them, or if it is lost for good, run gorun secret reset and save them again", s.keyPath)
 }
 
 // Secret decrypts the secret called name, in any case. It returns false when there is none.
@@ -195,23 +171,12 @@ func (s *Store) Secret(ctx context.Context, name string) (string, bool, error) {
 	if err != nil {
 		return "", false, err
 	}
-	key, err := readSecretKey(s.keyPath)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return "", false, s.missingKey()
-	case err != nil:
-		return "", false, fmt.Errorf("the key to the secrets: %w", err)
-	case key.id != keyID:
-		return "", false, s.wrongKey()
+	key, err := s.keyFor(keyID)
+	if err != nil {
+		return "", false, err
 	}
-	raw, err := base64.StdEncoding.DecodeString(sealed)
-	if n := key.aead.NonceSize(); err == nil && len(raw) > n {
-		var plain []byte
-		if plain, err = key.aead.Open(nil, raw[:n], raw[n:], secretAAD(name)); err == nil {
-			return string(plain), true, nil
-		}
-	}
-	return "", false, errors.New("its saved value is damaged: save it again")
+	value, err := key.decrypt(sealed, secretAAD(name))
+	return value, err == nil, err
 }
 
 // Secrets lists the saved secrets by name, without their values.

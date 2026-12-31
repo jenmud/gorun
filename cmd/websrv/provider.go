@@ -16,6 +16,7 @@ import (
 
 // providerSetting is the settings row that keeps the provider an admin picked on the Assistant
 // page. When it is set, it wins over GORUN_LLM_URL, GORUN_LLM_MODEL and GORUN_LLM_API_KEY.
+// It holds the API key, so it is only read and written encrypted.
 const providerSetting = "assistant_provider"
 
 // Provider kinds.
@@ -83,7 +84,7 @@ func (a *app) savedProvider(ctx context.Context) (provider, bool) {
 	if a.store == nil {
 		return provider{}, false
 	}
-	v, ok, err := a.store.Setting(ctx, providerSetting)
+	v, ok, err := a.store.SecretSetting(ctx, providerSetting)
 	if err != nil || !ok || v == "" {
 		if err != nil {
 			slog.WarnContext(ctx, "read the assistant's provider", "error", err)
@@ -127,7 +128,7 @@ func (a *app) providerHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if r.PostFormValue("reset") == "1" {
 		if a.store != nil {
-			if err := a.store.SetSetting(ctx, providerSetting, ""); err != nil {
+			if err := a.store.SetSecretSetting(ctx, providerSetting, ""); err != nil {
 				redirectWith(w, r, "/assistant", "Couldn't forget it: "+err.Error(), true)
 				return
 			}
@@ -170,7 +171,7 @@ func (a *app) providerHandler(w http.ResponseWriter, r *http.Request) {
 	saved := " It's used until gorun stops: the history database isn't open, so it can't be kept."
 	if a.store != nil {
 		b, _ := json.Marshal(p)
-		if err := a.store.SetSetting(ctx, providerSetting, string(b)); err != nil {
+		if err := a.store.SetSecretSetting(ctx, providerSetting, string(b)); err != nil {
 			redirectWith(w, r, "/assistant", "Couldn't save it: "+err.Error(), true)
 			return
 		}

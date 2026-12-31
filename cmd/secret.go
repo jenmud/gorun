@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -44,6 +45,8 @@ func secretCommand(ctx context.Context, args []string) error {
 	switch {
 	case action == "list" && len(args) == 0:
 		return listSecrets(ctx, os.Stdout, st)
+	case action == "reset" && len(args) == 0:
+		return resetSecrets(ctx, os.Stdin, os.Stdout, st)
 	case action == "set" && len(args) == 1:
 		name, err := store.SecretName(args[0])
 		if err != nil {
@@ -69,7 +72,30 @@ func secretCommand(ctx context.Context, args []string) error {
 	case action == "set" || action == "rm" || action == "delete":
 		return usageErrorf("gorun secret %s needs one name, such as DB_PASSWORD", action)
 	}
-	return usageErrorf("gorun secret takes set NAME, list or rm NAME; see gorun help secret")
+	return usageErrorf("gorun secret takes set NAME, list, rm NAME or reset; see gorun help secret")
+}
+
+// resetSecrets deletes what was encrypted with a key that is lost, once the person types yes.
+func resetSecrets(ctx context.Context, in io.Reader, w io.Writer, st *store.Store) error {
+	names, err := st.Unreadable(ctx)
+	if err != nil {
+		return err
+	}
+	if len(names) == 0 {
+		fmt.Fprintln(w, "nothing to reset: gorun can read everything it saved")
+		return nil
+	}
+	fmt.Fprintf(w, "These can't be read with the key in %s:\n  %s\nIf you still have the right key, put it there instead. Type yes to delete them for good: ", st.SecretKeyPath(), strings.Join(names, "\n  "))
+	answer, _ := bufio.NewReader(in).ReadString('\n')
+	if strings.TrimSpace(answer) != "yes" {
+		fmt.Fprintln(w, "\nnothing deleted")
+		return nil
+	}
+	if err := st.ForgetUnreadable(ctx); err != nil {
+		return err
+	}
+	fmt.Fprintln(w, "deleted; save them again, and restart gorun web if it is running")
+	return nil
 }
 
 // readSecret reads a secret's value: typed, without showing it, or from a file or a pipe.
@@ -128,7 +154,7 @@ func listSecrets(ctx context.Context, w io.Writer, st *store.Store) error {
 		return err
 	}
 	if unreadable {
-		fmt.Fprintf(w, "\nThe key they were encrypted with isn't in %s. Copy it there from the gorun that saved them, or delete them and save them again.\n", st.SecretKeyPath())
+		fmt.Fprintf(w, "\nThe key they were encrypted with isn't in %s. Copy it there from the gorun that saved them, or if it is lost for good, run gorun secret reset and save them again.\n", st.SecretKeyPath())
 	}
 	return nil
 }

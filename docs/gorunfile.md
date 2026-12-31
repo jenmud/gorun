@@ -347,7 +347,7 @@ envvars = { DEPLOY_KEY = "$DEPLOY_KEY" }
 
 **How it is kept.** Secrets are encrypted (AES-256-GCM) in the [history database](storage.md). The key
 is a file of its own, `gorun-secret.key`, which gorun makes beside the SQLite database (normally in
-`~/.gorun`) with the first secret. **Back that file up:** without it the secrets can't be read, and
+`~/.gorun`) when it first needs one. **Back that file up:** without it the secrets can't be read, and
 have to be saved again. gorun never shows a saved value: replace it if you have lost it. See
 [the key](storage.md#the-key-for-saved-secrets).
 

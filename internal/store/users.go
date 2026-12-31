@@ -2,9 +2,7 @@ package store
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"time"
 )
@@ -73,22 +71,4 @@ func (s *Store) DeleteUser(ctx context.Context, name string) error {
 func (s *Store) CountUsers(ctx context.Context) (users, admins int, err error) {
 	err = s.queryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(admin), 0) FROM users`).Scan(&users, &admins)
 	return users, admins, err
-}
-
-// SessionKey is the key that signs the web UI's sessions. It is made the first time it is asked
-// for and kept, so every gorun on this database accepts the same sessions, after a restart too.
-func (s *Store) SessionKey(ctx context.Context) ([]byte, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return nil, err
-	}
-	// whichever gorun saves one first wins; the rest read it
-	if err := s.exec(ctx, s.dialect.upsert("settings", []string{"name", "value"}, []string{"name"}, nil), "session_key", hex.EncodeToString(b)); err != nil {
-		return nil, err
-	}
-	var v string
-	if err := s.queryRow(ctx, `SELECT value FROM settings WHERE name = ?`, "session_key").Scan(&v); err != nil {
-		return nil, err
-	}
-	return hex.DecodeString(v)
 }

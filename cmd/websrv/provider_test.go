@@ -30,6 +30,9 @@ func TestProviderSwitchesAndIsKept(t *testing.T) {
 	if _, ok := g.assistant.Engine.(*gorun.ClaudeEngine); !ok || g.engine != nil || g.assistant.Model != gorun.DefaultClaudeModel {
 		t.Fatalf("not switched to Claude: %+v", g.assistant)
 	}
+	if v, _, err := a.store.Setting(ctx, providerSetting); err != nil || strings.Contains(v, "sk-ant") || !strings.HasPrefix(v, "sealed:") {
+		t.Errorf("the API key is kept as %q, %v", v, err)
+	}
 	// a restart reads it back
 	if p := a.startProvider(ctx); p.Kind != providerClaude || p.APIKey != "sk-ant-secret" || !p.Saved {
 		t.Fatalf("after a restart: %+v", p)

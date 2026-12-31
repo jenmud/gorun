@@ -157,9 +157,9 @@ var commands = []command{
 		},
 	},
 	{
-		name: "secret", args: "[set NAME|list|rm NAME]", summary: "save passwords, tokens and keys, encrypted, for tasks to use",
+		name: "secret", args: "[set NAME|list|rm NAME|reset]", summary: "save passwords, tokens and keys, encrypted, for tasks to use",
 		about: "Saves secrets, encrypted, in the history database, where the web UI's Secrets page shows their names too. A task reads one by name, envvars = { DB_PASSWORD = \"$DB_PASSWORD\" }, and runs hide its value from their output, the history and webhooks. No command shows a saved value.\n\n" +
-			"  gorun secret set NAME         asks for the value, without showing it\n  gorun secret set NAME < FILE  reads it from a file, such as a private key\n  gorun secret list             the names, and when each was saved\n  gorun secret rm NAME          deletes one",
+			"  gorun secret set NAME         asks for the value, without showing it\n  gorun secret set NAME < FILE  reads it from a file, such as a private key\n  gorun secret list             the names, and when each was saved\n  gorun secret rm NAME          deletes one\n  gorun secret reset            when the key file is lost: deletes what can't be read, after asking",
 		maxArgs: -1, file: noFile,
 	},
 	{name: "version", summary: "print the version", about: "Prints gorun's version.", file: noFile},

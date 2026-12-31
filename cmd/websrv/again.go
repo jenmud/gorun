@@ -97,8 +97,39 @@ func (a *app) runAgain(w http.ResponseWriter, r *http.Request, id, path string) 
 	}
 	cfg.Origin = webOrigin(r)
 	cfg.CheckOnly = d.CheckOnly
-	a.launch(cfg, "web", servers)
-	redirectWith(w, r, "/", startedOn(len(servers)), false)
+	a.launchWeb(w, r, cfg, servers)
+}
+
+// runChanges runs for real what the dry run id on Live found to do, on the servers with something to
+// change. It takes the dry run's place on the page.
+func (a *app) runChanges(w http.ResponseWriter, r *http.Request, id, path string) {
+	a.mu.Lock()
+	changes, ok := a.dash.Changes(id)
+	same := ok && sameGorunfile(&store.RunDetail{Origin: a.dash.Processes[id].Origin}, path)
+	a.mu.Unlock()
+	why := ""
+	switch {
+	case !ok:
+		why = "That dry run is no longer on this page. Start it again from Run."
+	case !same:
+		why = "To run these changes from here, open the Gorunfile the dry run used first."
+	case len(changes) == 0:
+		why = "That dry run found nothing to change."
+	}
+	if why != "" {
+		redirectWith(w, r, "/", why, true)
+		return
+	}
+	cfg, servers, err := planAgain(a.newConfig(), path, changes)
+	if err != nil {
+		redirectWith(w, r, "/", err.Error(), true)
+		return
+	}
+	cfg.Origin = webOrigin(r)
+	a.mu.Lock()
+	a.dash.Remove(id)
+	a.mu.Unlock()
+	a.launchWeb(w, r, cfg, servers)
 }
 
 // planAgain loads the saved Gorunfile into cfg and gives each server in again its own tasks to

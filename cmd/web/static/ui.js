@@ -324,6 +324,15 @@ function gorunFilterKey(event, input, listId) {
 (function () {
 	var open = new Set();
 	try { JSON.parse(sessionStorage.getItem('gorunOpen') || '[]').forEach(function (k) { open.add(k); }); } catch (e) {}
+	// a run started from the web UI opens on Live, once
+	var started = location.pathname === '/' && new URLSearchParams(location.search).get('open');
+	if (started) {
+		open.add(started);
+		save();
+		var at = new URL(location.href);
+		at.searchParams.delete('open');
+		history.replaceState(history.state, '', at);
+	}
 	function save() { try { sessionStorage.setItem('gorunOpen', JSON.stringify(Array.from(open))); } catch (e) {} }
 	document.addEventListener('click', function (ev) {
 		var sum = ev.target.closest && ev.target.closest('summary');
@@ -635,6 +644,7 @@ function gorunRunPicker(form) {
 	function say() {
 		var what = form.elements.what.value, how = form.elements.how.value;
 		var servers = ticked('server'), items = what === 'usual' ? [] : ticked(what === 'bundle' ? 'bundle' : 'task');
+		form.querySelector('[data-run-label]').textContent = how === 'check' ? 'Dry run' : 'Run now';
 		var verb = how === 'check' ? 'Checks ' : 'Runs ';
 		var after = how === 'check' ? ', and changes nothing.' : how === 'force' ? ', even what is already done.' : '.';
 		if (what !== 'usual' && !items.length) { summary.textContent = what === 'bundle' ? 'Pick a bundle to run.' : 'Pick at least one task.'; return; }

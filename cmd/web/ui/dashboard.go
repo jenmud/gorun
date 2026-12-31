@@ -344,7 +344,7 @@ func notRun(p *ProcessState, srv *ServerInfo, t *TaskInfo) bool {
 }
 
 // serverSummary is the one line a collapsed server shows: the step it is on, or how they went.
-func serverSummary(srv *ServerInfo) string {
+func serverSummary(p *ProcessState, srv *ServerInfo) string {
 	total := len(srv.Order)
 	if srv.Error != "" {
 		return "failed to connect · " + tasksNotRun(total)
@@ -368,6 +368,9 @@ func serverSummary(srv *ServerInfo) string {
 		return cmp.Or(t.Description, t.Name)
 	}
 	line := itoa(done) + " of " + plural(total, "step") + " done"
+	if p.CheckOnly && done == total && len(failed) == 0 {
+		return willChange(countDryRun(srv))
+	}
 	if done == total && total > 1 {
 		line = "All " + line[strings.Index(line, " of ")+4:]
 	}
@@ -385,6 +388,17 @@ func serverSummary(srv *ServerInfo) string {
 		line += " · " + itoa(len(failed)) + " failed"
 	}
 	return line
+}
+
+// serverLineClass colours that line: red for a failure, amber when a dry run found changes.
+func serverLineClass(p *ProcessState, srv *ServerInfo) string {
+	switch {
+	case serverHasFailed(srv):
+		return "text-red-300"
+	case p.CheckOnly && countDryRun(srv).Change > 0:
+		return "text-amber-300"
+	}
+	return "text-zinc-400"
 }
 
 // serverNotRunNote says how many of the server's tasks did not run.
@@ -452,11 +466,18 @@ func stepStatus(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) stri
 	case t.State == store.StateSkipped:
 		return "Skipped"
 	case t.State == store.StateWouldRun:
-		return "Would run"
+		status := "Will change"
+		if planCheck(t) == "" {
+			status = "Will run: it has no check to tell if it is already done"
+		}
+		if d := e.task(srv, t); d > 0 {
+			status += ", usually " + formatDuration(d)
+		}
+		return status
 	case t.State == store.StateUnchanged && t.Duration <= 0:
-		return "Already in place"
+		return "Already done"
 	case t.State == store.StateUnchanged:
-		return "Already in place, checked in " + took
+		return "Already done, checked in " + took
 	case t.State == store.StateFailed && t.Duration <= 0:
 		return "Failed"
 	case t.State == store.StateFailed:
@@ -467,6 +488,82 @@ func stepStatus(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) stri
 		return "Took " + took + ", " + usually
 	}
 	return "Took " + took
+}
+
+// DryRun is what a check-only run found: the steps that would change something, and the rest.
+type DryRun struct {
+	Total, Change int
+	Servers       int  // servers with a step to change
+	Unsure        bool // one of the steps to change has no check, so it may be done already
+}
+
+func countDryRun(servers ...*ServerInfo) DryRun {
+	var c DryRun
+	for _, srv := range servers {
+		before := c.Change
+		for _, t := range srv.Tasks {
+			c.Total++
+			if t.State == store.StateWouldRun {
+				c.Change++
+				c.Unsure = c.Unsure || planCheck(t) == ""
+			}
+		}
+		if c.Change > before {
+			c.Servers++
+		}
+	}
+	return c
+}
+
+// dryRunOf is what the finished check-only run p found.
+func dryRunOf(p *ProcessState) DryRun {
+	servers := make([]*ServerInfo, 0, len(p.Servers))
+	for _, srv := range p.Servers {
+		servers = append(servers, srv)
+	}
+	return countDryRun(servers...)
+}
+
+// willChange says how many steps have something to do.
+func willChange(c DryRun) string {
+	switch {
+	case c.Change == 0:
+		return "Nothing to change"
+	case c.Unsure:
+		return itoa(c.Change) + " of " + plural(c.Total, "step") + " will run"
+	}
+	return itoa(c.Change) + " of " + plural(c.Total, "step") + " will change"
+}
+
+// runChangesLabel is the button that does what a dry run found.
+func runChangesLabel(c DryRun) string {
+	if c.Unsure {
+		return "Run " + plural(c.Change, "step")
+	}
+	return "Run " + plural(c.Change, "change")
+}
+
+// Changes lists the servers the dry run uuid found something to do on, each with all its steps: a
+// change may give a later step something to do, and the checks skip the rest. It reports whether
+// uuid is a finished dry run on the page.
+func (s *DashboardState) Changes(uuid string) ([]AgainServer, bool) {
+	p := s.Processes[uuid]
+	if p == nil || !p.CheckOnly || !p.Finished {
+		return nil, false
+	}
+	var out []AgainServer
+	for _, name := range p.ServerOrder {
+		if srv := p.Servers[name]; countDryRun(srv).Change > 0 {
+			out = append(out, AgainServer{Name: name, Tasks: slices.Clone(srv.Order)})
+		}
+	}
+	return out, true
+}
+
+// Remove takes a run off the page.
+func (s *DashboardState) Remove(uuid string) {
+	delete(s.Processes, uuid)
+	s.ProcessOrder = slices.DeleteFunc(s.ProcessOrder, func(id string) bool { return id == uuid })
 }
 
 // runningWord says which part of a running step is going on.

@@ -252,6 +252,7 @@
 	.step-skipped { @apply bg-amber-500/20 text-amber-300; }
 
 	.step-dot:is(.step-done, .step-unchanged) { @apply bg-emerald-500; }
+	.step-dot.step-unchanged { opacity: 0.5; }
 	.step-dot.step-failed { @apply bg-red-500; }
 	.step-dot:is(.step-skipped, .step-would) { @apply bg-amber-400; }
 

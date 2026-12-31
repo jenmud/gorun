@@ -111,7 +111,7 @@ templ HelpPage() {
 			@helpStep(14, "run", "Run it", "run.webp", "Ticking servers and a bundle on Run, then watching them on Live") {
 				<p><a href="/run">Run</a> asks three things. <strong>Where?</strong> Tick the servers. <strong>What?</strong> Their usual tasks, a bundle, or tasks you pick. <strong>How?</strong> Normal suits most runs. <strong>What will run</strong> then has a line for each server: click it for its tasks as numbered steps, in the order they run. The bar at the bottom sums it up; press <strong>Run now</strong>.</p>
 				<ul class="list-disc space-y-1 pl-5">
-					<li><strong>Check only</strong> is a dry run: only the checks run, and each task says whether it would.</li>
+					<li><strong>Check only</strong> is a dry run: it changes nothing, and each step on Live says <strong>Already done</strong> or <strong>Will change</strong>. <strong>Run 4 changes</strong> then does them. A step without a check says it will run, as gorun can't tell.</li>
 					<li><strong>Force</strong> runs every task, even when its check says there is nothing to do.</li>
 				</ul>
 				<p>Runs read the saved Gorunfile, so save first.</p>

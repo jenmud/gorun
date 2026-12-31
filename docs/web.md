@@ -505,8 +505,11 @@ total of a server with one. With more than six servers, those with the same step
 
 The run starts and the page moves to **Live** to watch it. **Force** runs every task even when its
 [check](gorunfile.md#checks-run-only-when-needed) says there is nothing to do, and **Check only**
-is a dry run that only runs the checks: its tasks end *unchanged* or *would run*, and the run is
-marked *check only*. Runs read the saved Gorunfile, so save first. A run that can't start stays
+is a dry run that only runs the checks, so it is worth a look before a big change. On **Live** each step
+then says **Already done** or **Will change**, each server's line says how many will (*2 of 4 steps will
+change*, or *Nothing to change*), and the run is marked *check only*. **Run 4 changes** on the run does
+them for real, on just the servers with something to change; what is already done is checked again and
+skipped. A step without a check says **Will run**, as gorun can't tell whether it is done. Runs read the saved Gorunfile, so save first. A run that can't start stays
 on the Run page and says why. A ticked server marked *no tasks of its own* needs tasks ticked too,
 or some picked for it on **Servers**; the page links to its form.
 

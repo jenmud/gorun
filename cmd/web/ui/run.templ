@@ -154,7 +154,7 @@ templ runPicker(d RunPageData) {
 			<p data-run-summary aria-live="polite" class="min-w-0 flex-1 text-sm text-zinc-300">Watch it on Live once it starts.</p>
 			<button type="submit" disabled?={ !d.NATSOK || !viewer(ctx).CanRun } class="btn btn-primary shrink-0 px-6">
 				@icon("run")
-				Run now
+				<span data-run-label>Run now</span>
 			</button>
 		</div>
 	</form>

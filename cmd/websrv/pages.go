@@ -181,6 +181,10 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 		a.runAgain(w, r, id, path)
 		return
 	}
+	if id := r.PostFormValue("changes"); id != "" {
+		a.runChanges(w, r, id, path)
+		return
+	}
 	cfg, servers, err := planRun(a.newConfig(), path, r.Form["server"], r.Form["task"], r.Form["bundle"])
 	if err != nil {
 		back := "/run"
@@ -196,8 +200,13 @@ func (a *app) startRunHandler(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/run", err.Error(), true)
 		return
 	}
-	a.launch(cfg, "web", servers)
-	redirectWith(w, r, "/", startedOn(len(servers)), false)
+	a.launchWeb(w, r, cfg, servers)
+}
+
+// launchWeb starts a run and goes to Live, where it is opened.
+func (a *app) launchWeb(w http.ResponseWriter, r *http.Request, cfg *gorun.Config, servers []gorun.Server) {
+	id := a.launch(cfg, "web", servers)
+	redirectWith(w, r, "/?open="+url.QueryEscape(id), startedOn(len(servers)), false)
 }
 
 func startedOn(servers int) string {

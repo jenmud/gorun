@@ -321,3 +321,36 @@ func TestDashboardShowsAServersStepsAndABarForTheOneRunning(t *testing.T) {
 		}
 	}
 }
+
+func TestADryRunOffersToRunItsChanges(t *testing.T) {
+	var state DashboardState
+	state.Apply(store.Event{Type: "process_started", GorunUUID: "r", CheckOnly: true})
+	for srv, last := range map[string]int{"web-1": store.StateWouldRun, "web-2": store.StateUnchanged} {
+		state.Apply(store.Event{Type: "plan", GorunUUID: "r", Server: srv, Tasks: []string{"a", "b"},
+			TaskMeta: []store.TaskMeta{{Name: "a", Check: "true"}, {Name: "b", Check: "true"}}})
+		state.Apply(store.Event{Type: "task", GorunUUID: "r", Server: srv, Task: "a", State: store.StateUnchanged})
+		state.Apply(store.Event{Type: "task", GorunUUID: "r", Server: srv, Task: "b", State: last})
+	}
+	if _, ok := state.Changes("r"); ok {
+		t.Error("a dry run still going has no changes to run yet")
+	}
+	state.Apply(store.Event{Type: "process_finished", GorunUUID: "r", Success: true})
+
+	var buf bytes.Buffer
+	if err := Dashboard(state).Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"1 of 2 steps will change", "Nothing to change", "1 of 4 steps will change on 1 server", "Run 1 change", `name="changes" value="r"`} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("dashboard does not contain %q", want)
+		}
+	}
+	changes, ok := state.Changes("r")
+	if !ok || len(changes) != 1 || changes[0].Name != "web-1" || strings.Join(changes[0].Tasks, ",") != "a,b" {
+		t.Errorf("changes = %+v, %v, want every step of web-1", changes, ok)
+	}
+	state.Remove("r")
+	if _, ok := state.Changes("r"); ok || len(state.ProcessOrder) != 0 {
+		t.Error("the run is still on the page")
+	}
+}

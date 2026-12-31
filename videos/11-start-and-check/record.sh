@@ -111,7 +111,7 @@ if [ -n "${SETUP_SSH_USER:-}" ] && sshd=$(command -v sshd || ls /usr/sbin/sshd 2
   trap 'kill $sshd_pid 2>/dev/null; stop_ours "$work"; rm -rf "$work"' EXIT
   setup_ssh=127.0.0.1:$((port + 1))
 fi
-(KEEP_NATS=1 GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" web > "$work/serve.log" 2>&1 &)
+(KEEP_NATS=1 GORUN_ADMIN_PASSWORD=demo-password-admin GORUN_ADDRESS=127.0.0.1:$port as_dev "$G" web > "$work/serve.log" 2>&1 &)
 for _ in $(seq 60); do curl -fsS "http://127.0.0.1:$port/" >/dev/null 2>&1 && break; sleep 0.5; done
 cp "$here/capture.mjs" "$PW/capture-11.mjs"; (cd "$PW" && SETUP_SSH=${setup_ssh:-} SETUP_SSH_USER=${SETUP_SSH_USER:-} node capture-11.mjs "http://127.0.0.1:$port" "$out")
 if [ -n "${setup_ssh:-}" ]; then cp "$out"/web-setup-*.png "$here/setup/"; else cp "$here"/setup/web-setup-*.png "$out/"; fi

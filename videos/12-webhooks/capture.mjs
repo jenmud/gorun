@@ -55,11 +55,14 @@ const go = async (path, wait = 1200) => { await p.goto(base + path); await p.wai
 const top = async () => { await p.evaluate(() => scrollTo(0, 0)); };
 const save = (name, v) => fs.writeFileSync(`${out}/${name}`, typeof v === "string" ? v : JSON.stringify(v, null, 2) + "\n");
 
-// the first user turns the login on, signed in: making a token needs a signed-in user
+// admin, whose password record.sh sets, adds alice: making a token needs a signed-in user
+await p.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
 await go("/users");
 await p.fill("form[action='/users/add'] input[name=name]", "alice");
 await p.fill("form[action='/users/add'] input[name=password]", "demo-password-alice");
+await p.check("form[action='/users/add'] input[name=admin]");
 await Promise.all([p.waitForNavigation(), p.click("form[action='/users/add'] button")]);
+await p.request.post(base + "/login", { form: { name: "alice", password: "demo-password-alice", next: "/" } });
 
 await go("/webhooks"); await shot("page-empty");
 

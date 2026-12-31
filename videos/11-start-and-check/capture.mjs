@@ -10,9 +10,10 @@ const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
 const go = async (path, wait = 1200) => { await p.goto(base + path); await p.waitForTimeout(wait); };
 const top = async () => { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); };
 
-// running needs a signed-in user: the first one added turns the login on, signed in
+// running needs a signed-in user: admin, whose password record.sh sets, adds one
 const form = { name: "dev", password: "demo-password" };
-await p.request.post(base + "/users/add", { form });
+await p.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
+await p.request.post(base + "/users/add", { form: { ...form, admin: "on" } });
 await p.request.post(base + "/login", { form: { ...form, next: "/" } });
 
 await go("/catalog"); await shot("web-library");

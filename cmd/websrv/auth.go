@@ -43,6 +43,8 @@ type who struct {
 	Name  string
 	Admin bool // may manage users and the assistant's models
 	Proxy bool // signed in by an auth proxy, so there is no sign out here
+	// NewPassword is set until they replace the password gorun generated for them.
+	NewPassword bool
 }
 
 // auth decides who may change things. Anyone may look. Signed-in users may start and cancel
@@ -179,7 +181,7 @@ func (au *auth) user(r *http.Request) who {
 	if err != nil || !found || fp != fingerprint(u.PasswordHash) {
 		return who{}
 	}
-	return who{Name: u.Name, Admin: u.Admin}
+	return who{Name: u.Name, Admin: u.Admin, NewPassword: u.NewPassword}
 }
 
 // fingerprint ties a session to the password it was signed in with, so changing the password
@@ -246,7 +248,7 @@ func (au *auth) signIn(ctx context.Context, name, password string) (who, string,
 	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
 		return who{}, "", false
 	}
-	return who{Name: u.Name, Admin: u.Admin}, u.PasswordHash, true
+	return who{Name: u.Name, Admin: u.Admin, NewPassword: u.NewPassword}, u.PasswordHash, true
 }
 
 // startSession signs the browser in as w.
@@ -298,6 +300,10 @@ func (a *app) guard(next http.Handler) http.Handler {
 			return
 		}
 		read := r.Method == http.MethodGet || r.Method == http.MethodHead
+		if (!read || opensPage(r) || adminOnly(r.URL.Path)) && !slices.Contains(newPasswordPaths, r.URL.Path) && a.auth.user(r).NewPassword {
+			needNewPassword(w, r)
+			return
+		}
 		if !read && slices.Contains(runPaths, r.URL.Path) {
 			u := a.auth.user(r)
 			switch {
@@ -343,6 +349,11 @@ func (a *app) guard(next http.Handler) http.Handler {
 // deny answers each kind of request in the shape its page reads: JSON, a form's page, or HTML
 // the page puts in place.
 func deny(w http.ResponseWriter, r *http.Request, msg string) {
+	denyWith(w, r, msg, "/login", "Sign in")
+}
+
+// denyWith is deny with the page that helps and its link's words.
+func denyWith(w http.ResponseWriter, r *http.Request, msg, href, link string) {
 	switch {
 	case strings.HasPrefix(r.Header.Get("Content-Type"), "application/json"):
 		w.Header().Set("Content-Type", "application/json")
@@ -360,7 +371,7 @@ func deny(w http.ResponseWriter, r *http.Request, msg string) {
 	default:
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusForbidden)
-		_, _ = w.Write([]byte(`<p class="rounded border border-red-900/60 bg-red-950/30 px-2 py-1 text-red-300">` + msg + ` <a href="/login" class="underline">Sign in</a></p>`))
+		_, _ = w.Write([]byte(`<p class="rounded border border-red-900/60 bg-red-950/30 px-2 py-1 text-red-300">` + msg + ` <a href="` + href + `" class="underline">` + link + `</a></p>`))
 	}
 }
 
@@ -377,6 +388,7 @@ func (a *app) loginPage(w http.ResponseWriter, r *http.Request) {
 	d := a.loginData(localPath(r.URL.Query().Get("next")), "")
 	// with no login yet, the page says how to set one up rather than sending the visitor away
 	d.Setup = !a.auth.on()
+	d.FirstStart = a.auth.firstAdminWaiting(r.Context())
 	a.page(w, r, "Sign in", "", ui.LoginPage(d))
 }
 
@@ -406,6 +418,9 @@ func (a *app) loginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	a.auth.startSession(w, r, u.Name, secret)
 	slog.InfoContext(r.Context(), "web sign in", "user", u.Name, "client", r.RemoteAddr)
+	if u.NewPassword {
+		next = "/password?" + url.Values{"next": {next}}.Encode()
+	}
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 

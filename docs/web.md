@@ -74,7 +74,7 @@ If the address is taken, it prints `gorun: listen <addr>: <err>` and exits with 
 | Setting | Default | What it does |
 |---|---|---|
 | `GORUN_ADDRESS` | `:8080` | address to listen on |
-| `GORUN_ADMIN_PASSWORD` | unset | a password that signs in as `admin`; or add users on the Users page, see [signing in](#signing-in) |
+| `GORUN_ADMIN_PASSWORD` | unset | a password that signs in as `admin`; unset, the first start generates one, see [signing in](#signing-in) |
 | `GORUN_ADMINS` | unset | users an auth proxy signs in who are admins |
 | `GORUN_DB_PATH` | `~/.gorun/gorun.db` | history database: an SQLite file, or a `postgres://` or `mysql://` URL (see [storage](storage.md)) |
 | `GORUN_NATS_CLIENT_URL` | none | a NATS server to use; when it is on this machine and not running, the embedded server starts there |
@@ -119,16 +119,37 @@ the pick, and **browser** at the top of the list goes back to following the brow
 
 **Running tasks always needs a signed-in user**, so every run started from the web UI records who
 started it (its **Web user**, shown first on the run in Live and History, and sent to
-OpenTelemetry as `enduser.id`). With no login set up, the header shows **Set up login**, and the
-sign in page and the Run page say to add the first user on the Users page (the first one is an
-admin) or to set `GORUN_ADMIN_PASSWORD`.
+OpenTelemetry as `enduser.id`).
 
-Without a login, anyone who can reach the port can browse folders, edit the Gorunfile and download
-models, and the web UI listens on all interfaces by default. There are three ways to turn the
-login on; any of them can be used together.
+### The first time you start gorun web
 
-**Users.** Open the **Users** page and add the first user. They are an admin, and the browser
-that added them is signed in as them; from then on, changes need signing in. An admin adds more
+When nobody is an admin yet, `gorun web` makes a user called `admin` and prints a generated password
+where it starts:
+
+```
+There is no admin yet, so gorun made one. Sign in at http://localhost:8080/login with:
+  name       admin
+  password   k7pq-2mxd-w4ra-n6tz
+It asks you to choose your own password. Until you do, each start makes a new one.
+```
+
+1. Find the password. In Docker it is in the container's output: `docker logs gorun`, or
+   `docker compose logs gorun`, where `gorun` is the container's or the service's name.
+2. Press **Sign in** and use `admin` and that password.
+3. Choose your own password. Nothing else can be changed until you do.
+
+The password shows only there: it is not in the log file, and the history database keeps only its
+hash. If you lose it before you have chosen your own, restart gorun and use the new one it prints.
+
+gorun does this only when there is no admin. It leaves everything as it is when a user on the Users page
+is an admin, or when `GORUN_ADMIN_PASSWORD`, `GORUN_ADMINS` or `GORUN_PROXY_USERS` is set. A gorun you
+upgrade that never had a login gets one the next time it starts.
+
+### Ways to sign in
+
+Any of these can be used together.
+
+**Users.** An admin opens the **Users** page and adds more
 users there, each a plain user or an admin, sets their passwords and deletes them. Users are kept
 in the history database, whichever it is (SQLite, Postgres or MySQL, see [storage](storage.md)),
 with their passwords as bcrypt hashes; every gorun on the same database shares them.
@@ -173,7 +194,11 @@ The startup message's `login` line says which of these is on. Serve over HTTPS (
 is the usual way) so passwords and cookies aren't sent in the clear; the cookie is marked
 `Secure` when gorun sees HTTPS or `X-Forwarded-Proto: https`.
 
-> **Without a login** keep the web UI on a trusted network, or set
+> **If the history database doesn't open**, no user can be kept, so there is no login unless
+> `GORUN_ADMIN_PASSWORD` or an auth proxy gives one, and anyone who can reach the port can edit the
+> Gorunfile. The startup message's `login` line says so.
+
+> **To keep the web UI off the network** set
 > `GORUN_ADDRESS=127.0.0.1:8080` and reach it over an SSH tunnel:
 > `ssh -L 8080:127.0.0.1:8080 you@gorun-host`.
 
@@ -207,9 +232,10 @@ them. Local tasks run with the image's `/bin/sh`. Tasks over SSH need a key
 without a passphrase mounted into the container, readable by the `gorun` user, with the servers'
 `identityfile` naming it.
 
-> **Set a login.** A published port gives anyone who can reach it the web UI. Pass
-> `-e GORUN_ADMIN_PASSWORD` (see [signing in](#signing-in)), or publish it only on a trusted
-> network, for example `-p 127.0.0.1:8080:8080`.
+> **Signing in.** The first start prints a password for `admin`: `docker logs gorun` shows it, with your
+> container's name. To set your own from the start, pass `-e GORUN_ADMIN_PASSWORD` (see
+> [signing in](#signing-in)). A published port lets anyone who can reach it look at every page, so
+> publish it only on a trusted network, for example `-p 127.0.0.1:8080:8080`.
 
 ### Secrets in Docker
 

@@ -185,7 +185,7 @@ func run(configPath, logPath string, live bool) error {
 			log.Printf("gorun web: subscribed to %s", a.topic)
 		}
 	}
-	info := startupInfo{nats: a.nats, topic: a.topic, dbPath: dbPath, dbErr: dbErr, logPath: logPath, noFile: a.noFile, login: a.auth.describe()}
+	info := startupInfo{nats: a.nats, topic: a.topic, dbPath: dbPath, dbErr: dbErr, logPath: logPath, noFile: a.noFile}
 	if configPath != "" {
 		info.cfgErr = a.loadConfig(configPath)
 		if info.cfgErr != nil {
@@ -233,6 +233,13 @@ func run(configPath, logPath string, live bool) error {
 	return listenAndServe(srv, addr, func(bound net.Addr) {
 		log.Printf("gorun web listening on %s", bound)
 		info.listen = bound.String()
+		// only once the port is ours: a start that fails must not replace a password another gorun
+		// on this database has shown
+		var err error
+		if info.adminPassword, err = a.auth.firstAdmin(context.Background()); err != nil {
+			log.Printf("gorun web: no admin password generated: %v", err)
+		}
+		info.login = a.auth.describe()
 		startupMessage(os.Stdout, info)
 	})
 }
@@ -291,6 +298,8 @@ func (a *app) routes() *http.ServeMux {
 	mux.HandleFunc("GET /login", a.loginPage)
 	mux.HandleFunc("POST /login", a.loginHandler)
 	mux.HandleFunc("POST /logout", a.logoutHandler)
+	mux.HandleFunc("GET /password", a.passwordPage)
+	mux.HandleFunc("POST /password", a.choosePasswordHandler)
 	mux.HandleFunc("GET /users", a.usersPage)
 	mux.HandleFunc("POST /users/add", a.addUserHandler)
 	mux.HandleFunc("POST /users/password", a.setPasswordHandler)

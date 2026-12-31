@@ -30,7 +30,7 @@ if sshd=$(command -v sshd || ls /usr/sbin/sshd 2>/dev/null); then
   trap 'kill $sshd_pid 2>/dev/null; pkill -f "$work/gorun" 2>/dev/null || true; rm -rf "$work"' EXIT
   setup_ssh=127.0.0.1:$sport
 fi
-(cd "$work" && unshare --map-root-user --uts --mount sh -c "mount --bind '$work/os-release' /etc/os-release && mount -t tmpfs tmpfs /home && mkdir -p /home/dev/.ssh && cp '$work/ssh/'id_ed25519* /home/dev/.ssh/ 2>/dev/null; hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_CACHE_DIR=$work/cache GORUN_DB_PATH='$work/h.db' GORUN_LOG_FILE='$work/g.log' GORUN_ADDRESS=127.0.0.1:$port '$work/gorun' web" > "$work/srv.log" 2>&1 &)
+(cd "$work" && unshare --map-root-user --uts --mount sh -c "mount --bind '$work/os-release' /etc/os-release && mount -t tmpfs tmpfs /home && mkdir -p /home/dev/.ssh && cp '$work/ssh/'id_ed25519* /home/dev/.ssh/ 2>/dev/null; hostname laptop && exec env HOME=/home/dev USER=dev LOGNAME=dev GORUN_ADMIN_PASSWORD=demo-password-admin GORUN_CACHE_DIR=$work/cache GORUN_DB_PATH='$work/h.db' GORUN_LOG_FILE='$work/g.log' GORUN_ADDRESS=127.0.0.1:$port '$work/gorun' web" > "$work/srv.log" 2>&1 &)
 for _ in $(seq 40); do curl -fsS "http://127.0.0.1:$port/" >/dev/null 2>&1 && break; sleep 0.5; done
 cp "$here/help.mjs" "$PW/help.mjs"
 (cd "$PW" && SETUP_SSH=$setup_ssh SETUP_SSH_USER=${SETUP_SSH_USER:-$(id -un)} node help.mjs "http://127.0.0.1:$port" "$work/cap" "$here/help/Gorunfile")

@@ -35,11 +35,14 @@ const live = async (name) => {
 const text = (t, ms = 20000) => p.getByText(t).first().waitFor({ timeout: ms });
 const save = async () => Promise.all([p.waitForNavigation(), p.click("form[action='/bundles/edit'] button:has-text('Save bundle')")]);
 
-// the first user turns the login on, signed in: a run needs a signed-in user
+// admin, whose password record.sh sets, adds alice: a run needs a signed-in user
+await p.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
 await go("/users");
 await p.fill("form[action='/users/add'] input[name=name]", "alice");
 await p.fill("form[action='/users/add'] input[name=password]", "demo-password-alice");
+await p.check("form[action='/users/add'] input[name=admin]");
 await Promise.all([p.waitForNavigation(), p.click("form[action='/users/add'] button")]);
+await p.request.post(base + "/login", { form: { name: "alice", password: "demo-password-alice", next: "/" } });
 await go("/webhooks");
 await p.fill("form[action='/webhooks/add'] input[name=name]", "team-channel");
 await p.fill("form[action='/webhooks/add'] input[name=url]", `http://127.0.0.1:${rxPort}/`);

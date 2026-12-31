@@ -8,6 +8,7 @@ type LoginPageData struct {
 	Error         string
 	Form          bool // there are users or an admin password to sign in with
 	AdminPassword bool // GORUN_ADMIN_PASSWORD is set, which signs in as admin
+	FirstStart    bool // admin still has the password gorun generated and printed when it started
 	Setup         bool // no login is set up yet: there is no user and no admin password
 }
 
@@ -26,6 +27,9 @@ templ LoginPage(d LoginPageData) {
 				<li>Or start <span class="font-mono">gorun web</span> with <span class="font-mono">GORUN_ADMIN_PASSWORD</span> set, which signs in as <span class="font-mono">admin</span>.</li>
 			</ul>
 		} else if d.Form {
+			if d.FirstStart {
+				<p class="notice notice-warn mt-4">First time here? Sign in as <span class="font-mono">admin</span> with the password gorun printed when it started. In Docker, <span class="font-mono">docker logs</span> and the container's name shows it.</p>
+			}
 			<form method="post" action="/login" class="mt-4 space-y-3">
 				<input type="hidden" name="next" value={ d.Next }/>
 				<label class="block text-sm text-zinc-300">
@@ -44,6 +48,35 @@ templ LoginPage(d LoginPageData) {
 		} else {
 			<p class="mt-4 text-sm text-zinc-300">Sign in through the proxy in front of gorun. Its user must be in GORUN_ADMINS.</p>
 		}
+	</section>
+}
+
+// PasswordPageData is the page that replaces a generated password.
+type PasswordPageData struct {
+	Next  string // the page to go on to
+	Error string
+}
+
+// PasswordPage has someone who signed in with a generated password choose their own.
+templ PasswordPage(d PasswordPageData) {
+	<section class="card mx-auto mt-10 max-w-sm p-6 sm:p-8">
+		<h1 class="text-center text-2xl font-bold tracking-tight">Choose a new password</h1>
+		<p class="mt-2 text-center text-sm text-zinc-400">You signed in with the password gorun generated. Choose your own to go on.</p>
+		if d.Error != "" {
+			<p class="notice notice-bad mt-3">{ d.Error }</p>
+		}
+		<form method="post" action="/password" class="mt-4 space-y-3">
+			<input type="hidden" name="next" value={ d.Next }/>
+			<label class="block text-sm text-zinc-300">
+				New password, 8 or more characters
+				<input type="password" name="password" required autofocus minlength="8" maxlength="72" autocomplete="new-password" class={ inputClass() + " mt-1 w-full" }/>
+			</label>
+			<label class="block text-sm text-zinc-300">
+				The same again
+				<input type="password" name="again" required minlength="8" maxlength="72" autocomplete="new-password" class={ inputClass() + " mt-1 w-full" }/>
+			</label>
+			<button class="btn btn-primary w-full">Save and go on</button>
+		</form>
 	</section>
 }
 

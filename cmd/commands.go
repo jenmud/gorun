@@ -565,7 +565,7 @@ never overrides a variable already set):
 
   GORUN_NAME                          default: gorun
   GORUN_ADDRESS                       default: :8080 (gorun web's listen address)
-  GORUN_ADMIN_PASSWORD                default: unset (gorun web: a password that signs in as admin; or add users on the Users page)
+  GORUN_ADMIN_PASSWORD                default: unset (gorun web: a password that signs in as admin; with no admin yet, gorun web generates one and prints it)
   GORUN_PROXY_USERS                   default: unset (gorun web: proxy users who are plain users, or * for anyone the proxy names)
   GORUN_ASSISTANT_CAPTURE             default: unset (gorun web: keep assistant answers in the history database for training)
   GORUN_ADMINS                        default: unset (gorun web: proxy users, by X-Forwarded-User, who are admins)

@@ -47,15 +47,19 @@ await go("/config/settings");
 await p.locator("text=Switch or create").first().scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 160)); await p.waitForTimeout(300);
 await shot("config-gorunfile");
 
-// running needs a signed-in user: the first one added turns the login on, signed in; a second,
-// who isn't an admin, is added by them
+// running needs a signed-in user: admin, whose password record.sh sets, adds alice, an admin,
+// who adds a second who isn't one
+await p.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
 await go("/users"); await shot("users-first");
-const addUser = async (name) => {
+const addUser = async (name, admin) => {
   await p.fill("form[action='/users/add'] input[name=name]", name);
   await p.fill("form[action='/users/add'] input[name=password]", "demo-password-" + name);
+  if (admin) await p.check("form[action='/users/add'] input[name=admin]");
   await Promise.all([p.waitForNavigation(), p.click("form[action='/users/add'] button")]);
 };
-await addUser("alice"); await addUser("bob");
+await addUser("alice", true);
+await p.request.post(base + "/login", { form: { name: "alice", password: "demo-password-alice", next: "/" } }); await go("/users");
+await addUser("bob");
 await p.waitForTimeout(400); await shot("users");
 
 // two runs that pass first, so Live's stats and Recent runs have something to show

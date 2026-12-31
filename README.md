@@ -156,7 +156,7 @@ Only when there is no prebuilt binary for the machine does it build from source,
 ### In the browser
 
 ```bash
-gorun web  # open http://localhost:8080
+gorun web  # open http://localhost:8080; the first start prints admin's password
 ```
 
 1. Open **Users** and add yourself: running tasks needs a signed-in user.

@@ -7,18 +7,26 @@ import (
 	"github.com/jenmud/gorun/internal/store"
 )
 
-func TestTaskTimingNamesCheckStates(t *testing.T) {
+func TestStepStatusSaysHowLong(t *testing.T) {
+	e := &Expected{Names: map[string]time.Duration{"known": 5 * time.Second}}
+	srv := &ServerInfo{Name: "s"}
 	for _, c := range []struct {
+		run  ProcessState
 		task TaskInfo
 		want string
 	}{
-		{TaskInfo{State: store.StateUnchanged, Duration: int64(45 * time.Millisecond)}, "unchanged · 45ms"},
-		{TaskInfo{State: store.StateWouldRun, Duration: int64(12 * time.Millisecond)}, "would run · 12ms"},
-		{TaskInfo{State: store.StateWouldRun, Duration: 300}, "would run"}, // no check: nothing ran
-		{TaskInfo{State: store.StateRunning, Phase: "check"}, "checking"},
+		{ProcessState{}, TaskInfo{Name: "known"}, "Usually 5.0s"},
+		{ProcessState{}, TaskInfo{Name: "new"}, "Waiting"},
+		{ProcessState{CheckOnly: true}, TaskInfo{Name: "known"}, "Waiting"},
+		{ProcessState{Finished: true}, TaskInfo{Name: "known"}, "Not run"},
+		{ProcessState{}, TaskInfo{Name: "known", State: store.StateDone, Duration: int64(4 * time.Second)}, "Took 4.0s, usually 5.0s"},
+		{ProcessState{}, TaskInfo{Name: "new", State: store.StateDone, Duration: int64(4 * time.Second)}, "Took 4.0s"},
+		{ProcessState{}, TaskInfo{Name: "known", State: store.StateFailed, Duration: int64(4 * time.Second)}, "Failed after 4.0s"},
+		{ProcessState{}, TaskInfo{Name: "known", State: store.StateUnchanged, Duration: int64(45 * time.Millisecond)}, "Already in place, checked in 45ms"},
+		{ProcessState{CheckOnly: true}, TaskInfo{Name: "known", State: store.StateWouldRun, Duration: 300}, "Would run"},
 	} {
-		if got := taskTiming(&c.task); got != c.want {
-			t.Errorf("state %d: got %q, want %q", c.task.State, got, c.want)
+		if got := stepStatus(&c.run, srv, &c.task, e); got != c.want {
+			t.Errorf("%s in state %d: got %q, want %q", c.task.Name, c.task.State, got, c.want)
 		}
 	}
 }

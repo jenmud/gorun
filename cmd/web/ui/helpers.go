@@ -70,25 +70,6 @@ func processDuration(p *ProcessState) string {
 	return formatDuration(time.Duration(p.Duration))
 }
 
-// taskTiming shows a task's duration, or its state while it hasn't finished.
-func taskTiming(t *TaskInfo) string {
-	switch {
-	case t.State == store.StateUnchanged:
-		return "unchanged · " + formatDuration(time.Duration(t.Duration))
-	case t.State == store.StateWouldRun && t.Duration >= int64(time.Millisecond):
-		return "would run · " + formatDuration(time.Duration(t.Duration))
-	case t.State == store.StateWouldRun:
-		return "would run"
-	case t.State == store.StateRunning && t.Phase == "check":
-		return "checking"
-	case t.State == store.StateRunning && t.Phase == "verify":
-		return "verifying"
-	case t.Duration > 0:
-		return formatDuration(time.Duration(t.Duration))
-	}
-	return stateLabel(t.State)
-}
-
 // runCancelPath is the form target that stops a run.
 func runCancelPath(uuid string) string {
 	return "/runs/" + url.PathEscape(uuid) + "/cancel"

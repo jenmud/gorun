@@ -116,25 +116,29 @@ func TestDashboardShowsAServerThatCouldNotRun(t *testing.T) {
 	}
 }
 
-func TestFinishedRunListsSlowestTaskFirst(t *testing.T) {
+func TestLiveShowsTasksAsStepsInTheOrderTheyRun(t *testing.T) {
 	var state DashboardState
-	state.Apply(store.Event{Type: "plan", GorunUUID: "r", Server: "s", Tasks: []string{"fast", "slow", "mid"}})
-	for name, d := range map[string]int64{"fast": 1, "slow": 9, "mid": 5} {
-		state.Apply(store.Event{Type: "task", GorunUUID: "r", Server: "s", Task: name, State: 2, Duration: d})
-	}
-	p := state.Processes["r"]
-	srv := p.Servers["s"]
-
-	if got := sortedTasks(p, srv)[0].Name; got != "fast" {
-		t.Errorf("while running the first task = %s, want plan order (fast)", got)
+	tasks := []string{"fast", "slow", "broken", "after", "never"}
+	state.Apply(store.Event{Type: "process_started", GorunUUID: "r"})
+	state.Apply(store.Event{Type: "plan", GorunUUID: "r", Server: "s", Tasks: tasks})
+	for name, e := range map[string]store.Event{"fast": {State: store.StateDone, Duration: 1}, "slow": {State: store.StateUnchanged, Duration: 9},
+		"broken": {State: store.StateFailed, Duration: 5}, "after": {State: store.StateSkipped}} {
+		e.Type, e.GorunUUID, e.Server, e.Task = "task", "r", "s", name
+		state.Apply(e)
 	}
 	state.Apply(store.Event{Type: "process_finished", GorunUUID: "r"})
-	var names []string
-	for _, task := range sortedTasks(p, srv) {
-		names = append(names, task.Name)
+	var buf bytes.Buffer
+	if err := Dashboard(state).Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
 	}
-	if strings.Join(names, ",") != "slow,mid,fast" {
-		t.Errorf("finished order = %v, want slow,mid,fast", names)
+	html := buf.String()
+	last := 0
+	for _, want := range []string{"Step 1: Done", "Step 2: Done", "Step 3: Failed", "Step 4: Skipped", "Step 5: Not run"} {
+		i := strings.Index(html, want)
+		if i < last {
+			t.Errorf("%q is missing or out of order", want)
+		}
+		last = i
 	}
 }
 
@@ -153,7 +157,7 @@ func TestDashboardShowsCopyProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := buf.String()
-	for _, want := range []string{"↑ release.tar.gz", "440.0 MB / 1.0 GB · 12.0 MB/s", `aria-valuenow="42"`, "width: 43.0%", "↑ release.tar.gz 42% · 0/1 tasks"} {
+	for _, want := range []string{"↑ release.tar.gz", "440.0 MB / 1.0 GB · 12.0 MB/s", `aria-valuenow="42"`, "width: 43.0%", "↑ release.tar.gz 42% · 0 of 1 step done"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("dashboard does not show %q", want)
 		}
@@ -276,7 +280,7 @@ func TestTaskBar(t *testing.T) {
 	}
 }
 
-func TestDashboardShowsABarPerServerAndTask(t *testing.T) {
+func TestDashboardShowsAServersStepsAndABarForTheOneRunning(t *testing.T) {
 	var state DashboardState
 	state.Apply(store.Event{Type: "process_started", GorunUUID: "r", Title: "demo"})
 	for _, srv := range []string{"web-1", "web-2"} {
@@ -293,20 +297,27 @@ func TestDashboardShowsABarPerServerAndTask(t *testing.T) {
 	}
 	html := render()
 	for _, want := range []string{
-		`aria-label="Tasks done on web-1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"`,
-		`aria-label="Tasks done on web-2" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"`,
+		"Step 2 of 2: b", "0 of 2 steps done", "Step 1: Done", "Step 2: Running", `class="step-dot step-done"`, "data-since=",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("dashboard does not contain %q", want)
 		}
 	}
-	if n := strings.Count(html, `aria-label="Progress of `); n != 4 {
-		t.Errorf("%d task bars, want 4", n)
+	if n := strings.Count(html, `aria-label="Progress of `); n != 1 {
+		t.Errorf("%d task bars, want 1, for the task running", n)
 	}
 
 	// an upload has a bar of its own, so the task doesn't show two
 	state.Apply(store.Event{Type: "copy_progress", GorunUUID: "r", Server: "web-1", Task: "b", File: "/tmp/x", Bytes: 1, Total: 2, Percent: 50})
-	if strings.Count(render(), `aria-label="Progress of b"`) != 1 {
-		t.Error("only web-2's b should have a task bar while web-1's b uploads")
+	if strings.Count(render(), `aria-label="Progress of b"`) != 0 {
+		t.Error("web-1's b should have only the upload's bar while it uploads")
+	}
+
+	// a failure opens its server, and says which step it was
+	state.Apply(store.Event{Type: "task", GorunUUID: "r", Server: "web-1", Task: "b", State: store.StateFailed})
+	for _, want := range []string{"Failed: b", `data-key="r/web-1/failed" data-open open`} {
+		if !strings.Contains(render(), want) {
+			t.Errorf("after a failure, dashboard does not contain %q", want)
+		}
 	}
 }

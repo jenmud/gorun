@@ -29,13 +29,19 @@ func (e *Expected) run(p *ProcessState) time.Duration {
 
 // task is how long t usually takes on srv, or 0.
 func (e *Expected) task(srv *ServerInfo, t *TaskInfo) time.Duration {
+	return e.Usual(srv.Name, t.Name)
+}
+
+// Usual is how long task usually takes on server, or on any server when it hasn't run there; 0 when
+// it isn't known.
+func (e *Expected) Usual(server, task string) time.Duration {
 	if e == nil {
 		return 0
 	}
-	if d, ok := e.Tasks[srv.Name+"/"+t.Name]; ok {
+	if d, ok := e.Tasks[server+"/"+task]; ok {
 		return d
 	}
-	return e.Names[t.Name]
+	return e.Names[task]
 }
 
 // LiveSummary is the strip at the top of the live page: what is going on right now.

@@ -142,6 +142,14 @@ templ runPicker(d RunPageData) {
 				@runChoice("how", "force", "Force", "Runs every task again, even what is already done.", false)
 			</div>
 		</section>
+		<section class="card p-4 sm:p-5" data-run-steps-card>
+			<div class="mb-3 flex min-h-8 items-center gap-3">
+				<h2 class="text-xl font-semibold tracking-tight text-zinc-50">What will run</h2>
+			</div>
+			<div data-run-steps>
+				<p class="text-sm text-zinc-400">Pick a server to see its steps.</p>
+			</div>
+		</section>
 		<div class="glass sticky bottom-[calc(1rem+var(--dock)+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 rounded-[1.75rem] p-2.5 pl-5 max-lg:bottom-[calc(var(--dock)+env(safe-area-inset-bottom))]">
 			<p data-run-summary aria-live="polite" class="min-w-0 flex-1 text-sm text-zinc-300">Watch it on Live once it starts.</p>
 			<button type="submit" disabled?={ !d.NATSOK || !viewer(ctx).CanRun } class="btn btn-primary shrink-0 px-6">
@@ -150,6 +158,76 @@ templ runPicker(d RunPageData) {
 			</button>
 		</div>
 	</form>
+}
+
+// RunStepsList is what the choices made would run: each server's tasks as numbered steps, in order.
+templ RunStepsList(r RunSteps) {
+	if r.Why != "" {
+		<p class="text-sm text-zinc-400">{ r.Why }</p>
+	}
+	if r.Usual > 0 {
+		<p class="mb-3 text-sm text-zinc-400">{ "Usually takes " + formatDuration(r.Usual) + "." }</p>
+	}
+	<div class="space-y-2">
+		for _, s := range r.Servers {
+			<details data-steps={ strings.Join(s.Names, ",") } class="rounded-2xl bg-zinc-950/60 p-4">
+				<summary class="fold flex-wrap items-center gap-x-3 gap-y-1">
+					<div class="min-w-0 flex-1">
+						<h3 class="break-words text-sm font-semibold text-zinc-50">{ strings.Join(s.Names, ", ") }</h3>
+						<p class="text-xs text-zinc-400">{ plural(len(s.Steps), "step") }</p>
+					</div>
+					<div class="flex shrink-0 flex-col items-end gap-1.5 text-xs tabular-nums text-zinc-400">
+						if s.Usual > 0 {
+							<span>{ "usually " + formatDuration(s.Usual) }</span>
+						}
+						if len(s.Steps) <= maxDots {
+							<span class="flex items-center gap-1.5" aria-hidden="true">
+								for _, t := range s.Steps {
+									<span class="step-dot" title={ t.Name }></span>
+								}
+							</span>
+						}
+					</div>
+				</summary>
+				if len(s.Steps) == 0 {
+					<p class="mt-3 text-xs text-amber-400">{ noStepsNote(s) }</p>
+				}
+				if s.Parallel > 1 && len(s.Steps) > 1 {
+					<p class="mt-3 text-xs text-zinc-400">{ "Up to " + itoa(s.Parallel) + " steps run at once, each after the ones it needs." }</p>
+				}
+				<ol class="mt-4">
+					for i, t := range s.Steps {
+						<li class="step">
+							<span class="step-mark">{ itoa(i + 1) }</span>
+							<div class="min-w-0 flex-1 pt-1">
+								<p class="break-words text-sm font-medium text-zinc-100">{ t.Name }</p>
+								if t.Description != "" {
+									<p class="text-xs text-zinc-400">{ t.Description }</p>
+								}
+								if t.Usual > 0 {
+									<p class="text-xs tabular-nums text-zinc-400">{ "Usually " + formatDuration(t.Usual) }</p>
+								}
+								if t.NeededBy != "" {
+									<p class="text-xs text-zinc-500">{ "Runs first because " + t.NeededBy + " needs it" }</p>
+								}
+								if t.Rerun == "unsafe" {
+									<p class="text-xs text-amber-400">{ rerunLabel(t.Rerun) }</p>
+								}
+							</div>
+						</li>
+					}
+				</ol>
+			</details>
+		}
+	</div>
+}
+
+// noStepsNote says why a picked server has nothing to run.
+func noStepsNote(s ServerSteps) string {
+	if s.Local {
+		return "Nothing runs here: this machine only runs tasks marked Local."
+	}
+	return "Nothing runs here: it has no tasks of its own, or they are all marked Local."
 }
 
 templ runStep(n, title string) {

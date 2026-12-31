@@ -236,6 +236,25 @@
 
 	.step-number { @apply grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-white; }
 
+	/* A server's tasks as steps: numbered circles joined by a line (Run and Live). */
+	.step { @apply relative flex gap-3 pb-4 last:pb-0; }
+	.step:not(:last-child)::before { content: ''; position: absolute; left: calc(0.875rem - 1px); top: 2rem; bottom: 0.25rem; width: 2px; border-radius: 1px; background: var(--fill); }
+	.step-mark { @apply grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums text-zinc-300; background: var(--fill); transition: background-color 0.4s var(--ease), color 0.4s var(--ease); }
+	.step-mark .icon { @apply h-4 w-4; stroke-width: 3; }
+	.step-dot { @apply h-2.5 w-2.5 rounded-full; box-shadow: inset 0 0 0 2px rgb(var(--zinc-500)); transition: background-color 0.4s var(--ease), box-shadow 0.4s var(--ease); }
+	.step-dot[class*=" step-"] { box-shadow: none; }
+	.step-over:not(:last-child)::before { @apply bg-emerald-500/40; }
+	.step-running { @apply animate-pulse bg-accent text-white; }
+	.step-done { @apply bg-emerald-500/20 text-emerald-300; }
+	.step-unchanged { @apply bg-emerald-500/10 text-emerald-300/70; }
+	.step-would { @apply bg-amber-500/20 text-amber-300; }
+	.step-failed { @apply bg-red-500/20 text-red-300; }
+	.step-skipped { @apply bg-amber-500/20 text-amber-300; }
+
+	.step-dot:is(.step-done, .step-unchanged) { @apply bg-emerald-500; }
+	.step-dot.step-failed { @apply bg-red-500; }
+	.step-dot:is(.step-skipped, .step-would) { @apply bg-amber-400; }
+
 	/* The chat: your side in the accent, the assistant's in grey. */
 	.bubble { @apply w-fit max-w-full rounded-[1.25rem] px-4 py-2.5 text-[15px] leading-relaxed text-zinc-100; background: var(--fill); overflow-wrap: anywhere; }
 	.bubble-in { transform-origin: 0 100%; animation: gorun-pop 0.45s var(--spring) both; }

@@ -654,8 +654,27 @@ function gorunRunPicker(form) {
 		});
 		say();
 	}
-	form.addEventListener('change', show);
+	// the steps are gorun's own plan for the choices, so they are what the button would run
+	var steps = form.querySelector('[data-run-steps]'), timer = 0, asked = 0;
+	function plan() {
+		var q = new URLSearchParams(), mine = ++asked;
+		new FormData(form).forEach(function (v, k) { if (/^(server|task|bundle|what|how)$/.test(k)) { q.append(k, v); } });
+		fetch('/run/steps?' + q).then(function (r) {
+			if (!r.ok) { throw new Error(r.status); }
+			return r.text();
+		}).then(function (html) {
+			if (mine !== asked) { return; }
+			// a server opened to read its steps stays open as the choices change
+			var open = Array.prototype.map.call(steps.querySelectorAll('details[open]'), function (d) { return d.dataset.steps; });
+			steps.innerHTML = html;
+			steps.querySelectorAll('details').forEach(function (d) { d.open = open.indexOf(d.dataset.steps) >= 0; });
+		}).catch(function () {
+			if (mine === asked) { steps.textContent = 'The steps could not be worked out. Check gorun is still running.'; }
+		});
+	}
+	form.addEventListener('change', function () { show(); clearTimeout(timer); timer = setTimeout(plan, 120); });
 	show();
+	plan();
 }
 
 // A starter's form: the task is written again as its boxes are typed in, until it is changed by

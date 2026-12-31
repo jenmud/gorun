@@ -6,6 +6,12 @@ the release notes when a version is cut.
 
 ## Unreleased
 
+- **Run** shows what will run before you press the button: a line for each server, with a dot per step and
+  how long it usually takes. Click it for its tasks as numbered steps, in the order they run, with the ones
+  another task needs first.
+- **Live** shows the same lines, with the step each server is on and its time so far. Click one and each number
+  turns into a green tick when its task finishes, or a red cross if it fails, with how long it took. A server
+  that fails opens by itself. Steps stay in the order they ran; History still lists the slowest first.
 - **Add a task** on the Tasks page begins from a common job: install a package or a service, add a
   user, copy a file, make a folder. Type the name and the task appears, with its check, command and
   verify, to read and change before you add it. After that it is your task, and gorun never changes it.

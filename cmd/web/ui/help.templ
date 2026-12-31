@@ -109,7 +109,7 @@ templ HelpPage() {
 				<p>In a terminal, <code>gorun doctor</code> and <code>gorun doctor --no-ssh</code> do the same, and exit 1 on a problem, for CI.</p>
 			}
 			@helpStep(14, "run", "Run it", "run.webp", "Ticking servers and a bundle on Run, then watching them on Live") {
-				<p><a href="/run">Run</a> asks three things. <strong>Where?</strong> Tick the servers. <strong>What?</strong> Their usual tasks, a bundle, or tasks you pick. <strong>How?</strong> Normal suits most runs. The bar at the bottom says what will happen; press <strong>Run now</strong>.</p>
+				<p><a href="/run">Run</a> asks three things. <strong>Where?</strong> Tick the servers. <strong>What?</strong> Their usual tasks, a bundle, or tasks you pick. <strong>How?</strong> Normal suits most runs. <strong>What will run</strong> then has a line for each server: click it for its tasks as numbered steps, in the order they run. The bar at the bottom sums it up; press <strong>Run now</strong>.</p>
 				<ul class="list-disc space-y-1 pl-5">
 					<li><strong>Check only</strong> is a dry run: only the checks run, and each task says whether it would.</li>
 					<li><strong>Force</strong> runs every task, even when its check says there is nothing to do.</li>
@@ -118,7 +118,7 @@ templ HelpPage() {
 			}
 			@helpStep(15, "live", "Watch it live", "live.webp", "The Live page during a run: the live numbers, Needs attention and a run in progress") {
 				<p><a href="/">Live</a>, the front page, shows every run as it happens: from this page, the terminal or a schedule. The panel at the top says in words how things are going, with a ring that fills as tasks finish, and counts the runs, servers and tasks going now. <strong>Needs attention</strong> lists the tasks that failed in the runs on the page, each linked to its run.</p>
-				<p>Running runs come first, each with how long it has been going and, once it has run before, how long it usually takes and when it should finish. A task that runs much longer than it usually does is marked <strong>slow</strong>. Open a run for a progress bar per server, a server for a bar per task, and a task for its output. A running task's bar goes by how long it usually takes. A failed task turns red.</p>
+				<p>Running runs come first, each with how long it has been going and, once it has run before, how long it usually takes and when it should finish. A task that runs much longer than it usually does is marked <strong>slow</strong>. Open a run for a line per server, with a dot per step and its time, a server for its tasks as numbered steps, and a task for its output. A step's number turns into a green tick when it finishes, or a red cross if it failed, and under it is how long it is taking and usually takes. A server that fails opens by itself.</p>
 				<p>Type in <strong>Find a run or server</strong> to find a run by its title, server, task or who started it, and tick <strong>Failures only</strong> to see just the runs that went wrong. Every page's header shows the runs going with their tasks done: click it to come back here.</p>
 				<p><strong>Stop</strong> cancels a run, <strong>Ask the assistant</strong> explains a failure, and <strong>Clear finished</strong> tidies the page. Stop and Clear finished need you signed in.</p>
 			}

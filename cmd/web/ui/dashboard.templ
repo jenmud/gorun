@@ -2,6 +2,7 @@ package ui
 
 import (
 	"net/url"
+	"github.com/jenmud/gorun/internal/store"
 	"time"
 )
 
@@ -248,33 +249,52 @@ templ errorBox(title, reason, note string) {
 }
 
 templ serverBlock(p *ProcessState, srv *ServerInfo, e *Expected) {
-	<details data-key={ p.UUID + "/" + srv.Name } class={ "group/srv " + serverBoxClass(serverHasFailed(srv)) }>
+	<details data-key={ serverKey(p, srv) } { openFailed(srv)... } class={ "group/srv " + serverBoxClass(serverHasFailed(srv)) }>
 		<summary class="fold flex-wrap items-center gap-x-3 gap-y-2">
-			<span class={ serverNameClass(serverHasFailed(srv)) }>{ srv.Name }</span>
-			<span class="font-mono text-xs text-zinc-500">{ srv.Address }</span>
-			<span class="ml-auto text-xs text-zinc-400">{ serverSummary(srv) }</span>
-			{{ c := countServer(srv) }}
-			@stateBar(c, "Tasks done on "+srv.Name, "h-1", !p.Finished && c.Running > 0)
+			<div class="min-w-0 flex-1">
+				<p class="flex flex-wrap items-baseline gap-x-2">
+					<span class={ serverNameClass(serverHasFailed(srv)) }>{ srv.Name }</span>
+					<span class="font-mono text-xs text-zinc-500">{ srv.Address }</span>
+				</p>
+				<p class={ "truncate text-xs", templ.KV("text-red-300", serverHasFailed(srv)), templ.KV("text-zinc-400", !serverHasFailed(srv)) }>{ serverSummary(srv) }</p>
+			</div>
+			<div class="flex shrink-0 flex-col items-end gap-1.5 text-xs tabular-nums text-zinc-400">
+				if since := serverSinceMs(p, srv); since != "" {
+					<span data-since={ since }></span>
+				} else if took := serverTook(srv); took != "" {
+					<span>{ took }</span>
+				}
+				@stepDots(p, srv)
+			</div>
+			if len(srv.Order) > maxDots {
+				{{ c := countServer(srv) }}
+				@stateBar(c, "Tasks done on "+srv.Name, "h-1", !p.Finished && c.Running > 0)
+			}
 		</summary>
 		if srv.Error != "" {
 			<div class="mt-3">
 				@errorBox("Could not run on this server", srv.Error, serverNotRunNote(srv))
 			</div>
 		}
-		<ul class="mt-3 space-y-1">
-			for _, t := range sortedTasks(p, srv) {
-				@taskRow(p, srv, t, e)
+		<ol class="mt-4">
+			for i, name := range srv.Order {
+				@taskRow(p, srv, srv.Tasks[name], e, i+1)
 			}
-		</ul>
+		</ol>
 	</details>
 }
 
-templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
-	<li class="rounded-xl px-2 py-1.5 transition hover:bg-zinc-800/40">
+// taskRow is one step of a server: its number, which turns into how it went, and the task.
+templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected, n int) {
+	<li class={ "step", templ.KV("step-over", t.State >= store.StateDone && t.State != store.StateFailed) }>
+		@stepMark(barFor(p, srv, t, e, time.Now()).Title, stepMarkFor(p, srv, t), n)
+		<div class="min-w-0 flex-1 pt-1">
 		<details data-key={ p.UUID + "/" + srv.Name + "/" + t.Name }>
-			<summary class="flex cursor-pointer list-none items-center gap-2 text-sm">
-				<span class={ taskIconClass(p, srv, t) }>{ taskIcon(p, srv, t) }</span>
-				<span class="font-mono text-zinc-200">{ t.Name }</span>
+			<summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-2 text-sm">
+				<span class="font-medium text-zinc-100">{ t.Name }</span>
+				if t.Description != "" {
+					<span class="min-w-0 truncate text-xs text-zinc-400">{ t.Description }</span>
+				}
 				if t.Attempts > 1 {
 					<span class="text-xs text-amber-400">attempt { itoa(t.Attempt) }/{ itoa(t.Attempts) }</span>
 				}
@@ -284,19 +304,24 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 				if taskSlow(e, srv, t) {
 					<span class="tag bg-amber-500/15 text-amber-300" title={ taskUsually(e, srv, t) }>slow</span>
 				}
-				if t.Copy != nil {
-					<span class="ml-auto font-mono text-xs text-accent">{ copyPercent(t.Copy) }</span>
-				} else if since := taskStartedMs(t); since != "" && t.Phase != "check" && t.Phase != "verify" {
-					<span class="ml-auto text-xs text-zinc-400" title={ taskUsually(e, srv, t) }>running <span class="font-mono" data-since={ since } data-expect={ taskExpectedMs(e, srv, t) } data-task></span></span>
-				} else {
-					<span class="ml-auto text-xs text-zinc-500" title={ taskUsually(e, srv, t) }>{ taskStatus(p, srv, t) }</span>
-				}
+				<span class="w-full text-xs tabular-nums text-zinc-400" title={ taskUsually(e, srv, t) }>
+					if t.Copy != nil {
+						{ "Copying " + copyPercent(t.Copy) }
+					} else if since := taskStartedMs(t); since != "" && !notRun(p, srv, t) {
+						<span class="text-accent">
+							{ runningWord(t) }
+							<span data-since={ since } data-expect={ taskExpectedMs(e, srv, t) } data-task></span>
+						</span>
+						if d := e.task(srv, t); d > 0 && !p.CheckOnly {
+							{ ", usually " + formatDuration(d) }
+						}
+					} else {
+						{ stepStatus(p, srv, t, e) }
+					}
+				</span>
 			</summary>
 			<div class="mt-2 space-y-2 border-l border-zinc-800 pl-3 text-xs">
 				<p class="text-zinc-400">{ taskHint(p, srv, t) }</p>
-				if t.Description != "" {
-					<p class="text-zinc-300">{ t.Description }</p>
-				}
 				if t.Details != "" {
 					<p class="text-zinc-400">{ t.Details }</p>
 				}
@@ -355,14 +380,36 @@ templ taskRow(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 		</details>
 		if t.Copy != nil {
 			@copyBar(t.Copy)
-		} else {
+		} else if t.State == store.StateRunning && !notRun(p, srv, t) {
 			@taskBar(p, srv, t, e)
 		}
+		</div>
 	</li>
 }
 
-// taskBar is one task's bar: empty while it waits, filled in its state's colour once it is over.
-// While it runs it fills by how long the task usually takes (ui.js keeps it moving), or shows only
+// stepDots is a closed server's steps at a glance, one dot each. A long list has only the bar.
+templ stepDots(p *ProcessState, srv *ServerInfo) {
+	if len(srv.Order) <= maxDots {
+		<span class="flex items-center gap-1.5" aria-hidden="true">
+			for _, name := range srv.Order {
+				<span class={ "step-dot", stepMarkFor(p, srv, srv.Tasks[name]).Class } title={ name }></span>
+			}
+		</span>
+	}
+}
+
+// stepMark is a step's circle: its number until it is over, then a mark for how it went.
+templ stepMark(title string, m StepMark, n int) {
+	<span class={ "step-mark", m.Class } role="img" aria-label={ "Step " + itoa(n) + ": " + title } title={ title }>
+		if m.Icon != "" {
+			@icon(m.Icon)
+		} else {
+			{ itoa(n) }
+		}
+	</span>
+}
+
+// taskBar is a running task's bar. It fills by how long the task usually takes (ui.js keeps it moving), or shows only
 // a moving stripe when that isn't known.
 templ taskBar(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) {
 	{{ b := barFor(p, srv, t, e, time.Now()) }}

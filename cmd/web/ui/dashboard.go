@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/jenmud/gorun"
 	"github.com/jenmud/gorun/internal/store"
 )
@@ -53,6 +55,8 @@ type ServerInfo struct {
 	Error   string // why the server couldn't run its tasks at all
 	Order   []string
 	Tasks   map[string]*TaskInfo
+	Started time.Time // when the dashboard first heard one of its tasks running
+	Ended   time.Time // when it last heard one finish
 }
 
 // ProcessState is one live or just-finished run.
@@ -190,6 +194,12 @@ func (s *DashboardState) Apply(ev store.Event) {
 		}
 		if ev.State == store.StateRunning && t.State != store.StateRunning {
 			t.Started = time.Now()
+			if srv.Started.IsZero() {
+				srv.Started = t.Started
+			}
+		}
+		if ev.State >= store.StateDone {
+			srv.Ended = time.Now()
 		}
 		t.State = ev.State
 		t.Copy = nil
@@ -333,39 +343,46 @@ func notRun(p *ProcessState, srv *ServerInfo, t *TaskInfo) bool {
 	return t.State < 2 && (srv.Error != "" || p.Finished)
 }
 
-// sortedTasks lists a server's tasks in plan order while it runs, and slowest first once the
-// run is over, so the tasks worth looking at come first.
-func sortedTasks(p *ProcessState, srv *ServerInfo) []*TaskInfo {
-	out := make([]*TaskInfo, 0, len(srv.Order))
-	for _, name := range srv.Order {
-		out = append(out, srv.Tasks[name])
-	}
-	if p.Finished {
-		slices.SortStableFunc(out, func(a, b *TaskInfo) int { return cmp.Compare(b.Duration, a.Duration) })
-	}
-	return out
-}
-
-// serverSummary is the one line a collapsed server shows.
+// serverSummary is the one line a collapsed server shows: the step it is on, or how they went.
 func serverSummary(srv *ServerInfo) string {
+	total := len(srv.Order)
 	if srv.Error != "" {
-		return "failed to connect · " + tasksNotRun(len(srv.Tasks))
+		return "failed to connect · " + tasksNotRun(total)
 	}
-	done, failed := 0, 0
-	for _, t := range srv.Tasks {
-		if t.State >= 2 {
+	var running, failed []int
+	done := 0
+	for i, name := range srv.Order {
+		switch t := srv.Tasks[name]; {
+		case t.State == store.StateRunning:
+			running = append(running, i)
+		case t.State == store.StateFailed:
+			failed = append(failed, i)
+			done++
+		case t.State >= store.StateDone:
 			done++
 		}
-		if t.State == 3 {
-			failed++
-		}
 	}
-	line := itoa(done) + "/" + itoa(len(srv.Tasks)) + " tasks"
-	if c := serverCopy(srv); c != nil {
+	step := func(i int) string { return "Step " + itoa(i+1) + " of " + itoa(total) }
+	title := func(i int) string {
+		t := srv.Tasks[srv.Order[i]]
+		return cmp.Or(t.Description, t.Name)
+	}
+	line := itoa(done) + " of " + plural(total, "step") + " done"
+	if done == total && total > 1 {
+		line = "All " + line[strings.Index(line, " of ")+4:]
+	}
+	switch c := serverCopy(srv); {
+	case c != nil:
 		line = "↑ " + copyName(c) + " " + copyPercent(c) + " · " + line
+	case len(running) == 1:
+		line = step(running[0]) + ": " + title(running[0])
+	case len(running) > 1:
+		line = plural(len(running), "step") + " running · " + line
+	case len(failed) == 1:
+		return "Failed: " + title(failed[0])
 	}
-	if failed > 0 {
-		line += " · " + itoa(failed) + " failed"
+	if len(failed) > 0 {
+		line += " · " + itoa(len(failed)) + " failed"
 	}
 	return line
 }
@@ -373,28 +390,110 @@ func serverSummary(srv *ServerInfo) string {
 // serverNotRunNote says how many of the server's tasks did not run.
 func serverNotRunNote(srv *ServerInfo) string { return notRunNote(len(srv.Tasks)) }
 
-// taskIcon is the mark in front of a task: its state, or a dash when it never ran.
-func taskIcon(p *ProcessState, srv *ServerInfo, t *TaskInfo) string {
-	if notRun(p, srv, t) {
-		return "–"
+// StepMark is how a step's circle looks: an icon once it is over, else its number.
+type StepMark struct{ Icon, Class string }
+
+// stepMarkFor is the circle for a task's state.
+func stepMarkFor(p *ProcessState, srv *ServerInfo, t *TaskInfo) StepMark {
+	switch {
+	case notRun(p, srv, t):
+		return StepMark{Class: "opacity-50"}
+	case t.State == store.StateRunning:
+		return StepMark{Class: "step-running"}
+	case t.State == store.StateDone:
+		return StepMark{Icon: "ok", Class: "step-done"}
+	case t.State == store.StateUnchanged:
+		return StepMark{Icon: "ok", Class: "step-unchanged"}
+	case t.State == store.StateWouldRun:
+		return StepMark{Class: "step-would"}
+	case t.State == store.StateFailed:
+		return StepMark{Icon: "bad", Class: "step-failed"}
+	case t.State == store.StateSkipped:
+		return StepMark{Icon: "minus", Class: "step-skipped"}
 	}
-	return stateIcon(t.State)
+	return StepMark{}
 }
 
-// taskIconClass is the colour of a task's state mark.
-func taskIconClass(p *ProcessState, srv *ServerInfo, t *TaskInfo) string {
-	if notRun(p, srv, t) {
-		return "text-zinc-600"
+// maxDots is how many steps a server's line shows as dots.
+const maxDots = 16
+
+// serverKey is what the page remembers a server being open or closed by. It changes when the server
+// fails, so that opens it whatever it was before, and it can still be closed.
+func serverKey(p *ProcessState, srv *ServerInfo) string {
+	if serverHasFailed(srv) {
+		return p.UUID + "/" + srv.Name + "/failed"
 	}
-	return stateClass(t.State)
+	return p.UUID + "/" + srv.Name
 }
 
-// taskStatus is the right-hand text of a task row: how long it took, or why it has no time.
-func taskStatus(p *ProcessState, srv *ServerInfo, t *TaskInfo) string {
-	if notRun(p, srv, t) {
-		return "not run"
+// openFailed starts a server that failed open, so the step that went wrong shows.
+func openFailed(srv *ServerInfo) templ.Attributes {
+	if !serverHasFailed(srv) {
+		return nil
 	}
-	return taskTiming(t)
+	return templ.Attributes{"open": true, "data-open": true}
+}
+
+// stepStatus is the line under a step: how long it took or usually takes, or why it has no time.
+// The page keeps a running step's clock itself.
+func stepStatus(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) string {
+	usually := ""
+	if d := e.task(srv, t); d > 0 && !p.CheckOnly {
+		usually = "usually " + formatDuration(d)
+	}
+	took := formatDuration(time.Duration(t.Duration))
+	switch {
+	case notRun(p, srv, t):
+		return "Not run"
+	case t.State == store.StatePending && usually != "":
+		return "U" + usually[1:]
+	case t.State == store.StatePending:
+		return "Waiting"
+	case t.State == store.StateSkipped:
+		return "Skipped"
+	case t.State == store.StateWouldRun:
+		return "Would run"
+	case t.State == store.StateUnchanged && t.Duration <= 0:
+		return "Already in place"
+	case t.State == store.StateUnchanged:
+		return "Already in place, checked in " + took
+	case t.State == store.StateFailed && t.Duration <= 0:
+		return "Failed"
+	case t.State == store.StateFailed:
+		return "Failed after " + took
+	case t.Duration <= 0:
+		return "Done"
+	case usually != "":
+		return "Took " + took + ", " + usually
+	}
+	return "Took " + took
+}
+
+// runningWord says which part of a running step is going on.
+func runningWord(t *TaskInfo) string {
+	switch t.Phase {
+	case "check":
+		return "Checking "
+	case "verify":
+		return "Verifying "
+	}
+	return "Running "
+}
+
+// serverSinceMs is when a server that still has work going or to do began, in Unix milliseconds, or "".
+func serverSinceMs(p *ProcessState, srv *ServerInfo) string {
+	if p.Finished || srv.Error != "" || srv.Started.IsZero() || countServer(srv).percent() == 100 {
+		return ""
+	}
+	return itoa64(srv.Started.UnixMilli())
+}
+
+// serverTook is how long a server's steps took from the first to the last, or "".
+func serverTook(srv *ServerInfo) string {
+	if srv.Started.IsZero() || !srv.Ended.After(srv.Started) {
+		return ""
+	}
+	return "took " + formatDuration(srv.Ended.Sub(srv.Started))
 }
 
 // taskHint explains a task's state in a sentence.

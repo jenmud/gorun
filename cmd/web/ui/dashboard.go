@@ -91,6 +91,8 @@ type DashboardState struct {
 	ProcessOrder []string
 	// Expect is how long runs and tasks usually take, from the history; nil without one.
 	Expect *Expected
+	// Watches are the Gorunfiles with bundles checked every day; their runs show as one line each.
+	Watches []Watch
 	// Gorunfile is the open Gorunfile, which failed steps are tried again from, or "" without one.
 	Gorunfile string
 	NoNATS    bool // runs can't start
@@ -128,7 +130,7 @@ func (s *DashboardState) process(uuid string) *ProcessState {
 // ClearFinished removes all finished (non-running) processes from the dashboard.
 func (s *DashboardState) ClearFinished() {
 	for _, uuid := range s.ProcessOrder {
-		if p, ok := s.Processes[uuid]; ok && p.Finished {
+		if p, ok := s.Processes[uuid]; ok && p.Finished && !s.isWatch(uuid) {
 			delete(s.Processes, uuid)
 		}
 	}
@@ -586,7 +588,11 @@ func (s *DashboardState) Changes(uuid string) ([]AgainServer, bool) {
 	}
 	var out []AgainServer
 	for _, name := range p.ServerOrder {
-		if srv := p.Servers[name]; countDryRun(srv).Change > 0 {
+		srv := p.Servers[name]
+		if s.isWatch(uuid) && len(outdatedSteps(srv)) == 0 {
+			continue // its steps without a check are no reason to run anything
+		}
+		if countDryRun(srv).Change > 0 {
 			out = append(out, AgainServer{Name: name, Tasks: slices.Clone(srv.Order)})
 		}
 	}
@@ -672,7 +678,7 @@ func serverCopy(srv *ServerInfo) *CopyInfo {
 
 // Active sums the runs that haven't finished: how many, and their tasks done and in all.
 func (s DashboardState) Active() (runs, done, total int) {
-	for _, p := range s.Processes {
+	for _, p := range s.withoutWatches().Processes {
 		if p == nil || p.Finished {
 			continue
 		}

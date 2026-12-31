@@ -132,7 +132,9 @@ func (a *app) runChanges(w http.ResponseWriter, r *http.Request, id, path string
 	}
 	cfg.Origin = webOrigin(r)
 	a.mu.Lock()
-	a.dash.Remove(id)
+	if !a.isWatchedRun(id) { // that one stays until gorun has looked again
+		a.dash.Remove(id)
+	}
 	a.mu.Unlock()
 	a.launchWeb(w, r, cfg, servers)
 }

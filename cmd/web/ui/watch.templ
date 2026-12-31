@@ -1,0 +1,112 @@
+package ui
+
+import "slices"
+
+// watchLine is the daily check of a Gorunfile's watched bundles, in one line that opens to the
+// servers that need something.
+templ watchLine(s DashboardState, w Watch) {
+	{{ r, done := s.WatchResult(w.Last) }}
+	{{ opens := done && !w.NoServers && w.Error == "" && len(r.Outdated)+len(r.Failed)+r.Unknown > 0 }}
+	<section class={ "card", templ.KV("px-4 py-3 sm:px-5", !opens) } data-watch={ w.Path }>
+		if w.NoServers {
+			@watchHead(w, "bg-zinc-500", "No server runs "+w.watched()) {
+				Add it to the tasks of a server or a group, and gorun checks it there every day.
+			}
+		} else if w.Error != "" {
+			@watchHead(w, "bg-amber-400", "The daily check couldn't start") {
+				{ w.Error }
+			}
+		} else if !done {
+			@watchHead(w, "animate-pulse bg-accent-400", "Checking "+w.watched()+" on your servers") {
+				It only looks. Nothing is changed.
+			}
+		} else if !opens {
+			@watchHead(w, r.dotClass(), r.headline()) {
+				@watchNotes(w, r)
+			}
+		} else {
+			<details data-key={ "watch/" + w.Path }>
+				<summary class="fold items-center gap-3 px-4 py-3 sm:px-5">
+					@watchHead(w, r.dotClass(), r.headline()) {
+						@watchNotes(w, r)
+					}
+				</summary>
+				<div class="space-y-3 px-4 pb-4 sm:px-5">
+					for _, name := range s.Processes[w.Last].ServerOrder {
+						{{ srv := s.Processes[w.Last].Servers[name] }}
+						if len(outdatedSteps(srv)) > 0 || slices.Contains(r.Failed, name) {
+							@serverBlock(s.Processes[w.Last], srv, s.Expect, Gate{})
+						}
+					}
+					if r.Unknown > 0 {
+						<p class="text-xs text-zinc-400">
+							No check yet:
+							for i, t := range r.NoCheck {
+								if i > 0 {
+									{ ", " }
+								}
+								@refLink(t, "font-mono text-zinc-200 hover:underline")
+							}
+						</p>
+					}
+					if len(r.Outdated) > 0 {
+						@watchRun(s, w)
+					}
+				</div>
+			</details>
+		}
+	</section>
+}
+
+templ watchHead(w Watch, dot, headline string) {
+	<div class="flex min-w-0 flex-1 items-center gap-3">
+		<span class={ "h-3 w-3 shrink-0 rounded-full", dot } aria-hidden="true"></span>
+		<div class="min-w-0 flex-1">
+			<p class="font-semibold text-zinc-50">
+				{ headline }
+				if w.Name != "" {
+					<span class="tag font-mono">{ w.Name }</span>
+				}
+			</p>
+			<p class="text-xs text-zinc-400">
+				{ children... }
+			</p>
+		</div>
+	</div>
+}
+
+templ watchNotes(w Watch, r WatchResult) {
+	<span title={ "Every day at 07:00: " + w.watched() }>
+		if w.Running != "" {
+			Checking again now
+		} else {
+			{ "Checked " }
+			@when(r.At, timeShort)
+		}
+	</span>
+	for _, n := range r.notes() {
+		<span>{ " · " + n }</span>
+	}
+}
+
+// watchRun is the button that puts right what the check found.
+templ watchRun(s DashboardState, w Watch) {
+	if s.Busy(w.Path) {
+		<p class="text-sm text-zinc-400">A run is going. gorun looks again when it ends.</p>
+	} else if !w.Open {
+		<p class="text-sm text-zinc-400">To run these changes, <a href="/gorunfiles" class="text-accent hover:underline">open { w.Name }</a> first.</p>
+	} else if canChange(ctx) {
+		<form method="post" action="/run">
+			<input type="hidden" name="changes" value={ w.Last }/>
+			<button class="btn btn-primary btn-sm" title="Runs these servers' tasks for real. Checks skip what is already done.">
+				@icon("run")
+				{ runChangesLabel(s.toRun(w.Last)) }
+			</button>
+		</form>
+	} else {
+		<button type="button" disabled title={ lockedTitle } class="btn btn-primary btn-sm">
+			@icon("run")
+			{ runChangesLabel(s.toRun(w.Last)) }
+		</button>
+	}
+}

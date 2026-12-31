@@ -149,6 +149,14 @@ func (s *DashboardState) retried(run string) (*ProcessState, *ServerInfo) {
 	return p, srv
 }
 
+// Card is the run on the page that run's steps show on: itself, or the one it tries again; nil for neither.
+func (s *DashboardState) Card(run string) *ProcessState {
+	if p, _ := s.retried(run); p != nil {
+		return p
+	}
+	return s.Processes[run]
+}
+
 // RunsOf lists the runs behind a card that may still be going: its own, and its retries.
 func (s *DashboardState) RunsOf(card string) []string {
 	runs := []string{card}

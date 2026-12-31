@@ -124,6 +124,14 @@ it is. **Add a webhook** to have gorun post to Slack, Discord or any URL when a 
 fails, finishes or changes something, signed with HMAC-SHA256. See
 [webhooks](integrations.md#webhooks).
 
+## How do I know when a server is no longer set up as it should be?
+
+Add `watch = true` to the bundles you care about, or turn on **Check every day that servers still have
+this** when you edit one under **Set up → Bundles**. `gorun web` then does a dry run of them every day at
+07:00, on the servers that list them. It never changes a server. **Live** shows a line such as *web-2 needs 2
+changes*, with a button to run them, and your webhooks get a message when something new needs a change. Only
+tasks with a `check` can be judged. See [know when a server has changed](gorunfile.md#know-when-a-server-has-changed).
+
 ## Is the web UI safe to expose?
 
 Turn the login on: add the first user on the **Users** page (they are an admin), or set

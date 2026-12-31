@@ -48,8 +48,9 @@ func (e *Expected) Usual(server, task string) time.Duration {
 type LiveSummary struct {
 	Running, Finished, Passed, FailedRuns int
 	ServersBusy, TasksRunning             int
-	Done, Total                           int // tasks of the running runs
-	Failed                                int // failed tasks across the page
+	Done, Total                           int  // tasks of the running runs
+	Failed                                int  // failed tasks across the page
+	Outdated                              bool // a daily check found a server that needs a change
 }
 
 // percent is how much of the running runs' work is done.
@@ -77,6 +78,8 @@ func (l LiveSummary) detail() string {
 		return itoa(l.Done) + " of " + plural(l.Total, "task") + " done"
 	case l.FailedRuns > 0:
 		return "The reasons are below, and the assistant can explain them."
+	case l.Outdated:
+		return "The last " + plural(l.Finished, "run") + " passed. A server needs a change, below."
 	case l.Finished == 1:
 		return "The last run passed. Nothing needs you."
 	}

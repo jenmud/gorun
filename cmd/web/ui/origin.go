@@ -24,6 +24,8 @@ func originWords(o *store.Origin) string {
 		words += " from a terminal"
 	case "schedule":
 		words += " on a schedule"
+	case "watch":
+		words += " by the daily check"
 	case "library":
 		words += " by a program"
 	default:

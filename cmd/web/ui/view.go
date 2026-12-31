@@ -410,6 +410,7 @@ type EditFields struct {
 	Copies, DependsOn, Timeout, Retries           string // copies one per line, "src -> dst"
 	InlineCopies                                  int    // inline-text copies, kept as they are
 	Sudo, Local, CheckCopies                      bool
+	Watch                                         bool         // a bundle's watch
 	Parts                                         []DistroPart // a task's per-distribution parts, every family
 	Target, Cron, At, Timezone, Missed            string
 }
@@ -628,6 +629,7 @@ type BundleCard struct {
 	Expanded    []string // every task it runs, nested bundles flattened
 	Vars        map[string]any
 	UsedBy      []string
+	Watch       bool // checked every day
 }
 
 // BundlesPageData is everything the Bundles page shows.

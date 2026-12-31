@@ -771,6 +771,32 @@ In the picker, check a bundle on the **Tasks** tab with **space**, then go back 
 pick the hosts to run it against. While a bundle is checked, each server's tasks pane lists only
 that bundle's tasks (and their dependencies).
 
+### Know when a server has changed
+
+Add `watch = true` to a bundle you care about, and [`gorun web`](web.md#bundles) checks every day that
+your servers still have it:
+
+```toml
+[bundles.baseline]
+tasks = ["timezone", "monitoring-tools"]
+watch = true                                   # optional, off unless you set it
+```
+
+- **It only looks.** The daily check is a dry run: it runs the tasks' [checks](#checks-run-only-when-needed)
+  and nothing else, so it never changes a server.
+- **Which servers:** the ones with the bundle's tasks in their own task list, whether from the server, its
+  groups or `[servers]`. A server that isn't meant to have the bundle isn't checked for it.
+- **When:** at 07:00 in the time zone of the machine `gorun web` runs on (set `TZ` in Docker, such as
+  `TZ=Australia/Sydney`). It also checks when you turn `watch` on, when `gorun web` starts after missing
+  a check, and after a run of the Gorunfile if the last check found something.
+- **What you see:** a line on [Live](web.md#live), and a message to your
+  [webhooks](integrations.md#post-to-slack-discord-or-any-url) only when a server newly needs a change.
+- **What it can't tell:** a task without a `check` can't be judged, so gorun says how many steps that is.
+  One meant to run every time, with `check = "false"`, is left out: it never counts as a change.
+
+To watch a bundle that comes from a git repository, put it in one of your own:
+`[bundles.mine]` with `tasks = ["@web-baseline"]` and `watch = true`.
+
 ## Server groups and tags
 
 A **server group** holds settings that servers share by joining it: an `ssh` table, `tasks`, `tags`,
@@ -1074,6 +1100,7 @@ distributions](#servers-with-different-distributions). Each may set `cmd`, `cmd_
 |---|---|
 | `description` | one line, shown in lists |
 | `tasks` | **required**: task names and `@bundles` |
+| `watch` | `true` has `gorun web` check every day that servers still have it, and say when one needs a change ([how](#know-when-a-server-has-changed)); off by default |
 | `vars` | template variables for the tasks it pulls in |
 | `raw` | keep its `vars` exactly as written |
 

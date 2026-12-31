@@ -229,6 +229,13 @@ func newRunID(prefix string) string {
 // launchAs is launch for a run whose UUID is already known.
 func (a *app) launchAs(cfg *gorun.Config, uuid string, servers []gorun.Server) string {
 	cfg.GorunUUID = uuid
+	a.start(cfg, servers, func(error) {})
+	return uuid
+}
+
+// start is launch for a run that has its UUID. done is told how it ended.
+func (a *app) start(cfg *gorun.Config, servers []gorun.Server, done func(error)) {
+	uuid := cfg.GorunUUID
 	ctx, cancel := context.WithCancel(context.Background())
 	a.mu.Lock()
 	a.runs[uuid] = cancel
@@ -241,14 +248,15 @@ func (a *app) launchAs(cfg *gorun.Config, uuid string, servers []gorun.Server) s
 			a.mu.Unlock()
 			cancel()
 		}()
-		if err := cfg.Run(ctx, servers...); err != nil {
+		err := cfg.Run(ctx, servers...)
+		if err != nil {
 			log.Printf("gorun web: run %s: %v", uuid, err)
 			if !errors.Is(err, gorun.ErrTasksFailed) {
 				a.retryNotStarted(uuid, err)
 			}
 		}
+		done(err)
 	}()
-	return uuid
 }
 
 // webOrigin is the origin of a run started from the web UI: the browser's address, and the

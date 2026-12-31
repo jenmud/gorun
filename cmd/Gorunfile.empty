@@ -125,6 +125,7 @@ local = true
 description = "What every server gets"
 tasks = ["hello", "show-env"]     # tasks and/or other "@bundles"
 # vars = { port = 8080 }              # template data for this bundle's tasks
+# watch = true                        # gorun web checks it every day and says when a server needs a change
 # raw = true                          # keep this bundle's vars exactly as written
 
 #

@@ -6,6 +6,11 @@ the release notes when a version is cut.
 
 ## Unreleased
 
+- Know when a server has changed: add `watch = true` to a bundle, or turn on **Check every day that servers
+  still have this** when you edit it. gorun does a dry run of it every day at 07:00 on the servers that list its
+  tasks. It never changes a server. Live says how they are in one line, with a button to run what is needed.
+- Your webhooks get a message only when a server newly needs a change, such as *web-2 needs 2 changes (Copy
+  site files, Open the firewall)*. Tasks without a `check` can't be judged, so gorun says how many there are.
 - `gorun doctor` warns about tasks with no `check` or no `verify`, and **Your servers** under Check now lists
   the Gorunfile's errors and warnings too. Each is one warning that names every such task, however many there
   are, and tasks without them still run. For a task that should run every time, write `check = "false"`.

@@ -214,6 +214,10 @@ func (a *app) refreshBackground() {
 		keep[g.Name] = true
 		a.startBackground(g.Name)
 	}
+	a.dropWatches(func(w *watch) bool {
+		name := a.storedNameOf(w.path)
+		return name != open && !keep[name]
+	})
 	a.mu.Lock()
 	var stale []*gorun.Scheduler
 	for name, s := range a.bg {

@@ -90,6 +90,7 @@ var GorunfileKeys = []KeyTable{
 	{Path: "bundles.*", Title: "Bundles", Header: "[bundles.<name>]", Keys: []TableKey{
 		{"description", "string", nil, "One line, shown in the picker and the lists."},
 		{"tasks", "tasks", nil, `Tasks and other "@bundles", in order.`},
+		{"watch", "bool", nil, "Check every day that servers still have it, and say when one needs a change."},
 		{"vars", "table", nil, "Template data for the tasks it pulls in."},
 		{"raw", "bool", nil, "Keep its vars exactly as written."},
 	}},

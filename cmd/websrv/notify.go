@@ -26,8 +26,8 @@ import (
 )
 
 // Outbound webhooks: gorun posts a run summary to each webhook's URL when a run starts, fails,
-// finishes or changes something, as generic JSON or in Slack's or Discord's shape. A webhook's
-// secret signs the body with HMAC-SHA256, as GitHub signs its own webhooks.
+// finishes or changes something, as generic JSON or in Slack's, Discord's or Microsoft Teams' shape. A
+// webhook's secret signs the body with HMAC-SHA256, as GitHub signs its own webhooks.
 
 // The events a webhook can ask for. A finished run sends one post, named for the most specific
 // event that fits it: failed, then changed, then finished.
@@ -45,7 +45,7 @@ const (
 var notifyEvents = []string{notifyStarted, notifyFinished, notifyFailed, notifyChanged}
 
 // notifyFormats are the payload shapes a webhook can have.
-var notifyFormats = []string{"json", "slack", "discord"}
+var notifyFormats = []string{"json", "slack", "discord", "teams"}
 
 const (
 	maxFailuresSent = 10
@@ -310,8 +310,8 @@ func (a *app) deliver(ctx context.Context, h store.Webhook, event string, run ho
 	return status, err
 }
 
-// withoutURL is err without the URL Go's HTTP client puts in front: a Slack or Discord URL is a
-// secret, and the error is logged, saved and shown.
+// withoutURL is err without the URL Go's HTTP client puts in front: a Slack, Discord or Teams URL
+// is a secret, and the error is logged, saved and shown.
 func withoutURL(err error) error {
 	var ue *url.Error
 	if errors.As(err, &ue) {
@@ -375,8 +375,55 @@ func hookValue(format, event string, run hookRun) any {
 			embed["url"] = run.URL
 		}
 		return map[string]any{"content": text, "embeds": []any{embed}}
+	case "teams":
+		return teamsMessage(event, text, run)
 	}
 	return hookPayload{Event: event, Text: text, SentAt: time.Now().UTC().Format(time.RFC3339), Run: run}
+}
+
+// teamsMessage is the Adaptive Card a Teams workflow posts. Its text is in text runs, as a text
+// block reads Markdown and would drop the underscores and stars of a task's name.
+func teamsMessage(event, text string, run hookRun) any {
+	line := func(run map[string]any) any {
+		run["type"] = "TextRun"
+		return map[string]any{"type": "RichTextBlock", "inlines": []any{run}}
+	}
+	card := map[string]any{
+		"$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+		"type":    "AdaptiveCard",
+		"version": "1.2",
+		"msteams": map[string]any{"width": "Full"},
+		"body": []any{
+			line(map[string]any{"text": run.Title, "weight": "Bolder", "size": "Medium", "color": teamsColor(event)}),
+			line(map[string]any{"text": text}),
+		},
+	}
+	if run.URL != "" {
+		card["actions"] = []any{map[string]any{"type": "Action.OpenUrl", "title": "View run", "url": run.URL}}
+	}
+	return map[string]any{"type": "message", "attachments": []any{
+		map[string]any{"contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": nil, "content": card},
+	}}
+}
+
+// teamsColor is the colour of a Teams card's title: cards take names, not eventColor's numbers.
+func teamsColor(event string) string {
+	switch event {
+	case notifyFailed:
+		return "Attention"
+	case notifyChanged, notifyOutdated:
+		return "Warning"
+	case notifyStarted:
+		return "Accent"
+	}
+	return "Good"
+}
+
+// retiredTeamsHost says whether host served Teams' old incoming webhooks, the Office 365
+// connectors Microsoft turned off in May 2026.
+func retiredTeamsHost(host string) bool {
+	host = strings.ToLower(host)
+	return host == "outlook.office.com" || host == "webhook.office.com" || strings.HasSuffix(host, ".webhook.office.com")
 }
 
 // eventColor is the colour of a Discord embed for an event.

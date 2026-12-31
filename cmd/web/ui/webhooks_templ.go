@@ -63,7 +63,7 @@ type HookCallRow struct {
 
 // WebhookRow is one outbound webhook.
 type WebhookRow struct {
-	ID, Name, Host string // Host only, as the rest of a Slack or Discord URL is its secret
+	ID, Name, Host string // Host only, as the rest of a Slack, Discord or Teams URL is its secret
 	Format         string
 	Events         string
 	Signed         bool
@@ -121,7 +121,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "Let other programs start runs, and have gorun tell Slack, Discord or any address when a run starts, fails or finishes.")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "Let other programs start runs, and have gorun tell Slack, Discord, Microsoft Teams or any address when a run starts, fails or finishes.")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1022,7 +1022,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "</select><fieldset class=\"text-xs text-zinc-300\"><legend class=\"mb-1 text-zinc-500\">Post when a run</legend> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 98, "</select><p class=\"text-[11px] text-zinc-500\">For Microsoft Teams: in Teams, open <strong>Workflows</strong>, pick <strong>Send webhook alerts to a channel</strong> (or <strong>to a chat</strong>), then paste its address above.</p><fieldset class=\"text-xs text-zinc-300\"><legend class=\"mb-1 text-zinc-500\">Post when a run</legend> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1034,7 +1034,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 				var templ_7745c5c3_Var57 string
 				templ_7745c5c3_Var57, templ_7745c5c3_Err = templ.ResolveAttributeValue(e)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `webhooks.templ`, Line: 263, Col: 103}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `webhooks.templ`, Line: 264, Col: 103}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var57)
 				if templ_7745c5c3_Err != nil {
@@ -1057,7 +1057,7 @@ func WebhooksPage(d WebhooksPageData) templ.Component {
 				var templ_7745c5c3_Var58 string
 				templ_7745c5c3_Var58, templ_7745c5c3_Err = templ.JoinStringErrs(e)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `webhooks.templ`, Line: 263, Col: 137}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `webhooks.templ`, Line: 264, Col: 137}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var58))
 				if templ_7745c5c3_Err != nil {
@@ -1127,6 +1127,8 @@ func formatLabel(f string) string {
 		return "Slack"
 	case "discord":
 		return "Discord"
+	case "teams":
+		return "Microsoft Teams"
 	}
 	return "JSON (any URL)"
 }

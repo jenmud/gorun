@@ -104,7 +104,7 @@ When you need more:
 |---|---|
 | skip work that's done, and prove a change took | [checks and verify](docs/gorunfile.md#checks-run-only-when-needed) |
 | run tasks every night, or once at a set time | [schedules](docs/schedules.md) |
-| start a run from a git push, or post results to Slack | [webhooks](docs/integrations.md#webhooks) |
+| start a run from a git push, or post results to Slack or Teams | [webhooks](docs/integrations.md#webhooks) |
 | send files and folders, and watch each upload | [copies](docs/gorunfile.md#copying-files), and the [big upload recipe](recipes/07-big-upload/README.md) |
 | run one task on different distributions | [a part for each](docs/gorunfile.md#servers-with-different-distributions) |
 | make each server's commands a little different | [templates](docs/gorunfile.md#templates) |

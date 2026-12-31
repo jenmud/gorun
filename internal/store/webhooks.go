@@ -42,7 +42,7 @@ type Webhook struct {
 	ID         string
 	Name       string
 	URL        string
-	Format     string   // json, slack or discord
+	Format     string   // json, slack, discord or teams
 	Events     []string // started, finished, failed, changed
 	Secret     string   // signs the body with HMAC-SHA256; it must be kept to sign, so it isn't hashed
 	Unreadable error    // why URL and Secret, which are kept encrypted, are empty

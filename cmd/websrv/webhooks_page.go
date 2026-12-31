@@ -173,7 +173,10 @@ func (a *app) addWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/webhooks", "The URL must start with http:// or https://.", true)
 		return
 	case !slices.Contains(notifyFormats, format):
-		redirectWith(w, r, "/webhooks", "Pick JSON, Slack or Discord.", true)
+		redirectWith(w, r, "/webhooks", "Pick JSON, Slack, Discord or Microsoft Teams.", true)
+		return
+	case retiredTeamsHost(u.Hostname()):
+		redirectWith(w, r, "/webhooks", "Microsoft turned off this kind of Teams address in May 2026. In Teams, open Workflows, pick Send webhook alerts to a channel, and use the address it gives you.", true)
 		return
 	case len(events) == 0:
 		redirectWith(w, r, "/webhooks", "Tick at least one of started, finished, failed and changed.", true)
@@ -232,5 +235,9 @@ func (a *app) testWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		redirectWith(w, r, "/webhooks", fmt.Sprintf("The test to %s failed: %v", hooks[i].Name, err), true)
 		return
 	}
-	redirectWith(w, r, "/webhooks", fmt.Sprintf("Sent a test to %s: it answered %d.", hooks[i].Name, status), false)
+	msg := fmt.Sprintf("Sent a test to %s: it answered %d.", hooks[i].Name, status)
+	if status == http.StatusAccepted { // Teams' answer, before its workflow has posted anything
+		msg += " That means it was taken, not that it was posted, so check that the message arrives."
+	}
+	redirectWith(w, r, "/webhooks", msg, false)
 }

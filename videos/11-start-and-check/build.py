@@ -137,7 +137,7 @@ SCENES = [
         (5, shot("web-lint", "Check, Your Gorunfile: why, and the line it is about")),
     ]),
     ("doctor", None, [
-        (9, out("gorun doctor -s web-1", "doctor", exit_code=False, font=26, keep=lambda t: "du -xh" not in t)),
+        (9, out("gorun doctor -s web-1", "doctor", exit_code=False, font=22, keep=lambda t: "du -xh" not in t)),
         (5, shot("web-doctor", "Check, Your servers: the same, from the browser", DEMO_BADGE)),
     ]),
     ("why", None, [

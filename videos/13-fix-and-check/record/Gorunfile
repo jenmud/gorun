@@ -1,0 +1,81 @@
+# The fix and check demo: a small shop on local stand-ins; the video labels it "Demo run". A step is
+# "done" on a server when its file is in that server's folder under /tmp/gorun-demo-13/state, which
+# record.sh fills in.
+title = "Shop servers"
+
+[tasks.packages]
+description = "Update packages"
+cmd = "sleep 1; touch /tmp/gorun-demo-13/state/{{.Name}}/packages"
+check = "sleep 0.3; test -e /tmp/gorun-demo-13/state/{{.Name}}/packages"
+verify = "test -e /tmp/gorun-demo-13/state/{{.Name}}/packages"
+local = true
+
+[tasks.nginx]
+description = "Install nginx"
+cmd = "sleep 2; touch /tmp/gorun-demo-13/state/{{.Name}}/nginx"
+check = "sleep 0.3; test -e /tmp/gorun-demo-13/state/{{.Name}}/nginx"
+verify = "test -e /tmp/gorun-demo-13/state/{{.Name}}/nginx"
+depends_on = ["packages"]
+local = true
+
+[tasks.site]
+description = "Copy the site's files"
+cmd = """
+sleep 1
+if [ -e /tmp/gorun-demo-13/state/{{.Name}}/full ]; then
+  echo "cp: error writing '/var/www/shop/index.html': No space left on device" >&2
+  exit 1
+fi
+touch /tmp/gorun-demo-13/state/{{.Name}}/site
+"""
+check = "sleep 0.3; test -e /tmp/gorun-demo-13/state/{{.Name}}/site"
+verify = "test -e /tmp/gorun-demo-13/state/{{.Name}}/site"
+depends_on = ["nginx"]
+local = true
+
+[tasks.enable]
+description = "Turn the site on"
+cmd = "sleep 1; touch /tmp/gorun-demo-13/state/{{.Name}}/enable"
+check = "sleep 0.3; test -e /tmp/gorun-demo-13/state/{{.Name}}/enable"
+verify = "test -e /tmp/gorun-demo-13/state/{{.Name}}/enable"
+depends_on = ["site"]
+local = true
+
+[tasks.postgres]
+description = "Install PostgreSQL"
+cmd = "sleep 2; touch /tmp/gorun-demo-13/state/{{.Name}}/postgres"
+check = "sleep 0.3; test -e /tmp/gorun-demo-13/state/{{.Name}}/postgres"
+verify = "test -e /tmp/gorun-demo-13/state/{{.Name}}/postgres"
+depends_on = ["packages"]
+local = true
+
+[bundles.shop-site]
+description = "What every web server needs"
+tasks = ["packages", "nginx", "site", "enable"]
+
+# watched for a moment by capture.mjs, so that gorun checks again without waiting a day
+[bundles.web-basics]
+description = "Updates and nginx"
+tasks = ["packages", "nginx"]
+
+[server_groups.web]
+tasks = ["@shop-site"]
+
+[server_groups.db]
+tasks = ["postgres"]
+
+[servers.hosts.web-1]
+hostname = "10.0.0.11"
+groups = ["web"]
+
+[servers.hosts.web-2]
+hostname = "10.0.0.12"
+groups = ["web"]
+
+[servers.hosts.web-3]
+hostname = "10.0.0.13"
+groups = ["web"]
+
+[servers.hosts.db-1]
+hostname = "10.0.0.21"
+groups = ["db"]

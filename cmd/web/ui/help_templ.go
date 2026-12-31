@@ -234,7 +234,7 @@ func HelpPage() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p>Running tasks needs a signed-in user, recorded on every run. Until there is one, the header shows <strong>Set up login</strong>. Open <a href=\"/users\">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p><p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p>Running tasks needs a signed-in user, recorded on every run. The first time gorun starts it prints a password for <code>admin</code>; in Docker, <code>docker logs</code> shows it. <strong>Sign in</strong> with it, choose your own password, then open <a href=\"/users\">Users</a> and add yourself.</p><p>Anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. To pick the first password yourself, start gorun with <code>GORUN_ADMIN_PASSWORD</code>.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

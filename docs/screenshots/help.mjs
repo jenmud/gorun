@@ -24,11 +24,15 @@ await p.click("form[action='/config/import'] button:has-text('Import')"); await 
 await go("/gorunfiles");
 await p.click("form[action='/gorunfiles/delete']:has(input[value=default]) button", { timeout: 5000 }).catch(() => {});
 await go("/gorunfiles"); await shot("gorunfiles");
+// admin, whose password help.sh sets, adds alice, an admin, who adds bob
+await p.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
 await go("/users");
 for (const name of ["alice", "bob"]) {
   await p.fill("form[action='/users/add'] input[name=name]", name);
   await p.fill("form[action='/users/add'] input[name=password]", "demo-password-" + name);
+  if (name === "alice") await p.check("form[action='/users/add'] input[name=admin]");
   await Promise.all([p.waitForNavigation(), p.click("form[action='/users/add'] button")]);
+  if (name === "alice") { await p.request.post(base + "/login", { form: { name, password: "demo-password-alice", next: "/" } }); await go("/users"); }
 }
 await wait(400); await shot("users");
 // Servers with the add form filled in: its tasks picked from the list (nothing is added)

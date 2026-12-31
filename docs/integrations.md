@@ -18,8 +18,8 @@ runs and writes tasks. It starts its own NATS server when none is running, and i
 [schedules](schedules.md) while it runs. The full guide, with examples and walkthroughs, is in
 [The web UI](web.md).
 
-> **Set a login.** The web UI listens on all interfaces by default. Add users on its Users page,
-> or set `GORUN_ADMIN_PASSWORD`, so only they can change things (see [signing in](web.md#signing-in)), keep it on a trusted
+> **Signing in.** The first start prints a password for `admin` (see [signing in](web.md#signing-in)). The web UI
+> listens on all interfaces by default and anyone can look at its pages, so keep it on a trusted
 > network, or bind it to `127.0.0.1` and reach it over an SSH tunnel.
 
 ## Webhooks

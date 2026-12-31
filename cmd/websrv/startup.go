@@ -26,6 +26,7 @@ type startupInfo struct {
 	dbErr                       error // why the history store did not open
 	logPath                     string
 	login                       string // who may change things
+	adminPassword               string // the first admin's generated password, shown here alone
 }
 
 // startupMessage writes the lines that tell the user the service is up, where to open it and
@@ -46,6 +47,12 @@ func startupMessage(w io.Writer, info startupInfo) {
 	}
 	if info.logPath != "" {
 		line("log", info.logPath)
+	}
+	if info.adminPassword != "" {
+		fmt.Fprintf(w, "\nThere is no admin yet, so gorun made one. Sign in at %s/login with:\n", url)
+		line("name", adminName)
+		line("password", info.adminPassword)
+		fmt.Fprint(w, "It asks you to choose your own password. Until you do, each start makes a new one.\n\n")
 	}
 	fmt.Fprintln(w, "Press ctrl+c to stop.")
 }

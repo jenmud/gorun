@@ -11,11 +11,12 @@ p.setDefaultTimeout(300000);
 const shot = async (name) => p.screenshot({ path: `${out}/${name}.png` });
 const go = async (path, wait = 1200) => { await p.goto(base + path); await p.waitForTimeout(wait); };
 const replies = {};
-// signIn adds the first user, which turns the login on with this browser signed in, or signs in
-// as them when they are there already: running tasks needs a signed-in user.
+// signIn adds a user as admin, whose password record.sh sets, and signs in as them: running tasks
+// needs a signed-in user.
 async function signIn(page) {
   const form = { name: "dev", password: "demo-password" };
-  await page.request.post(base + "/users/add", { form });
+  await page.request.post(base + "/login", { form: { name: "admin", password: "demo-password-admin", next: "/" } });
+  await page.request.post(base + "/users/add", { form: { ...form, admin: "on" } });
   await page.request.post(base + "/login", { form: { ...form, next: "/" } });
 }
 await signIn(p);

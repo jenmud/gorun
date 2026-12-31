@@ -42,7 +42,7 @@ docker run -d --name gorun-lgtm -p 127.0.0.1:3000:3000 -p 127.0.0.1:4317:4317 -p
 wait_http http://127.0.0.1:3000/api/health; sleep 15
 
 port=$((20000 + RANDOM % 20000))
-(OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 OTEL_METRIC_EXPORT_INTERVAL=3000 GORUN_NAME=gorun GORUN_ADDRESS=127.0.0.1:$port \
+(OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 OTEL_METRIC_EXPORT_INTERVAL=3000 GORUN_NAME=gorun GORUN_ADMIN_PASSWORD=demo-password-admin GORUN_ADDRESS=127.0.0.1:$port \
   as_dev "$work/bin/gorun-otel" web > "$work/otel-serve.log" 2>&1 &)
 wait_http "http://127.0.0.1:$port/"
 pw runweb.mjs "http://127.0.0.1:$port" 3

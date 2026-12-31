@@ -6,6 +6,10 @@ the release notes when a version is cut.
 
 ## Unreleased
 
+- `gorun web` starts with a login: when nobody is an admin yet, it makes the user `admin`, prints a generated
+  password where it starts (`docker logs` in Docker), and asks you to choose your own when you first sign in.
+  Until you do, each start prints a new one. Nothing changes if you have an admin, `GORUN_ADMIN_PASSWORD` or an
+  auth proxy. **A gorun with no login gets one when you upgrade**: look for the password in its output.
 - Webhooks post to Microsoft Teams: pick **Microsoft Teams** on the Webhooks page and paste the address from
   Teams' **Workflows** app. Each run arrives as a card with what happened and a **View run** button.
 

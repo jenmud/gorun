@@ -52,8 +52,8 @@ templ HelpPage() {
 				<p>gorun writes the Gorunfile, with your servers in a group, the tasks in a <code>&#64;setup</code> bundle every server runs, and opens it on Check → Your servers, to check the servers are ready. In a terminal, <code>gorun init</code> asks the same questions.</p>
 			}
 			@helpStep(4, "users", "Add yourself as a user", "users.webp", "The Users page with two users") {
-				<p>Running tasks needs a signed-in user, recorded on every run. Until there is one, the header shows <strong>Set up login</strong>. Open <a href="/users">Users</a> and add the first user: they are an admin, and this browser is signed in as them.</p>
-				<p>From then on anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. <code>GORUN_ADMIN_PASSWORD</code> signs in as <code>admin</code> without one.</p>
+				<p>Running tasks needs a signed-in user, recorded on every run. The first time gorun starts it prints a password for <code>admin</code>; in Docker, <code>docker logs</code> shows it. <strong>Sign in</strong> with it, choose your own password, then open <a href="/users">Users</a> and add yourself.</p>
+				<p>Anyone may look at every page, but changes need <strong>Sign in</strong>. Admins add more users, as plain users or admins. To pick the first password yourself, start gorun with <code>GORUN_ADMIN_PASSWORD</code>.</p>
 			}
 			@helpStep(5, "servers", "Add servers", "config.webp", "Adding a server on Servers and picking its tasks") {
 				<p>Under <strong>Set up</strong>, on <a href="/config">Servers</a>, <strong>Add</strong> a server: its name, address, SSH user and <strong>Distribution</strong>, or <em>Detect it</em> to have gorun read <code>/etc/os-release</code> when it needs to and remember it. Leave the SSH user and key empty when <code>ssh</code> to its hostname already works. A server without a hostname or SSH settings is this machine. Put servers in <strong>groups</strong> to share tasks, tags, vars and SSH settings.</p>

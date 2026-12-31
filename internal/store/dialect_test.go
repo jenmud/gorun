@@ -343,6 +343,17 @@ func exerciseStore(t *testing.T, location string) {
 	if u, ok, err := st.User(ctx, "bob"); err != nil || !ok || u.PasswordHash != "h4" || u.Admin || !u.CreatedAt.Equal(start) {
 		t.Errorf("bob = %+v, %v, %v", u, ok, err)
 	}
+	must(st.AddUser(ctx, User{Name: "admin", PasswordHash: "g1", Admin: true, NewPassword: true, CreatedAt: start}))
+	must(st.ReplaceGeneratedPassword(ctx, "admin", "g2"))
+	if u, _, err := st.User(ctx, "admin"); err != nil || u.PasswordHash != "g2" || !u.NewPassword {
+		t.Errorf("admin with a generated password = %+v, %v", u, err)
+	}
+	must(st.SetUserPassword(ctx, "admin", "own"))
+	must(st.ReplaceGeneratedPassword(ctx, "admin", "g3"))
+	if u, _, err := st.User(ctx, "admin"); err != nil || u.PasswordHash != "own" || u.NewPassword {
+		t.Errorf("admin with their own password = %+v, %v", u, err)
+	}
+	must(st.DeleteUser(ctx, "admin"))
 	if n, admins, err := st.CountUsers(ctx); err != nil || n != 2 || admins != 1 {
 		t.Errorf("CountUsers = %d, %d, %v", n, admins, err)
 	}

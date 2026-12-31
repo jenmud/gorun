@@ -25,7 +25,7 @@ touch "$state"/{web-1,web-2,web-3,db-1}/packages "$state"/{web-1,web-2}/nginx "$
 
 # serve <port> <folder>: gorun web on its Gorunfile, seen as /home/dev/shop, with a history of its own
 serve() {
-  (unshare --map-root-user --uts --mount sh -c "hostname laptop && mount -t tmpfs tmpfs /home && mkdir -p /home/dev/shop && mount --bind '$2' /home/dev/shop && cd /home/dev/shop && exec env TZ=UTC HOME=/home/dev USER=dev LOGNAME=dev GORUN_DB_PATH=/home/dev/shop/h.db GORUN_LOG_FILE=/home/dev/shop/g.log GORUN_NATS_CLIENT_URL=nats://127.0.0.1:$(($1 + 1)) GORUN_ADDRESS=127.0.0.1:$1 '$work/gorun' web" > "$2/srv.log" 2>&1 &)
+  (unshare --map-root-user --uts --mount sh -c "hostname laptop && mount -t tmpfs tmpfs /home && mkdir -p /home/dev/shop && mount --bind '$2' /home/dev/shop && cd /home/dev/shop && exec env TZ=UTC HOME=/home/dev USER=dev LOGNAME=dev GORUN_ADMIN_PASSWORD=demo-password-admin GORUN_DB_PATH=/home/dev/shop/h.db GORUN_LOG_FILE=/home/dev/shop/g.log GORUN_NATS_CLIENT_URL=nats://127.0.0.1:$(($1 + 1)) GORUN_ADDRESS=127.0.0.1:$1 '$work/gorun' web" > "$2/srv.log" 2>&1 &)
   for _ in $(seq 40); do curl -fsS "http://127.0.0.1:$1/" >/dev/null 2>&1 && return; sleep 0.5; done
   cat "$2/srv.log"; return 1
 }

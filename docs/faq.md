@@ -134,12 +134,13 @@ tasks with a `check` can be judged. See [know when a server has changed](gorunfi
 
 ## Is the web UI safe to expose?
 
-Turn the login on: add the first user on the **Users** page (they are an admin), or set
-`GORUN_ADMIN_PASSWORD` in gorun's environment. Then anyone can look and ask the assistant, but
+It has a login from its first start: `gorun web` prints a generated password for `admin`, and asks you
+to choose your own when you sign in with it. To set that password yourself, start gorun with
+`GORUN_ADMIN_PASSWORD`. Anyone can look and ask the assistant, but
 running tasks and editing the Gorunfile need **Sign in**, and managing users and models needs an
 admin. Users are kept in the history database with bcrypt-hashed passwords. Behind an auth proxy,
-list its admin users in `GORUN_ADMINS` instead. Without any of these, anyone who can reach its
-port can run tasks and edit the Gorunfile, and it listens on all interfaces by default: keep it
+list its admin users in `GORUN_ADMINS` instead. It listens on all interfaces by default, and anyone
+who can reach it can read every page: keep it
 on a trusted network, or bind it with `GORUN_ADDRESS=127.0.0.1:8080` and use an SSH tunnel.
 Serve it over HTTPS, usually through a proxy. See [signing in](web.md#signing-in).
 
@@ -150,6 +151,14 @@ user**, shown first on the run in Live and History. Its user is the account `gor
 as. A scheduled run has no web user: its trigger is `schedule`, with the schedule's name. On the
 servers every run's tasks run as the SSH user the Gorunfile gives each server, and as root with
 `sudo = true`. See [signing in](web.md#signing-in).
+
+## What is the admin password the first time I start gorun?
+
+`gorun web` generates one and prints it where it starts, when nobody is an admin yet. In Docker, see it with
+`docker logs gorun` (your container's name) or `docker compose logs`. Sign in as `admin` with it, then choose your
+own. Lost it before choosing your own? Restart gorun and it prints a new one. To set the password yourself
+instead, start gorun with `GORUN_ADMIN_PASSWORD`. See
+[the first time you start gorun web](web.md#the-first-time-you-start-gorun-web).
 
 ## How do I reset a forgotten password?
 

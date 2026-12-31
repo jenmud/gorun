@@ -565,7 +565,7 @@ want = ["depends_on", "skipped", "after"]
 
 [[qa]]
 q = ["Who can run tasks from the web UI?", "Why can't I press Run in the web UI?", "Do I need to sign in to run tasks?"]
-a = """Running tasks from the web UI always needs a signed-in user, so every run records who started it, as its web user. With no login set up yet, open the Users page and add the first user: they are an admin, and your browser is signed in as them. Anyone may still look at every page and ask the assistant; a user may also run tasks and edit the Gorunfile; an admin may also manage users and the assistant's models. GORUN_ADMIN_PASSWORD signs in as admin, and behind an auth proxy GORUN_ADMINS and GORUN_PROXY_USERS say which of its users are admins and plain users."""
+a = """Running tasks from the web UI always needs a signed-in user, so every run records who started it, as its web user. The first time gorun web starts it prints a generated password for admin: sign in with it and choose your own. Anyone may still look at every page and ask the assistant; a user may also run tasks and edit the Gorunfile; an admin may also manage users and the assistant's models. GORUN_ADMIN_PASSWORD signs in as admin, and behind an auth proxy GORUN_ADMINS and GORUN_PROXY_USERS say which of its users are admins and plain users."""
 want = ["signed-in", "users"]
 
 [[qa]]
@@ -575,7 +575,7 @@ want = ["schedule", "ssh"]
 
 [[qa]]
 q = ["How do I add users to the web UI?", "where are web UI passwords kept?", "How does login work in gorun web?"]
-a = """Open the Users page in gorun web. The first user added is an admin and turns the login on; after that an admin adds users, each a plain user or an admin, sets their passwords and deletes them. Users are kept in the history database (SQLite, Postgres or MySQL) with their passwords as bcrypt hashes, so every gorun on that database shares them. A session lasts 7 days and ends when the password changes. To get back in when a password is forgotten, restart with GORUN_ADMIN_PASSWORD set and sign in as admin."""
+a = """The first time gorun web starts with no admin, it prints a generated password for admin; sign in with it and choose your own. Then an admin adds users on the Users page, each a plain user or an admin, sets their passwords and deletes them. Users are kept in the history database (SQLite, Postgres or MySQL) with their passwords as bcrypt hashes, so every gorun on that database shares them. A session lasts 7 days and ends when the password changes. To get back in when a password is forgotten, restart with GORUN_ADMIN_PASSWORD set and sign in as admin."""
 want = ["users", "bcrypt", "admin"]
 
 [[qa]]

@@ -101,7 +101,7 @@ var helpEnv = []HelpRow{
 	{`gorun doctor`, "check the Gorunfile, then that the servers are ready, as Check"},
 	{`gorun doctor --no-ssh`, "check the Gorunfile for mistakes, as Check → The Gorunfile"},
 	{`GORUN_ADDRESS=127.0.0.1:9090`, "where it listens (default :8080)"},
-	{`GORUN_ADMIN_PASSWORD=...`, "a password that signs in as admin"},
+	{`GORUN_ADMIN_PASSWORD=...`, "a password that signs in as admin; without it the first start prints one"},
 	{`GORUN_DB_PATH=postgres://...`, "the history database: an SQLite file, Postgres or MySQL"},
 	{`GORUN_SECRET_KEY_FILE=/run/secrets/gorun-key`, "the key to the saved secrets, when it is kept apart from the database"},
 	{`GORUN_LLM_URL=https://api.anthropic.com`, "the assistant asks Claude; the key goes in GORUN_LLM_API_KEY or ANTHROPIC_API_KEY"},

@@ -71,7 +71,7 @@ func configBack(r *http.Request) string {
 func (a *app) livePage(w http.ResponseWriter, r *http.Request) {
 	msg, bad := flashFrom(r)
 	a.mu.Lock()
-	dash, hint := a.dash, !a.noFile && needsSetup(a.cfg)
+	dash, hint := a.liveDash(), !a.noFile && needsSetup(a.cfg)
 	a.mu.Unlock()
 	d := ui.LivePageData{Dashboard: dash, Flash: msg, FlashBad: bad, SetupHint: hint}
 	a.page(w, r, "Live", "live", ui.LivePage(d))
@@ -219,7 +219,15 @@ func startedOn(servers int) string {
 // launch starts cfg's run on servers in the background, where the Live page can cancel it, and
 // returns its UUID, which starts with prefix.
 func (a *app) launch(cfg *gorun.Config, prefix string, servers []gorun.Server) string {
-	uuid := fmt.Sprintf("%s-%d-%d", prefix, os.Getpid(), time.Now().UnixNano())
+	return a.launchAs(cfg, newRunID(prefix), servers)
+}
+
+func newRunID(prefix string) string {
+	return fmt.Sprintf("%s-%d-%d", prefix, os.Getpid(), time.Now().UnixNano())
+}
+
+// launchAs is launch for a run whose UUID is already known.
+func (a *app) launchAs(cfg *gorun.Config, uuid string, servers []gorun.Server) string {
 	cfg.GorunUUID = uuid
 	ctx, cancel := context.WithCancel(context.Background())
 	a.mu.Lock()
@@ -235,6 +243,9 @@ func (a *app) launch(cfg *gorun.Config, prefix string, servers []gorun.Server) s
 		}()
 		if err := cfg.Run(ctx, servers...); err != nil {
 			log.Printf("gorun web: run %s: %v", uuid, err)
+			if !errors.Is(err, gorun.ErrTasksFailed) {
+				a.retryNotStarted(uuid, err)
+			}
 		}
 	}()
 	return uuid
@@ -404,13 +415,20 @@ func (a *app) clearFinished(w http.ResponseWriter, _ *http.Request) {
 func (a *app) cancelRun(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	a.mu.Lock()
-	cancel, ok := a.runs[id]
+	var cancels []context.CancelFunc
+	for _, run := range a.dash.RunsOf(id) {
+		if cancel, ok := a.runs[run]; ok {
+			cancels = append(cancels, cancel)
+		}
+	}
 	a.mu.Unlock()
-	if !ok {
+	if len(cancels) == 0 {
 		redirectWith(w, r, "/", "That run wasn't started from this page, so it can't be stopped here.", true)
 		return
 	}
-	cancel()
+	for _, cancel := range cancels {
+		cancel()
+	}
 	redirectWith(w, r, "/", "Stopping the run.", false)
 }
 

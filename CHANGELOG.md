@@ -15,6 +15,9 @@ the release notes when a version is cut.
 - A dry run (**Check only**) shows on the steps: each says **Already done** or **Will change**, and each server
   how many will. **Run 4 changes** then does them, on just the servers that need it.
 - A run started from the web UI is already open when Live appears.
+- Fix a failed step where it failed: on **Live** it shows what went wrong and the likely fix, and **Try again
+  from here** runs that step and the ones after it that didn't finish, in the same list. What is done isn't
+  repeated. A server that couldn't be reached has **Try again**.
 
 ## v0.74.0 (since v0.73.0)
 

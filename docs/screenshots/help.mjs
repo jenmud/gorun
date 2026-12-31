@@ -137,9 +137,9 @@ await clip("vim", "/tasks?edit=disk", async () => {
 await clip("run", "/run", async () => {
   for (const s of ["web-1", "web-2", "web-3"]) { await p.check(`input[name=server][value=${s}]`); await wait(250); }
   await p.check("input[name=what][value=bundle]"); await p.check("input[name=bundle][value=webapp]"); await wait(500);
-  await p.click("button:has-text('Run now')"); await wait(2500);
-  await p.locator("details.group\\/run > summary").first().click().catch(() => {}); await wait(9000);
-  await p.locator("details.group\\/srv:has-text('web-3') > summary").first().click().catch(() => {}); await wait(800);
+  await p.click("button:has-text('Run now')"); await wait(4500); // it opens by itself
+  await p.locator("details.group\\/srv:has-text('web-1') > summary").first().click().catch(() => {}); await wait(7000);
+  // web-3 fails, and opens by itself
   await p.locator("details.group\\/srv:has-text('web-3')").first().scrollIntoViewIfNeeded().catch(() => {}); await wait(3500);
 });
 

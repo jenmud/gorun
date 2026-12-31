@@ -108,6 +108,31 @@ type LivePageData struct {
 	FlashBad  bool
 }
 
+// RunSteps is what the choices made on the run page would run: a card of steps for each server, or
+// why nothing would.
+type RunSteps struct {
+	Servers []ServerSteps
+	Why     string
+	Usual   time.Duration // how long the run usually takes, or 0 when that isn't known
+}
+
+// ServerSteps is the tasks a server runs, in order. Names holds several servers when there are many
+// and these run the same.
+type ServerSteps struct {
+	Names    []string
+	Local    bool
+	Steps    []Step
+	Parallel int           // how many steps may run at once
+	Usual    time.Duration // how long they usually take, or 0 when that isn't known
+}
+
+// Step is one task a server runs.
+type Step struct {
+	Name, Description, Rerun string
+	Usual                    time.Duration
+	NeededBy                 string // the task that brought this one in, when it wasn't asked for itself
+}
+
 // BundleOption is a bundle the run page can run.
 type BundleOption struct {
 	Name        string

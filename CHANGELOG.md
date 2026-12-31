@@ -4,6 +4,18 @@ Release notes for each tag are generated from the commit subjects (see `.gorelea
 the subjects say what changed. This file lists the changes since the last tag, and is copied into
 the release notes when a version is cut.
 
+## Unreleased
+
+- **Run** shows what will run before you press the button: a line for each server, with a dot per step and
+  how long it usually takes. Click it for its tasks as numbered steps, in the order they run, with the ones
+  another task needs first.
+- **Live** shows the same lines, with the step each server is on and its time so far. Click one and each number
+  turns into a green tick when its task finishes, or a red cross if it fails, with how long it took. A server
+  that fails opens by itself. Steps stay in the order they ran; History still lists the slowest first.
+- A dry run (**Check only**) shows on the steps: each says **Already done** or **Will change**, and each server
+  how many will. **Run 4 changes** then does them, on just the servers that need it.
+- A run started from the web UI is already open when Live appears.
+
 ## v0.74.0 (since v0.73.0)
 
 - Save passwords, tokens and keys encrypted: `gorun secret set DB_PASSWORD`, or the new **Secrets** page

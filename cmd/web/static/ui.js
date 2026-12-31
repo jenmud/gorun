@@ -324,6 +324,15 @@ function gorunFilterKey(event, input, listId) {
 (function () {
 	var open = new Set();
 	try { JSON.parse(sessionStorage.getItem('gorunOpen') || '[]').forEach(function (k) { open.add(k); }); } catch (e) {}
+	// a run started from the web UI opens on Live, once
+	var started = location.pathname === '/' && new URLSearchParams(location.search).get('open');
+	if (started) {
+		open.add(started);
+		save();
+		var at = new URL(location.href);
+		at.searchParams.delete('open');
+		history.replaceState(history.state, '', at);
+	}
 	function save() { try { sessionStorage.setItem('gorunOpen', JSON.stringify(Array.from(open))); } catch (e) {} }
 	document.addEventListener('click', function (ev) {
 		var sum = ev.target.closest && ev.target.closest('summary');
@@ -635,6 +644,7 @@ function gorunRunPicker(form) {
 	function say() {
 		var what = form.elements.what.value, how = form.elements.how.value;
 		var servers = ticked('server'), items = what === 'usual' ? [] : ticked(what === 'bundle' ? 'bundle' : 'task');
+		form.querySelector('[data-run-label]').textContent = how === 'check' ? 'Dry run' : 'Run now';
 		var verb = how === 'check' ? 'Checks ' : 'Runs ';
 		var after = how === 'check' ? ', and changes nothing.' : how === 'force' ? ', even what is already done.' : '.';
 		if (what !== 'usual' && !items.length) { summary.textContent = what === 'bundle' ? 'Pick a bundle to run.' : 'Pick at least one task.'; return; }
@@ -654,8 +664,27 @@ function gorunRunPicker(form) {
 		});
 		say();
 	}
-	form.addEventListener('change', show);
+	// the steps are gorun's own plan for the choices, so they are what the button would run
+	var steps = form.querySelector('[data-run-steps]'), timer = 0, asked = 0;
+	function plan() {
+		var q = new URLSearchParams(), mine = ++asked;
+		new FormData(form).forEach(function (v, k) { if (/^(server|task|bundle|what|how)$/.test(k)) { q.append(k, v); } });
+		fetch('/run/steps?' + q).then(function (r) {
+			if (!r.ok) { throw new Error(r.status); }
+			return r.text();
+		}).then(function (html) {
+			if (mine !== asked) { return; }
+			// a server opened to read its steps stays open as the choices change
+			var open = Array.prototype.map.call(steps.querySelectorAll('details[open]'), function (d) { return d.dataset.steps; });
+			steps.innerHTML = html;
+			steps.querySelectorAll('details').forEach(function (d) { d.open = open.indexOf(d.dataset.steps) >= 0; });
+		}).catch(function () {
+			if (mine === asked) { steps.textContent = 'The steps could not be worked out. Check gorun is still running.'; }
+		});
+	}
+	form.addEventListener('change', function () { show(); clearTimeout(timer); timer = setTimeout(plan, 120); });
 	show();
+	plan();
 }
 
 // A starter's form: the task is written again as its boxes are typed in, until it is changed by

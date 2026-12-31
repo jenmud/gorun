@@ -429,17 +429,21 @@ about how long is left; it turns amber once it is over. A running task shows its
 finished task that took more than twice its usual time is marked **slow** (the usual times are the
 medians of the last 50 finished runs in History).
 
-There are progress bars at three levels. The bar under each run is split into done, failed, skipped
-and running tasks. Open the run and each server has the same bar for its own tasks. Open a server
-and each task has one: empty while it waits, green once done, red if it failed, amber if skipped.
-A running task's bar fills by how long the task usually takes, so it is an estimate, and it waits
-just short of the end until the task finishes. A task gorun hasn't timed before shows a moving
-stripe instead.
+Open a run for a line per server: its name, the step it is on (*Step 2 of 4: Install nginx*), a dot per
+step and the time so far, or how long it took. Click the line for the steps, numbered in the order they run.
+A number turns blue while its task runs, then into a green tick, a red cross if it failed, or an amber dash
+if it was skipped. Under each is how long it usually takes, the time so far while it runs, or how long it
+took; a task gorun hasn't timed before shows no usual time. A server with a failed step opens by itself.
+
+The bar under each run is split into done, failed, skipped and running tasks, and so is one on the line of a
+server with more than 16 steps. A running task's bar fills by how long the task usually takes, so it is an
+estimate, and it waits just short of the end until the task finishes. A task gorun hasn't timed before
+shows a moving stripe instead.
 
 **Find a run or server** keeps the runs whose title, id, servers, tasks or who started them match every word
 typed, and **Failures only** keeps the runs with a failure; both stay set as the page updates.
-Runs are listed newest first, each run's servers in the order it planned them, and, once a run is
-over, each server's tasks slowest first. Each run, server and task starts collapsed. A task that is
+Runs are listed newest first, and each run's servers in the order it planned them. Each run, server and
+task starts collapsed. A task that is
 uploading a file shows a bar with the size and rate, and a closed server shows the upload on its
 line ([screenshot](screenshot-web-upload.png)). **Stop** cancels a run started from the web UI,
 **Ask the assistant** opens the [assistant](#assistant) on that run, **History** opens a finished
@@ -493,10 +497,19 @@ answers JSON.
 The Run page (`/run`) asks three questions. **Where?** tick servers. **What?** pick **Their usual
 tasks** (each server's own list), **A bundle** or **Tasks I pick**. **How?** pick **Normal**,
 **Check only** or **Force**. The bar at the bottom sums it up; press **Run now**. It needs a signed-in user, recorded on the run (see [signing in](#signing-in)).
+
+**What will run** follows the choices: a line for each server, with a dot per step and how long they usually
+take. Click one for its tasks as numbered steps, in the order they run, with the ones another task needs
+first. A usual time comes from past runs, so a task that hasn't run yet has none, and neither does the
+total of a server with one. With more than six servers, those with the same steps share a line.
+
 The run starts and the page moves to **Live** to watch it. **Force** runs every task even when its
 [check](gorunfile.md#checks-run-only-when-needed) says there is nothing to do, and **Check only**
-is a dry run that only runs the checks: its tasks end *unchanged* or *would run*, and the run is
-marked *check only*. Runs read the saved Gorunfile, so save first. A run that can't start stays
+is a dry run that only runs the checks, so it is worth a look before a big change. On **Live** each step
+then says **Already done** or **Will change**, each server's line says how many will (*2 of 4 steps will
+change*, or *Nothing to change*), and the run is marked *check only*. **Run 4 changes** on the run does
+them for real, on just the servers with something to change; what is already done is checked again and
+skipped. A step without a check says **Will run**, as gorun can't tell whether it is done. Runs read the saved Gorunfile, so save first. A run that can't start stays
 on the Run page and says why. A ticked server marked *no tasks of its own* needs tasks ticked too,
 or some picked for it on **Servers**; the page links to its form.
 

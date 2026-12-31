@@ -315,6 +315,7 @@ func (a *app) routes() *http.ServeMux {
 
 	// the pages that need a Gorunfile
 	withFile("GET /run", a.runPage)
+	withFile("GET /run/steps", a.runStepsHandler)
 	withFile("POST /run", a.startRunHandler)
 	withFile("GET /map", a.mapPage)
 	withFile("GET /map/data", a.mapDataHandler)

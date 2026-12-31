@@ -1,0 +1,19 @@
+[tasks.nginx]
+description = "Install nginx"
+sudo = true
+cmd = "apt-get install -y nginx"
+check = "dpkg -s nginx"                      # is it installed already?
+verify = "systemctl is-active nginx"         # is it running?
+
+[tasks.backup]
+description = "Back up the shop's database"
+cmd = "pg_dump shop > /home/deploy/shop.sql"
+check = "false"                              # run it every time
+verify = "test -s /home/deploy/shop.sql"     # is there something in it?
+
+[servers]
+tasks = ["nginx", "backup"]
+
+[servers.hosts.shop-1]
+hostname = "10.0.0.11"
+ssh = { username = "deploy" }

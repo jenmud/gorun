@@ -93,7 +93,7 @@ func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	defer a.hub.remove(msgs)
 
 	a.mu.Lock()
-	dash := a.render(ui.Dashboard(a.dash), locked)
+	dash := a.render(ui.Dashboard(a.liveDash()), locked)
 	a.mu.Unlock()
 	if _, err := io.WriteString(w, patch("#dashboard", dash)); err != nil {
 		return

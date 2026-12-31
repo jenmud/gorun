@@ -45,7 +45,9 @@ func expectedFrom(ctx context.Context, st *store.Store) (*ui.Expected, error) {
 			continue
 		}
 		ids = append(ids, r.ID)
-		byTitle[r.Title] = append(byTitle[r.Title], r.Duration)
+		if r.Origin == nil || r.Origin.Labels[retryOfLabel] == "" { // a retry does only the end of a run
+			byTitle[r.Title] = append(byTitle[r.Title], r.Duration)
+		}
 	}
 	tasks, _, err := st.RunRows(ctx, ids)
 	if err != nil {

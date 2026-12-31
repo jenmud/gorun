@@ -2,6 +2,7 @@ package ui
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,6 +58,10 @@ type ServerInfo struct {
 	Tasks   map[string]*TaskInfo
 	Started time.Time // when the dashboard first heard one of its tasks running
 	Ended   time.Time // when it last heard one finish
+
+	Retry      *Retry        // the run that carries on its steps after a failure, or nil
+	RetryError string        // why its steps couldn't be tried again
+	spent      time.Duration // how long its steps took before the retry
 }
 
 // ProcessState is one live or just-finished run.
@@ -65,7 +70,8 @@ type ProcessState struct {
 	Title       string
 	Servers     map[string]*ServerInfo
 	ServerOrder []string
-	Finished    bool
+	Ended       bool // its own run is over; a retry may still be going
+	Finished    bool // it and its retries are over
 	Success     bool
 	TotalTasks  int
 	Failed      int
@@ -75,6 +81,7 @@ type ProcessState struct {
 	Schedule    string        // the schedule that started the run, or empty
 	CheckOnly   bool          // a check-only run: only checks ran
 	Origin      *store.Origin // who started the run, where, and with what
+	resumed     time.Time     // when its clock began, less the time before a retry
 }
 
 // DashboardState is every run the live dashboard shows, in the order it first heard of them.
@@ -84,6 +91,11 @@ type DashboardState struct {
 	ProcessOrder []string
 	// Expect is how long runs and tasks usually take, from the history; nil without one.
 	Expect *Expected
+	// Gorunfile is the open Gorunfile, which failed steps are tried again from, or "" without one.
+	Gorunfile string
+	NoNATS    bool // runs can't start
+
+	retries map[string]retryOf // by the retry's run
 }
 
 // Newest lists the runs newest first, as History does: by start time, and in the order they
@@ -127,6 +139,7 @@ func (s *DashboardState) ClearFinished() {
 		}
 	}
 	s.ProcessOrder = filtered
+	s.dropRetries()
 }
 
 // Apply updates the dashboard with one run event.
@@ -134,6 +147,20 @@ func (s *DashboardState) Apply(ev store.Event) {
 	uuid := ev.GorunUUID
 	if uuid == "" {
 		uuid = "unknown"
+	}
+	if _, ok := s.retries[uuid]; ok {
+		p, srv := s.retried(uuid)
+		switch {
+		case srv == nil || ev.Type == "process_started":
+			return
+		case ev.Type == "process_finished":
+			srv.Retry.Finished = true
+			p.settle()
+			return
+		case ev.Type == "plan":
+			srv.insertNew(ev.Tasks)
+		}
+		uuid = p.UUID
 	}
 	p := s.process(uuid)
 
@@ -146,7 +173,7 @@ func (s *DashboardState) Apply(ev store.Event) {
 		p.Origin = ev.Origin
 		p.Servers = make(map[string]*ServerInfo)
 		p.ServerOrder = nil
-		p.Finished = false
+		p.Ended, p.Finished = false, false
 	case "plan":
 		if p.Servers == nil {
 			p.Servers = make(map[string]*ServerInfo)
@@ -195,7 +222,7 @@ func (s *DashboardState) Apply(ev store.Event) {
 		if ev.State == store.StateRunning && t.State != store.StateRunning {
 			t.Started = time.Now()
 			if srv.Started.IsZero() {
-				srv.Started = t.Started
+				srv.Started = t.Started.Add(-srv.spent)
 			}
 		}
 		if ev.State >= store.StateDone {
@@ -245,12 +272,13 @@ func (s *DashboardState) Apply(ev store.Event) {
 		}
 	case "process_finished":
 		// finished runs stay until cleared, so their output can be viewed
-		p.Finished = true
+		p.Ended = true
 		p.Success = ev.Success
 		p.TotalTasks = ev.TotalTasks
 		p.Failed = ev.Failed
 		p.Skipped = ev.Skipped
 		p.Duration = ev.Duration
+		p.settle()
 	}
 }
 
@@ -340,7 +368,7 @@ func serversFailed(p *ProcessState) int {
 
 // notRun reports whether a task will never run: its server failed, or the run ended first.
 func notRun(p *ProcessState, srv *ServerInfo, t *TaskInfo) bool {
-	return t.State < 2 && (srv.Error != "" || p.Finished)
+	return t.State < 2 && (srv.Error != "" || serverOver(p, srv))
 }
 
 // serverSummary is the one line a collapsed server shows: the step it is on, or how they went.
@@ -434,15 +462,20 @@ const maxDots = 16
 // serverKey is what the page remembers a server being open or closed by. It changes when the server
 // fails, so that opens it whatever it was before, and it can still be closed.
 func serverKey(p *ProcessState, srv *ServerInfo) string {
-	if serverHasFailed(srv) {
-		return p.UUID + "/" + srv.Name + "/failed"
+	key := p.UUID + "/" + srv.Name
+	if srv.Retry != nil {
+		key += "/" + srv.Retry.Run
 	}
-	return p.UUID + "/" + srv.Name
+	if serverHasFailed(srv) {
+		key += "/failed"
+	}
+	return key
 }
 
-// openFailed starts a server that failed open, so the step that went wrong shows.
+// openFailed starts a server that failed open, so the step that went wrong shows, and keeps it open
+// while its steps are tried again.
 func openFailed(srv *ServerInfo) templ.Attributes {
-	if !serverHasFailed(srv) {
+	if !serverHasFailed(srv) && srv.Retry == nil {
 		return nil
 	}
 	return templ.Attributes{"open": true, "data-open": true}
@@ -464,7 +497,7 @@ func stepStatus(p *ProcessState, srv *ServerInfo, t *TaskInfo, e *Expected) stri
 	case t.State == store.StatePending:
 		return "Waiting"
 	case t.State == store.StateSkipped:
-		return "Skipped"
+		return cmp.Or(skippedFor(srv, t), "Skipped")
 	case t.State == store.StateWouldRun:
 		status := "Will change"
 		if planCheck(t) == "" {
@@ -564,6 +597,12 @@ func (s *DashboardState) Changes(uuid string) ([]AgainServer, bool) {
 func (s *DashboardState) Remove(uuid string) {
 	delete(s.Processes, uuid)
 	s.ProcessOrder = slices.DeleteFunc(s.ProcessOrder, func(id string) bool { return id == uuid })
+	s.dropRetries()
+}
+
+// dropRetries forgets the retries of runs that are off the page.
+func (s *DashboardState) dropRetries() {
+	maps.DeleteFunc(s.retries, func(_ string, of retryOf) bool { return s.Processes[of.card] == nil })
 }
 
 // runningWord says which part of a running step is going on.
@@ -579,7 +618,7 @@ func runningWord(t *TaskInfo) string {
 
 // serverSinceMs is when a server that still has work going or to do began, in Unix milliseconds, or "".
 func serverSinceMs(p *ProcessState, srv *ServerInfo) string {
-	if p.Finished || srv.Error != "" || srv.Started.IsZero() || countServer(srv).percent() == 100 {
+	if serverOver(p, srv) || srv.Error != "" || srv.Started.IsZero() || countServer(srv).percent() == 100 {
 		return ""
 	}
 	return itoa64(srv.Started.UnixMilli())

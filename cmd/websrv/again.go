@@ -62,12 +62,17 @@ func sameGorunfile(d *store.RunDetail, path string) bool {
 	if d.Origin == nil || d.Origin.Gorunfile == "" || path == "" {
 		return false
 	}
-	if _, stored := gorun.StoredName(path); !stored {
+	return d.Origin.Gorunfile == originPath(path)
+}
+
+// originPath is the Gorunfile at path as a run's origin records it.
+func originPath(path string) string {
+	if _, stored := gorun.StoredName(path); path != "" && !stored {
 		if abs, err := filepath.Abs(path); err == nil {
-			path = abs
+			return abs
 		}
 	}
-	return d.Origin.Gorunfile == path
+	return path
 }
 
 // runAgain starts the unfinished tasks of the saved run id again, on the servers it failed on.

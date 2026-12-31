@@ -435,6 +435,14 @@ A number turns blue while its task runs, then into a green tick, a red cross if 
 if it was skipped. Under each is how long it usually takes, the time so far while it runs, or how long it
 took; a task gorun hasn't timed before shows no usual time. A server with a failed step opens by itself.
 
+A failed step says **What went wrong**, with the end of what it printed, and the **Likely fix** when gorun
+recognises the error. Fix the cause, then press **Try again from here**: that step runs again, then the ones
+after it that didn't finish, in the same list. Steps that are done are not run again, even when the failed one
+depends on them, so start a new run if you changed one of those. Other servers can still be running meanwhile.
+A server that couldn't be reached has **Try again** instead. It runs from the Gorunfile as it is saved now,
+which must be the one the run used, needs a signed-in user, and a dry run stays a dry run. Each try is a run
+of its own in [History](#history). A server with two failed steps has the button on the first.
+
 The bar under each run is split into done, failed, skipped and running tasks, and so is one on the line of a
 server with more than 16 steps. A running task's bar fills by how long the task usually takes, so it is an
 estimate, and it waits just short of the end until the task finishes. A task gorun hasn't timed before
